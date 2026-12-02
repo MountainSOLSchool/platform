@@ -49,6 +49,9 @@
         "nx": {
             "undici": "^7.29.1"
         },
+        "@angular-devkit/build-angular": {
+            "http-proxy-middleware": "^4.2.2"
+        },
         "@xmldom/xmldom": "^0.9.12",
         "@angular/build": {
             "vite": "^8.3.3"
