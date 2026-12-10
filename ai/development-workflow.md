@@ -401,6 +401,7 @@ The workflow's `token-expiry` job fails (emailing you) from 30 days before that 
 
 **Accepted advisories**: an advisory we have chosen to live with goes in `ACCEPTED_ADVISORIES` in `tools/security-autofix.ts`, with the install paths it is accepted at and why. Every audit (PR check and daily job) leaves it out only while all its vulnerable copies sit at those paths, so the same advisory anywhere else still counts. Each entry also records `knownPatches`, the advisory's first patched versions when it was accepted (`[]` if none). Remove the entry when its reason goes away. Today:
 - GHSA-mrhx-c7xc-m3w5: zod inside nextra (see `"//overrides"` in `package.json`). Patched in 4.6.6, which nextra 4 cannot use.
+- 21 `tar` advisories at `node_modules/tar` (7.5.24, from firebase-tools directly and via superstatic > re2 > node-gyp). Patched only in tar 8, a major the autofix will not force. Remove when firebase-tools and node-gyp move to tar 8.
 
 **Recheck**: the daily workflow's `accepted-advisories` job runs `tools/security-autofix.ts recheck`. For each entry it reads the advisory from the GitHub advisory API and runs `npm audit` with no exceptions. It fails (emailing you) when the advisory lists a patched version not in `knownPatches` (update, then drop the entry, or add the version to `knownPatches` with the reason it cannot be used yet), or when the advisory is withdrawn or no longer reported at any accepted path (delete the entry). A registry or API outage exits 3 and only warns: unknown, never clean.
 
