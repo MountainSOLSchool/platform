@@ -230,6 +230,16 @@ Every payment is tagged with an admin-configurable category, the reporting dimen
 - **Handler**: `PaymentHandler.handle` rejects an unknown or inactive `categoryId` and stores `categoryId` + `categoryName` (name snapshot) on the `payments` doc (`libs/firebase/payments/src/lib/payment-handler.ts`).
 - **Braintree**: `customFields.purpose = categoryId` on every sale: service payments, donations (both pages), medic sign-ups and enrollments. This reuses the already-configured `purpose` field, so adding a category needs no Braintree control-panel change.
 
+### Finance Page
+
+**Admin → Finance** (`/admin/finance`, `libs/angular/admin/finance/`) lists money in for a date range, for categorizing in Google Sheets (#377).
+
+- **Access**: `Role.Finance` (`libs/firebase/functions/src/lib/utilities/auth.utility.ts`) is granted to admins and to anyone with a `finance_users` doc (`{ userId }`). The route `admin/finance` sits before `admin` in `app-routes.ts` with `financeGuard`, so finance staff don't need to be admins.
+- **Data**: `getFinanceTransactions` merges `payments` (completed/refunded), legacy Venmo `donations`, and paid `enrollment` records (enrolled/revoked, `finalCost > 0`) by `timestamp` range (max 400 days). Rows without a stored category are inferred (donation → `donation`, medic → `medical-class`, enrollment → `tuition`), otherwise shown as Uncategorized.
+- **Braintree join**: `Braintree.getTransactionStatuses` searches by transaction id for status, payment method and settled refunds. It returns nothing in the emulator; the response's `braintreeStatusLoaded` flag drives a notice.
+- **Re-categorizing**: `setTransactionCategory` writes `finance_overrides/<source>__<docId>` (`FinanceOverrideRepository`), never the payment or enrollment record.
+- **Copy/export**: `libs/angular/admin/finance/src/lib/utilities/finance-table.ts` defines the columns and TSV/CSV output (plain numbers, `yyyy-mm-dd hh:mm` dates, so Sheets parses them). The grid supports click/drag/Shift-click/arrow-key selection and native Ctrl/⌘+C, plus Copy selection, Copy row, Copy all (with headers) and Download CSV.
+
 ### Platform Detection
 
 Some payment methods have platform restrictions.

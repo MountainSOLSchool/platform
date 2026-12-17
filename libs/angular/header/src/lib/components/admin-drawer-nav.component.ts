@@ -89,6 +89,22 @@ import { MatDividerModule } from '@angular/material/divider';
             </a>
             <a
                 mat-list-item
+                routerLink="/admin/finance"
+                routerLinkActive="active-link"
+            >
+                <mat-icon matListItemIcon>payments</mat-icon>
+                Finance
+            </a>
+            <a
+                mat-list-item
+                routerLink="/admin/payment-categories"
+                routerLinkActive="active-link"
+            >
+                <mat-icon matListItemIcon>category</mat-icon>
+                Payment Categories
+            </a>
+            <a
+                mat-list-item
                 routerLink="/admin/messages"
                 routerLinkActive="active-link"
             >

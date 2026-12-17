@@ -39,6 +39,11 @@ import type {
     PaymentCategory,
     PaymentCategoryInput,
     GetPaymentCategoriesResponse,
+    FinanceTransaction,
+    GetFinanceTransactionsRequest,
+    GetFinanceTransactionsResponse,
+    SetTransactionCategoryRequest,
+    SetTransactionCategoryResponse,
     SavePaymentCategoriesRequest,
     SavePaymentCategoriesResponse,
     GetDiscountRequest,
@@ -111,6 +116,11 @@ export type {
     PaymentCategory,
     PaymentCategoryInput,
     GetPaymentCategoriesResponse,
+    FinanceTransaction,
+    GetFinanceTransactionsRequest,
+    GetFinanceTransactionsResponse,
+    SetTransactionCategoryRequest,
+    SetTransactionCategoryResponse,
     SavePaymentCategoriesRequest,
     SavePaymentCategoriesResponse,
     GetDiscountRequest,
@@ -297,6 +307,16 @@ export class MountainSolApiService {
         SavePaymentCategoriesRequest,
         SavePaymentCategoriesResponse
     >(this.#functions, 'savePaymentCategories');
+
+    readonly getFinanceTransactions = declareFunction<
+        GetFinanceTransactionsRequest,
+        GetFinanceTransactionsResponse
+    >(this.#functions, 'getFinanceTransactions');
+
+    readonly setTransactionCategory = declareFunction<
+        SetTransactionCategoryRequest,
+        SetTransactionCategoryResponse
+    >(this.#functions, 'setTransactionCategory');
 
     readonly getDiscount = declareFunction<
         GetDiscountRequest,

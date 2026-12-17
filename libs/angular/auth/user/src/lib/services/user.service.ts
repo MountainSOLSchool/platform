@@ -38,6 +38,10 @@ export class UserService {
         return this.getRoles().pipe(map((roles) => roles.includes('admin')));
     }
 
+    isFinance(): Observable<boolean> {
+        return this.getRoles().pipe(map((roles) => roles.includes('finance')));
+    }
+
     isMedicAdmin(): Observable<boolean> {
         return this.getRoles().pipe(
             map((roles) => roles.includes('medic_admin'))

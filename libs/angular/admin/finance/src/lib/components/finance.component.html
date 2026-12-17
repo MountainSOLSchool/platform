@@ -1,0 +1,245 @@
+<div class="page">
+    <h1>Finance</h1>
+
+    <div class="filters">
+        <mat-form-field subscriptSizing="dynamic">
+            <mat-label>Period</mat-label>
+            <mat-select
+                [value]="preset()"
+                (selectionChange)="preset.set($event.value)"
+            >
+                <mat-option value="this-month">This month</mat-option>
+                <mat-option value="last-month">Last month</mat-option>
+                <mat-option value="ytd">Year to date</mat-option>
+                <mat-option value="last-year">Last year</mat-option>
+                <mat-option value="custom">Custom</mat-option>
+            </mat-select>
+        </mat-form-field>
+        <mat-form-field subscriptSizing="dynamic">
+            <mat-label>From</mat-label>
+            <input
+                matInput
+                type="date"
+                [ngModel]="from()"
+                (ngModelChange)="preset.set('custom'); from.set($event)"
+            />
+        </mat-form-field>
+        <mat-form-field subscriptSizing="dynamic">
+            <mat-label>To</mat-label>
+            <input
+                matInput
+                type="date"
+                [ngModel]="to()"
+                (ngModelChange)="preset.set('custom'); to.set($event)"
+            />
+        </mat-form-field>
+        <mat-form-field subscriptSizing="dynamic">
+            <mat-label>Categories</mat-label>
+            <mat-select
+                multiple
+                [value]="categoryFilter()"
+                (selectionChange)="categoryFilter.set($event.value)"
+            >
+                @for (c of categories(); track c.id) {
+                    <mat-option [value]="c.id">{{ c.name }}</mat-option>
+                }
+                <mat-option value="">Uncategorized</mat-option>
+            </mat-select>
+        </mat-form-field>
+        <mat-form-field subscriptSizing="dynamic">
+            <mat-label>Method</mat-label>
+            <mat-select
+                [value]="methodFilter()"
+                (selectionChange)="methodFilter.set($event.value)"
+            >
+                <mat-option value="">Any</mat-option>
+                <mat-option value="card">Card</mat-option>
+                <mat-option value="venmo">Venmo</mat-option>
+            </mat-select>
+        </mat-form-field>
+        <mat-form-field class="search" subscriptSizing="dynamic">
+            <mat-label>Search</mat-label>
+            <input
+                matInput
+                [ngModel]="search()"
+                (ngModelChange)="search.set($event)"
+            />
+        </mat-form-field>
+    </div>
+
+    @if (resource.isLoading()) {
+        <mat-progress-bar mode="indeterminate" />
+    }
+    @if (resource.error()) {
+        <p class="err" role="alert">
+            Could not load transactions. Try a shorter date range.
+        </p>
+    }
+
+    @if (totals().length) {
+        <div class="totals" aria-label="Net totals by category">
+            @for (t of totals(); track t.id) {
+                <button
+                    type="button"
+                    class="total"
+                    [class.on]="categoryFilter().includes(t.id)"
+                    (click)="toggleCategory(t.id)"
+                >
+                    <span>{{ t.name }} ({{ t.count }})</span>
+                    <strong>{{ t.net | currency }}</strong>
+                </button>
+            }
+        </div>
+    }
+
+    <div class="actions">
+        <button
+            mat-flat-button
+            color="primary"
+            [disabled]="!selection()"
+            (click)="copySelection()"
+        >
+            <mat-icon>content_copy</mat-icon>
+            Copy selection{{
+                selectionSize() ? ' (' + selectionSize() + ')' : ''
+            }}
+        </button>
+        <button
+            mat-stroked-button
+            [disabled]="!rows().length"
+            (click)="copyAll()"
+        >
+            <mat-icon>table_view</mat-icon> Copy all {{ rows().length }} rows
+        </button>
+        <button
+            mat-stroked-button
+            [disabled]="!rows().length"
+            (click)="downloadCsv()"
+        >
+            <mat-icon>download</mat-icon> Download CSV
+        </button>
+        <span class="hint">
+            Net shown: <strong>{{ filteredNet() | currency }}</strong> · Click
+            or drag across cells, Shift-click to extend, Ctrl/⌘+C to copy
+        </span>
+    </div>
+    @if (resource.value() && !resource.value()!.braintreeStatusLoaded) {
+        <p class="hint">
+            Braintree status and refunds couldn't be loaded; showing portal
+            records only.
+        </p>
+    }
+
+    <!-- Keyboard-driven grid: arrows move, Shift extends, Ctrl/⌘+A selects all. -->
+    <div
+        class="grid"
+        tabindex="0"
+        role="grid"
+        aria-label="Transactions"
+        [attr.aria-rowcount]="rows().length"
+        (keydown)="onGridKeydown($event)"
+        (copy)="onGridCopy($event)"
+    >
+        <table>
+            <thead>
+                <tr>
+                    <th class="num" scope="col"><span class="sr">Row</span></th>
+                    @for (c of columns; track c.key) {
+                        <th scope="col" [class.right]="c.numeric">
+                            {{ c.header }}
+                        </th>
+                    }
+                </tr>
+            </thead>
+            <tbody>
+                @for (t of rows(); track t.id; let r = $index) {
+                    <tr>
+                        <th class="num" scope="row">
+                            <button
+                                type="button"
+                                class="rowsel"
+                                [attr.aria-label]="'Select row ' + (r + 1)"
+                                (click)="selectRow($event, r)"
+                            >
+                                {{ r + 1 }}
+                            </button>
+                            <button
+                                mat-icon-button
+                                class="rowcopy"
+                                matTooltip="Copy row"
+                                aria-label="Copy row"
+                                (click)="copyRow(r)"
+                            >
+                                <mat-icon>content_copy</mat-icon>
+                            </button>
+                        </th>
+                        @for (c of columns; track c.key; let col = $index) {
+                            <td
+                                role="gridcell"
+                                [class.sel]="isSelected(r, col)"
+                                [class.right]="c.numeric"
+                                (mousedown)="onCellMouseDown($event, r, col)"
+                                (mouseenter)="onCellMouseEnter(r, col)"
+                            >
+                                @if (c.key === 'category') {
+                                    <button
+                                        type="button"
+                                        class="cat"
+                                        [class.unset]="!t.categoryId"
+                                        [matMenuTriggerFor]="catMenu"
+                                        [matMenuTriggerData]="{ t }"
+                                        (mousedown)="$event.stopPropagation()"
+                                    >
+                                        {{ t.categoryName }}
+                                        @if (t.categoryOverridden) {
+                                            <mat-icon
+                                                inline
+                                                matTooltip="Changed on this page"
+                                                >edit</mat-icon
+                                            >
+                                        }
+                                    </button>
+                                } @else if (
+                                    c.key === 'amount' || c.key === 'refunded'
+                                ) {
+                                    {{
+                                        c.value(t)
+                                            ? (+c.value(t) | currency)
+                                            : ''
+                                    }}
+                                } @else {
+                                    {{ c.value(t) }}
+                                }
+                            </td>
+                        }
+                    </tr>
+                } @empty {
+                    @if (!resource.isLoading()) {
+                        <tr>
+                            <td
+                                [attr.colspan]="columns.length + 1"
+                                class="empty"
+                            >
+                                No payments in this period.
+                            </td>
+                        </tr>
+                    }
+                }
+            </tbody>
+        </table>
+    </div>
+</div>
+
+<mat-menu #catMenu="matMenu">
+    <ng-template matMenuContent let-t="t">
+        @for (c of categories(); track c.id) {
+            <button
+                mat-menu-item
+                [disabled]="c.id === t.categoryId"
+                (click)="setCategory(t, c.id)"
+            >
+                {{ c.name }}
+            </button>
+        }
+    </ng-template>
+</mat-menu>
