@@ -5,6 +5,7 @@ export default {
     'semester-setup': 'Semester Setup',
     'enrollment-discounts': 'Enrollment & Discounts',
     'students-rosters': 'Students & Rosters',
+    finance: 'Finance',
     medic: 'Medic Admin',
     'helping-families': 'Helping Families',
 };

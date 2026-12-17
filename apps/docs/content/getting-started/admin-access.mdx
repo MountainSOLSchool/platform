@@ -10,14 +10,15 @@ automatically if your account has been granted access.
 
 <Shot slug="admin-login" caption="The portal sign-in screen (shared with families)." />
 
-## The two kinds of access
+## Kinds of access
 
 | Access | What it unlocks |
 | --- | --- |
 | **Admin** | The full admin suite — classes, enrollments, discounts, students, reports, t-shirts, and enrollment messages |
 | **Medic admin** | Only the separate Medic program admin |
+| **Finance** | Only the [Finance page](/finance), for people such as a treasurer who don't need the other admin tools. Admins can already see it. |
 
-These are independent — a person can have one, both, or neither. Most staff who
+These are independent — a person can have any combination of them, or none. Most staff who
 run youth-program enrollment have **Admin**; Medic-program coordinators have
 **Medic admin**. See [Medic Admin](/medic) for that area.
 
@@ -31,6 +32,7 @@ with links to every area:
 - **Manage Discounts** — discount codes ([Enrollment & Discounts](/enrollment-discounts))
 - **Student Info Sheets**, **Class Forms and Contacts**, **T-shirt Sizes** ([Students & Rosters](/students-rosters))
 - **Enrollment Messages** — banners on the enrollment page ([Semester Setup](/semester-setup))
+- **Finance** and **Payment Categories** — payments by category, and the category list ([Finance](/finance))
 
 See the [Dashboard overview](/getting-started/dashboard) for the full map.
 
@@ -42,7 +44,7 @@ Access is granted by the Mountain SOL team — there's no self-serve setting in 
 portal. The person just needs to have **signed in to the portal at least once**
 so their account exists.
 
-To **get** Admin or Medic-admin access, or to **grant** it to a new staff member,
+To **get** Admin, Medic-admin or Finance access, or to **grant** it to a new staff member,
 contact **david@mountainsol.org** with the staff member's sign-in email and which
 access they need. Removing access works the same way.
 
@@ -53,7 +55,7 @@ access they need. Removing access works the same way.
   Doc-maintainer notes (not shown to readers):
   - Sign-in: shared Firebase Auth email/password; same login as families.
   - Roles resolved server-side via the `roles` Cloud Function.
-    Role enum: admin / medic_admin.
+    Role enum: admin / medic_admin / finance (finance = admins + `finance_users`).
   - Access is stored in Firestore `admins` / `medic_admins` collections keyed by
     Firebase Auth userId; granting = add a doc, removing = delete it.
   - Enforced by adminGuard / medicAdminGuard (redirect home) AND a server-side
