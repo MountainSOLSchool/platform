@@ -1,4 +1,8 @@
-import type { FinanceTransaction } from '@sol/ts/firebase/api-types';
+import {
+    NOT_IN_BRAINTREE,
+    netAmount,
+    type FinanceTransaction,
+} from '@sol/ts/firebase/api-types';
 
 export interface FinanceColumn {
     key: string;
@@ -35,6 +39,12 @@ export const FINANCE_COLUMNS: FinanceColumn[] = [
         numeric: true,
         value: (t) => money(t.refundedAmount),
     },
+    {
+        key: 'net',
+        header: 'Net',
+        numeric: true,
+        value: (t) => netAmount(t).toFixed(2),
+    },
     { key: 'category', header: 'Category', value: (t) => t.categoryName },
     { key: 'payer', header: 'Payer', value: (t) => t.payerName },
     { key: 'email', header: 'Email', value: (t) => t.payerEmail },
@@ -44,7 +54,10 @@ export const FINANCE_COLUMNS: FinanceColumn[] = [
     {
         key: 'status',
         header: 'Status',
-        value: (t) => t.braintreeStatus ?? t.status,
+        value: (t) =>
+            t.braintreeStatus === NOT_IN_BRAINTREE
+                ? 'Not in Braintree'
+                : (t.braintreeStatus ?? t.status),
     },
     {
         key: 'invoice',

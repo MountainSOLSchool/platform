@@ -202,6 +202,22 @@ describe('Finance Functions', () => {
         expect(row?.categoryOverridden).toBe(true);
     });
 
+    it("undoing a change restores the record's own category", async () => {
+        const undo = await callFunction({
+            functionName: 'setTransactionCategory',
+            data: { id: 'payment/legacyService', categoryId: '' },
+            idToken: financeUser.idToken,
+        });
+        expect(undo.status).toBe(200);
+
+        const row = byId(
+            (await load(adminUser.idToken)).data?.transactions,
+            'payment/legacyService'
+        );
+        expect(row?.categoryId).toBe('');
+        expect(row?.categoryOverridden).toBe(false);
+    });
+
     it('validates re-categorize requests', async () => {
         for (const data of [
             { id: '../admins/x', categoryId: 'donation' },

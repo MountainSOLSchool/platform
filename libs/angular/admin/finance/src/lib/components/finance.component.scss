@@ -135,3 +135,11 @@ td.sel {
     border-radius: 8px;
     color: var(--sol-error);
 }
+.stale {
+    opacity: 0.5;
+    pointer-events: none;
+}
+tr.uncollected td {
+    color: var(--sol-on-surface-variant);
+    text-decoration: line-through;
+}
