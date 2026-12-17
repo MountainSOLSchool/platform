@@ -1,3 +1,4 @@
+import { SystemPaymentCategory } from '@sol/payments/domain';
 import { Functions } from '@sol/firebase/functions';
 import { Braintree } from '@sol/payments/braintree';
 import { DatabaseUtility } from '@sol/firebase/database';
@@ -14,6 +15,7 @@ export interface DonationDbo {
     errors?: string[];
     source?: 'donation_page_venmo';
     purpose?: string;
+    categoryId: string;
 }
 
 export interface DonationSummary {
@@ -80,6 +82,7 @@ export const donateVenmo = Functions.endpoint
                 currency: 'USD',
                 paymentMethod: 'venmo',
                 status: 'pending',
+                categoryId: SystemPaymentCategory.Donation,
                 source: 'donation_page_venmo',
                 purpose,
             };
@@ -94,7 +97,7 @@ export const donateVenmo = Functions.endpoint
                     nonce: paymentMethodNonce,
                     deviceData: deviceData,
                     customFields: {
-                        purpose: 'charitable_donation',
+                        purpose: SystemPaymentCategory.Donation,
                         ...(purpose ? { note: purpose } : {}),
                     },
                 });

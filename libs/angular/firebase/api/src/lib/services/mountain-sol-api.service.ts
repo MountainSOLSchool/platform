@@ -36,6 +36,11 @@ import type {
     GetMedicEnrollmentsRequest,
     GetMedicEnrollmentsResponse,
     GetDiscountsResponse,
+    PaymentCategory,
+    PaymentCategoryInput,
+    GetPaymentCategoriesResponse,
+    SavePaymentCategoriesRequest,
+    SavePaymentCategoriesResponse,
     GetDiscountRequest,
     GetDiscountResponse,
     GetActiveMultiClassDiscountResponse,
@@ -103,6 +108,11 @@ export type {
     GetMedicEnrollmentsRequest,
     GetMedicEnrollmentsResponse,
     GetDiscountsResponse,
+    PaymentCategory,
+    PaymentCategoryInput,
+    GetPaymentCategoriesResponse,
+    SavePaymentCategoriesRequest,
+    SavePaymentCategoriesResponse,
     GetDiscountRequest,
     GetDiscountResponse,
     GetActiveMultiClassDiscountResponse,
@@ -277,6 +287,16 @@ export class MountainSolApiService {
         this.#functions,
         'getDiscounts'
     );
+
+    readonly getPaymentCategories = declareFunction<
+        void,
+        GetPaymentCategoriesResponse
+    >(this.#functions, 'getPaymentCategories');
+
+    readonly savePaymentCategories = declareFunction<
+        SavePaymentCategoriesRequest,
+        SavePaymentCategoriesResponse
+    >(this.#functions, 'savePaymentCategories');
 
     readonly getDiscount = declareFunction<
         GetDiscountRequest,

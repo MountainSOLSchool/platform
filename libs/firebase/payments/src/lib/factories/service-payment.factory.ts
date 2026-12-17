@@ -35,6 +35,10 @@ export class ServicePaymentFactory implements PaymentFactory<ServicePaymentReque
             errors.push('Address is required.');
         }
 
+        if (!request.categoryId?.trim()) {
+            errors.push('Category is required.');
+        }
+
         if (!request.purpose?.trim()) {
             errors.push('Purpose is required.');
         }
@@ -60,6 +64,7 @@ export class ServicePaymentFactory implements PaymentFactory<ServicePaymentReque
             payerEmail: request.payerEmail,
             payerAddress: request.payerAddress,
             purpose: request.purpose,
+            categoryId: request.categoryId,
             invoiceNumber: request.invoiceNumber,
         };
     }

@@ -17,6 +17,9 @@ export interface PaymentDbo {
     payerAddress?: string;
     invoiceNumber?: string;
     purpose?: string;
+    categoryId: string;
+    /** Name at time of payment, so records stay readable if the category is renamed. */
+    categoryName?: string;
     referralSource?: string;
     source?: string;
 }

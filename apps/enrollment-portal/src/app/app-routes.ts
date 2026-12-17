@@ -105,6 +105,14 @@ export const appRoutes: Routes = [
                                             ),
                                     },
                                     {
+                                        path: 'payment-categories',
+                                        loadComponent: () =>
+                                            import('@sol/angular/admin/payment-categories').then(
+                                                (m) =>
+                                                    m.PaymentCategoriesComponent
+                                            ),
+                                    },
+                                    {
                                         path: 'messages',
                                         loadComponent: () =>
                                             import('@sol/angular/admin/enrollment-messages').then(
