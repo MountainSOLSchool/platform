@@ -211,6 +211,19 @@ nx test --coverage
 nx affected:test
 ```
 
+### Functions Integration Tests
+
+```bash
+# Hermetic suite against the emulators (Braintree mocked)
+npx nx run functions-integration-tests:test-with-emulators
+
+# Braintree sandbox tier: real sandbox sales from the emulator.
+# Needs sandbox creds in the repo-root .secret.local.
+npx nx run functions-integration-tests:test-sandbox-with-emulators
+```
+
+The sandbox tier lives in `apps/functions-integration-tests/src/sandbox/`, and the hermetic `test` target ignores it. See [Payment Processing → Integration test tiers](./payment-processing.md#integration-test-tiers) for the switch, credentials and the custom-field requirement.
+
 ### Running Tests in Watch Mode
 
 ```bash

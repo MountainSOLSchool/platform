@@ -28,13 +28,20 @@ export class Braintree {
             string
         >
     ) {
-        this.isEmulator = process.env['FUNCTIONS_EMULATOR'] === 'true';
+        const inEmulator = process.env['FUNCTIONS_EMULATOR'] === 'true';
+        // Opt-in for the sandbox integration tier: the emulator then talks to
+        // the real Braintree sandbox instead of returning mocks. Never PROD.
+        const sandboxInEmulator =
+            inEmulator &&
+            process.env['BRAINTREE_SANDBOX_IN_EMULATOR'] === 'true';
+        this.isEmulator = inEmulator && !sandboxInEmulator;
         if (this.isEmulator) {
             this.gateway = undefined as unknown as BraintreeGateway;
             this.venmoProfileId = '';
             return;
         }
-        const isProd = this.strings.BRAINTREE_ENV === 'PROD';
+        const isProd =
+            !sandboxInEmulator && this.strings.BRAINTREE_ENV === 'PROD';
         const envSuffix = isProd ? '_PROD' : '';
         this.gateway = new BraintreeGateway({
             environment: isProd ? Environment.Production : Environment.Sandbox,

@@ -313,6 +313,29 @@ Any future expiration date and any CVV work in sandbox.
 
 Braintree sandbox provides test Venmo accounts.
 
+### Integration test tiers
+
+| Tier | What hits Braintree | Where it runs |
+|------|---------------------|---------------|
+| Hermetic (`functions-integration-tests:test`) | Nothing: in the emulator `Braintree` returns `EMULATOR_MOCK_TRANSACTION` | Every PR (`Firebase Integration Tests`) |
+| Sandbox (`functions-integration-tests:test-sandbox`) | The real Braintree sandbox, from the emulator | Every PR with sandbox secrets (`Braintree Sandbox Integration Tests`); skipped on forks |
+| Paid enrollment e2e | The real sandbox, through the browser on deployed dev | Post-merge (`E2E_TARGET=dev`) |
+
+The sandbox tier (`apps/functions-integration-tests/src/sandbox/`) calls `payment`, `donate`, `donateVenmo`, `enrollMedic` and the paid path of `enroll` with Braintree's server-side test nonces (`fake-valid-nonce`, `fake-venmo-account-nonce`, `fake-consumed-nonce`) and decline amounts ($2000.00–$2999.99). The `fake-processor-declined-*` nonces only fail card verification, not a sale, so declines use amounts. After each sale it looks the transaction up with `gateway.transaction.find` and asserts amount, status, `customFields` (`purpose`, `note`), `orderId` and customer email. Declines must return 400 (enroll: 200 with `success: false`) and leave the Firestore record `failed`.
+
+- **Switch**: `BRAINTREE_SANDBOX_IN_EMULATOR=true` makes `libs/firebase/braintree/src/lib/braintree.utility.ts` use the sandbox gateway with the non-`_PROD` secrets inside the emulator. It never selects production, even when `BRAINTREE_ENV=PROD`, and it does nothing outside the emulator. Without it the emulator stays mocked.
+- **Expected values**: `EXPECTED_PURPOSE` in `src/sandbox/sandbox-env.ts` holds the `customFields.purpose` each endpoint sends: the payment's finance category id (#379), e.g. `donation`, `tuition`, `medical-class`.
+- **Venmo**: `BRAINTREE_VENMO_PROFILE_ID` (CI: `BRAINTREE_SANDBOX_VENMO_PROFILE_ID`) must be a profile of the sandbox merchant; the production profile id fails with "Venmo Profile ID does not exist".
+- **Custom fields**: every key in `customFields` must be defined as **Store and Pass Back** in the *sandbox* Control Panel (Settings → Processing → Custom Fields), separately from production. If a field is missing, the sale fails and the test says so.
+
+Run it locally (needs Java 21 for the emulators). Put the **sandbox** credentials in the non-`_PROD` names in the repo-root `.secret.local` (gitignored). The `_PROD` names can hold any placeholder:
+
+```bash
+npx nx run functions-integration-tests:test-sandbox-with-emulators
+```
+
+That builds the functions and runs `BRAINTREE_SANDBOX_IN_EMULATOR=true firebase emulators:exec --project=emulator ... "nx run functions-integration-tests:test-sandbox"`. Without the flag or credentials the suite skips itself. CI reads the GitHub secrets `BRAINTREE_SANDBOX_MERCHANT_ID`, `BRAINTREE_SANDBOX_PUBLIC_KEY`, `BRAINTREE_SANDBOX_PRIVATE_KEY` and `BRAINTREE_SANDBOX_VENMO_PROFILE_ID`.
+
 ## Security Best Practices
 
 ### 1. Never Store Card Data
