@@ -15,6 +15,23 @@
             "options": {
                 "command": "npx nx run functions:build && firebase emulators:exec --project=emulator --only auth,firestore,functions \"npx nx run functions-integration-tests:test\""
             }
+        },
+        "test-sandbox": {
+            "executor": "nx:run-commands",
+            "cache": false,
+            "options": {
+                "cwd": "apps/functions-integration-tests",
+                "env": {
+                    "TS_NODE_COMPILER_OPTIONS": "{\"moduleResolution\":\"node10\",\"module\":\"commonjs\",\"customConditions\":null}"
+                },
+                "command": "jest --config jest.sandbox.config.ts --runInBand"
+            }
+        },
+        "test-sandbox-with-emulators": {
+            "executor": "nx:run-commands",
+            "options": {
+                "command": "npx nx run functions:build && BRAINTREE_SANDBOX_IN_EMULATOR=true firebase emulators:exec --project=emulator --only auth,firestore,functions \"npx nx run functions-integration-tests:test-sandbox\""
+            }
         }
     }
 }

@@ -95,3 +95,86 @@ function convertValue(value: unknown): unknown {
     }
     return { stringValue: String(value) };
 }
+
+export interface FirestoreDoc {
+    id: string;
+    data: Record<string, unknown>;
+}
+
+export async function getFirestoreDoc(
+    collectionPath: string,
+    docId: string
+): Promise<Record<string, unknown> | undefined> {
+    const url = `${FIRESTORE_URL}/v1/projects/${EMULATOR_CONFIG.projectId}/databases/(default)/documents/${collectionPath}/${docId}`;
+    const response = await fetch(url, {
+        headers: { Authorization: 'Bearer owner' },
+    });
+    if (response.status === 404) {
+        return undefined;
+    }
+    if (!response.ok) {
+        throw new Error(
+            `Failed to read Firestore doc ${collectionPath}/${docId}: ${await response.text()}`
+        );
+    }
+    const doc = (await response.json()) as {
+        fields?: Record<string, unknown>;
+    };
+    return convertFromFirestoreFields(doc.fields ?? {});
+}
+
+export async function listFirestoreDocs(
+    collectionPath: string
+): Promise<FirestoreDoc[]> {
+    const url = `${FIRESTORE_URL}/v1/projects/${EMULATOR_CONFIG.projectId}/databases/(default)/documents/${collectionPath}?pageSize=300`;
+    const response = await fetch(url, {
+        headers: { Authorization: 'Bearer owner' },
+    });
+    if (!response.ok) {
+        throw new Error(
+            `Failed to list Firestore collection ${collectionPath}: ${await response.text()}`
+        );
+    }
+    const body = (await response.json()) as {
+        documents?: Array<{ name: string; fields?: Record<string, unknown> }>;
+    };
+    return (body.documents ?? []).map((doc) => ({
+        id: doc.name.split('/').pop() ?? '',
+        data: convertFromFirestoreFields(doc.fields ?? {}),
+    }));
+}
+
+function convertFromFirestoreFields(
+    fields: Record<string, unknown>
+): Record<string, unknown> {
+    const data: Record<string, unknown> = {};
+    for (const [key, value] of Object.entries(fields)) {
+        data[key] = convertFromValue(value as Record<string, unknown>);
+    }
+    return data;
+}
+
+function convertFromValue(value: Record<string, unknown>): unknown {
+    if ('stringValue' in value) return value['stringValue'];
+    if ('integerValue' in value) return Number(value['integerValue']);
+    if ('doubleValue' in value) return value['doubleValue'];
+    if ('booleanValue' in value) return value['booleanValue'];
+    if ('nullValue' in value) return null;
+    if ('timestampValue' in value)
+        return new Date(value['timestampValue'] as string);
+    if ('referenceValue' in value) return value['referenceValue'];
+    if ('arrayValue' in value) {
+        const values =
+            (value['arrayValue'] as { values?: unknown[] }).values ?? [];
+        return values.map((v) =>
+            convertFromValue(v as Record<string, unknown>)
+        );
+    }
+    if ('mapValue' in value) {
+        return convertFromFirestoreFields(
+            (value['mapValue'] as { fields?: Record<string, unknown> })
+                .fields ?? {}
+        );
+    }
+    return undefined;
+}

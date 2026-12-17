@@ -1,0 +1,508 @@
+import {
+    callFunction,
+    clearAuthEmulator,
+    clearFirestoreEmulator,
+    createTestUser,
+    FirestoreTimestamp,
+    getFirestoreDoc,
+    listFirestoreDocs,
+    setFirestoreDoc,
+} from '../utils';
+import type { TestUser } from '../utils';
+import {
+    DECLINE_AMOUNT,
+    describeSandbox,
+    EXPECTED_PURPOSE,
+    expectSaleAccepted,
+    findTransaction,
+    NONCES,
+    RUN_TAG,
+} from './sandbox-env';
+
+/**
+ * Calls the payment endpoints against the real Braintree sandbox (the
+ * emulator runs with BRAINTREE_SANDBOX_IN_EMULATOR=true) and checks what
+ * Braintree actually recorded, not just what our function returned.
+ */
+
+const SUBMITTED = 'submitted_for_settlement';
+
+interface PaymentSuccess {
+    success: true;
+    paymentId: string;
+    transactionId: string;
+    amount: number;
+}
+
+interface DonationSuccess {
+    success: true;
+    donationId: string;
+    transactionId: string;
+    amount: number;
+}
+
+interface FailureBody {
+    success: false;
+    errors?: string[];
+    message?: string;
+    error?: string;
+}
+
+function servicePayment(overrides: Record<string, unknown> = {}) {
+    return {
+        amount: 25.5,
+        paymentMethodNonce: NONCES.card,
+        deviceData: '{}',
+        paymentMethodType: 'CreditCard',
+        payerName: 'Sandbox Payer',
+        payerEmail: 'sandbox-payer@test.com',
+        payerAddress: '123 Test St, Testville CO',
+        purpose: `Field trip fee ${RUN_TAG}`,
+        invoiceNumber: `${RUN_TAG}-invoice`,
+        ...overrides,
+    };
+}
+
+function donation(overrides: Record<string, unknown> = {}) {
+    return {
+        amount: 15,
+        paymentMethodNonce: NONCES.card,
+        deviceData: '{}',
+        paymentMethodType: 'CreditCard',
+        donorName: 'Sandbox Donor',
+        donorEmail: 'sandbox-donor@test.com',
+        memo: `In honor of ${RUN_TAG}`,
+        ...overrides,
+    };
+}
+
+describeSandbox('Braintree sandbox: payment endpoints', () => {
+    beforeAll(async () => {
+        await clearFirestoreEmulator();
+    });
+
+    describe('payment (Make Payment)', () => {
+        it('records the sale in Braintree with amount, purpose, note and orderId', async () => {
+            const request = servicePayment();
+            const response = await callFunction<unknown, PaymentSuccess>({
+                functionName: 'payment',
+                data: request,
+            });
+            expectSaleAccepted(response, 'payment');
+
+            const { transactionId, paymentId } = response.data!;
+            const txn = await findTransaction(transactionId);
+            expect(txn.amount).toBe('25.50');
+            expect(txn.status).toBe(SUBMITTED);
+            expect(txn.paymentInstrumentType).toBe('credit_card');
+            expect(txn.orderId).toBe(request.invoiceNumber);
+            expect(txn.customer.email).toBe(request.payerEmail);
+            expect(txn.customFields).toEqual({
+                purpose: EXPECTED_PURPOSE.payment,
+                note: request.purpose,
+            });
+
+            const record = await getFirestoreDoc('payments', paymentId);
+            expect(record).toMatchObject({
+                status: 'completed',
+                transactionId,
+                paymentType: 'service_payment',
+            });
+        });
+
+        it('returns 400 and marks the record failed for a processor-declined card', async () => {
+            await expectDeclinedPayment(
+                'payment',
+                servicePayment({
+                    paymentMethodNonce: NONCES.processorDeclinedVisa,
+                    invoiceNumber: `${RUN_TAG}-declined-nonce`,
+                })
+            );
+        });
+
+        it('returns 400 and marks the record failed for a decline amount', async () => {
+            await expectDeclinedPayment(
+                'payment',
+                servicePayment({
+                    amount: DECLINE_AMOUNT,
+                    invoiceNumber: `${RUN_TAG}-declined-amount`,
+                })
+            );
+        });
+    });
+
+    describe('donate', () => {
+        it('records a card donation with purpose and note, and no orderId', async () => {
+            const request = donation();
+            const response = await callFunction<unknown, DonationSuccess>({
+                functionName: 'donate',
+                data: request,
+            });
+            expectSaleAccepted(response, 'donate');
+
+            const { transactionId, donationId } = response.data!;
+            const txn = await findTransaction(transactionId);
+            expect(txn.amount).toBe('15.00');
+            expect(txn.status).toBe(SUBMITTED);
+            expect(txn.orderId).toBeFalsy();
+            expect(txn.customFields).toEqual({
+                purpose: EXPECTED_PURPOSE.donate,
+                note: request.memo,
+            });
+
+            const record = await getFirestoreDoc('payments', donationId);
+            expect(record).toMatchObject({
+                status: 'completed',
+                transactionId,
+                paymentType: 'donation',
+            });
+        });
+
+        it('omits the note custom field when there is no memo', async () => {
+            const response = await callFunction<unknown, DonationSuccess>({
+                functionName: 'donate',
+                data: donation({ memo: undefined, amount: 16 }),
+            });
+            expectSaleAccepted(response, 'donate without memo');
+
+            const txn = await findTransaction(response.data!.transactionId);
+            expect(txn.customFields).toEqual({
+                purpose: EXPECTED_PURPOSE.donate,
+            });
+        });
+
+        it('records a Venmo donation through the donate endpoint', async () => {
+            const response = await callFunction<unknown, DonationSuccess>({
+                functionName: 'donate',
+                data: donation({
+                    paymentMethodNonce: NONCES.venmo,
+                    paymentMethodType: 'VenmoAccount',
+                    amount: 17,
+                }),
+            });
+            expectSaleAccepted(response, 'donate (Venmo)');
+
+            const txn = await findTransaction(response.data!.transactionId);
+            expect(txn.paymentInstrumentType).toBe('venmo_account');
+            expect(txn.amount).toBe('17.00');
+            expect(txn.status).toBe(SUBMITTED);
+        });
+
+        it('returns 400 and marks the record failed for a declined card', async () => {
+            await expectDeclinedPayment(
+                'donate',
+                donation({
+                    paymentMethodNonce: NONCES.processorDeclinedVisa,
+                })
+            );
+        });
+    });
+
+    describe('donateVenmo', () => {
+        it('records a Venmo donation with the charitable_donation purpose', async () => {
+            const memo = `Venmo memo ${RUN_TAG}`;
+            const response = await callFunction<unknown, DonationSuccess>({
+                functionName: 'donateVenmo',
+                data: {
+                    amount: 20,
+                    paymentMethodNonce: NONCES.venmo,
+                    deviceData: '{}',
+                    memo,
+                },
+            });
+            expectSaleAccepted(response, 'donateVenmo');
+
+            const { transactionId, donationId } = response.data!;
+            const txn = await findTransaction(transactionId);
+            expect(txn.amount).toBe('20.00');
+            expect(txn.status).toBe(SUBMITTED);
+            expect(txn.paymentInstrumentType).toBe('venmo_account');
+            expect(txn.customFields).toEqual({
+                purpose: EXPECTED_PURPOSE.donateVenmo,
+                note: memo,
+            });
+
+            const record = await getFirestoreDoc('donations', donationId);
+            expect(record).toMatchObject({
+                status: 'completed',
+                transactionId,
+            });
+        });
+
+        it('returns 400 and marks the donation failed when the processor declines', async () => {
+            const response = await callFunction<unknown, unknown>({
+                functionName: 'donateVenmo',
+                data: {
+                    amount: 21,
+                    paymentMethodNonce: NONCES.processorDeclinedVisa,
+                    deviceData: '{}',
+                },
+            });
+            expect(response.status).toBe(400);
+
+            const failed = (await listFirestoreDocs('donations')).filter(
+                (d) => d.data['status'] === 'failed' && d.data['amount'] === 21
+            );
+            expect(failed).toHaveLength(1);
+        });
+    });
+
+    describe('enrollMedic', () => {
+        const CLASS_ID = `${RUN_TAG}-medic`;
+
+        beforeAll(async () => {
+            await setFirestoreDoc('medic_classes', CLASS_ID, {
+                name: 'Sandbox Wilderness First Aid',
+                status: 'published',
+                cost: 175,
+                enrolledCount: 0,
+                maxStudents: 20,
+                location: 'Test Field',
+                date: '2027-03-01',
+                time: '9am',
+            });
+        });
+
+        it('charges the class cost and records the enrollment', async () => {
+            const response = await callFunction<
+                unknown,
+                { success: true; enrollmentId: string; transactionId: string }
+            >({
+                functionName: 'enrollMedic',
+                data: {
+                    classId: CLASS_ID,
+                    studentName: 'Sandbox Medic',
+                    studentEmail: 'sandbox-medic@test.com',
+                    paymentMethodNonce: NONCES.card,
+                    deviceData: '{}',
+                    paymentMethodType: 'CreditCard',
+                },
+            });
+            expectSaleAccepted(response, 'enrollMedic');
+
+            const txn = await findTransaction(response.data!.transactionId);
+            expect(txn.amount).toBe('175.00');
+            expect(txn.status).toBe(SUBMITTED);
+            expect(txn.customFields).toEqual({
+                purpose: EXPECTED_PURPOSE.enrollMedic,
+                note: 'medic_class',
+            });
+
+            const enrollment = await getFirestoreDoc(
+                'medic_enrollments',
+                response.data!.enrollmentId
+            );
+            expect(enrollment).toMatchObject({
+                status: 'enrolled',
+                transactionId: response.data!.transactionId,
+            });
+        });
+
+        it('returns 400 for a declined card and does not enroll', async () => {
+            const before = await listFirestoreDocs('medic_enrollments');
+            const response = await callFunction<unknown, unknown>({
+                functionName: 'enrollMedic',
+                data: {
+                    classId: CLASS_ID,
+                    studentName: 'Declined Medic',
+                    studentEmail: 'declined-medic@test.com',
+                    paymentMethodNonce: NONCES.processorDeclinedVisa,
+                    deviceData: '{}',
+                    paymentMethodType: 'CreditCard',
+                },
+            });
+            expect(response.status).toBe(400);
+
+            const after = await listFirestoreDocs('medic_enrollments');
+            expect(after).toHaveLength(before.length);
+            const failedPayments = (await listFirestoreDocs('payments')).filter(
+                (d) =>
+                    d.data['payerEmail'] === 'declined-medic@test.com' &&
+                    d.data['status'] === 'failed'
+            );
+            expect(failedPayments).toHaveLength(1);
+        });
+    });
+});
+
+describeSandbox('Braintree sandbox: enroll (paid path)', () => {
+    const SEMESTER_ID = `${RUN_TAG}-semester`;
+    let user: TestUser;
+
+    beforeAll(async () => {
+        await clearAuthEmulator();
+        user = await createTestUser(
+            'sandbox-enroller@test.com',
+            'testpassword123'
+        );
+    });
+
+    afterAll(async () => {
+        await clearAuthEmulator();
+    });
+
+    async function enrollInClass(classId: string, cost: number) {
+        const future = new Date();
+        future.setFullYear(future.getFullYear() + 1);
+        const past = new Date();
+        past.setFullYear(past.getFullYear() - 1);
+        await setFirestoreDoc(`semesters/${SEMESTER_ID}/classes`, classId, {
+            name: `Sandbox class ${classId}`,
+            description: 'Sandbox class',
+            live: true,
+            cost,
+            location: 'Room A',
+            weekday: 'Monday',
+            daily_times: '9:00 AM - 12:00 PM',
+            class_type: 'Standard',
+            grade_range_start: 1,
+            grade_range_end: 5,
+            thumbnailUrl: '',
+            paused_for_enrollment: false,
+            for_information_only: false,
+            max_student_size: 12,
+            min_student_size: 1,
+            instructors: [],
+            students: [],
+            start: new FirestoreTimestamp(past),
+            end: new FirestoreTimestamp(future),
+            registration_end_date: new FirestoreTimestamp(future),
+        });
+
+        return callFunction<unknown, { success: boolean; finalCost: number }>({
+            functionName: 'enroll',
+            idToken: user.idToken,
+            data: {
+                selectedClasses: [{ id: classId, semesterId: SEMESTER_ID }],
+                student: studentForm(),
+                releaseSignatures: [],
+                discountCodes: [],
+                userCostsToSelectedClassIds: {},
+                additionalOptionIdsByClassId: {},
+                paymentMethod: { nonce: NONCES.card, deviceData: '{}' },
+            },
+        });
+    }
+
+    async function enrollmentsFor(classId: string) {
+        return (await listFirestoreDocs('enrollment')).filter((d) =>
+            (d.data['classes'] as Array<{ id: string }> | undefined)?.some(
+                (c) => c.id === classId
+            )
+        );
+    }
+
+    it('charges the class cost and records the transaction on the enrollment', async () => {
+        const classId = `${RUN_TAG}-paid`;
+        const response = await enrollInClass(classId, 120);
+        expectSaleAccepted(response, 'enroll');
+        expect(response.data!.finalCost).toBe(120);
+
+        const enrolled = (await enrollmentsFor(classId)).find(
+            (d) => d.data['status'] === 'enrolled'
+        );
+        const transactionId = enrolled?.data['transactionId'] as string;
+        expect(transactionId).toBeTruthy();
+
+        const txn = await findTransaction(transactionId);
+        expect(txn.amount).toBe('120.00');
+        expect(txn.status).toBe(SUBMITTED);
+        expect(txn.customer.email).toBe(studentForm().contactEmail);
+        // enroll sends no custom fields yet; finance categories (#379) add `purpose`.
+        expect(txn.customFields ?? {}).toEqual({});
+    });
+
+    it('reports a decline without enrolling and records a failed enrollment', async () => {
+        const classId = `${RUN_TAG}-declined`;
+        const response = await enrollInClass(classId, DECLINE_AMOUNT);
+
+        // enroll answers a decline with 200 + success:false, unlike the
+        // payment endpoints' 400.
+        expect(response.status).toBe(200);
+        expect(response.data!.success).toBe(false);
+
+        const statuses = (await enrollmentsFor(classId)).map(
+            (d) => d.data['status']
+        );
+        expect(statuses).toContain('failed');
+        expect(statuses).not.toContain('enrolled');
+    });
+});
+
+async function expectDeclinedPayment(
+    functionName: 'payment' | 'donate',
+    data: Record<string, unknown>
+) {
+    const response = await callFunction<unknown, unknown>({
+        functionName,
+        data,
+    });
+    expect(response.status).toBe(400);
+    expect((response.raw as FailureBody).success).toBe(false);
+
+    const payerEmail = (data['payerEmail'] ?? data['donorEmail']) as string;
+    const failed = (await listFirestoreDocs('payments')).filter(
+        (d) =>
+            d.data['payerEmail'] === payerEmail &&
+            d.data['amount'] === data['amount'] &&
+            d.data['status'] === 'failed'
+    );
+    expect(failed).toHaveLength(1);
+}
+
+function studentForm() {
+    return {
+        firstName: 'Sandbox',
+        lastName: 'Student',
+        birthdate: '2015-01-01',
+        pronouns: 'they/them',
+        school: 'Test School',
+        tshirtSize: 'M',
+        notes: '',
+        contactEmail: 'sandbox-parent@test.com',
+        contactFirstName: 'Parent',
+        contactLastName: 'Test',
+        studentEmail: '',
+        contactPhone: '555-0100',
+        studentPhone: '',
+        address: '123 Test St',
+        city: 'Testville',
+        state: 'CO',
+        zip: '80000',
+        deetBugspray: false,
+        naturalBugspray: false,
+        sunscreen: true,
+        photography: 'yes',
+        guardians: [
+            {
+                guardianName: 'Parent Test',
+                guardianRelationship: 'Parent',
+                guardianPhone: '555-0100',
+                guardianEmail: 'sandbox-parent@test.com',
+                guardianResidesWithStudent: true,
+            },
+        ],
+        pickupCodeword: 'test',
+        authorizedForPickup: [],
+        emergencyContacts: [
+            {
+                name: 'Emergency Contact',
+                relationship: 'Aunt',
+                phone: '555-0200',
+            },
+        ],
+        weightImperial: 80,
+        heightFeet: 4,
+        heightInches: 6,
+        doctorName: 'Dr. Test',
+        doctorPhone: '555-0300',
+        insuranceCompany: 'Test Insurance',
+        insuranceId: 'INS-001',
+        doesNotHaveInsurance: false,
+        hasLifeThreateningAllergies: false,
+        allergies: undefined,
+        medications: [],
+        authorizedToAdministerMedication: true,
+        medicalNotes: undefined,
+    };
+}
