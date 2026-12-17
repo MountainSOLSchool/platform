@@ -647,8 +647,8 @@ export class PaymentComponent {
             this.city().trim().length > 0 &&
             this.state().trim().length === 2 &&
             this.zip().trim().length === 5;
-        const hasPurpose =
-            this.purpose().trim().length > 0 && this.categoryId() !== '';
+        const hasCategory = this.categoryId() !== '';
+        const hasPurpose = this.purpose().trim().length > 0;
         const amount = this.paymentAmount();
         const hasValidAmount = amount !== null && amount >= 1 && amount <= 9999;
         const hasPaymentMethod = !!this.paymentMethodData();
@@ -657,6 +657,7 @@ export class PaymentComponent {
             hasName &&
             hasValidEmail &&
             hasAddress &&
+            hasCategory &&
             hasPurpose &&
             hasValidAmount &&
             hasPaymentMethod &&
