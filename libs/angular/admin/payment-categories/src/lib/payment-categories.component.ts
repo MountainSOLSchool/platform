@@ -25,7 +25,10 @@ import { MatProgressSpinnerModule } from '@angular/material/progress-spinner';
 import { MatSlideToggleModule } from '@angular/material/slide-toggle';
 import { MatTooltipModule } from '@angular/material/tooltip';
 
-type EditableCategory = PaymentCategoryInput & { system: boolean };
+/** `key` is a stable client-side identity for tracking rows as they move. */
+type EditableCategory = PaymentCategoryInput & { system: boolean; key: string };
+
+let nextNewKey = 0;
 
 type SaveState =
     | { status: 'idle' }
@@ -62,7 +65,7 @@ type SaveState =
             @if (resource.isLoading() && rows().length === 0) {
                 <mat-spinner diameter="40" />
             } @else {
-                @for (row of rows(); track $index; let i = $index) {
+                @for (row of rows(); track row.key; let i = $index) {
                     <mat-card class="row" [class.inactive]="!row.active">
                         <div class="order">
                             <button
@@ -260,6 +263,7 @@ export class PaymentCategoriesComponent {
                 order: rows.length,
                 showOnPaymentForm: true,
                 system: false,
+                key: `new-${nextNewKey++}`,
             },
         ]);
     }
@@ -269,9 +273,14 @@ export class PaymentCategoriesComponent {
         try {
             const { categories } = await firstValueFrom(
                 this.#api.savePaymentCategories({
-                    categories: this.rows().map(
-                        ({ system: _system, ...input }) => input
-                    ),
+                    categories: this.rows().map((row) => ({
+                        id: row.id,
+                        name: row.name,
+                        description: row.description,
+                        active: row.active,
+                        order: row.order,
+                        showOnPaymentForm: row.showOnPaymentForm,
+                    })),
                 })
             );
             this.rows.set(categories.map(toEditable));
@@ -286,5 +295,5 @@ export class PaymentCategoriesComponent {
 }
 
 function toEditable(category: PaymentCategory): EditableCategory {
-    return { ...category };
+    return { ...category, key: category.id };
 }

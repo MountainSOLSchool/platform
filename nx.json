@@ -195,6 +195,7 @@
                 "libs/angular/admin/discounts/**/*",
                 "libs/angular/admin/enrollment-messages/**/*",
                 "libs/angular/admin/enrollments/**/*",
+                "libs/angular/admin/payment-categories/**/*",
                 "libs/angular/admin/students/**/*",
                 "libs/angular/auth/firebase/**/*",
                 "libs/angular/auth/interceptor/**/*",

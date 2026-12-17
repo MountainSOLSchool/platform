@@ -198,7 +198,7 @@ describe('Payment Category Functions', () => {
     });
 
     it('rejects a payment in an inactive or unknown category', async () => {
-        for (const categoryId of ['fundraiser-event', 'nope', '']) {
+        for (const categoryId of ['fundraiser-event', 'nope', '', 'a/b']) {
             const result = await callFunction({
                 functionName: 'payment',
                 data: servicePayment(categoryId),

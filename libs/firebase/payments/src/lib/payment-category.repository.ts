@@ -3,7 +3,10 @@ import type {
     PaymentCategory,
     PaymentCategoryInput,
 } from '@sol/ts/firebase/api-types';
-import { DEFAULT_PAYMENT_CATEGORIES } from '@sol/payments/domain';
+import {
+    DEFAULT_PAYMENT_CATEGORIES,
+    PAYMENT_CATEGORY_ID_PATTERN,
+} from '@sol/payments/domain';
 
 const COLLECTION = 'payment_categories';
 
@@ -32,7 +35,10 @@ export class PaymentCategoryRepository {
             .sort((a, b) => a.order - b.order);
     }
 
-    static async get(id: string): Promise<PaymentCategory | undefined> {
+    static async get(id: unknown): Promise<PaymentCategory | undefined> {
+        if (typeof id !== 'string' || !PAYMENT_CATEGORY_ID_PATTERN.test(id)) {
+            return undefined;
+        }
         const doc = await this.collection.doc(id).get();
         if (doc.exists) {
             return this.fromDoc(doc.id, doc.data() ?? {});
@@ -40,7 +46,11 @@ export class PaymentCategoryRepository {
         return DEFAULT_PAYMENT_CATEGORIES.find((c) => c.id === id);
     }
 
-    /** Upserts every given category. Categories are never deleted: past payments reference them. */
+    /**
+     * Upserts the given categories in the given order. Categories are never
+     * deleted (past payments reference them): any left out of `inputs` keep
+     * their data and move to the end.
+     */
     static async saveAll(
         inputs: PaymentCategoryInput[]
     ): Promise<PaymentCategory[]> {
@@ -60,6 +70,14 @@ export class PaymentCategoryRepository {
                 system,
             });
         });
+        const savedIds = new Set(inputs.map((c) => c.id).filter(Boolean));
+        [...existing.values()]
+            .filter((c) => !savedIds.has(c.id))
+            .forEach((c, i) =>
+                batch.update(this.collection.doc(c.id), {
+                    order: inputs.length + i,
+                })
+            );
         await batch.commit();
         return this.getAll();
     }

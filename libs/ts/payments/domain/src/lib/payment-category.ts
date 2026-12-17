@@ -1,5 +1,8 @@
 import type { PaymentCategory } from '@sol/ts/firebase/api-types';
 
+/** Safe as a Firestore document id: no slashes, bounded length. */
+export const PAYMENT_CATEGORY_ID_PATTERN = /^[A-Za-z0-9_-]{1,64}$/;
+
 export const SystemPaymentCategory = {
     Donation: 'donation',
     Tuition: 'tuition',
