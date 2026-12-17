@@ -71,8 +71,9 @@ Chart.register(...registerables);
 export class DashboardComponent {
     readonly #functionsApi = inject(FirebaseFunctionsService);
     readonly #classesSemesterListService = inject(ClassesSemesterListService);
+    readonly #userService = inject(UserService);
 
-    readonly isFinance = toSignal(inject(UserService).isFinance(), {
+    readonly isFinance = toSignal(this.#userService.isFinance(), {
         initialValue: false,
     });
 
