@@ -212,13 +212,33 @@ The Cloud Function is a thin wrapper:
 
 ### Payment Notes → Braintree Custom Fields
 
-The donation note and the service-payment purpose are stored as `purpose` and sent to Braintree in the `note` custom field (max 255 chars), so accounting can see what each payment was for in the Braintree dashboard and reports. The `purpose` custom field carries the payment type (`donation`, `service_payment`, `charitable_donation`). For service payments the invoice number goes in the transaction `orderId`.
+The donation note and the service-payment purpose are stored as `purpose` and sent to Braintree in the `note` custom field (max 255 chars), so accounting can see what each payment was for in the Braintree dashboard and reports. The `purpose` custom field carries the payment **category id** (see below). For service payments the invoice number goes in the transaction `orderId`.
 
 Custom fields must be defined in Braintree (Account Settings → Processing Options → Custom Fields, "Store and Pass Back") before code sends them; an undefined custom field makes the sale fail.
 
 - Shared handler: `libs/firebase/payments/src/lib/payment-handler.ts` (`processTransaction`)
 - Venmo donation function: `libs/firebase/enrollment-functions/donate-venmo/src/lib/donate-venmo.ts`
 - Donor-entered text is escaped with `escapeHtml` (`email-strategies/base-email.styles.ts`) before it goes into receipt HTML.
+
+### Payment Categories
+
+Every payment is tagged with an admin-configurable category, the reporting dimension for finance (epic #375). Categories live in the Firestore `payment_categories` collection and are edited at **Admin → Payment Categories** (`libs/angular/admin/payment-categories/`).
+
+- **Defaults + system ids**: `libs/ts/payments/domain/src/lib/payment-category.ts`. The collection is seeded with these on first read. `donation`, `tuition` and `medical-class` are `system` categories assigned automatically by flows (donation factory, enroll/enroll-addendum, medic factory) and can't be deactivated.
+- **Repository**: `libs/firebase/payments/src/lib/payment-category.repository.ts`. Categories are never deleted, because past payments reference them; `saveAll` upserts the whole ordered list.
+- **Functions**: `getPaymentCategories` (public; the Make Payment dropdown shows `active && showOnPaymentForm`) and `savePaymentCategories` (admin).
+- **Handler**: `PaymentHandler.handle` rejects an unknown or inactive `categoryId` and stores `categoryId` + `categoryName` (name snapshot) on the `payments` doc (`libs/firebase/payments/src/lib/payment-handler.ts`).
+- **Braintree**: `customFields.purpose = categoryId` on every sale: service payments, donations (both pages), medic sign-ups and enrollments. This reuses the already-configured `purpose` field, so adding a category needs no Braintree control-panel change.
+
+### Finance Page
+
+**Admin → Finance** (`/admin/finance`, `libs/angular/admin/finance/`) lists money in for a date range, for categorizing in Google Sheets (#377).
+
+- **Access**: `Role.Finance` (`libs/firebase/functions/src/lib/utilities/auth.utility.ts`) is granted to admins and to anyone with a `finance_users` doc (`{ userId }`). The route `admin/finance` sits before `admin` in `app-routes.ts` with `financeGuard`, so finance staff don't need to be admins.
+- **Data**: `getFinanceTransactions` merges `payments` (completed/refunded), legacy Venmo `donations`, and paid `enrollment` records (enrolled/revoked, `finalCost > 0`) by `timestamp` range (max 400 days). Rows without a stored category are inferred (donation → `donation`, medic → `medical-class`, enrollment → `tuition`), otherwise shown as Uncategorized.
+- **Braintree join**: `Braintree.getTransactionStatuses` searches by transaction id for status, payment method and settled refunds. It returns nothing in the emulator; the response's `braintreeStatusLoaded` flag drives a notice.
+- **Re-categorizing**: `setTransactionCategory` writes `finance_overrides/<source>__<docId>` (`FinanceOverrideRepository`), never the payment or enrollment record.
+- **Copy/export**: `libs/angular/admin/finance/src/lib/utilities/finance-table.ts` defines the columns and TSV/CSV output (plain numbers, `yyyy-mm-dd hh:mm` dates, so Sheets parses them). The grid supports click/drag/Shift-click/arrow-key selection and native Ctrl/⌘+C, plus Copy selection, Copy row, Copy all (with headers) and Download CSV.
 
 ### Platform Detection
 

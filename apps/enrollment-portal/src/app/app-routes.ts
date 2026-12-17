@@ -1,6 +1,7 @@
 import { Routes } from '@angular/router';
 import { HeaderComponent } from '@sol/header';
 import { adminGuard } from './admin.guard';
+import { financeGuard } from './finance.guard';
 import { medicAdminGuard } from './medic-admin.guard';
 import { userGuard } from './user.guard';
 import { provideClassList } from '@sol/angular/classes/list';
@@ -32,6 +33,15 @@ export const appRoutes: Routes = [
                                 loadChildren: () =>
                                     import('@sol/account').then(
                                         (m) => m.accountRoutes
+                                    ),
+                            },
+                            {
+                                // Before `admin`: finance staff needn't be admins.
+                                path: 'admin/finance',
+                                canActivate: [financeGuard],
+                                loadComponent: () =>
+                                    import('@sol/angular/admin/finance').then(
+                                        (m) => m.FinanceComponent
                                     ),
                             },
                             {
@@ -102,6 +112,14 @@ export const appRoutes: Routes = [
                                         loadChildren: () =>
                                             import('@sol/angular/admin/discounts').then(
                                                 (m) => m.discountRoutes
+                                            ),
+                                    },
+                                    {
+                                        path: 'payment-categories',
+                                        loadComponent: () =>
+                                            import('@sol/angular/admin/payment-categories').then(
+                                                (m) =>
+                                                    m.PaymentCategoriesComponent
                                             ),
                                     },
                                     {

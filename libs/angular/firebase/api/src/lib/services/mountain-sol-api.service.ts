@@ -36,6 +36,16 @@ import type {
     GetMedicEnrollmentsRequest,
     GetMedicEnrollmentsResponse,
     GetDiscountsResponse,
+    PaymentCategory,
+    PaymentCategoryInput,
+    GetPaymentCategoriesResponse,
+    FinanceTransaction,
+    GetFinanceTransactionsRequest,
+    GetFinanceTransactionsResponse,
+    SetTransactionCategoryRequest,
+    SetTransactionCategoryResponse,
+    SavePaymentCategoriesRequest,
+    SavePaymentCategoriesResponse,
     GetDiscountRequest,
     GetDiscountResponse,
     GetActiveMultiClassDiscountResponse,
@@ -103,6 +113,16 @@ export type {
     GetMedicEnrollmentsRequest,
     GetMedicEnrollmentsResponse,
     GetDiscountsResponse,
+    PaymentCategory,
+    PaymentCategoryInput,
+    GetPaymentCategoriesResponse,
+    FinanceTransaction,
+    GetFinanceTransactionsRequest,
+    GetFinanceTransactionsResponse,
+    SetTransactionCategoryRequest,
+    SetTransactionCategoryResponse,
+    SavePaymentCategoriesRequest,
+    SavePaymentCategoriesResponse,
     GetDiscountRequest,
     GetDiscountResponse,
     GetActiveMultiClassDiscountResponse,
@@ -277,6 +297,26 @@ export class MountainSolApiService {
         this.#functions,
         'getDiscounts'
     );
+
+    readonly getPaymentCategories = declareFunction<
+        void,
+        GetPaymentCategoriesResponse
+    >(this.#functions, 'getPaymentCategories');
+
+    readonly savePaymentCategories = declareFunction<
+        SavePaymentCategoriesRequest,
+        SavePaymentCategoriesResponse
+    >(this.#functions, 'savePaymentCategories');
+
+    readonly getFinanceTransactions = declareFunction<
+        GetFinanceTransactionsRequest,
+        GetFinanceTransactionsResponse
+    >(this.#functions, 'getFinanceTransactions');
+
+    readonly setTransactionCategory = declareFunction<
+        SetTransactionCategoryRequest,
+        SetTransactionCategoryResponse
+    >(this.#functions, 'setTransactionCategory');
 
     readonly getDiscount = declareFunction<
         GetDiscountRequest,

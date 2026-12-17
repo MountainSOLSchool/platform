@@ -1,4 +1,6 @@
 export * from './lib/payment.repository';
+export * from './lib/payment-category.repository';
+export * from './lib/finance-override.repository';
 export * from './lib/payment-handler';
 export * from './lib/handlers/service-payment.handler';
 export * from './lib/handlers/donation.handler';

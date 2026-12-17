@@ -11,6 +11,7 @@ export interface BasePaymentRequest {
 export interface ServicePaymentRequest extends BasePaymentRequest {
     payerAddress: string;
     purpose: string;
+    categoryId: string;
     invoiceNumber?: string;
 }
 

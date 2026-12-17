@@ -7,6 +7,8 @@ import { DatabaseUtility } from '@sol/firebase/database';
 export enum Role {
     Admin = 'admin',
     MedicAdmin = 'medic_admin',
+    /** Admins, plus anyone listed in `finance_users`. */
+    Finance = 'finance',
 }
 
 export class AuthUtility {
@@ -18,6 +20,8 @@ export class AuthUtility {
         switch (role) {
             case Role.MedicAdmin:
                 return AuthUtility.validateIsMedicAdmin(request, response);
+            case Role.Finance:
+                return AuthUtility.validateIsFinance(request, response);
             case Role.Admin:
             default:
                 return AuthUtility.validateIsAdmin(request, response);
@@ -61,6 +65,27 @@ export class AuthUtility {
         }
     }
 
+    public static async validateIsFinance(req: Request, res: express.Response) {
+        const decoded = await AuthUtility.validateFirebaseIdToken(req, res);
+        if (!decoded) {
+            return;
+        }
+        if (!(await AuthUtility.isFinance(decoded.uid))) {
+            res.status(403).send();
+        }
+    }
+
+    private static async isFinance(userId: string): Promise<boolean> {
+        if (await AuthUtility.isAdmin(userId)) {
+            return true;
+        }
+        const financeUser = await DatabaseUtility.fetchFirstMatchingDocument(
+            DatabaseUtility.getDatabase().collection('finance_users'),
+            ['userId', '==', userId]
+        );
+        return !!financeUser;
+    }
+
     private static async isMedicAdmin(userId: string): Promise<boolean> {
         const db = DatabaseUtility.getDatabase();
         const medicAdmin = await DatabaseUtility.fetchFirstMatchingDocument(
@@ -92,6 +117,9 @@ export class AuthUtility {
         }
         if (await AuthUtility.isMedicAdmin(user.uid)) {
             roles.push(Role.MedicAdmin);
+        }
+        if (await AuthUtility.isFinance(user.uid)) {
+            roles.push(Role.Finance);
         }
         return roles;
     }

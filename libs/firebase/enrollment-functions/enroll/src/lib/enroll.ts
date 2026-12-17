@@ -1,3 +1,4 @@
+import { SystemPaymentCategory } from '@sol/payments/domain';
 import { AuthUtility, Functions } from '@sol/firebase/functions';
 import { Braintree } from '@sol/payments/braintree';
 import { StudentForm } from '@sol/student/domain';
@@ -168,6 +169,9 @@ export const enroll = Functions.endpoint
                       nonce: paymentMethod.nonce,
                       customer: { email: enrollmentRecord.contactEmail },
                       deviceData: paymentMethod.deviceData,
+                      customFields: {
+                          purpose: SystemPaymentCategory.Tuition,
+                      },
                   })
                 : {
                       success: false,
