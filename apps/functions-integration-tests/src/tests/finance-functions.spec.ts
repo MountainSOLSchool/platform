@@ -112,7 +112,13 @@ describe('Finance Functions', () => {
             timestamp: ts(inRange),
             contactEmail: 'fam@example.com',
             studentName: 'Kid',
+            studentId: 'kid1',
             transactionId: 'bt-5',
+        });
+        await setFirestoreDoc('students', 'kid1', {
+            first_name: 'Kid',
+            primary_first_name: 'Robin',
+            primary_last_name: 'Parent',
         });
         await setFirestoreDoc('enrollment', 'free1', {
             status: 'enrolled',
@@ -167,6 +173,9 @@ describe('Finance Functions', () => {
             'Outfitter / merch (commission)'
         );
         expect(byId(rows, 'enrollment/enrolled1')?.categoryId).toBe('tuition');
+        expect(byId(rows, 'enrollment/enrolled1')?.payerName).toBe(
+            'Robin Parent'
+        );
         expect(byId(rows, 'donation_venmo/venmo1')?.categoryId).toBe(
             'donation'
         );

@@ -108,6 +108,29 @@ function fromEnrollment(id: string, d: DocumentData): Row | undefined {
     };
 }
 
+/** Primary contact name per student, for enrollments Braintree has no name for. */
+async function contactNames(
+    studentIds: string[]
+): Promise<Map<string, string>> {
+    const ids = [...new Set(studentIds)];
+    if (!ids.length) {
+        return new Map();
+    }
+    const db = DatabaseUtility.getDatabase();
+    const docs = await db.getAll(
+        ...ids.map((id) => db.collection('students').doc(id)),
+        { fieldMask: ['primary_first_name', 'primary_last_name'] }
+    );
+    return new Map(
+        docs.map((doc) => [
+            doc.id,
+            [doc.get('primary_first_name'), doc.get('primary_last_name')]
+                .filter(Boolean)
+                .join(' '),
+        ])
+    );
+}
+
 async function queryRange(
     collection: string,
     from: Date,
@@ -174,6 +197,13 @@ export const getFinanceTransactions = Functions.endpoint
                 braintreeStatusLoaded = false;
             }
 
+            const studentIdByRow = new Map<string, string>(
+                enrollments
+                    .filter((r) => r.data['studentId'])
+                    .map((r) => [`enrollment/${r.id}`, r.data['studentId']])
+            );
+            const contacts = await contactNames([...studentIdByRow.values()]);
+
             const byId = new Map<string, PaymentCategory>(
                 categories.map((c) => [c.id, c])
             );
@@ -196,7 +226,11 @@ export const getFinanceTransactions = Functions.endpoint
                         braintreeStatus: missing
                             ? NOT_IN_BRAINTREE
                             : bt?.status,
-                        payerName: row.payerName || bt?.payerName || '',
+                        payerName:
+                            row.payerName ||
+                            bt?.payerName ||
+                            contacts.get(studentIdByRow.get(row.id) ?? '') ||
+                            '',
                         payerEmail: row.payerEmail || bt?.payerEmail || '',
                         refundedAmount: bt?.refundedAmount ?? 0,
                         method:
