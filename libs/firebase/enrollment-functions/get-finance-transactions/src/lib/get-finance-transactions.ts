@@ -165,8 +165,10 @@ export const getFinanceTransactions = Functions.endpoint
                 ).getTransactionStatuses(
                     rows.map((r) => r.transactionId).filter(Boolean)
                 );
+                // The emulator mocks Braintree unless the sandbox tier is on.
                 braintreeStatusLoaded =
-                    process.env['FUNCTIONS_EMULATOR'] !== 'true';
+                    process.env['FUNCTIONS_EMULATOR'] !== 'true' ||
+                    process.env['BRAINTREE_SANDBOX_IN_EMULATOR'] === 'true';
             } catch (error) {
                 console.error('Braintree status lookup failed:', error);
                 braintreeStatusLoaded = false;
