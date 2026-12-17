@@ -2,10 +2,17 @@ import {
     Customer,
     BraintreeGateway,
     Environment,
+    Transaction,
     TransactionRequest,
 } from 'braintree';
 import { PreparedTransaction } from '@sol/payments/transactions';
 import { UserRecord } from 'firebase-admin/auth';
+
+export interface BraintreeTransactionStatus {
+    status: string;
+    refundedAmount: number;
+    method: 'card' | 'venmo' | 'unknown';
+}
 
 export class Braintree {
     private readonly venmoProfileId: string;
@@ -141,6 +148,66 @@ export class Braintree {
             return voidResult;
         }
         return await this.gateway.transaction.refund(transactionId);
+    }
+
+    /**
+     * Looks up sale status and total refunded for each transaction id. Returns
+     * an empty map in the emulator, where no real transactions exist.
+     */
+    public async getTransactionStatuses(
+        ids: string[]
+    ): Promise<Map<string, BraintreeTransactionStatus>> {
+        const result = new Map<string, BraintreeTransactionStatus>();
+        if (this.isEmulator || ids.length === 0) {
+            return result;
+        }
+        const sales = await this.searchByIds(ids);
+        for (const sale of sales) {
+            result.set(sale.id, {
+                status: sale.status,
+                refundedAmount: 0,
+                method:
+                    sale.paymentInstrumentType === 'venmo_account'
+                        ? 'venmo'
+                        : sale.paymentInstrumentType === 'credit_card'
+                          ? 'card'
+                          : 'unknown',
+            });
+        }
+        const refunds = await this.searchByIds(
+            sales.flatMap((sale) => sale.refundIds ?? [])
+        );
+        const countedRefundStatuses = new Set([
+            'settled',
+            'settling',
+            'submitted_for_settlement',
+        ]);
+        for (const refund of refunds) {
+            const entry = refund.refundedTransactionId
+                ? result.get(refund.refundedTransactionId)
+                : undefined;
+            if (entry && countedRefundStatuses.has(refund.status)) {
+                entry.refundedAmount += Number(refund.amount);
+            }
+        }
+        return result;
+    }
+
+    private async searchByIds(ids: string[]): Promise<Transaction[]> {
+        const found: Transaction[] = [];
+        const chunkSize = 500;
+        for (let i = 0; i < ids.length; i += chunkSize) {
+            const chunk = ids.slice(i, i + chunkSize);
+            await new Promise<void>((resolve, reject) => {
+                const stream = this.gateway.transaction.search((search) =>
+                    search.ids().in(chunk)
+                );
+                stream.on('data', (t: Transaction) => found.push(t));
+                stream.on('end', () => resolve());
+                stream.on('error', reject);
+            });
+        }
+        return found;
     }
 
     public async getAnonymousClientToken() {

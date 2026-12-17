@@ -210,6 +210,7 @@ libs/
     admin/
       contacts/               # Family contact lists (email audiences for Gmail)
       payment-categories/     # Admin-configurable payment categories (finance tagging)
+      finance/                # Finance page: payments by category, copy to Sheets, CSV
     firebase/
       api/                    # MountainSolApiService (typed Firebase function calls)
     braintree-client/         # Payment UI

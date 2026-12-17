@@ -355,6 +355,15 @@
             "@sol/angular/admin/payment-categories": [
                 "libs/angular/admin/payment-categories/src/index.ts"
             ],
+            "@sol/firebase/enrollment-functions/get-finance-transactions": [
+                "libs/firebase/enrollment-functions/get-finance-transactions/src/index.ts"
+            ],
+            "@sol/firebase/enrollment-functions/set-transaction-category": [
+                "libs/firebase/enrollment-functions/set-transaction-category/src/index.ts"
+            ],
+            "@sol/angular/admin/finance": [
+                "libs/angular/admin/finance/src/index.ts"
+            ],
             "@sol/firebase/enrollment-functions/get-discounts": [
                 "libs/firebase/enrollment-functions/get-discounts/src/index.ts"
             ],

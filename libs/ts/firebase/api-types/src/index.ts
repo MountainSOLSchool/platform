@@ -115,3 +115,13 @@ export type {
     SavePaymentCategoriesRequest,
     SavePaymentCategoriesResponse,
 } from './lib/payment-category.types';
+
+// Finance
+export type {
+    FinanceRecordSource,
+    FinanceTransaction,
+    GetFinanceTransactionsRequest,
+    GetFinanceTransactionsResponse,
+    SetTransactionCategoryRequest,
+    SetTransactionCategoryResponse,
+} from './lib/finance.types';
