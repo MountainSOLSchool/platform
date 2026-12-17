@@ -112,12 +112,12 @@ describeSandbox('Braintree sandbox: payment endpoints', () => {
             });
         });
 
-        it('returns 400 and marks the record failed for a processor-declined card', async () => {
+        it('returns 400 and marks the record failed when Braintree refuses the nonce', async () => {
             await expectDeclinedPayment(
                 'payment',
                 servicePayment({
                     amount: 26.5,
-                    paymentMethodNonce: NONCES.processorDeclinedVisa,
+                    paymentMethodNonce: NONCES.consumed,
                     invoiceNumber: `${RUN_TAG}-declined-nonce`,
                 })
             );
@@ -194,10 +194,7 @@ describeSandbox('Braintree sandbox: payment endpoints', () => {
         it('returns 400 and marks the record failed for a declined card', async () => {
             await expectDeclinedPayment(
                 'donate',
-                donation({
-                    amount: 18,
-                    paymentMethodNonce: NONCES.processorDeclinedVisa,
-                })
+                donation({ amount: DECLINE_AMOUNT + 1 })
             );
         });
     });
@@ -255,8 +252,21 @@ describeSandbox('Braintree sandbox: payment endpoints', () => {
 
     describe('enrollMedic', () => {
         const CLASS_ID = `${RUN_TAG}-medic`;
+        const DECLINE_CLASS_ID = `${RUN_TAG}-medic-decline`;
 
         beforeAll(async () => {
+            // A class priced in the sandbox decline range, since the charge
+            // amount comes from the class, not the request.
+            await setFirestoreDoc('medic_classes', DECLINE_CLASS_ID, {
+                name: 'Sandbox Declined Medic Class',
+                status: 'published',
+                cost: DECLINE_AMOUNT,
+                enrolledCount: 0,
+                maxStudents: 20,
+                location: 'Test Field',
+                date: '2027-03-01',
+                time: '9am',
+            });
             await setFirestoreDoc('medic_classes', CLASS_ID, {
                 name: 'Sandbox Wilderness First Aid',
                 status: 'published',
@@ -309,10 +319,10 @@ describeSandbox('Braintree sandbox: payment endpoints', () => {
             const response = await callFunction<unknown, unknown>({
                 functionName: 'enrollMedic',
                 data: {
-                    classId: CLASS_ID,
+                    classId: DECLINE_CLASS_ID,
                     studentName: 'Declined Medic',
                     studentEmail: 'declined-medic@test.com',
-                    paymentMethodNonce: NONCES.processorDeclinedVisa,
+                    paymentMethodNonce: NONCES.card,
                     deviceData: '{}',
                     paymentMethodType: 'CreditCard',
                 },

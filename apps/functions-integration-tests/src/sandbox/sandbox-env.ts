@@ -141,10 +141,13 @@ export const NONCES = {
     card: 'fake-valid-nonce',
     consumed: 'fake-consumed-nonce',
     venmo: 'fake-venmo-account-nonce',
-    processorDeclinedVisa: 'fake-processor-declined-visa-nonce',
 } as const;
 
-/** Sandbox amounts 2000.00–2999.99 are declined by the processor. */
+/**
+ * Sandbox amounts 2000.00–2999.99 are declined by the processor. (The
+ * fake-processor-declined-* nonces only fail card verification; a sale
+ * with them succeeds.)
+ */
 export const DECLINE_AMOUNT = 2000;
 
 export const RUN_TAG = `sandbox-it-${Date.now().toString(36)}`;
