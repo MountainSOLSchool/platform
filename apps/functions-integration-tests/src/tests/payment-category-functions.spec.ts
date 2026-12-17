@@ -115,6 +115,41 @@ describe('Payment Category Functions', () => {
         expect(result.status).toBe(400);
     });
 
+    it.each([
+        [
+            {
+                id: 'a/b',
+                name: 'Bad id',
+                active: true,
+                order: 0,
+                showOnPaymentForm: true,
+            },
+        ],
+        [
+            {
+                name: 'x'.repeat(101),
+                active: true,
+                order: 0,
+                showOnPaymentForm: true,
+            },
+        ],
+        [
+            {
+                name: 'Not boolean',
+                active: 'yes',
+                order: 0,
+                showOnPaymentForm: true,
+            },
+        ],
+    ])('rejects invalid input %#', async (category) => {
+        const result = await callFunction({
+            functionName: 'savePaymentCategories',
+            data: { categories: [category] },
+            idToken: adminUser.idToken,
+        });
+        expect(result.status).toBe(400);
+    });
+
     it('adds, renames, reorders and deactivates, but keeps system categories active', async () => {
         const inputs: PaymentCategoryInput[] = (await list()).map(
             ({ system: _system, ...c }) => ({

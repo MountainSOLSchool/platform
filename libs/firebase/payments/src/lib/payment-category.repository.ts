@@ -12,7 +12,11 @@ export class PaymentCategoryRepository {
         return DatabaseUtility.getDatabase().collection(COLLECTION);
     }
 
-    /** Seeds the default categories the first time the collection is read. */
+    /**
+     * Seeds the default categories the first time the collection is read.
+     * Concurrent first reads may both seed; that's harmless because the
+     * writes use fixed ids and identical data.
+     */
     static async getAll(): Promise<PaymentCategory[]> {
         const snapshot = await this.collection.get();
         if (snapshot.empty) {
