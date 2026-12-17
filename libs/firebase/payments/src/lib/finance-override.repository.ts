@@ -14,7 +14,7 @@ export class FinanceOverrideRepository {
     }
 
     private static docId(rowId: string): string {
-        return rowId.replace('/', '__');
+        return rowId.replace(/\//g, '__');
     }
 
     static async getCategoryOverrides(
