@@ -7,6 +7,7 @@ import {
     PaymentDbo,
 } from '@sol/payments/domain';
 import { PaymentRepository } from './payment.repository';
+import { PaymentCategoryRepository } from './payment-category.repository';
 
 interface TransactionResult {
     success: boolean;
@@ -31,7 +32,19 @@ export abstract class PaymentHandler<TRequest extends BasePaymentRequest> {
             };
         }
 
-        const paymentData = factory.createPayment(request);
+        const payment = factory.createPayment(request);
+        const category = await PaymentCategoryRepository.get(
+            payment.categoryId
+        );
+        if (!category?.active) {
+            return {
+                success: false,
+                errors: ['Please choose a valid payment category.'],
+                message: 'Please choose a valid payment category.',
+            };
+        }
+
+        const paymentData = { ...payment, categoryName: category.name };
         const paymentId = await PaymentRepository.create(paymentData);
 
         const txResult = await this.processTransaction(request, paymentData);
@@ -77,7 +90,7 @@ export abstract class PaymentHandler<TRequest extends BasePaymentRequest> {
         const note = payment.purpose?.slice(0, 255);
         const orderId = payment.invoiceNumber?.slice(0, 255);
         const customFields: Record<string, string> = {
-            purpose: payment.paymentType,
+            purpose: payment.categoryId,
             ...(note ? { note } : {}),
         };
 

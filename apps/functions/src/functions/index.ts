@@ -68,6 +68,8 @@ export { getDiscount } from '@sol/firebase/enrollment-functions/get-discount';
 export { createDiscount } from '@sol/firebase/enrollment-functions/create-discount';
 export { updateDiscount } from '@sol/firebase/enrollment-functions/update-discount';
 export { deleteDiscount } from '@sol/firebase/enrollment-functions/delete-discount';
+export { getPaymentCategories } from '@sol/firebase/enrollment-functions/get-payment-categories';
+export { savePaymentCategories } from '@sol/firebase/enrollment-functions/save-payment-categories';
 export { getEnrollmentMessages } from '@sol/firebase/enrollment-functions/get-enrollment-messages';
 export { getClassGroupsForAdmin } from '@sol/firebase/enrollment-functions/get-class-groups-for-admin';
 export { createClassGroup } from '@sol/firebase/enrollment-functions/create-class-group';

@@ -1,4 +1,5 @@
 import {
+    SystemPaymentCategory,
     PaymentFactory,
     PaymentDbo,
     PaymentEmailStrategy,
@@ -49,6 +50,7 @@ export class DonationFactory implements PaymentFactory<DonationRequest> {
             paymentMethod: isVenmo ? 'venmo' : 'card',
             paymentType: 'donation',
             status: 'pending',
+            categoryId: SystemPaymentCategory.Donation,
             source: 'donation_page',
             payerName: request.payerName,
             payerEmail: request.payerEmail,

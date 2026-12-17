@@ -1,4 +1,5 @@
 import {
+    SystemPaymentCategory,
     PaymentFactory,
     PaymentDbo,
     PaymentEmailStrategy,
@@ -54,6 +55,7 @@ export class MedicPaymentFactory implements PaymentFactory<BasePaymentRequest> {
             paymentMethod: isVenmo ? 'venmo' : 'card',
             paymentType: 'service_payment',
             status: 'pending',
+            categoryId: SystemPaymentCategory.MedicalClass,
             source: 'medic_signup',
             payerName: request.payerName,
             payerEmail: request.payerEmail,

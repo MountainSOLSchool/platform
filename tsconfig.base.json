@@ -346,6 +346,15 @@
             "@sol/angular/admin/enrollment-messages": [
                 "libs/angular/admin/enrollment-messages/src/index.ts"
             ],
+            "@sol/firebase/enrollment-functions/get-payment-categories": [
+                "libs/firebase/enrollment-functions/get-payment-categories/src/index.ts"
+            ],
+            "@sol/firebase/enrollment-functions/save-payment-categories": [
+                "libs/firebase/enrollment-functions/save-payment-categories/src/index.ts"
+            ],
+            "@sol/angular/admin/payment-categories": [
+                "libs/angular/admin/payment-categories/src/index.ts"
+            ],
             "@sol/firebase/enrollment-functions/get-discounts": [
                 "libs/firebase/enrollment-functions/get-discounts/src/index.ts"
             ],

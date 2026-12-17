@@ -1,0 +1,10 @@
+{
+    "name": "angular-admin-payment-categories",
+    "$schema": "../../../../node_modules/nx/schemas/project-schema.json",
+    "sourceRoot": "libs/angular/admin/payment-categories/src",
+    "prefix": "sol",
+    "projectType": "library",
+    "tags": [],
+    "// targets": "to see all targets run: nx show project angular-admin-payment-categories --web",
+    "targets": {}
+}
