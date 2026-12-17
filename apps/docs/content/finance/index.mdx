@@ -1,0 +1,134 @@
+---
+title: Finance
+---
+
+# The Finance page
+
+The <Portal path="/admin/finance">Finance</Portal> page lists every payment that
+came in through the portal: class tuition, donations, and Make a Payment
+payments. Each one is tagged with what it was for. You can filter the list, copy
+any part of it into Google Sheets, or download it as a CSV.
+
+<Shot slug="finance-overview" caption="The Finance page for the year to date, with a total for each category." />
+
+## Who can see it
+
+Admins can see the Finance page, and so can people you add as **finance users**.
+A finance user, such as a treasurer or bookkeeper, can open the Finance page but
+none of the other admin tools. To add or remove a finance user, contact
+**david@mountainsol.org** with the person's sign-in email. They need to have
+signed in to the portal once first.
+
+## Pick a period
+
+Use **Period** to pick **This month**, **Last month**, **Year to date** or
+**Last year**. To choose your own dates, change **From** and **To**; Period
+switches to **Custom**. A range can be up to about 13 months.
+
+While a new period loads, the old rows stay on screen, faded, so the page
+doesn't jump around.
+
+## Totals and filters
+
+The buttons above the table show the **net total for each category**: the
+amount collected, minus refunds. Click a total to show only that category, and
+click more totals to add their categories. Click a highlighted total again to
+remove it.
+
+You can also narrow the list with:
+
+- **Categories**: the same filter as the total buttons, as a dropdown. It also
+  has **Uncategorized**.
+- **Method**: card or Venmo.
+- **Search**: matches any text in a row, such as a name, an email, or words in
+  the details.
+
+**Net shown**, next to the buttons, is the total for the rows you can see.
+
+<Clip slug="finance-filter" caption="Click category totals to filter, then search for a family by name." />
+
+## What the columns mean
+
+| Column | What it shows |
+| --- | --- |
+| **Date** | When the payment was made |
+| **Amount** | What was charged |
+| **Refunded** | Any part of it that was refunded |
+| **Net** | What Mountain SOL kept: the amount minus refunds |
+| **Category** | What the payment was for (see [Payment categories](/finance/payment-categories)) |
+| **Payer**, **Email** | Who paid |
+| **Details** | What the payer wrote, or the student's name for class tuition |
+| **Method** | Card or Venmo |
+| **Source** | Where it came from: class enrollment, Make a Payment, a donation page, or a medic sign-up |
+| **Status** | Braintree's status for the payment, such as settled, refunded, or voided |
+| **Invoice #** | The invoice number, if the payer entered one |
+| **Braintree ID** | The transaction ID, for looking the payment up in Braintree |
+
+### Struck-through rows count as $0
+
+A row that is crossed out is a payment where **no money was collected**: it was
+voided, declined, or never reached Braintree. Its Net is $0.00, and it doesn't
+count toward any total. Hover over the row to see why.
+
+<Shot slug="finance-uncollected" caption="A voided payment, crossed out and counted as $0." />
+
+> If a red warning says Braintree couldn't be reached, the Refunded,
+> Method and Status columns may be missing, and totals won't subtract refunds.
+> Reload the page before you copy or export anything.
+
+## Copy into Google Sheets
+
+Everything you copy pastes into Google Sheets (or Excel) as cells, with one
+value per cell.
+
+- **Copy part of the table**: click a cell, then drag across the cells you want,
+  or Shift-click to extend the selection. Click **Copy selection** (or press
+  Ctrl+C, ⌘C on a Mac).
+- **Copy one row**: click the copy icon at the start of the row.
+- **Copy everything**: **Copy all … rows** copies every row you can see, with
+  the column headings.
+- Clicking a row number selects the whole row. With the table selected, Ctrl+A
+  (⌘A) selects all of it and the arrow keys move the selection.
+
+A message at the bottom of the screen confirms what was copied.
+
+<Clip slug="finance-copy" caption="Drag to select cells, copy them, copy a single row, then copy every row." />
+
+## Download a CSV
+
+**Download CSV** saves the rows you can see, with all their columns, as a file
+named for the period, such as `mountain-sol-finance-2026-01-01-to-2026-12-17.csv`.
+Filters apply, so filter first if you only want some of the payments.
+
+## Fix a payment's category
+
+Payments made before categories existed, or ones a payer filed under the wrong
+category, can be changed here. Click the category in the row and pick the right
+one. The row gets a pencil icon to show it was changed on this page, and the
+totals update.
+
+The change only affects the Finance page and its exports. Braintree keeps the
+category the payer chose.
+
+To put a row back, click its category again and choose **Undo change**.
+
+<Clip slug="finance-recategorize" caption="Change a payment's category, then undo the change." />
+
+{/*
+  Doc-maintainer notes (not shown to readers):
+  - Route /admin/finance, guarded by financeGuard (Role.Finance = admins + users
+    with a `finance_users/{uid}` doc). Lib: libs/angular/admin/finance.
+  - Data: getFinanceTransactions reads `payments`, `donations` (legacy Venmo) and
+    `enrollment` in the range (max 400 days), then Braintree statuses/refunds.
+    Payer name/email fall back to the Braintree customer when the record has none.
+  - Uncollected (strike-through, $0): voided, failed, gateway_rejected,
+    processor_declined, settlement_declined, authorization_expired, or
+    not_in_braintree — UNCOLLECTED_STATUSES / netAmount in
+    libs/ts/firebase/api-types/src/lib/finance.types.ts.
+  - Category edits: setTransactionCategory writes `finance_overrides`;
+    categoryId '' clears the override (Undo). Braintree's `purpose` custom field
+    is not changed.
+  - Clips/screenshots were recorded with Playwright against local emulators in
+    Braintree sandbox mode (BRAINTREE_SANDBOX_IN_EMULATOR=true) with fictional
+    demo payments; <Clip> plays public/clips/<slug>.mp4 with <slug>.jpg poster.
+*/}

@@ -1,0 +1,50 @@
+---
+title: Payment categories
+---
+
+# Payment categories
+
+Every payment is tagged with a **category** that says what it was for. The
+category shows on the [Finance page](/finance), and Braintree records it with
+the payment too.
+
+Some payments are tagged automatically: **Class tuition** for enrollments,
+**Donation** for the donation pages, and **Medical / first-aid class** for medic
+sign-ups. For everything else, the payer picks a category on the
+<Portal path="/make-payment">Make a Payment</Portal> page.
+
+## Manage the list
+
+Admins manage the list on the
+<Portal path="/admin/payment-categories">Payment Categories</Portal> page.
+Finance users can't open this page.
+
+<Shot slug="payment-categories" caption="The Payment Categories page." />
+
+For each category you can:
+
+- **Rename it** or add a **description**. Renaming changes the name everywhere,
+  including on past payments.
+- **Move it up or down** with the arrows. The Finance totals, the dropdowns and
+  the Make a Payment list all follow this order.
+- Choose whether it appears **On payment form**, the list payers choose from on
+  Make a Payment.
+- Turn it off with **Active**. An inactive category disappears from the payment
+  form but stays on past payments.
+
+Click **Add category** for a new one, and **Save changes** when you're done.
+
+Categories can't be deleted, because past payments use them. Turn off
+**Active** instead. The three automatic categories (Donation, Class tuition and
+Medical / first-aid class) always stay active.
+
+{/*
+  Doc-maintainer notes (not shown to readers):
+  - Route /admin/payment-categories (adminGuard); lib
+    libs/angular/admin/payment-categories. Save = savePaymentCategories
+    (Role.Admin). Defaults seeded on first read: DEFAULT_PAYMENT_CATEGORIES in
+    libs/ts/payments/domain/src/lib/payment-category.ts; `system` ones can't be
+    deactivated.
+  - The category id is sent to Braintree as the `purpose` custom field; Make
+    Payment details go in `note`.
+*/}
