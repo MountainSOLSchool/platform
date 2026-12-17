@@ -125,3 +125,8 @@ export type {
     SetTransactionCategoryRequest,
     SetTransactionCategoryResponse,
 } from './lib/finance.types';
+export {
+    NOT_IN_BRAINTREE,
+    UNCOLLECTED_STATUSES,
+    netAmount,
+} from './lib/finance.types';

@@ -15,6 +15,7 @@ import type {
     GetFinanceTransactionsResponse,
     PaymentCategory,
 } from '@sol/ts/firebase/api-types';
+import { NOT_IN_BRAINTREE } from '@sol/ts/firebase/api-types';
 import type { DocumentData, Timestamp } from 'firebase-admin/firestore';
 
 const MAX_RANGE_DAYS = 400;
@@ -179,6 +180,10 @@ export const getFinanceTransactions = Functions.endpoint
                     const override = overrides.get(row.id);
                     const categoryId = override ?? row.categoryId;
                     const bt = statuses.get(row.transactionId);
+                    // A searched id Braintree doesn't know (e.g. a sandbox
+                    // test record) is flagged so it doesn't pass as money in.
+                    const missing =
+                        braintreeStatusLoaded && !!row.transactionId && !bt;
                     return {
                         ...row,
                         categoryId,
@@ -186,7 +191,11 @@ export const getFinanceTransactions = Functions.endpoint
                             byId.get(categoryId)?.name ??
                             (categoryId || 'Uncategorized'),
                         categoryOverridden: !!override,
-                        braintreeStatus: bt?.status,
+                        braintreeStatus: missing
+                            ? NOT_IN_BRAINTREE
+                            : bt?.status,
+                        payerName: row.payerName || bt?.payerName || '',
+                        payerEmail: row.payerEmail || bt?.payerEmail || '',
                         refundedAmount: bt?.refundedAmount ?? 0,
                         method:
                             row.method === 'unknown' && bt

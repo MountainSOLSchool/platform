@@ -55,8 +55,20 @@ describe('finance table export', () => {
             colEnd: col('category'),
         });
         expect(tsv).toBe(
-            '2026-12-03 09:05\t40.00\t\tOutfitter / merch (commission)\n' +
-                '2026-12-03 09:05\t12.50\t\tOutfitter / merch (commission)'
+            '2026-12-03 09:05\t40.00\t\t40.00\tOutfitter / merch (commission)\n' +
+                '2026-12-03 09:05\t12.50\t\t12.50\tOutfitter / merch (commission)'
+        );
+    });
+
+    it('nets out refunds and counts uncollected payments as zero', () => {
+        const net = (t: FinanceTransaction) =>
+            toTsv([t], fullRange(1)).split('\t')[col('net')];
+        expect(net(tx({ refundedAmount: 15 }))).toBe('25.00');
+        expect(net(tx({ braintreeStatus: 'voided' }))).toBe('0.00');
+        const missing = tx({ braintreeStatus: 'not_in_braintree' });
+        expect(net(missing)).toBe('0.00');
+        expect(toTsv([missing], fullRange(1)).split('\t')[col('status')]).toBe(
+            'Not in Braintree'
         );
     });
 

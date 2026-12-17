@@ -13,15 +13,19 @@ import { FormsModule } from '@angular/forms';
 import { firstValueFrom } from 'rxjs';
 import { MountainSolApiService } from '@sol/angular/firebase/api';
 import { SolToastService } from '@sol/angular/toast';
-import type {
-    FinanceTransaction,
-    PaymentCategory,
+import {
+    netAmount,
+    UNCOLLECTED_STATUSES,
+    type FinanceTransaction,
+    type GetFinanceTransactionsResponse,
+    type PaymentCategory,
 } from '@sol/ts/firebase/api-types';
 
 import { MatButtonModule } from '@angular/material/button';
 import { MatFormFieldModule } from '@angular/material/form-field';
 import { MatIconModule } from '@angular/material/icon';
 import { MatInputModule } from '@angular/material/input';
+import { MatDividerModule } from '@angular/material/divider';
 import { MatMenuModule } from '@angular/material/menu';
 import { MatProgressBarModule } from '@angular/material/progress-bar';
 import { MatSelectModule } from '@angular/material/select';
@@ -71,6 +75,7 @@ function presetRange(preset: Preset, now = new Date()) {
         CurrencyPipe,
         FormsModule,
         MatButtonModule,
+        MatDividerModule,
         MatFormFieldModule,
         MatIconModule,
         MatInputModule,
@@ -107,17 +112,26 @@ export class FinanceComponent {
             }),
     });
 
+    /** Last loaded data, kept on screen while a new range loads. */
+    readonly data = linkedSignal<
+        GetFinanceTransactionsResponse | undefined,
+        GetFinanceTransactionsResponse | undefined
+    >({
+        source: () => this.resource.value(),
+        computation: (value, previous) => value ?? previous?.value,
+    });
+
     /** Category changes made here, applied on top of the loaded rows. */
     readonly #categoryEdits = signal(new Map<string, string>());
 
     readonly categories = computed<PaymentCategory[]>(
-        () => this.resource.value()?.categories ?? []
+        () => this.data()?.categories ?? []
     );
 
     readonly transactions = computed<FinanceTransaction[]>(() => {
         const edits = this.#categoryEdits();
         const names = new Map(this.categories().map((c) => [c.id, c.name]));
-        return (this.resource.value()?.transactions ?? []).map((t) => {
+        return (this.data()?.transactions ?? []).map((t) => {
             const edited = edits.get(t.id);
             return edited === undefined
                 ? t
@@ -157,7 +171,7 @@ export class FinanceComponent {
                 net: 0,
                 count: 0,
             };
-            entry.net += t.amount - t.refundedAmount;
+            entry.net += netAmount(t);
             entry.count += 1;
             byCategory.set(t.categoryId, entry);
         }
@@ -165,7 +179,7 @@ export class FinanceComponent {
     });
 
     readonly filteredNet = computed(() =>
-        this.rows().reduce((sum, t) => sum + t.amount - t.refundedAmount, 0)
+        this.rows().reduce((sum, t) => sum + netAmount(t), 0)
     );
 
     // Selection resets whenever the visible rows change.
@@ -341,6 +355,29 @@ export class FinanceComponent {
                 summary: 'Could not change the category',
             });
         }
+    }
+
+    /** Drops this page's change, restoring the record's own category. */
+    async undoCategory(t: FinanceTransaction) {
+        try {
+            await firstValueFrom(
+                this.#api.setTransactionCategory({ id: t.id, categoryId: '' })
+            );
+            this.#updateEdit(t.id, undefined);
+            this.resource.reload();
+        } catch {
+            this.#toast.add({
+                severity: 'error',
+                summary: 'Could not undo the category change',
+            });
+        }
+    }
+
+    isUncollected(t: FinanceTransaction) {
+        return (
+            !!t.braintreeStatus &&
+            UNCOLLECTED_STATUSES.includes(t.braintreeStatus)
+        );
     }
 
     #updateEdit(id: string, categoryId: string | undefined) {

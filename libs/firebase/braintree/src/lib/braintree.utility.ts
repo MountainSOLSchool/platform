@@ -12,7 +12,12 @@ export interface BraintreeTransactionStatus {
     status: string;
     refundedAmount: number;
     method: 'card' | 'venmo' | 'unknown';
+    payerName: string;
+    payerEmail: string;
 }
+
+const fullName = (p?: { firstName?: string; lastName?: string }) =>
+    [p?.firstName, p?.lastName].filter(Boolean).join(' ').trim();
 
 export class Braintree {
     private readonly venmoProfileId: string;
@@ -179,6 +184,14 @@ export class Braintree {
                         : sale.paymentInstrumentType === 'credit_card'
                           ? 'card'
                           : 'unknown',
+                payerName:
+                    fullName(sale.customer) ||
+                    fullName(sale.billing) ||
+                    sale.creditCard?.cardholderName ||
+                    (sale.venmoAccount?.username
+                        ? `@${sale.venmoAccount.username}`
+                        : ''),
+                payerEmail: sale.customer?.email ?? '',
             });
         }
         const refunds = await this.searchByIds(

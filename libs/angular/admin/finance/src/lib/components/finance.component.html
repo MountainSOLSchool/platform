@@ -123,7 +123,7 @@
             or drag across cells, Shift-click to extend, Ctrl/⌘+C to copy
         </span>
     </div>
-    @if (resource.value() && !resource.value()!.braintreeStatusLoaded) {
+    @if (data() && !data()!.braintreeStatusLoaded) {
         <p class="warn" role="alert">
             <mat-icon>warning</mat-icon>
             Braintree couldn't be reached, so the Refunded, Method and Status
@@ -135,6 +135,8 @@
     <!-- Keyboard-driven grid: arrows move, Shift extends, Ctrl/⌘+A selects all. -->
     <div
         class="grid"
+        [class.stale]="resource.isLoading()"
+        [attr.aria-busy]="resource.isLoading()"
         tabindex="0"
         role="grid"
         aria-label="Transactions"
@@ -155,7 +157,14 @@
             </thead>
             <tbody>
                 @for (t of rows(); track t.id; let r = $index) {
-                    <tr>
+                    <tr
+                        [class.uncollected]="isUncollected(t)"
+                        [attr.title]="
+                            isUncollected(t)
+                                ? 'No money collected; counts as $0 in totals'
+                                : null
+                        "
+                    >
                         <th class="num" scope="row">
                             <button
                                 type="button"
@@ -201,9 +210,7 @@
                                             >
                                         }
                                     </button>
-                                } @else if (
-                                    c.key === 'amount' || c.key === 'refunded'
-                                ) {
+                                } @else if (c.numeric) {
                                     {{
                                         c.value(t)
                                             ? (+c.value(t) | currency)
@@ -234,6 +241,13 @@
 
 <mat-menu #catMenu="matMenu">
     <ng-template matMenuContent let-t="t">
+        @if (t.categoryOverridden) {
+            <button mat-menu-item (click)="undoCategory(t)">
+                <mat-icon>undo</mat-icon>
+                Undo change
+            </button>
+            <mat-divider />
+        }
         @for (c of categories(); track c.id) {
             <button
                 mat-menu-item
