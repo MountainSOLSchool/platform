@@ -24,6 +24,7 @@ const range: GetFinanceTransactionsRequest = {
 describe('Finance Functions', () => {
     let adminUser: TestUser;
     let financeUser: TestUser;
+    let adminOnlyUser: TestUser;
     let otherUser: TestUser;
 
     beforeAll(async () => {
@@ -44,6 +45,17 @@ describe('Finance Functions', () => {
         });
         await setFirestoreDoc('finance_users', financeUser.uid, {
             userId: financeUser.uid,
+        });
+        // Admin and finance user: most tests load as this user.
+        await setFirestoreDoc('finance_users', adminUser.uid, {
+            userId: adminUser.uid,
+        });
+        adminOnlyUser = await createTestUser(
+            'admin-only@example.com',
+            'AdminOnly!1'
+        );
+        await setFirestoreDoc('admins', adminOnlyUser.uid, {
+            userId: adminOnlyUser.uid,
         });
 
         const ts = (d: Date) => new FirestoreTimestamp(d);
@@ -144,7 +156,7 @@ describe('Finance Functions', () => {
     const byId = (rows: FinanceTransaction[] | undefined, id: string) =>
         rows?.find((r) => r.id === id);
 
-    it('is limited to admins and finance users', async () => {
+    it('is limited to finance users, not every admin', async () => {
         expect(
             (
                 await callFunction({
@@ -154,6 +166,7 @@ describe('Finance Functions', () => {
             ).status
         ).toBe(403);
         expect((await load(otherUser.idToken)).status).toBe(403);
+        expect((await load(adminOnlyUser.idToken)).status).toBe(403);
         expect((await load(financeUser.idToken)).status).toBe(200);
     });
 

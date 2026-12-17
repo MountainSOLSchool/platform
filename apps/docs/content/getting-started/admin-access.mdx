@@ -16,7 +16,7 @@ automatically if your account has been granted access.
 | --- | --- |
 | **Admin** | The full admin suite — classes, enrollments, discounts, students, reports, t-shirts, and enrollment messages |
 | **Medic admin** | Only the separate Medic program admin |
-| **Finance** | Only the [Finance page](/finance), for people such as a treasurer who don't need the other admin tools. Admins can already see it. |
+| **Finance** | The [Finance page](/finance). Admin access doesn't include it, so admins who handle money need Finance access as well. |
 
 These are independent — a person can have any combination of them, or none. Most staff who
 run youth-program enrollment have **Admin**; Medic-program coordinators have
@@ -32,7 +32,8 @@ with links to every area:
 - **Manage Discounts** — discount codes ([Enrollment & Discounts](/enrollment-discounts))
 - **Student Info Sheets**, **Class Forms and Contacts**, **T-shirt Sizes** ([Students & Rosters](/students-rosters))
 - **Enrollment Messages** — banners on the enrollment page ([Semester Setup](/semester-setup))
-- **Finance** and **Payment Categories** — payments by category, and the category list ([Finance](/finance))
+- **Payment Categories** — the list of payment categories ([Finance](/finance/payment-categories))
+- **Finance** — payments by category, only if you also have Finance access ([Finance](/finance))
 
 See the [Dashboard overview](/getting-started/dashboard) for the full map.
 
@@ -55,7 +56,7 @@ access they need. Removing access works the same way.
   Doc-maintainer notes (not shown to readers):
   - Sign-in: shared Firebase Auth email/password; same login as families.
   - Roles resolved server-side via the `roles` Cloud Function.
-    Role enum: admin / medic_admin / finance (finance = admins + `finance_users`).
+    Role enum: admin / medic_admin / finance (finance = `finance_users` only, not implied by admin).
   - Access is stored in Firestore `admins` / `medic_admins` collections keyed by
     Firebase Auth userId; granting = add a doc, removing = delete it.
   - Enforced by adminGuard / medicAdminGuard (redirect home) AND a server-side
