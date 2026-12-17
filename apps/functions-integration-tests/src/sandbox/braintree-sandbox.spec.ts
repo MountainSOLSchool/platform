@@ -16,6 +16,7 @@ import {
     expectSaleAccepted,
     findTransaction,
     NONCES,
+    PAYMENT_FORM_CATEGORY,
     RUN_TAG,
 } from './sandbox-env';
 
@@ -58,6 +59,7 @@ function servicePayment(overrides: Record<string, unknown> = {}) {
         payerEmail: 'sandbox-payer@test.com',
         payerAddress: '123 Test St, Testville CO',
         purpose: `Field trip fee ${RUN_TAG}`,
+        categoryId: PAYMENT_FORM_CATEGORY,
         invoiceNumber: `${RUN_TAG}-invoice`,
         ...overrides,
     };
@@ -114,6 +116,7 @@ describeSandbox('Braintree sandbox: payment endpoints', () => {
             await expectDeclinedPayment(
                 'payment',
                 servicePayment({
+                    amount: 26.5,
                     paymentMethodNonce: NONCES.processorDeclinedVisa,
                     invoiceNumber: `${RUN_TAG}-declined-nonce`,
                 })
@@ -192,6 +195,7 @@ describeSandbox('Braintree sandbox: payment endpoints', () => {
             await expectDeclinedPayment(
                 'donate',
                 donation({
+                    amount: 18,
                     paymentMethodNonce: NONCES.processorDeclinedVisa,
                 })
             );
@@ -199,7 +203,7 @@ describeSandbox('Braintree sandbox: payment endpoints', () => {
     });
 
     describe('donateVenmo', () => {
-        it('records a Venmo donation with the charitable_donation purpose', async () => {
+        it('records a Venmo donation with the donation category', async () => {
             const memo = `Venmo memo ${RUN_TAG}`;
             const response = await callFunction<unknown, DonationSuccess>({
                 functionName: 'donateVenmo',
@@ -229,12 +233,14 @@ describeSandbox('Braintree sandbox: payment endpoints', () => {
             });
         });
 
-        it('returns 400 and marks the donation failed when the processor declines', async () => {
+        // Venmo has no in-range decline amount (donateVenmo caps at $249), so
+        // a consumed nonce stands in for a sale Braintree refuses.
+        it('returns 400 and marks the donation failed when Braintree refuses the sale', async () => {
             const response = await callFunction<unknown, unknown>({
                 functionName: 'donateVenmo',
                 data: {
                     amount: 21,
-                    paymentMethodNonce: NONCES.processorDeclinedVisa,
+                    paymentMethodNonce: NONCES.consumed,
                     deviceData: '{}',
                 },
             });
@@ -408,8 +414,7 @@ describeSandbox('Braintree sandbox: enroll (paid path)', () => {
         expect(txn.amount).toBe('120.00');
         expect(txn.status).toBe(SUBMITTED);
         expect(txn.customer.email).toBe(studentForm().contactEmail);
-        // enroll sends no custom fields yet; finance categories (#379) add `purpose`.
-        expect(txn.customFields ?? {}).toEqual({});
+        expect(txn.customFields).toEqual({ purpose: EXPECTED_PURPOSE.enroll });
     });
 
     it('reports a decline without enrolling and records a failed enrollment', async () => {

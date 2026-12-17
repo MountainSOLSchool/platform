@@ -1,3 +1,4 @@
+import { SystemPaymentCategory } from '@sol/payments/domain';
 import { readFileSync, existsSync } from 'node:fs';
 import { resolve } from 'node:path';
 import { BraintreeGateway, Environment, Transaction } from 'braintree';
@@ -102,6 +103,12 @@ export function expectSaleAccepted(
         }
     }
     const raw = JSON.stringify(response.raw);
+    if (/Venmo Profile ID does not exist/i.test(raw)) {
+        throw new Error(
+            `${label}: ${raw}. BRAINTREE_VENMO_PROFILE_ID must be a Venmo profile of the SANDBOX ` +
+                'merchant (Control Panel > Settings > Processing > Venmo), not the production one.'
+        );
+    }
     if (/custom field/i.test(raw)) {
         throw new Error(
             `${label}: Braintree sandbox rejected a custom field (${raw}). ` +
@@ -111,21 +118,28 @@ export function expectSaleAccepted(
         );
     }
     throw new Error(
-        `${label}: expected the sandbox sale to succeed, got HTTP ${response.status}: ${raw}`
+        `${label}: expected the sandbox sale to succeed, got HTTP ${response.status}: ${raw}. ` +
+            "If the body hides Braintree's reason, the failed record's `errors` field in Firestore has it; " +
+            'an undefined custom field (`purpose`/`note`) in the sandbox Control Panel is the usual cause.'
     );
 }
 
-/** Values sent in `customFields.purpose` per endpoint. Finance categories (#379) change these. */
+/** A default category the Make Payment form offers. */
+export const PAYMENT_FORM_CATEGORY = 'outfitter';
+
+/** `customFields.purpose` carries the payment's finance category id (#379). */
 export const EXPECTED_PURPOSE = {
-    payment: 'service_payment',
-    donate: 'donation',
-    donateVenmo: 'charitable_donation',
-    enrollMedic: 'service_payment',
+    payment: PAYMENT_FORM_CATEGORY,
+    donate: SystemPaymentCategory.Donation,
+    donateVenmo: SystemPaymentCategory.Donation,
+    enrollMedic: SystemPaymentCategory.MedicalClass,
+    enroll: SystemPaymentCategory.Tuition,
 } as const;
 
 /** Braintree server-side test nonces and amounts (no browser needed). */
 export const NONCES = {
     card: 'fake-valid-nonce',
+    consumed: 'fake-consumed-nonce',
     venmo: 'fake-venmo-account-nonce',
     processorDeclinedVisa: 'fake-processor-declined-visa-nonce',
 } as const;
