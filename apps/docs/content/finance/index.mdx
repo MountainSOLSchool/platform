@@ -13,11 +13,15 @@ any part of it into Google Sheets, or download it as a CSV.
 
 ## Who can see it
 
-Admins can see the Finance page, and so can people you add as **finance users**.
-A finance user, such as a treasurer or bookkeeper, can open the Finance page but
-none of the other admin tools. To add or remove a finance user, contact
-**david@mountainsol.org** with the person's sign-in email. They need to have
-signed in to the portal once first.
+Only **finance users** can see the Finance page. Being an admin isn't enough:
+an admin who isn't also a finance user doesn't get the Finance link and can't
+open the page. A finance user doesn't have to be an admin either. A treasurer or
+bookkeeper can be a finance user without getting any of the other admin tools.
+Finance users who aren't admins have no admin menu, so they should bookmark the
+Finance page.
+
+To add or remove a finance user, contact **david@mountainsol.org** with the
+person's sign-in email. They need to have signed in to the portal once first.
 
 ## Pick a period
 
@@ -116,8 +120,9 @@ To put a row back, click its category again and choose **Undo change**.
 
 {/*
   Doc-maintainer notes (not shown to readers):
-  - Route /admin/finance, guarded by financeGuard (Role.Finance = admins + users
-    with a `finance_users/{uid}` doc). Lib: libs/angular/admin/finance.
+  - Route /admin/finance, guarded by financeGuard (Role.Finance = users with a
+    `finance_users` doc `{ userId }`; admin does NOT imply it). Lib:
+    libs/angular/admin/finance.
   - Data: getFinanceTransactions reads `payments`, `donations` (legacy Venmo) and
     `enrollment` in the range (max 400 days), then Braintree statuses/refunds.
     Payer name/email fall back to the Braintree customer when the record has none.

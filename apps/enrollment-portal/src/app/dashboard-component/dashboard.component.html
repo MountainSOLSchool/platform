@@ -32,9 +32,11 @@
                     <li>
                         <a routerLink="/admin/discounts">Manage Discounts</a>
                     </li>
-                    <li>
-                        <a routerLink="/admin/finance">Finance</a>
-                    </li>
+                    @if (isFinance()) {
+                        <li>
+                            <a routerLink="/admin/finance">Finance</a>
+                        </li>
+                    }
                     <li>
                         <a routerLink="/admin/payment-categories"
                             >Payment Categories</a

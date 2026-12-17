@@ -7,7 +7,7 @@ import { DatabaseUtility } from '@sol/firebase/database';
 export enum Role {
     Admin = 'admin',
     MedicAdmin = 'medic_admin',
-    /** Admins, plus anyone listed in `finance_users`. */
+    /** Only people listed in `finance_users`; being an admin doesn't grant it. */
     Finance = 'finance',
 }
 
@@ -76,9 +76,6 @@ export class AuthUtility {
     }
 
     private static async isFinance(userId: string): Promise<boolean> {
-        if (await AuthUtility.isAdmin(userId)) {
-            return true;
-        }
         const financeUser = await DatabaseUtility.fetchFirstMatchingDocument(
             DatabaseUtility.getDatabase().collection('finance_users'),
             ['userId', '==', userId]

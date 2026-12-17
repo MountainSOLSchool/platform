@@ -160,7 +160,10 @@ import { AdminDrawerNavComponent } from './admin-drawer-nav.component';
                     [opened]="drawerOpen()"
                     (openedChange)="drawerOpen.set($event)"
                 >
-                    <sol-admin-drawer-nav [isMedicAdmin]="isMedicAdmin()" />
+                    <sol-admin-drawer-nav
+                        [isMedicAdmin]="isMedicAdmin()"
+                        [isFinance]="isFinance()"
+                    />
                 </mat-sidenav>
             }
             <mat-sidenav-content>
@@ -194,6 +197,10 @@ export class HeaderComponent {
         initialValue: false,
     });
     readonly isMedicAdmin = toSignal(this.userService.isMedicAdmin(), {
+        initialValue: false,
+    });
+
+    readonly isFinance = toSignal(this.userService.isFinance(), {
         initialValue: false,
     });
 
