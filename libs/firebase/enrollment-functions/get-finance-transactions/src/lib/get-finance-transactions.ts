@@ -2,6 +2,7 @@ import { Functions, Role } from '@sol/firebase/functions';
 import { DatabaseUtility } from '@sol/firebase/database';
 import {
     Braintree,
+    type BraintreeSale,
     type BraintreeTransactionStatus,
 } from '@sol/payments/braintree';
 import {
@@ -27,6 +28,20 @@ type Row = Omit<
 
 const toIso = (value: unknown): string =>
     (value as Timestamp | undefined)?.toDate?.().toISOString() ?? '';
+
+/** Braintree statuses that mean money came in (or is on its way). */
+const MONEY_IN_STATUSES = new Set([
+    'authorized',
+    'submitted_for_settlement',
+    'settlement_pending',
+    'settling',
+    'settled',
+]);
+
+/** Coarse `purpose` values Braintree sales carried before categories existed. */
+const LEGACY_PURPOSES: Record<string, string> = {
+    charitable_donation: SystemPaymentCategory.Donation,
+};
 
 const SOURCE_LABELS: Record<string, string> = {
     payment_page: 'Make Payment',
@@ -108,6 +123,50 @@ function fromEnrollment(id: string, d: DocumentData): Row | undefined {
     };
 }
 
+function fromBraintreeSale(sale: BraintreeSale, categoryIds: Set<string>): Row {
+    const purpose = sale.customFields['purpose'] ?? '';
+    return {
+        id: `braintree/${sale.id}`,
+        source: 'braintree',
+        sourceLabel: 'Braintree only',
+        date: new Date(sale.createdAt).toISOString(),
+        amount: sale.amount,
+        categoryId: categoryIds.has(purpose)
+            ? purpose
+            : (LEGACY_PURPOSES[purpose] ?? ''),
+        method: sale.method,
+        status: sale.status,
+        payerName: '',
+        payerEmail: '',
+        details: sale.customFields['note'] ?? '',
+        invoiceNumber: sale.orderId || undefined,
+        transactionId: sale.id,
+    };
+}
+
+/** Transaction ids the portal recorded, among those given (any date). */
+async function recordedTransactionIds(ids: string[]): Promise<Set<string>> {
+    const db = DatabaseUtility.getDatabase();
+    const chunks: string[][] = [];
+    for (let i = 0; i < ids.length; i += 30) {
+        chunks.push(ids.slice(i, i + 30));
+    }
+    const snapshots = await Promise.all(
+        ['payments', 'donations', 'enrollment'].flatMap((collection) =>
+            chunks.map((chunk) =>
+                db
+                    .collection(collection)
+                    .where('transactionId', 'in', chunk)
+                    .select('transactionId')
+                    .get()
+            )
+        )
+    );
+    return new Set(
+        snapshots.flatMap((s) => s.docs.map((d) => d.get('transactionId')))
+    );
+}
+
 /** Primary contact name per student, for enrollments Braintree has no name for. */
 async function contactNames(
     studentIds: string[]
@@ -168,34 +227,56 @@ export const getFinanceTransactions = Functions.endpoint
                     PaymentCategoryRepository.getAll(),
                 ]);
 
-            const rows: Row[] = [
+            const portalRows: Row[] = [
                 ...payments.map((r) => fromPayment(r.id, r.data)),
                 ...venmoDonations.map((r) => fromVenmoDonation(r.id, r.data)),
                 ...enrollments.map((r) => fromEnrollment(r.id, r.data)),
             ].filter((r): r is Row => !!r);
 
-            const overrides =
-                await FinanceOverrideRepository.getCategoryOverrides(
-                    rows.map((r) => r.id)
-                );
-
             let braintreeStatusLoaded = true;
             let statuses = new Map<string, BraintreeTransactionStatus>();
+            let braintreeOnly: Row[] = [];
             try {
-                statuses = await new Braintree(
-                    secrets,
-                    strings
-                ).getTransactionStatuses(
-                    rows.map((r) => r.transactionId).filter(Boolean)
+                const braintree = new Braintree(secrets, strings);
+                const inRange = await braintree.getSalesInRange(from, to);
+                const portalIds = new Set(
+                    portalRows.map((r) => r.transactionId).filter(Boolean)
                 );
+                const inRangeIds = new Set(inRange.map((sale) => sale.id));
+                const elsewhere = await braintree.getTransactionStatuses(
+                    [...portalIds].filter((id) => !inRangeIds.has(id))
+                );
+                statuses = new Map([
+                    ...inRange.map((sale) => [sale.id, sale] as const),
+                    ...elsewhere,
+                ]);
+                const candidates = inRange.filter(
+                    (sale) =>
+                        !portalIds.has(sale.id) &&
+                        MONEY_IN_STATUSES.has(sale.status)
+                );
+                // The portal may have recorded it under a date outside the range.
+                const recorded = await recordedTransactionIds(
+                    candidates.map((sale) => sale.id)
+                );
+                const categoryIds = new Set(categories.map((c) => c.id));
+                braintreeOnly = candidates
+                    .filter((sale) => !recorded.has(sale.id))
+                    .map((sale) => fromBraintreeSale(sale, categoryIds));
                 // The emulator mocks Braintree unless the sandbox tier is on.
                 braintreeStatusLoaded =
                     process.env['FUNCTIONS_EMULATOR'] !== 'true' ||
                     process.env['BRAINTREE_SANDBOX_IN_EMULATOR'] === 'true';
             } catch (error) {
-                console.error('Braintree status lookup failed:', error);
+                console.error('Braintree lookup failed:', error);
                 braintreeStatusLoaded = false;
             }
+
+            const rows = [...portalRows, ...braintreeOnly];
+            const overrides =
+                await FinanceOverrideRepository.getCategoryOverrides(
+                    rows.map((r) => r.id)
+                );
 
             const studentIdByRow = new Map<string, string>(
                 enrollments

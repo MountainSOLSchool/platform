@@ -16,6 +16,15 @@ export interface BraintreeTransactionStatus {
     payerEmail: string;
 }
 
+/** A sale found by date range, with what's needed to show it on its own. */
+export interface BraintreeSale extends BraintreeTransactionStatus {
+    id: string;
+    createdAt: string;
+    amount: number;
+    customFields: Record<string, string>;
+    orderId: string;
+}
+
 const fullName = (p?: { firstName?: string; lastName?: string }) =>
     [p?.firstName, p?.lastName].filter(Boolean).join(' ').trim();
 
@@ -169,31 +178,54 @@ export class Braintree {
     public async getTransactionStatuses(
         ids: string[]
     ): Promise<Map<string, BraintreeTransactionStatus>> {
-        const result = new Map<string, BraintreeTransactionStatus>();
         if (this.isEmulator || ids.length === 0) {
-            return result;
+            return new Map();
         }
-        const sales = await this.searchByIds(ids);
-        for (const sale of sales) {
-            result.set(sale.id, {
-                status: sale.status,
-                refundedAmount: 0,
-                method:
-                    sale.paymentInstrumentType === 'venmo_account'
-                        ? 'venmo'
-                        : sale.paymentInstrumentType === 'credit_card'
-                          ? 'card'
-                          : 'unknown',
-                payerName:
-                    fullName(sale.customer) ||
-                    fullName(sale.billing) ||
-                    sale.creditCard?.cardholderName ||
-                    (sale.venmoAccount?.username
-                        ? `@${sale.venmoAccount.username}`
-                        : ''),
-                payerEmail: sale.customer?.email ?? '',
-            });
+        const sales = await this.withRefunds(await this.searchByIds(ids));
+        return new Map(sales.map((sale) => [sale.id, sale]));
+    }
+
+    /** Every sale created in the range, whether or not the portal recorded it. */
+    public async getSalesInRange(
+        from: Date,
+        to: Date
+    ): Promise<BraintreeSale[]> {
+        if (this.isEmulator) {
+            return [];
         }
+        return this.withRefunds(
+            await this.search((search) => {
+                search.createdAt().between(from, to);
+                search.type().is('sale');
+            })
+        );
+    }
+
+    private async withRefunds(sales: Transaction[]): Promise<BraintreeSale[]> {
+        const result = sales.map((sale): BraintreeSale => ({
+            id: sale.id,
+            createdAt: sale.createdAt,
+            amount: Number(sale.amount),
+            customFields: sale.customFields ?? {},
+            orderId: sale.orderId ?? '',
+            status: sale.status,
+            refundedAmount: 0,
+            method:
+                sale.paymentInstrumentType === 'venmo_account'
+                    ? 'venmo'
+                    : sale.paymentInstrumentType === 'credit_card'
+                      ? 'card'
+                      : 'unknown',
+            payerName:
+                fullName(sale.customer) ||
+                fullName(sale.billing) ||
+                sale.creditCard?.cardholderName ||
+                (sale.venmoAccount?.username
+                    ? `@${sale.venmoAccount.username}`
+                    : ''),
+            payerEmail: sale.customer?.email ?? '',
+        }));
+        const byId = new Map(result.map((sale) => [sale.id, sale]));
         const refunds = await this.searchByIds(
             sales.flatMap((sale) => sale.refundIds ?? [])
         );
@@ -204,7 +236,7 @@ export class Braintree {
         ]);
         for (const refund of refunds) {
             const entry = refund.refundedTransactionId
-                ? result.get(refund.refundedTransactionId)
+                ? byId.get(refund.refundedTransactionId)
                 : undefined;
             if (entry && countedRefundStatuses.has(refund.status)) {
                 entry.refundedAmount += Number(refund.amount);
@@ -218,16 +250,23 @@ export class Braintree {
         const chunkSize = 500;
         for (let i = 0; i < ids.length; i += chunkSize) {
             const chunk = ids.slice(i, i + chunkSize);
-            await new Promise<void>((resolve, reject) => {
-                const stream = this.gateway.transaction.search((search) =>
-                    search.ids().in(chunk)
-                );
-                stream.on('data', (t: Transaction) => found.push(t));
-                stream.on('end', () => resolve());
-                stream.on('error', reject);
-            });
+            found.push(
+                ...(await this.search((search) => search.ids().in(chunk)))
+            );
         }
         return found;
+    }
+
+    private search(
+        query: Parameters<BraintreeGateway['transaction']['search']>[0]
+    ): Promise<Transaction[]> {
+        return new Promise((resolve, reject) => {
+            const found: Transaction[] = [];
+            const stream = this.gateway.transaction.search(query);
+            stream.on('data', (t: Transaction) => found.push(t));
+            stream.on('end', () => resolve(found));
+            stream.on('error', reject);
+        });
     }
 
     public async getAnonymousClientToken() {
