@@ -26,10 +26,15 @@ export function netAmount(t: {
         : t.amount - t.refundedAmount;
 }
 
-export type FinanceRecordSource = 'payment' | 'donation_venmo' | 'enrollment';
+export type FinanceRecordSource =
+    | 'payment'
+    | 'donation_venmo'
+    | 'enrollment'
+    /** A Braintree sale the portal has no record of (older or made outside it). */
+    | 'braintree';
 
 export interface FinanceTransaction {
-    /** `<source>/<firestoreDocId>`, stable and used for category overrides. */
+    /** `<source>/<firestoreDocId>` (or `braintree/<transactionId>`), stable and used for category overrides. */
     id: string;
     source: FinanceRecordSource;
     /** Human label, e.g. "Make Payment", "Donation page", "Class enrollment". */

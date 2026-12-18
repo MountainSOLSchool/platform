@@ -9,7 +9,7 @@ import type {
 } from '@sol/ts/firebase/api-types';
 
 const ROW_ID_PATTERN =
-    /^(payment|donation_venmo|enrollment)\/[A-Za-z0-9_-]{1,128}$/;
+    /^(payment|donation_venmo|enrollment|braintree)\/[A-Za-z0-9_-]{1,128}$/;
 
 export const setTransactionCategory = Functions.endpoint
     .restrictedToRoles(Role.Finance)
