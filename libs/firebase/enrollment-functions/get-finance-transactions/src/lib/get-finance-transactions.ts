@@ -129,7 +129,7 @@ function fromBraintreeSale(sale: BraintreeSale, categoryIds: Set<string>): Row {
         id: `braintree/${sale.id}`,
         source: 'braintree',
         sourceLabel: 'Braintree only',
-        date: new Date(sale.createdAt).toISOString(),
+        date: sale.createdAt,
         amount: sale.amount,
         categoryId: categoryIds.has(purpose)
             ? purpose
@@ -151,20 +151,23 @@ async function recordedTransactionIds(ids: string[]): Promise<Set<string>> {
     for (let i = 0; i < ids.length; i += 30) {
         chunks.push(ids.slice(i, i + 30));
     }
-    const snapshots = await Promise.all(
-        ['payments', 'donations', 'enrollment'].flatMap((collection) =>
-            chunks.map((chunk) =>
+    const recorded = new Set<string>();
+    // One chunk at a time, so a wide range can't fire hundreds of queries at once.
+    for (const chunk of chunks) {
+        const snapshots = await Promise.all(
+            ['payments', 'donations', 'enrollment'].map((collection) =>
                 db
                     .collection(collection)
                     .where('transactionId', 'in', chunk)
                     .select('transactionId')
                     .get()
             )
-        )
-    );
-    return new Set(
-        snapshots.flatMap((s) => s.docs.map((d) => d.get('transactionId')))
-    );
+        );
+        snapshots.forEach((s) =>
+            s.docs.forEach((d) => recorded.add(d.get('transactionId')))
+        );
+    }
+    return recorded;
 }
 
 /** Primary contact name per student, for enrollments Braintree has no name for. */
@@ -235,7 +238,7 @@ export const getFinanceTransactions = Functions.endpoint
 
             let braintreeStatusLoaded = true;
             let statuses = new Map<string, BraintreeTransactionStatus>();
-            let braintreeOnly: Row[] = [];
+            let candidates: BraintreeSale[] = [];
             try {
                 const braintree = new Braintree(secrets, strings);
                 const inRange = await braintree.getSalesInRange(from, to);
@@ -250,19 +253,11 @@ export const getFinanceTransactions = Functions.endpoint
                     ...inRange.map((sale) => [sale.id, sale] as const),
                     ...elsewhere,
                 ]);
-                const candidates = inRange.filter(
+                candidates = inRange.filter(
                     (sale) =>
                         !portalIds.has(sale.id) &&
                         MONEY_IN_STATUSES.has(sale.status)
                 );
-                // The portal may have recorded it under a date outside the range.
-                const recorded = await recordedTransactionIds(
-                    candidates.map((sale) => sale.id)
-                );
-                const categoryIds = new Set(categories.map((c) => c.id));
-                braintreeOnly = candidates
-                    .filter((sale) => !recorded.has(sale.id))
-                    .map((sale) => fromBraintreeSale(sale, categoryIds));
                 // The emulator mocks Braintree unless the sandbox tier is on.
                 braintreeStatusLoaded =
                     process.env['FUNCTIONS_EMULATOR'] !== 'true' ||
@@ -271,6 +266,16 @@ export const getFinanceTransactions = Functions.endpoint
                 console.error('Braintree lookup failed:', error);
                 braintreeStatusLoaded = false;
             }
+
+            // Outside the Braintree try: a Firestore failure here isn't Braintree's.
+            // The portal may have recorded a sale under a date outside the range.
+            const recorded = await recordedTransactionIds(
+                candidates.map((sale) => sale.id)
+            );
+            const categoryIds = new Set(categories.map((c) => c.id));
+            const braintreeOnly = candidates
+                .filter((sale) => !recorded.has(sale.id))
+                .map((sale) => fromBraintreeSale(sale, categoryIds));
 
             const rows = [...portalRows, ...braintreeOnly];
             const overrides =

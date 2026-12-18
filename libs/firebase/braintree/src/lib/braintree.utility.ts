@@ -19,6 +19,7 @@ export interface BraintreeTransactionStatus {
 /** A sale found by date range, with what's needed to show it on its own. */
 export interface BraintreeSale extends BraintreeTransactionStatus {
     id: string;
+    /** ISO timestamp. */
     createdAt: string;
     amount: number;
     customFields: Record<string, string>;
@@ -204,7 +205,8 @@ export class Braintree {
     private async withRefunds(sales: Transaction[]): Promise<BraintreeSale[]> {
         const result = sales.map((sale): BraintreeSale => ({
             id: sale.id,
-            createdAt: sale.createdAt,
+            // The SDK parses dates despite its `string` typing; normalize to ISO.
+            createdAt: new Date(sale.createdAt).toISOString(),
             amount: Number(sale.amount),
             customFields: sale.customFields ?? {},
             orderId: sale.orderId ?? '',
