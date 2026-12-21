@@ -46,6 +46,7 @@ header {
 }
 .brand button {
     --mat-icon-button-icon-color: #fff;
+    --mat-icon-button-state-layer-size: 48px;
     margin-left: -12px;
 }
 .brand a {

@@ -3,9 +3,15 @@ import {
     connectAuthEmulator,
     createUserWithEmailAndPassword,
     getAuth,
+    GoogleAuthProvider,
+    isSignInWithEmailLink,
+    linkWithPopup,
     onIdTokenChanged,
     sendPasswordResetEmail,
+    sendSignInLinkToEmail,
     signInWithEmailAndPassword,
+    signInWithEmailLink,
+    signInWithPopup,
     signOut,
     User,
 } from 'firebase/auth';
@@ -61,11 +67,28 @@ const user = (auth: Auth) =>
         )
     );
 
+const google = () =>
+    new GoogleAuthProvider().setCustomParameters({ prompt: 'select_account' });
+
+// A pop-up, not a redirect: redirects fail in Safari and Firefox when the site
+// and the auth domain differ, as they do in production.
+const signInWithGoogle = (auth: Auth) => signInWithPopup(auth, google());
+
+const connectGoogle = (auth: Auth) => {
+    if (!auth.currentUser) throw new Error('Sign in before connecting Google');
+    return linkWithPopup(auth.currentUser, google());
+};
+
 export const fireAuth = (auth: Auth) =>
     FirebaseServiceFactory.create(auth, {
+        connectGoogle,
         createUserWithEmailAndPassword,
+        isSignInWithEmailLink,
         sendPasswordResetEmail,
+        sendSignInLinkToEmail,
         signInWithEmailAndPassword,
+        signInWithEmailLink,
+        signInWithGoogle,
         signOut,
         user,
     });

@@ -86,6 +86,11 @@ export class EnrollShellComponent {
     );
 
     protected back(): void {
-        this.location.back();
+        // An emailed link opens a new tab, which has nowhere to go back to.
+        if (history.length > 1) {
+            this.location.back();
+        } else {
+            this.router.navigate(['/enroll/classes']);
+        }
     }
 }

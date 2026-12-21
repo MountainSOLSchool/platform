@@ -40,4 +40,62 @@ export class NewEnrollmentPage {
             this.page.locator('.bar strong:not(.updating)')
         ).toHaveText(total);
     }
+
+    async goToSignIn(): Promise<void> {
+        await this.page.goto('/enroll/sign-in', {
+            waitUntil: 'domcontentloaded',
+        });
+        await expect(
+            this.page.getByRole('heading', { name: 'Save your place' })
+        ).toBeVisible();
+    }
+
+    async askForLink(email: string): Promise<void> {
+        await this.page.getByLabel('Email').fill(email);
+        await this.page
+            .getByRole('button', { name: 'Email me a sign-in link' })
+            .click();
+        await expect(
+            this.page.getByRole('heading', { name: 'Check your email' })
+        ).toBeVisible();
+    }
+
+    async signInWithPassword(email: string, password: string): Promise<void> {
+        await this.page
+            .getByRole('button', { name: 'Use my password' })
+            .click();
+        await this.page.getByLabel('Email').fill(email);
+        await this.page.getByLabel('Password').fill(password);
+        await this.page
+            .getByRole('button', { name: 'Sign in', exact: true })
+            .click();
+    }
+
+    /** Fills in the emulator's stand-in for Google's own window. */
+    async chooseGoogleAccount(button: string, email: string): Promise<void> {
+        const opened = this.page.waitForEvent('popup');
+        await this.page.getByRole('button', { name: button }).click();
+        const popup = await opened;
+        await expect(async () => {
+            // Ignored until the window's own script has loaded.
+            await popup.getByText('Add new account').click({ timeout: 1000 });
+            await expect(popup.locator('#email-input')).toBeVisible({
+                timeout: 1000,
+            });
+        }).toPass({ timeout: 10_000 });
+        await popup.locator('#email-input').fill(email);
+        await popup.locator('#sign-in').click();
+    }
+
+    async expectSignedInAs(email: string): Promise<void> {
+        await expect(this.page).toHaveURL(/\/enroll\/who$/);
+        await expect(this.page.getByText(`As ${email}.`)).toBeVisible();
+    }
+
+    async expectAskedIfNew(email: string): Promise<void> {
+        await expect(
+            this.page.getByRole('heading', { name: 'Is this your first time?' })
+        ).toBeVisible();
+        await expect(this.page.getByText(email)).toBeVisible();
+    }
 }

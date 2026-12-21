@@ -114,7 +114,7 @@ test.describe('New enrollment: picking classes', () => {
         await enroll.expectTotal('$140');
 
         await page.getByRole('button', { name: 'Continue' }).click();
-        await expect(page).toHaveURL(/\/enroll\/who$/);
+        await expect(page).toHaveURL(/\/enroll\/sign-in$/);
         await page.goBack();
         await expect(page).toHaveURL(/\/enroll\/classes$/);
         await enroll.expectTotal('$140');
