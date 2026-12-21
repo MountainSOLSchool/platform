@@ -6,6 +6,8 @@ import {
 import {
     enableProdMode,
     importProvidersFrom,
+    inject,
+    provideAppInitializer,
     provideZoneChangeDetection,
 } from '@angular/core';
 import { bootstrapApplication, BrowserModule } from '@angular/platform-browser';
@@ -25,6 +27,7 @@ import {
     provideFireConfig,
     provideFireFunctions,
 } from '@sol/angular/firebase/adapter';
+import { USAGE_COUNT_URL, UsageCountService } from '@sol/angular/usage-counts';
 import { provideMarkdown } from 'ngx-markdown';
 import { getSolApp } from '@sol/ts/firebase/firebase-config';
 
@@ -53,6 +56,8 @@ bootstrapApplication(AppComponent, {
         provideEffects(),
         provideRouter(appRoutes),
         provideMarkdown(),
+        { provide: USAGE_COUNT_URL, useValue: environment.usageCountUrl },
+        provideAppInitializer(() => inject(UsageCountService).countPages()),
         {
             provide: USE_REMOTE_FUNCTIONS,
             useValue: environment.remoteFunctions,

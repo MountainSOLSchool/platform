@@ -1,0 +1,10 @@
+{
+    "name": "angular-usage-counts",
+    "$schema": "../../../node_modules/nx/schemas/project-schema.json",
+    "sourceRoot": "libs/angular/usage-counts/src",
+    "prefix": "sol",
+    "projectType": "library",
+    "tags": [],
+    "// targets": "to see all targets run: nx show project angular-usage-counts --web",
+    "targets": {}
+}

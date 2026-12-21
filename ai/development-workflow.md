@@ -193,6 +193,15 @@ The project uses Prettier with configuration in `.prettierrc`.
 
 Husky 9 and lint-staged 17 run on commit. `npm install` runs the `prepare` script (`is-ci || husky || true`), which points git's `core.hooksPath` at `.husky/_`. The hook (`.husky/pre-commit`) runs lint-staged with the rules in `lint-staged.config.js`: typecheck and `nx format:write` plus `nx affected:lint` on staged files under `apps/`, `libs/` and `tools/`.
 
+## Usage Counts
+
+The portal sends anonymous counts to GoatCounter: page views by route pattern (staff pages skipped) and one event per enrollment step. There are no cookies or per-person records, and no third-party script is loaded.
+
+- **Service**: `libs/angular/usage-counts/src/lib/usage-count.service.ts`
+- **On/off**: `usageCountUrl` in `apps/enrollment-portal/src/environments/`. Empty means off; only production should have a real address.
+- **Enrollment events**: `enroll-<step>`, `enroll-<step>-errors` (moved on with something missing), `enroll-resumed`, `enroll-submitted`, `enroll-failed`, `enroll-enrolled`. Adding to an enrollment uses `enroll-add-`. See `enrollment-workflow.component.ts`.
+- **Rule**: send fixed names only, never ids, emails, names or typed text. `usage-counts.spec.ts` in the e2e suite enforces the allowed fields.
+
 ## Testing
 
 ### Unit Tests

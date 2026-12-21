@@ -217,6 +217,7 @@ libs/
     braintree-client/         # Payment UI
     auth/                     # Authentication
     request/                  # HTTP utilities, declareFunction
+    usage-counts/             # Anonymous usage counts (GoatCounter)
   react/                      # React-specific libraries
     auth/                     # React auth hooks
     request/                  # React request utilities
