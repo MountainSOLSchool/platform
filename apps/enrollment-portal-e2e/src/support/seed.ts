@@ -71,6 +71,11 @@ export const SEED = {
     existingStudentId: 'e2e-existing-student',
     existingStudentName: 'Existing E2E Student',
 
+    /** Complete, up-to-date student (seedReturningStudent). */
+    returningStudentId: 'e2e-returning-student',
+    returningStudentName: 'Juniper Returning',
+    returningStudentSchool: 'Original School',
+
     // ─── Contact-audience fixtures (seedContactFamilies) ────────────────────
     //
     // Shaped to exercise the three behaviours the contacts page turns on:
@@ -311,6 +316,87 @@ export async function seedExistingEnrollment(uid: string): Promise<string> {
         transactionId: '',
         releaseSignatures: [],
         timestamp: new FirestoreTimestamp(oldTimestamp),
+    });
+}
+
+/**
+ * Seed a complete, recently reviewed student plus the enrollment that makes it
+ * selectable by `uid`. Specs that edit the student call this again to reset it.
+ */
+export async function seedReturningStudent(uid: string): Promise<void> {
+    const [firstName, lastName] = SEED.returningStudentName.split(' ');
+    const threeYearsAgo = new Date();
+    threeYearsAgo.setFullYear(threeYearsAgo.getFullYear() - 3);
+    const contact = (name: string, relationship: string) => ({
+        first_name: name,
+        last_name: '',
+        relationship,
+        phone: '555-010-0100',
+        email: 'parent@e2e.test',
+        resides_with_student: true,
+    });
+
+    await setFirestoreDoc('students', SEED.returningStudentId, {
+        first_name: firstName,
+        last_name: lastName,
+        birth_date: '2015-06-15T12:00:00.000Z',
+        code_word: 'seed',
+        primary_email: 'parent@e2e.test',
+        primary_first_name: 'Parent',
+        primary_last_name: lastName,
+        primary_phone: '555-010-0100',
+        ok_to_photograph: true,
+        ok_use_name_photographs: true,
+        ok_deet_bugspray: false,
+        ok_natural_bugspray: true,
+        ok_sunscreen: true,
+        pronouns: 'they/them',
+        tshirt_size: 'M',
+        student_email: '',
+        student_phone: '',
+        student_address: '123 Test St',
+        student_city: 'Testville',
+        student_state: 'WV',
+        student_zip: '26505',
+        school: SEED.returningStudentSchool,
+        emergency_contacts: [
+            contact('Aunt May', 'Aunt'),
+            contact('Uncle Ben', 'Uncle'),
+        ],
+        authorized_pick_up_contacts: [],
+        guardians: [contact('Parent Returning', 'Parent')],
+        allergies: '',
+        medications: [],
+        weightPounds: 80,
+        heightFeet: 4,
+        heightInches: 6,
+        has_life_threatening_allergies: false,
+        authorized_to_administer_meds: 'No',
+        medical_notes: '',
+        insurance_company: 'Test Insurance',
+        insurance_id: 'INS-001',
+        does_not_have_insurance: false,
+        doctor: 'Dr. Test',
+        doctor_phone: '555-030-0300',
+        parent_notes: '',
+        last_reviewed_student_info_timestamp: new Date().toISOString(),
+    });
+
+    await setFirestoreDoc('enrollment', 'e2e-returning-enrollment', {
+        userId: uid,
+        studentName: SEED.returningStudentName,
+        studentId: SEED.returningStudentId,
+        contactEmail: 'parent@e2e.test',
+        finalCost: 0,
+        discountIds: [],
+        discounts: [],
+        classes: [{ id: SEED.freeClassId, semesterId: SEED.semesterId }],
+        additionalOptionIdsByClassId: {},
+        status: 'enrolled',
+        transactionId: '',
+        releaseSignatures: [],
+        // Older than every "recently enrolled" contact window (contacts.spec.ts).
+        timestamp: new FirestoreTimestamp(threeYearsAgo),
     });
 }
 

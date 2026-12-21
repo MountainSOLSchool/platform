@@ -435,6 +435,29 @@ Keep validation simple and declarative.
 
 The only disables are on `<div (click)="$event.stopPropagation()">` wrappers inside `mat-menu` panels (class-card, class-row, mobile-menu). mat-menu closes on any click inside its panel, and these wrappers are just there to block that. Use `<!-- eslint-disable-next-line <rules> -- reason -->` directly above the element.
 
+### Long Answer Choices on Phones
+
+A `mat-button-toggle-group` lays options out in one unwrapped row, and an
+expansion panel clips whatever doesn't fit, so on a phone a long option can be
+impossible to reach. Use `vertical` (plus wrapping label styles) when options
+are longer than a word or two.
+
+**Reference**: `libs/angular/classes/class-enrollment/src/lib/components/medical/medical.component.html` and `.css`
+
+Test it with `EnrollmentPage.expectAllOptionsReachable()` / `tapVisibleOption()`,
+not Playwright's `click()`, which scrolls clipped containers sideways and hides
+the problem (`apps/enrollment-portal-e2e/src/e2e/enrollment-mobile.spec.ts`).
+
+### Resuming a Saved Draft
+
+The enrollment draft stores the existing student as last loaded
+(`studentBeforeEdits`) next to the edited copy. On resume the student is
+refetched and only the parent's edits are re-applied, so an old draft can't undo
+newer details. What the parent did in the current session wins over the draft,
+and nothing is autosaved until the draft lookup after sign-in has finished.
+
+**Reference**: `libs/angular/classes/class-enrollment/src/lib/components/enrollment-workflow/resume-draft.ts`
+
 ## Component Communication
 
 ### Payment Collector Pattern
