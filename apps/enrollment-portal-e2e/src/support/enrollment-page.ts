@@ -1,4 +1,4 @@
-import { Page, expect } from '@playwright/test';
+import { Locator, Page, expect } from '@playwright/test';
 
 /**
  * Page object for the Mountain SOL class enrollment flow at /classes/enrollment.
@@ -649,10 +649,113 @@ export class EnrollmentPage {
         ).toHaveCount(0);
     }
 
+    /** Titles of the classes whose card reads "Selected". */
+    async expectSelectedClasses(names: Array<string>): Promise<void> {
+        await expect(
+            this.page
+                .locator('sol-class-card')
+                .filter({
+                    has: this.page.getByRole('button', { name: /^selected/i }),
+                })
+                .locator('h2')
+        ).toHaveText(names.map((name) => new RegExp(name)));
+    }
+
+    /** Resolves when the draft autosave (debounced 500ms) holding `text` lands. */
+    async waitForDraftSaved(text: string): Promise<void> {
+        await this.page.waitForResponse(
+            (response) =>
+                response.url().includes('updateEnrollmentDraft') &&
+                response.ok() &&
+                (response.request().postData() ?? '').includes(text)
+        );
+    }
+
+    /** Edit the School field and wait for the autosave. */
+    async changeSchool(school: string): Promise<void> {
+        const saved = this.waitForDraftSaved(school);
+        const field = this.page.locator('input#school');
+        await field.fill(school);
+        await field.blur();
+        await saved;
+    }
+
+    /**
+     * Tap a toggle option the way a parent can: scroll the page only up and
+     * down, require the whole option to be on screen, then tap those pixels.
+     * Playwright's own click() would scroll a clipped container sideways,
+     * which a finger can't do, and hide exactly the bug this guards against.
+     */
+    async tapVisibleOption(label: string): Promise<void> {
+        const option = this.page
+            .locator('mat-button-toggle')
+            .filter({ hasText: label });
+        await expect(option).toBeVisible();
+        await this.scrollVerticallyTo(option);
+        await expect(option).toBeInViewport({ ratio: 0.99 });
+        const box = (await option.boundingBox())!;
+        await this.page.touchscreen.tap(
+            box.x + box.width / 2,
+            box.y + box.height / 2
+        );
+        await expect(option.getByRole('radio')).toBeChecked();
+    }
+
+    /**
+     * On phones each new step smooth-scrolls to its header. A menu opened during
+     * that scroll ends up off-screen, which only a script is fast enough to do.
+     */
+    async waitForStepScroll(): Promise<void> {
+        await this.page.evaluate(
+            () =>
+                new Promise<void>((resolve) => {
+                    let last = -1;
+                    let still = 0;
+                    const check = () => {
+                        still = window.scrollY === last ? still + 1 : 0;
+                        last = window.scrollY;
+                        if (still >= 5) resolve();
+                        else setTimeout(check, 100);
+                    };
+                    check();
+                })
+        );
+    }
+
+    /** Open a panel and require each of its toggle options to be fully on screen. */
+    async expectAllOptionsReachable(panelTitle: string): Promise<void> {
+        await this.openPanel(panelTitle);
+        const options = this.page
+            .locator('mat-expansion-panel')
+            .filter({ hasText: panelTitle })
+            .locator('mat-button-toggle');
+        await expect(options.first()).toBeVisible();
+        for (const option of await options.all()) {
+            // Retried: opening one panel animates the previous one closed.
+            await expect(async () => {
+                await this.scrollVerticallyTo(option);
+                await expect(option).toBeInViewport({
+                    ratio: 0.99,
+                    timeout: 500,
+                });
+            }).toPass({ timeout: 5000 });
+        }
+    }
+
     // ─── helpers ──────────────────────────────────────────────────────────────
 
     /** Open a collapsed mat-expansion-panel by its header title text. */
-    private async openPanel(titleText: string): Promise<void> {
+    private async scrollVerticallyTo(target: Locator): Promise<void> {
+        await target.evaluate((element) => {
+            const { top, height } = element.getBoundingClientRect();
+            window.scrollBy({
+                top: top + height / 2 - window.innerHeight / 2,
+                behavior: 'instant',
+            });
+        });
+    }
+
+    async openPanel(titleText: string): Promise<void> {
         const header = this.page
             .locator('mat-expansion-panel-header')
             .filter({ hasText: titleText });

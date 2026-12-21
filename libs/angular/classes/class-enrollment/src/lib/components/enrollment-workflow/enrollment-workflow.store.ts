@@ -5,7 +5,6 @@ import { FirebaseFunctionsService } from '@sol/firebase/functions-api';
 import {
     debounceTime,
     filter,
-    map,
     pairwise,
     Subject,
     switchMap,
@@ -21,6 +20,11 @@ import {
     RequestedUtility,
 } from '@sol/angular/request';
 import { UserService } from '@sol/auth/user';
+import {
+    applyDraft,
+    EnrollmentDraft,
+    reapplyStudentEdits,
+} from './resume-draft';
 
 type PaidEnrollment = Enrollment & {
     paymentMethod:
@@ -46,7 +50,11 @@ type State = {
     doesStudentInfoRequireReview: boolean;
     hasAcknowledgedOutOfDate: boolean;
     accuracyConfirmations: { [item: string]: boolean };
-    draftEnrollment: Partial<Enrollment> | undefined;
+    draftEnrollment: EnrollmentDraft | undefined;
+    /** The existing student as last loaded, to tell the parent's edits apart. */
+    studentBeforeEdits: Partial<StudentForm> | undefined;
+    /** A just-loaded draft whose student edits still need re-applying. */
+    draftToReapply: EnrollmentDraft | undefined;
     // Addendum mode
     addendumMode: boolean;
     originalEnrollmentId: string | undefined;
@@ -60,6 +68,8 @@ const initialState: State = {
     status: 'draft' as const,
     randomValueThatResetsPaymentCollector: Math.random().toString(),
     draftEnrollment: undefined,
+    studentBeforeEdits: undefined,
+    draftToReapply: undefined,
     doesStudentInfoRequireReview: false,
     hasAcknowledgedOutOfDate: false,
     accuracyConfirmations: {},
@@ -269,28 +279,22 @@ export class EnrollmentWorkflowStore extends ComponentStore<State> {
             switchMap(() =>
                 this.functions
                     .call<{
-                        draft: Partial<Enrollment> | undefined;
+                        draft: EnrollmentDraft | undefined;
                     }>('loadEnrollmentDraft')
                     .pipe(
                         RequestedOperatorsUtility.ignoreAllStatesButLoaded(),
-                        tap(
-                            ({ draft }) =>
-                                draft &&
-                                Object.entries(draft).forEach(
-                                    ([key, value]) => {
-                                        if (value !== undefined) {
-                                            this.patchState((state) => ({
-                                                ...state,
-                                                draftEnrollment: draft,
-                                                enrollment: {
-                                                    ...state.enrollment,
-                                                    [key]: value,
-                                                },
-                                            }));
-                                        }
-                                    }
-                                )
-                        )
+                        tap(({ draft }) => {
+                            if (draft) {
+                                this.patchState((state) => ({
+                                    draftEnrollment: draft,
+                                    draftToReapply: draft,
+                                    enrollment: applyDraft(
+                                        state.enrollment,
+                                        draft
+                                    ),
+                                }));
+                            }
+                        })
                     )
             )
         );
@@ -299,14 +303,19 @@ export class EnrollmentWorkflowStore extends ComponentStore<State> {
     readonly saveDraft = this.effect(() => {
         return this.select((state) => state).pipe(
             filter((state) => !state.addendumMode),
-            map((state) => state.enrollment),
             debounceTime(500),
-            filter((enrollment) => enrollment !== initialState.enrollment),
-            tap((enrollmentPatch) =>
+            // Until the chosen student loads, the form holds blanks under that
+            // student's id; saving those would read as the parent's edits.
+            filter((state) => !state.isLoadingStudent),
+            filter(({ enrollment }) => enrollment !== initialState.enrollment),
+            tap(({ enrollment, studentBeforeEdits }) =>
                 this.functions
                     .call<{
                         enrollmentPatch: Partial<PaidEnrollment>;
-                    }>('updateEnrollmentDraft', enrollmentPatch)
+                    }>('updateEnrollmentDraft', {
+                        ...enrollment,
+                        studentBeforeEdits,
+                    })
                     .subscribe()
             )
         );
@@ -327,9 +336,16 @@ export class EnrollmentWorkflowStore extends ComponentStore<State> {
                             next: ({ student }) => {
                                 this.patchState((state) => ({
                                     isLoadingStudent: false,
+                                    // The form edits nested lists in place.
+                                    studentBeforeEdits:
+                                        structuredClone(student),
+                                    draftToReapply: undefined,
                                     enrollment: {
                                         ...state.enrollment,
-                                        student,
+                                        student: reapplyStudentEdits(
+                                            student,
+                                            state.draftToReapply
+                                        ),
                                     },
                                 }));
                             },
@@ -599,6 +615,7 @@ export class EnrollmentWorkflowStore extends ComponentStore<State> {
         return trigger$.pipe(
             tap(() => {
                 this.patchState((state) => ({
+                    draftToReapply: undefined,
                     enrollment: {
                         ...initialState.enrollment,
                         selectedClasses: state.enrollment.selectedClasses,

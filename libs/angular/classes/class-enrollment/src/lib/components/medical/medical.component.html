@@ -349,6 +349,7 @@
                     <h3>Allergies</h3>
                     <div class="field col-12 md:col-6">
                         <mat-button-toggle-group
+                            vertical
                             name="hasAllergies"
                             [solValid]="!vm.errors['lifeThreateningAllergy']"
                             [(ngModel)]="vm.student.hasLifeThreateningAllergies"
@@ -533,6 +534,7 @@
                         </p>
                         <div class="field col-12 md:col-6">
                             <mat-button-toggle-group
+                                vertical
                                 name="authorizedToAdministerMedication"
                                 [solValid]="
                                     !vm.errors[

@@ -6,6 +6,19 @@ mat-form-field {
     width: 100%;
 }
 
+/* These answers are full sentences: wrap them instead of running off-screen. */
+mat-button-toggle-group {
+    max-width: 100%;
+}
+:host ::ng-deep .mat-button-toggle-button {
+    text-align: left;
+}
+:host ::ng-deep .mat-button-toggle-label-content {
+    line-height: 1.4 !important;
+    padding: 12px 16px !important;
+    white-space: normal;
+}
+
 .sol-invalid {
     color: red;
 }
