@@ -48,7 +48,7 @@ import { AcknowledgeOutOfDateComponent } from '../acknowledge-out-of-date/acknow
 import { MarkdownModule } from 'ngx-markdown';
 
 /** Step labels to the names usage counts are reported under. */
-const STEP_COUNT_NAMES: Record<string, string> = {
+const STEP_COUNT_NAMES: Record<string, string | undefined> = {
     'Class Selection': 'classes',
     Events: 'events',
     Account: 'account',
@@ -170,15 +170,15 @@ export class ClassEnrollmentComponent implements OnInit {
         previouslySelectedStep,
         previouslySelectedIndex,
     }: StepperSelectionEvent) {
-        if (
-            selectedIndex > previouslySelectedIndex &&
-            previouslySelectedStep.hasError
-        ) {
-            this.count(
-                `${STEP_COUNT_NAMES[previouslySelectedStep.label]}-errors`
-            );
+        const left = STEP_COUNT_NAMES[previouslySelectedStep.label];
+        const entered = STEP_COUNT_NAMES[selectedStep.label];
+        const movedOn = selectedIndex > previouslySelectedIndex;
+        if (left && movedOn && previouslySelectedStep.hasError) {
+            this.count(`${left}-errors`);
         }
-        this.count(STEP_COUNT_NAMES[selectedStep.label]);
+        if (entered) {
+            this.count(entered);
+        }
     }
 
     private count(name: string) {
@@ -192,7 +192,8 @@ export class ClassEnrollmentComponent implements OnInit {
         if (enrollmentId) {
             this.store.initAddendum(enrollmentId);
         }
-        this.count(STEP_COUNT_NAMES['Class Selection']);
+        // The stepper doesn't report the step it opens on.
+        this.count('classes');
     }
 
     readonly isSubmitting$ = this.store.submitting$;

@@ -31,9 +31,6 @@ test('an enrollment is counted step by step, with nothing personal', async ({
     await flow.continue();
     await flow.fillStudentInfo(SAMPLE_STUDENT_INFO);
     await flow.continue();
-    // Leave Medical unfinished once, then come back and complete it.
-    await flow.continue();
-    await page.getByRole('button', { name: 'Previous' }).click();
     await flow.fillMedical(SAMPLE_MEDICAL);
     await flow.continue();
     await flow.signReleases();
@@ -50,9 +47,6 @@ test('an enrollment is counted step by step, with nothing personal', async ({
             'enroll-student',
             'enroll-student-info',
             'enroll-medical',
-            'enroll-medical-errors',
-            'enroll-releases',
-            'enroll-medical',
             'enroll-releases',
             'enroll-confirm',
             'enroll-submitted',
@@ -64,4 +58,22 @@ test('an enrollment is counted step by step, with nothing personal', async ({
         );
         if (params.has('r')) expect(params.get('r')).toBe('');
     }
+});
+
+test('moving on with something missing is counted', async ({ page }) => {
+    const email = `counts-errors-${Date.now()}@e2e.mountainsol.test`;
+    const password = 'E2eTester!1';
+    await createUser(email, password);
+    const flow = new EnrollmentPage(page);
+    await flow.goto();
+    await flow.selectClassByName(SEED.freeClassName);
+    await flow.continue();
+    await flow.signIn(email, password);
+    await flow.continue();
+    await flow.chooseNewStudent();
+    await flow.continue();
+
+    const counted = page.waitForRequest(/p=enroll-student-info-errors&/);
+    await flow.continue();
+    await counted;
 });
