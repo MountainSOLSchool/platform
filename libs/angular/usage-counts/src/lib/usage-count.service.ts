@@ -26,6 +26,7 @@ export class UsageCountService {
 
     private isFirstPage = true;
 
+    /** Called once at startup; keeps counting for the life of the app. */
     countPages(): void {
         if (!this.url) return;
         this.router.events
@@ -54,13 +55,13 @@ export class UsageCountService {
             s: String(window.screen.width),
             rnd: Math.random().toString(36).slice(2, 7),
         });
-        window.navigator.sendBeacon(`${this.url}?${query}`);
+        window.navigator.sendBeacon?.(`${this.url}?${query}`);
     }
 
     /** The other site's origin only: its full address could hold private data. */
     private referringSite(): string {
         const { referrer, location } = this.document;
-        if (!this.isFirstPage || !referrer) return '';
+        if (!this.isFirstPage || !URL.canParse(referrer)) return '';
         const { origin } = new URL(referrer);
         return origin === location.origin ? '' : origin;
     }
