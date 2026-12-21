@@ -12,9 +12,10 @@ export type EnrollmentDraft = Partial<Enrollment> & {
 };
 
 /**
- * Apply a saved draft on top of the current enrollment. Classes picked in this
- * session win over the draft's: a parent chooses classes before signing in, and
- * signing in must not swap them for older ones.
+ * Apply a saved draft on top of the current enrollment. What the parent did in
+ * this session wins: classes are chosen before signing in, and a student can be
+ * chosen before a slow draft lookup finishes. Neither may be swapped for older
+ * answers afterwards.
  */
 export function applyDraft<T extends Enrollment>(
     current: T,
@@ -36,7 +37,15 @@ export function applyDraft<T extends Enrollment>(
                       current.additionalOptionIdsByClassId,
               }
             : {};
-    return { ...current, ...saved, ...picked };
+    const chosen =
+        current.isStudentNew !== undefined
+            ? {
+                  isStudentNew: current.isStudentNew,
+                  student: current.student,
+                  releaseSignatures: current.releaseSignatures,
+              }
+            : {};
+    return { ...current, ...saved, ...picked, ...chosen };
 }
 
 /**

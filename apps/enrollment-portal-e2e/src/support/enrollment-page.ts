@@ -763,6 +763,14 @@ export class EnrollmentPage {
         const expanded = await header.getAttribute('aria-expanded');
         if (expanded !== 'true') {
             await header.click();
+            // Its content moves until the panel has finished opening.
+            await expect(
+                this.page
+                    .locator('mat-expansion-panel')
+                    .filter({ has: header })
+                    .locator('.mat-expansion-panel-content-wrapper')
+            ).toHaveCSS('grid-template-rows', /^[1-9]/);
+            await this.waitForStepScroll();
         }
     }
 

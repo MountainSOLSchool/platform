@@ -4,6 +4,8 @@ import { tapResponse } from '@ngrx/operators';
 import { FirebaseFunctionsService } from '@sol/firebase/functions-api';
 import {
     debounceTime,
+    distinctUntilChanged,
+    EMPTY,
     filter,
     pairwise,
     Subject,
@@ -55,6 +57,8 @@ type State = {
     studentBeforeEdits: Partial<StudentForm> | undefined;
     /** A just-loaded draft whose student edits still need re-applying. */
     draftToReapply: EnrollmentDraft | undefined;
+    /** Saving before the lookup finishes would overwrite the unread draft. */
+    isLookingUpDraft: boolean;
     // Addendum mode
     addendumMode: boolean;
     originalEnrollmentId: string | undefined;
@@ -70,6 +74,7 @@ const initialState: State = {
     draftEnrollment: undefined,
     studentBeforeEdits: undefined,
     draftToReapply: undefined,
+    isLookingUpDraft: false,
     doesStudentInfoRequireReview: false,
     hasAcknowledgedOutOfDate: false,
     accuracyConfirmations: {},
@@ -274,26 +279,32 @@ export class EnrollmentWorkflowStore extends ComponentStore<State> {
 
     readonly loadDraft = this.effect(() => {
         return this.isLoggedIn$.pipe(
+            distinctUntilChanged(),
             filter(Boolean),
             filter(() => !this.state().addendumMode),
+            tap(() => this.patchState({ isLookingUpDraft: true })),
             switchMap(() =>
                 this.functions
                     .call<{
                         draft: EnrollmentDraft | undefined;
                     }>('loadEnrollmentDraft')
                     .pipe(
-                        RequestedOperatorsUtility.ignoreAllStatesButLoaded(),
-                        tap(({ draft }) => {
-                            if (draft) {
-                                this.patchState((state) => ({
+                        filter(RequestedUtility.isComplete),
+                        tap((response) => {
+                            const draft = RequestedUtility.isLoaded(response)
+                                ? response.draft
+                                : undefined;
+                            this.patchState((state) => ({
+                                isLookingUpDraft: false,
+                                ...(draft && {
                                     draftEnrollment: draft,
                                     draftToReapply: draft,
                                     enrollment: applyDraft(
                                         state.enrollment,
                                         draft
                                     ),
-                                }));
-                            }
+                                }),
+                            }));
                         })
                     )
             )
@@ -301,9 +312,13 @@ export class EnrollmentWorkflowStore extends ComponentStore<State> {
     });
 
     readonly saveDraft = this.effect(() => {
-        return this.select((state) => state).pipe(
-            filter((state) => !state.addendumMode),
+        return this.isLoggedIn$.pipe(
+            distinctUntilChanged(),
+            switchMap((isLoggedIn) =>
+                isLoggedIn ? this.select((state) => state) : EMPTY
+            ),
             debounceTime(500),
+            filter((state) => !state.addendumMode && !state.isLookingUpDraft),
             // Until the chosen student loads, the form holds blanks under that
             // student's id; saving those would read as the parent's edits.
             filter((state) => !state.isLoadingStudent),

@@ -453,7 +453,8 @@ the problem (`apps/enrollment-portal-e2e/src/e2e/enrollment-mobile.spec.ts`).
 The enrollment draft stores the existing student as last loaded
 (`studentBeforeEdits`) next to the edited copy. On resume the student is
 refetched and only the parent's edits are re-applied, so an old draft can't undo
-newer details. Classes picked in the current session win over the draft's.
+newer details. What the parent did in the current session wins over the draft,
+and nothing is autosaved until the draft lookup after sign-in has finished.
 
 **Reference**: `libs/angular/classes/class-enrollment/src/lib/components/enrollment-workflow/resume-draft.ts`
 

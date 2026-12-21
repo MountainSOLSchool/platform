@@ -94,7 +94,6 @@
                                     (ngModelChange)="
                                         updateStudentInfo(vm.student)
                                     "
-                                    [ngModelOptions]="{ updateOn: 'blur' }"
                                 />
                             </mat-form-field>
                             <sol-messages
@@ -115,7 +114,6 @@
                                     (ngModelChange)="
                                         updateStudentInfo(vm.student)
                                     "
-                                    [ngModelOptions]="{ updateOn: 'blur' }"
                                 />
                             </mat-form-field>
                             <sol-messages
@@ -303,7 +301,6 @@
                                     (ngModelChange)="
                                         updateStudentInfo(vm.student)
                                     "
-                                    [ngModelOptions]="{ updateOn: 'blur' }"
                                 />
                             </mat-form-field>
                             <sol-messages
@@ -324,7 +321,6 @@
                                     (ngModelChange)="
                                         updateStudentInfo(vm.student)
                                     "
-                                    [ngModelOptions]="{ updateOn: 'blur' }"
                                 />
                             </mat-form-field>
                             <sol-messages
@@ -828,7 +824,6 @@
                                 [solValid]="!vm.errors['codeword']"
                                 [(ngModel)]="vm.student.pickupCodeword"
                                 (ngModelChange)="updateStudentInfo(vm.student)"
-                                [ngModelOptions]="{ updateOn: 'blur' }"
                             />
                         </mat-form-field>
                         <sol-messages

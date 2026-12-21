@@ -42,6 +42,17 @@ describe('applyDraft', () => {
         ).toMatchObject({ ...picked, discountCodes: ['SAVE'] });
     });
 
+    it('keeps the student chosen while the draft was being looked up', () => {
+        const chosen = { isStudentNew: false, student: { id: 'now' } };
+        expect(
+            applyDraft(enrollment(chosen), {
+                isStudentNew: true,
+                student: { firstName: 'Earlier' },
+                discountCodes: ['SAVE'],
+            })
+        ).toMatchObject({ ...chosen, discountCodes: ['SAVE'] });
+    });
+
     it('does not leak the comparison copy into the enrollment', () => {
         expect(
             applyDraft(enrollment(), { studentBeforeEdits: { id: 'a' } })

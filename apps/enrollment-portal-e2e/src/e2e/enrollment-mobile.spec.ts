@@ -73,4 +73,24 @@ test.describe('Enrollment on a phone', () => {
             authorized_to_administer_meds: 'No',
         });
     });
+
+    test('a choice tapped right after fixing a field is not lost', async ({
+        page,
+    }) => {
+        await page.setViewportSize({ width: 390, height: 844 });
+        const flow = new EnrollmentPage(page);
+        await goToStudentInfo(flow);
+        await flow.continue();
+        await flow.continue();
+        // Back to Medical, where every empty field now shows an error.
+        await page.getByRole('button', { name: 'Previous' }).click();
+        await flow.waitForStepScroll();
+        await flow.openPanel('Student Health Information');
+        await page.locator('input#insuranceNo').fill('INS-1');
+        // The first tap both leaves the field and picks the answer. If the
+        // field's error only clears on leaving, the page shifts mid-tap.
+        await flow.tapVisibleOption(
+            'My child does not have a life-threatening allergy'
+        );
+    });
 });

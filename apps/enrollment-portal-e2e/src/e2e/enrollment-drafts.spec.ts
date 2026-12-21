@@ -130,4 +130,44 @@ test.describe('Enrollment drafts', () => {
         await expect(page.locator('input#school')).toHaveValue('New School');
         await expect(page.locator('input#pronouns')).toHaveValue('she/her');
     });
+
+    // Functions cold-start, so the draft lookup after sign-in can take seconds.
+    test.describe('when the draft lookup is slow', () => {
+        test.beforeEach(async ({ page }) => {
+            await page.route(/loadEnrollmentDraft/, async (route) => {
+                await new Promise((resolve) => setTimeout(resolve, 2500));
+                await route.continue();
+            });
+        });
+
+        test('a parent without a draft is not told one was loaded', async ({
+            page,
+        }) => {
+            const flow = new EnrollmentPage(page);
+            const checked = page.waitForResponse(/loadEnrollmentDraft/);
+            await goToStudentInfo(flow);
+            await expect((await checked).json()).resolves.toEqual({ data: {} });
+            await expect(
+                page.getByText('We loaded your enrollment information')
+            ).toHaveCount(0);
+            await expect(page.locator('input#school')).toHaveValue(
+                SEED.returningStudentSchool
+            );
+        });
+
+        test('the autosave waits, so it cannot replace an unread draft', async ({
+            page,
+        }) => {
+            const { uid } = await signInTestUser(email, password);
+            await setFirestoreDoc('enrollment_draft', uid, {
+                discountCodes: [SEED.discountCode],
+            });
+            const flow = new EnrollmentPage(page);
+            const checked = page.waitForResponse(/loadEnrollmentDraft/);
+            await goToStudentInfo(flow);
+            await expect((await checked).json()).resolves.toEqual({
+                data: { draft: { discountCodes: [SEED.discountCode] } },
+            });
+        });
+    });
 });
