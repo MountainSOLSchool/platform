@@ -444,8 +444,9 @@ export async function _getCategorizedClassesOptimizedBatched(
 }
 
 // TODO: This endpoint optimized by Claude but much of the functionality should be extracted to the re-usable repository utilities
-export const classesBySemester = Functions.endpoint.handle<string[]>(
-    async (request, response) => {
+export const classesBySemester = Functions.endpoint
+    .publicAccess('Families browse classes before signing in.')
+    .handle<string[]>(async (request, response) => {
         try {
             const semesterIds: string[] = request.body.data;
             const results: Record<
@@ -484,5 +485,4 @@ export const classesBySemester = Functions.endpoint.handle<string[]>(
                     error instanceof Error ? error.message : 'Unknown error',
             });
         }
-    }
-);
+    });

@@ -1,5 +1,5 @@
 import { SystemPaymentCategory } from '@sol/payments/domain';
-import { AuthUtility, Functions } from '@sol/firebase/functions';
+import { Functions } from '@sol/firebase/functions';
 import { Braintree } from '@sol/payments/braintree';
 import { StudentForm } from '@sol/student/domain';
 import { ClassEnrollmentRepository } from '@sol/classes/enrollment/repository';
@@ -7,16 +7,14 @@ import { Transaction, ValidationErrorsCollection } from 'braintree';
 import { StudentRepository } from '@sol/student/repository';
 import { Semester } from '@sol/firebase/classes/semester';
 import {
-    _userCanManageStudent,
     _getClasses,
     _calculateEnrollmentCost,
     _doesStudentInfoRequireReview,
     _mapStudentFormToStudentDbEntry,
 } from '@sol/firebase/enrollment-functions/shared';
-import { Request } from 'firebase-functions/v2/https';
-import type * as express from 'express';
 
 export const enroll = Functions.endpoint
+    .restrictedToStudentFamily('student.id', { allowNewStudent: true })
     .usingSecrets(...Braintree.SECRET_NAMES)
     .usingStrings(...Braintree.STRING_NAMES)
     .handle<{
@@ -33,12 +31,7 @@ export const enroll = Functions.endpoint
         hasConfirmedAccuracy?: boolean;
         expectedTotal?: number;
     }>(async (request, response, secrets, strings) => {
-        const user = await AuthUtility.getUserFromRequest(request, response);
-
-        if (!user) {
-            // getUserFromRequest already sent a 403.
-            return;
-        }
+        const user = request.caller;
 
         const {
             selectedClasses,
@@ -51,13 +44,6 @@ export const enroll = Functions.endpoint
             hasConfirmedAccuracy,
             expectedTotal,
         } = request.body.data;
-
-        if (
-            student?.id &&
-            !(await _userCanManageStudent(user, student.id, response))
-        ) {
-            return;
-        }
 
         const updatedStudentDbEntry = Object.assign(
             ...[
@@ -76,10 +62,10 @@ export const enroll = Functions.endpoint
         const okay =
             hasConfirmedAccuracy ||
             !('id' in updatedStudentDbEntry) ||
-            (await _assertStudentInfoUpToDate(updatedStudentDbEntry.id, {
-                request,
-                response,
-            }));
+            !(await _doesStudentInfoRequireReview(
+                updatedStudentDbEntry.id,
+                user.uid
+            ));
 
         if (!okay) {
             response.status(400).send({
@@ -243,17 +229,3 @@ export const enroll = Functions.endpoint
             response.send({ success, errors: errors?.deepErrors() ?? [] });
         }
     });
-
-async function _assertStudentInfoUpToDate(
-    studentId: string,
-    userContext: {
-        request: Request;
-        response: express.Response;
-    }
-) {
-    const isOutOfDate = await _doesStudentInfoRequireReview(
-        studentId,
-        userContext
-    );
-    return !isOutOfDate;
-}

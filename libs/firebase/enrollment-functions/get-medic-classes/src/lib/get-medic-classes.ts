@@ -3,6 +3,7 @@ import { DatabaseUtility } from '@sol/firebase/database';
 import type { GetMedicClassesResponse } from '@sol/ts/firebase/api-types';
 
 export const getMedicClasses = Functions.endpoint
+    .publicAccess('Medic classes are open to people without an account.')
     .handle(async (request, response) => {
         const db = DatabaseUtility.getDatabase();
 

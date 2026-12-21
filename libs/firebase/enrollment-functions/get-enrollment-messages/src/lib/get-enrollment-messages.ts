@@ -5,8 +5,9 @@ import type {
     GetEnrollmentMessagesResponse,
 } from '@sol/ts/firebase/api-types';
 
-export const getEnrollmentMessages = Functions.endpoint.handle<void>(
-    async (_request, response) => {
+export const getEnrollmentMessages = Functions.endpoint
+    .publicAccess('Shown to families before sign-in.')
+    .handle<void>(async (_request, response) => {
         const db = DatabaseUtility.getDatabase();
         const snapshot = await db
             .collection('config/enrollmentMessages/messages')
@@ -37,5 +38,4 @@ export const getEnrollmentMessages = Functions.endpoint.handle<void>(
 
         const result: GetEnrollmentMessagesResponse = { messages };
         response.send(result);
-    }
-);
+    });

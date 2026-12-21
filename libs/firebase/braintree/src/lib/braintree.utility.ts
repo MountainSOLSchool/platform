@@ -92,7 +92,7 @@ export class Braintree {
         errors: import('braintree').ValidationErrorsCollection | undefined;
     };
 
-    public async getClientToken(user: UserRecord) {
+    public async getClientToken(user: Pick<UserRecord, 'uid' | 'email'>) {
         if (this.isEmulator) {
             return 'emulator-mock-client-token';
         }

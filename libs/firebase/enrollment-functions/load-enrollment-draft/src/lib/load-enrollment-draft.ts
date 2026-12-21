@@ -1,14 +1,10 @@
 import { DatabaseUtility } from '@sol/firebase/database';
-import { AuthUtility, Functions } from '@sol/firebase/functions';
+import { Functions } from '@sol/firebase/functions';
 
-export const loadEnrollmentDraft = Functions.endpoint.handle(
-    async (request, response) => {
-        const user = await AuthUtility.getUserFromRequest(request, response);
-
-        if (!user) {
-            // getUserFromRequest already sent a 403.
-            return;
-        }
+export const loadEnrollmentDraft = Functions.endpoint
+    .signedIn()
+    .handle(async (request, response) => {
+        const user = request.caller;
 
         const draftDoc = DatabaseUtility.getDatabase()
             .collection('enrollment_draft')
@@ -21,5 +17,4 @@ export const loadEnrollmentDraft = Functions.endpoint.handle(
         response.send({
             draft,
         });
-    }
-);
+    });

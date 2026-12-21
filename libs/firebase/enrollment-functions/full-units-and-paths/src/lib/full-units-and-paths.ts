@@ -6,7 +6,11 @@ import { Functions } from '@sol/firebase/functions';
 function extractIdFromRef(ref: unknown): string | null {
     if (!ref) return null;
     // Handle DocumentReference objects
-    if (typeof ref === 'object' && 'id' in ref && typeof (ref as DocumentReference).id === 'string') {
+    if (
+        typeof ref === 'object' &&
+        'id' in ref &&
+        typeof (ref as DocumentReference).id === 'string'
+    ) {
         return (ref as DocumentReference).id;
     }
     // Handle case where it might already be a string
@@ -16,8 +20,9 @@ function extractIdFromRef(ref: unknown): string | null {
     return null;
 }
 
-export const fullUnitsAndPaths = Functions.endpoint.handle(
-    async (request, response) => {
+export const fullUnitsAndPaths = Functions.endpoint
+    .publicAccess('The curriculum, with no student information.')
+    .handle(async (request, response) => {
         const paths = await getPaths();
         const units = await getUnits();
 
@@ -55,9 +60,9 @@ export const fullUnitsAndPaths = Functions.endpoint.handle(
                 category: unit.category,
                 isRepeatable: unit.is_repeatable,
                 prereqUnitIds:
-                    (
-                        unit.prereqs as Array<DocumentReference> | undefined
-                    )?.map((reference) => reference.id) ?? [],
+                    (unit.prereqs as Array<DocumentReference> | undefined)?.map(
+                        (reference) => reference.id
+                    ) ?? [],
             }))
             .reduce(
                 (acc, unit) => ({
@@ -71,8 +76,7 @@ export const fullUnitsAndPaths = Functions.endpoint.handle(
             paths: responsePaths,
             units: responseUnits,
         });
-    }
-);
+    });
 
 async function getPaths(): Promise<Array<PathDbEntry>> {
     const db = DatabaseUtility.getDatabase();
@@ -83,7 +87,9 @@ async function getPaths(): Promise<Array<PathDbEntry>> {
             const data = doc.data();
 
             // Fetch electives subcollection
-            const electivesSnapshot = await doc.ref.collection('electives').get();
+            const electivesSnapshot = await doc.ref
+                .collection('electives')
+                .get();
             const electives = electivesSnapshot.docs.map((electiveDoc) => {
                 const electiveData = electiveDoc.data();
                 return {
