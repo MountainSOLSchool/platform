@@ -1,0 +1,107 @@
+@if (newAccountEmail(); as created) {
+    <sol-new-account [email]="created" (discarded)="startAgain()" />
+} @else if (screen().name === 'link sent') {
+    @if (isSignedIn()) {
+        <h1>You're signed in</h1>
+        <p>You opened the link in another tab. You can carry on here too.</p>
+        <a mat-flat-button routerLink="/enroll/who" replaceUrl>Continue</a>
+    } @else {
+        <h1>Check your email</h1>
+        <p>
+            We sent a link to <b>{{ email() }}</b
+            >. Open it on this device to come right back with your classes.
+        </p>
+        <p class="muted">
+            It can take a minute. If you don't see it, look in your spam folder.
+        </p>
+        @if (problem(); as message) {
+            <p class="problem" role="alert">{{ message }}</p>
+        }
+        @if (wasResent()) {
+            <p class="notice" role="status">Sent again.</p>
+        }
+        <button
+            mat-stroked-button
+            type="button"
+            [disabled]="isWorking()"
+            (click)="resend()"
+        >
+            Send it again
+        </button>
+        <button mat-button type="button" (click)="changeEmail()">
+            Use a different email
+        </button>
+    }
+} @else {
+    <h1>Save your place</h1>
+    @if (isReturning()) {
+        <p class="notice">
+            <b>Welcome back.</b> Sign in with the email you used before, and
+            your children will be there. You can connect Google afterwards.
+        </p>
+    } @else {
+        <p class="muted">
+            Sign in or create an account. It takes one tap or one email.
+        </p>
+    }
+    @if (problem(); as message) {
+        <p class="problem" role="alert">{{ message }}</p>
+    }
+
+    <button
+        mat-stroked-button
+        class="google"
+        type="button"
+        (click)="withGoogle()"
+    >
+        <svg aria-hidden="true" viewBox="0 0 48 48">
+            <path
+                fill="#EA4335"
+                d="M24 9.5c3.54 0 6.71 1.22 9.21 3.6l6.85-6.85C35.9 2.38 30.47 0 24 0 14.62 0 6.51 5.38 2.56 13.22l7.98 6.19C12.43 13.72 17.74 9.5 24 9.5z"
+            />
+            <path
+                fill="#4285F4"
+                d="M46.98 24.55c0-1.57-.15-3.09-.38-4.55H24v9.02h12.94c-.58 2.96-2.26 5.48-4.78 7.18l7.73 6c4.51-4.18 7.09-10.36 7.09-17.65z"
+            />
+            <path
+                fill="#FBBC05"
+                d="M10.53 28.59c-.48-1.45-.76-2.99-.76-4.59s.27-3.14.76-4.59l-7.98-6.19C.92 16.46 0 20.12 0 24c0 3.88.92 7.54 2.56 10.78l7.97-6.19z"
+            />
+            <path
+                fill="#34A853"
+                d="M24 48c6.48 0 11.93-2.13 15.89-5.81l-7.73-6c-2.15 1.45-4.92 2.3-8.16 2.3-6.26 0-11.57-4.22-13.47-9.91l-7.98 6.19C6.51 42.62 14.62 48 24 48z"
+            />
+        </svg>
+        Continue with Google
+    </button>
+    <div class="or">or</div>
+
+    <form novalidate (submit)="submit($event)">
+        <sol-email-field [(email)]="email" />
+        @if (usePassword()) {
+            <mat-form-field appearance="outline" subscriptSizing="dynamic">
+                <mat-label>Password</mat-label>
+                <input
+                    #passwordBox
+                    matInput
+                    type="password"
+                    name="password"
+                    autocomplete="current-password"
+                />
+            </mat-form-field>
+        }
+        <button mat-flat-button type="submit" [disabled]="isWorking()">
+            {{ usePassword() ? 'Sign in' : 'Email me a sign-in link' }}
+        </button>
+    </form>
+    <button mat-button type="button" (click)="togglePassword()">
+        {{ usePassword() ? 'Email me a link instead' : 'Use my password' }}
+    </button>
+    @if (!usePassword()) {
+        <p class="muted">
+            Already have an account? Use the same email and your children will
+            be there. After that, your old password may stop working, and you
+            won't need it.
+        </p>
+    }
+}

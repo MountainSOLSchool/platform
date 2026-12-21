@@ -1,6 +1,7 @@
 import { Routes } from '@angular/router';
 import { provideRequests } from '@sol/angular/request';
 import { EnrollStore } from './enroll.store';
+import { signedIn, signedOut } from './sign-in/sign-in.guards';
 import { EnrollShellComponent } from './shell/enroll-shell.component';
 
 /** Every step has its own address, so the browser's back button works. */
@@ -21,9 +22,30 @@ export const enrollRoutes: Routes = [
                     ),
             },
             {
+                path: 'sign-in',
+                title: 'Save your place | Mountain SOL',
+                data: { step: 'who' },
+                canActivate: [signedOut],
+                loadComponent: () =>
+                    import('./sign-in/sign-in.component').then(
+                        (m) => m.SignInComponent
+                    ),
+            },
+            {
+                // Where emailed links land.
+                path: 'sign-in/finish',
+                title: 'Signing in | Mountain SOL',
+                data: { step: 'who' },
+                loadComponent: () =>
+                    import('./sign-in/finish-sign-in.component').then(
+                        (m) => m.FinishSignInComponent
+                    ),
+            },
+            {
                 path: 'who',
                 title: "Who's going | Mountain SOL",
                 data: { step: 'who' },
+                canActivate: [signedIn],
                 loadComponent: () =>
                     import('./who/who.component').then((m) => m.WhoComponent),
             },

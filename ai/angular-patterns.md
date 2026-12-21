@@ -465,7 +465,10 @@ Built next to the current flow and not linked from anywhere until it replaces it
 - **One route per step**, so the back button works and each step can be opened by address: `libs/angular/classes/enroll/src/lib/enroll.routes.ts`
 - **`EnrollStore`** is provided on the route and shared by every step. Data loads through `rxResource`; failures reach the resource, so the page can offer another try: `enroll.store.ts`
 - **Prices come only from `calculateBasket`.** The client decides what to price, never the amount: `basket.ts`
-- **Only class ids and amounts are kept on the device**, never anything personal: `basket-storage.ts`
+- **Only class ids and amounts are kept on the device**: `basket-storage.ts`. The one exception is the email a sign-in link was sent to, kept until the link is used
+- **Signing in** (`sign-in/`): Google by pop-up, emailed links, and existing passwords. `SignInService` is the only place that talks to Firebase Auth; `describeProblem()` turns its error codes into words
+- **An emailed link removes an old password** if that email was never verified, and so does Google sign-in for a Gmail address. Same account and children, but the password stops working. This is Firebase's protection against someone else having made the account. **The local emulator does not imitate it**, so check it on the dev project
+- **Accounts created by mistake**: when a sign-in has just created an account, we ask "Is this your first time?". Saying no deletes only that brand-new account (`discardNewAccount`), so the parent can sign in with their usual email and connect Google to it
 - **Sizes are in px** because the app's root font size is 14px. Text fields need at least 16px or iPhones zoom in. Shared colors and Material sizes are set once on the shell: `shell/enroll-shell.component.css`
 - **Browser tests** use `NewEnrollmentPage` and run at 320, 390 and 1280px: `apps/enrollment-portal-e2e/src/e2e/new-enrollment-classes.spec.ts`
 

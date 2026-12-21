@@ -1,0 +1,71 @@
+:host {
+    display: flex;
+    flex-direction: column;
+    gap: 16px;
+    max-width: 480px;
+    margin: 0 auto;
+    padding: 24px 16px 40px;
+}
+:host([hidden]) {
+    display: none;
+}
+h1 {
+    margin: 0;
+    font-size: 32px !important;
+    line-height: 1.1;
+}
+p {
+    margin: 0;
+    font-size: 17px;
+    overflow-wrap: anywhere;
+}
+.muted {
+    color: var(--enroll-muted);
+    font-size: 16px;
+}
+.problem {
+    padding: 14px 16px;
+    border: 2px solid var(--sol-error);
+    border-radius: 14px;
+    background: #fdf0ec;
+    color: #7d1c0a;
+    font-weight: 700;
+}
+.notice {
+    padding: 14px 16px;
+    border-radius: 14px;
+    background: var(--enroll-tint);
+}
+.google {
+    --mat-button-outlined-container-height: 54px;
+    --mat-button-outlined-label-text-color: var(--enroll-ink);
+    --mat-button-outlined-outline-color: #7c8b76;
+}
+.google svg {
+    width: 20px;
+    height: 20px;
+    margin-right: 10px;
+    vertical-align: -4px;
+}
+.or {
+    display: flex;
+    align-items: center;
+    gap: 12px;
+    color: var(--enroll-muted);
+}
+.or::before,
+.or::after {
+    content: '';
+    flex: 1;
+    height: 1px;
+    background: var(--enroll-line);
+}
+form {
+    display: flex;
+    flex-direction: column;
+    gap: 16px;
+}
+mat-form-field {
+    width: 100%;
+    --mat-form-field-outlined-container-shape: 12px;
+}
