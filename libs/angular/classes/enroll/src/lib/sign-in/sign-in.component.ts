@@ -1,6 +1,7 @@
 import {
     ChangeDetectionStrategy,
     Component,
+    computed,
     ElementRef,
     inject,
     signal,
@@ -43,10 +44,10 @@ export class SignInComponent {
     private readonly router = inject(Router);
 
     protected readonly screen = signal<Screen>({ name: 'choose' });
-    protected readonly newAccountEmail = () => {
+    protected readonly newAccountEmail = computed(() => {
         const screen = this.screen();
         return screen.name === 'new account' ? screen.email : undefined;
-    };
+    });
     protected readonly email = signal('');
     protected readonly usePassword = signal(false);
     protected readonly isWorking = signal(false);
@@ -64,6 +65,7 @@ export class SignInComponent {
     });
 
     private readonly emailField = viewChild(EmailFieldComponent);
+    /** Read on submit, so the password is never kept in state. */
     private readonly passwordBox =
         viewChild<ElementRef<HTMLInputElement>>('passwordBox');
 
