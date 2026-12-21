@@ -1,7 +1,7 @@
 import { AuthUtility, Functions } from '@sol/firebase/functions';
 import { Enrollment } from '@sol/student/domain';
 import { DatabaseUtility } from '@sol/firebase/database';
-import { _assertUserCanManageStudent } from '@sol/firebase/enrollment-functions/shared';
+import { _userCanManageStudent } from '@sol/firebase/enrollment-functions/shared';
 
 export const updateEnrollmentDraft = Functions.endpoint.handle<
     Partial<Enrollment>
@@ -15,12 +15,15 @@ export const updateEnrollmentDraft = Functions.endpoint.handle<
 
     const enrollmentDraft = request.body.data;
 
-    if (enrollmentDraft.student?.id) {
-        await _assertUserCanManageStudent(
+    if (
+        enrollmentDraft.student?.id &&
+        !(await _userCanManageStudent(
             user,
             enrollmentDraft.student.id,
             response
-        );
+        ))
+    ) {
+        return;
     }
 
     const draftDoc = DatabaseUtility.getDatabase()

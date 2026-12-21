@@ -1,5 +1,5 @@
 import {
-    _assertUserCanManageStudent,
+    _userCanManageStudent,
     _doesStudentInfoRequireReview,
     _mapStudentFormToStudentDbEntry,
 } from '@sol/firebase/enrollment-functions/shared';
@@ -17,7 +17,9 @@ export const doesStudentInfoRequireReview = Functions.endpoint.handle<{
 
     const { studentId } = request.body.data;
 
-    await _assertUserCanManageStudent(user, studentId, response);
+    if (!(await _userCanManageStudent(user, studentId, response))) {
+        return;
+    }
 
     response.send({
         isOutOfDate: await _doesStudentInfoRequireReview(studentId, {

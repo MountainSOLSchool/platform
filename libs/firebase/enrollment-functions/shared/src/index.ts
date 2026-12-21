@@ -1,4 +1,4 @@
-export { _assertUserCanManageStudent } from './lib/_assertUserCanManageStudent';
+export { _userCanManageStudent } from './lib/_userCanManageStudent';
 export { _deleteEnrollmentDraft } from './lib/_deleteEnrollmentDraft';
 export { _getCategorizedClasses } from './lib/_getCategorizedClasses';
 export { _getClasses } from './lib/_getClasses';

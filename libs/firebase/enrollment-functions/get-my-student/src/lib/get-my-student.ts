@@ -1,4 +1,4 @@
-import { _assertUserCanManageStudent } from '@sol/firebase/enrollment-functions/shared';
+import { _userCanManageStudent } from '@sol/firebase/enrollment-functions/shared';
 import { AuthUtility, Functions } from '@sol/firebase/functions';
 import { StudentDbEntry, StudentForm } from '@sol/student/domain';
 import { StudentRepository } from '@sol/student/repository';
@@ -78,7 +78,9 @@ export const getMyStudent = Functions.endpoint.handle<{ studentId: string }>(
         }
         const { studentId } = request.body.data;
 
-        await _assertUserCanManageStudent(user, studentId, response);
+        if (!(await _userCanManageStudent(user, studentId, response))) {
+            return;
+        }
 
         const student = await StudentRepository.get(studentId);
 

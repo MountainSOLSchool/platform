@@ -1,4 +1,3 @@
-import { _assertUserCanManageStudent } from '@sol/firebase/enrollment-functions/shared';
 import { StudentRepository } from '@sol/student/repository';
 import { Functions } from '@sol/firebase/functions';
 
