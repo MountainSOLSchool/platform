@@ -50,6 +50,9 @@
             ],
             "@sol/angular/dialog": ["libs/angular/dialog/src/index.ts"],
             "@sol/angular/toast": ["libs/angular/toast/src/index.ts"],
+            "@sol/angular/usage-counts": [
+                "libs/angular/usage-counts/src/index.ts"
+            ],
             "@sol/angular/skeleton": ["libs/angular/skeleton/src/index.ts"],
             "@sol/angular/avatar": ["libs/angular/avatar/src/index.ts"],
             "@sol/angular/firebase/adapter": [

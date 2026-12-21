@@ -59,6 +59,7 @@
     @if (isUserLoggedIn !== null) {
         <mat-stepper
             #stepper
+            (selectionChange)="countStep($event)"
             [orientation]="(stepperOrientation | async)!"
             style="height: 100%"
         >
