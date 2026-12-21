@@ -458,6 +458,17 @@ and nothing is autosaved until the draft lookup after sign-in has finished.
 
 **Reference**: `libs/angular/classes/class-enrollment/src/lib/components/enrollment-workflow/resume-draft.ts`
 
+### The New Enrollment (`/enroll`)
+
+Built next to the current flow and not linked from anywhere until it replaces it (epic #399).
+
+- **One route per step**, so the back button works and each step can be opened by address: `libs/angular/classes/enroll/src/lib/enroll.routes.ts`
+- **`EnrollStore`** is provided on the route and shared by every step. Data loads through `rxResource`; failures reach the resource, so the page can offer another try: `enroll.store.ts`
+- **Prices come only from `calculateBasket`.** The client decides what to price, never the amount: `basket.ts`
+- **Only class ids and amounts are kept on the device**, never anything personal: `basket-storage.ts`
+- **Sizes are in px** because the app's root font size is 14px. Text fields need at least 16px or iPhones zoom in. Shared colors and Material sizes are set once on the shell: `shell/enroll-shell.component.css`
+- **Browser tests** use `NewEnrollmentPage` and run at 320, 390 and 1280px: `apps/enrollment-portal-e2e/src/e2e/new-enrollment-classes.spec.ts`
+
 ## Component Communication
 
 ### Payment Collector Pattern

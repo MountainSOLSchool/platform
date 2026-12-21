@@ -76,6 +76,17 @@ export const SEED = {
     returningStudentName: 'Juniper Returning',
     returningStudentSchool: 'Original School',
 
+    // ─── New-enrollment fixtures (seedClassPicker) ──────────────────────────
+
+    slidingClassName: 'E2E Sliding Class',
+    fullClassName: 'E2E Full Class',
+    closedClassName: 'E2E Closed Class',
+    bundleName: 'E2E Full Day',
+    bundleCost: 150,
+    bundleClassNames: ['E2E Morning', 'E2E Afternoon'],
+    /** 20% off two or more classes of this type. */
+    bundleClassType: 'E2E Day Class',
+
     // ─── Contact-audience fixtures (seedContactFamilies) ────────────────────
     //
     // Shaped to exercise the three behaviours the contacts page turns on:
@@ -233,6 +244,72 @@ export async function seedBaseFixtures(): Promise<void> {
         type: 'percent',
         active: true,
         percent: SEED.discountPercent,
+    });
+}
+
+/**
+ * The kinds of class the picker treats differently: sliding price, full,
+ * closed for registration, and two sold together for less.
+ */
+export async function seedClassPicker(): Promise<void> {
+    const classes = `semesters/${SEED.semesterId}/classes`;
+    await setFirestoreDoc(
+        classes,
+        'e2e-sliding',
+        makeClassDoc({
+            name: SEED.slidingClassName,
+            cost: 100,
+            payment_range_lowest: 60,
+            payment_range_highest: 140,
+            grade_range_start: 2,
+            grade_range_end: 4,
+        })
+    );
+    await setFirestoreDoc(
+        classes,
+        'e2e-full',
+        makeClassDoc({
+            name: SEED.fullClassName,
+            paused_for_enrollment: true,
+            max_student_size: 0,
+        })
+    );
+    await setFirestoreDoc(
+        classes,
+        'e2e-closed',
+        makeClassDoc({
+            name: SEED.closedClassName,
+            registration_end_date: new FirestoreTimestamp(pastDate),
+        })
+    );
+    const ids = ['e2e-morning', 'e2e-afternoon'];
+    await Promise.all(
+        ids.map((id, index) =>
+            setFirestoreDoc(
+                classes,
+                id,
+                makeClassDoc({
+                    name: SEED.bundleClassNames[index],
+                    cost: 100,
+                    class_type: SEED.bundleClassType,
+                    grade_range_start: 6,
+                })
+            )
+        )
+    );
+    await setFirestoreDoc(`semesters/${SEED.semesterId}/groups`, 'e2e-day', {
+        name: SEED.bundleName,
+        cost: SEED.bundleCost,
+        classIds: ids,
+        classes: ids.map((id) => new FirestoreRef(`${classes}/${id}`)),
+    });
+    await addFirestoreDoc('discounts', {
+        code: 'E2EDAYS',
+        type: 'buy-x-class-type-percent',
+        active: true,
+        percent: 20,
+        minimum: 2,
+        classTypes: [SEED.bundleClassType],
     });
 }
 

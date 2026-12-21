@@ -3,6 +3,7 @@ import {
     createUser,
     seedAdmin,
     seedBaseFixtures,
+    seedClassPicker,
     seedContactFamilies,
     seedExistingEnrollment,
     seedReturningStudent,
@@ -34,6 +35,7 @@ export default async function globalSetup(): Promise<void> {
 
     await clearAll();
     await seedBaseFixtures();
+    await seedClassPicker();
 
     // Fresh user: no students / enrollments.
     await createUser(E2E_USERS.fresh.email, E2E_USERS.fresh.password);

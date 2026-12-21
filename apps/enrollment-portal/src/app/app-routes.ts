@@ -11,6 +11,13 @@ import { loginEffects } from './login.effects';
 
 export const appRoutes: Routes = [
     {
+        // The new enrollment (#399). Not linked from anywhere until it replaces
+        // /classes/enrollment.
+        path: 'enroll',
+        loadChildren: () =>
+            import('@sol/classes/enroll').then((m) => m.enrollRoutes),
+    },
+    {
         path: '',
         component: HeaderComponent,
         providers: [provideEffects(loginEffects), provideRequests()],
