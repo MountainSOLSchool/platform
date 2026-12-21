@@ -200,6 +200,7 @@ apps/
 libs/
   angular/
     classes/                  # Class enrollment & admin management
+      enroll/                 # New enrollment at /enroll, unlinked until it replaces class-enrollment (#399)
       class-management/       # Admin class CRUD (create, list, edit)
         components/
           class-form/         # Class creation/editing form

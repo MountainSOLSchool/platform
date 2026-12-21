@@ -1,0 +1,132 @@
+import {
+    ChangeDetectionStrategy,
+    Component,
+    computed,
+    inject,
+    linkedSignal,
+    signal,
+} from '@angular/core';
+import { MatButton } from '@angular/material/button';
+import { MatFormField, MatLabel } from '@angular/material/form-field';
+import { MatInput } from '@angular/material/input';
+import { Router } from '@angular/router';
+import { SemesterClass } from '@sol/classes/domain';
+import { MarkdownComponent } from 'ngx-markdown';
+import { describeGrade, money } from '../describe-class';
+import { EnrollStore } from '../enroll.store';
+import { ClassBundleComponent } from './class-bundle.component';
+import { ClassCardComponent } from './class-card.component';
+import { NightHillsComponent } from './night-hills.component';
+import { OrderSummaryComponent } from './order-summary.component';
+import { SemesterInfoComponent } from './semester-info.component';
+
+/** With this few classes, scanning beats typing. */
+const SEARCH_FROM = 9;
+
+@Component({
+    changeDetection: ChangeDetectionStrategy.OnPush,
+    selector: 'sol-class-picker-step',
+    imports: [
+        ClassBundleComponent,
+        ClassCardComponent,
+        MarkdownComponent,
+        MatButton,
+        MatFormField,
+        MatInput,
+        MatLabel,
+        NightHillsComponent,
+        OrderSummaryComponent,
+        SemesterInfoComponent,
+    ],
+    templateUrl: './class-picker.component.html',
+    styleUrl: './class-picker.component.css',
+})
+export class ClassPickerComponent {
+    protected readonly store = inject(EnrollStore);
+    private readonly router = inject(Router);
+
+    protected readonly describeGrade = describeGrade;
+    protected readonly money = money;
+
+    protected readonly semesterId = linkedSignal(
+        () => this.store.semesters()[0]?.id
+    );
+    protected readonly semester = computed(() =>
+        this.store.semesters().find(({ id }) => id === this.semesterId())
+    );
+    private readonly classes = computed(() => {
+        const semester = this.semester();
+        return semester
+            ? [
+                  ...semester.classes,
+                  ...semester.groups.flatMap((group) => group.classes),
+              ]
+            : [];
+    });
+
+    protected readonly grade = signal<number | undefined>(undefined);
+    protected readonly search = signal('');
+    protected readonly showSearch = computed(
+        () => this.classes().length >= SEARCH_FROM
+    );
+    protected readonly grades = computed(() => {
+        const ranges = this.classes().filter(
+            ({ gradeRangeEnd }) => gradeRangeEnd
+        );
+        const lowest = Math.min(...ranges.map((c) => c.gradeRangeStart));
+        const highest = Math.max(...ranges.map((c) => c.gradeRangeEnd));
+        return ranges.length === 0
+            ? []
+            : Array.from(
+                  { length: highest - lowest + 1 },
+                  (_, index) => lowest + index
+              );
+    });
+
+    protected readonly shownClasses = computed(
+        () => this.semester()?.classes.filter((c) => this.matches(c)) ?? []
+    );
+    protected readonly shownGroups = computed(
+        () =>
+            this.semester()?.groups.filter(({ classes }) =>
+                classes.some((c) => this.matches(c))
+            ) ?? []
+    );
+    protected readonly nothingShown = computed(
+        () =>
+            this.shownClasses().length === 0 && this.shownGroups().length === 0
+    );
+
+    private matches(aClass: SemesterClass): boolean {
+        const grade = this.grade();
+        const search = this.search().trim().toLowerCase();
+        const fitsGrade =
+            grade === undefined ||
+            !aClass.gradeRangeEnd ||
+            (grade >= aClass.gradeRangeStart && grade <= aClass.gradeRangeEnd);
+        return (
+            fitsGrade &&
+            [aClass.title, aClass.description, aClass.location].some((text) =>
+                text?.toLowerCase().includes(search)
+            )
+        );
+    }
+
+    protected gradeChanged(event: Event): void {
+        const value = (event.target as HTMLSelectElement).value;
+        this.grade.set(value === '' ? undefined : Number(value));
+    }
+
+    protected searchChanged(event: Event): void {
+        this.search.set((event.target as HTMLInputElement).value);
+    }
+
+    protected clearFilters(): void {
+        this.grade.set(undefined);
+        this.search.set('');
+    }
+
+    protected next(): void {
+        this.router.navigate(['/enroll/who']);
+    }
+}

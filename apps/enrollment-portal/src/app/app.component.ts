@@ -10,7 +10,8 @@ import { RouterModule } from '@angular/router';
         </div>
         <footer style="padding: 10px; border-top: 1px solid gray">
             <p>
-                &#169; Mountain SOL 2025 &nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;
+                &#169; Mountain SOL
+                {{ year }} &nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;
                 <a href="https://www.mountainsol.org/privacy-policy/"
                     >Privacy Policy</a
                 >
@@ -33,4 +34,6 @@ import { RouterModule } from '@angular/router';
         `,
     ],
 })
-export class AppComponent {}
+export class AppComponent {
+    readonly year = new Date().getFullYear();
+}

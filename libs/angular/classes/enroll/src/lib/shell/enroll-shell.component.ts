@@ -1,0 +1,91 @@
+import { Location } from '@angular/common';
+import {
+    ChangeDetectionStrategy,
+    Component,
+    computed,
+    inject,
+} from '@angular/core';
+import { toSignal } from '@angular/core/rxjs-interop';
+import { MatIconButton } from '@angular/material/button';
+import { MatIcon } from '@angular/material/icon';
+import {
+    ActivatedRoute,
+    NavigationEnd,
+    Router,
+    RouterLink,
+    RouterOutlet,
+} from '@angular/router';
+import { filter, map, startWith } from 'rxjs';
+
+const STEPS = [
+    { id: 'classes', label: 'Classes' },
+    { id: 'who', label: "Who's going" },
+    { id: 'details', label: 'Details' },
+    { id: 'permissions', label: 'Permissions' },
+    { id: 'pay', label: 'Pay' },
+];
+
+/** The page around every step: brand, progress and a way back. */
+@Component({
+    changeDetection: ChangeDetectionStrategy.OnPush,
+    selector: 'sol-enroll-shell',
+    imports: [MatIconButton, MatIcon, RouterLink, RouterOutlet],
+    template: `
+        <header>
+            <div class="brand">
+                @if (stepIndex() > 0) {
+                    <button
+                        mat-icon-button
+                        type="button"
+                        aria-label="Back"
+                        (click)="back()"
+                    >
+                        <mat-icon>arrow_back</mat-icon>
+                    </button>
+                }
+                <a routerLink="/enroll/classes">
+                    <img src="assets/header/sol-logo.png" alt="" />
+                    Mountain SOL
+                </a>
+            </div>
+            <div class="progress" aria-hidden="true">
+                @for (step of steps; track step.id) {
+                    <span [class.reached]="$index <= stepIndex()"></span>
+                }
+            </div>
+            <p>
+                Step {{ stepIndex() + 1 }} of {{ steps.length }}:
+                {{ steps[stepIndex()].label }}
+            </p>
+        </header>
+        <main>
+            <router-outlet />
+        </main>
+    `,
+    styleUrl: './enroll-shell.component.css',
+})
+export class EnrollShellComponent {
+    private readonly location = inject(Location);
+    private readonly route = inject(ActivatedRoute);
+    private readonly router = inject(Router);
+
+    protected readonly steps = STEPS;
+
+    private readonly step = toSignal(
+        this.router.events.pipe(
+            filter((event) => event instanceof NavigationEnd),
+            startWith(undefined),
+            map(() => this.route.snapshot.firstChild?.data['step'])
+        )
+    );
+    protected readonly stepIndex = computed(() =>
+        Math.max(
+            0,
+            STEPS.findIndex(({ id }) => id === this.step())
+        )
+    );
+
+    protected back(): void {
+        this.location.back();
+    }
+}

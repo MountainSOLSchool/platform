@@ -1,0 +1,266 @@
+import {
+    computed,
+    effect,
+    inject,
+    Injectable,
+    linkedSignal,
+    signal,
+    untracked,
+} from '@angular/core';
+import { rxResource } from '@angular/core/rxjs-interop';
+import { MountainSolApiService } from '@sol/angular/firebase/api';
+import { RequestedUtility } from '@sol/angular/request';
+import {
+    AdditionalInfoPanel,
+    SemesterClass,
+    SemesterClassGroup,
+} from '@sol/classes/domain';
+import { FirebaseFunctionsService } from '@sol/firebase/functions-api';
+import {
+    filter,
+    map,
+    Observable,
+    of,
+    switchMap,
+    throwError,
+    timer,
+} from 'rxjs';
+import {
+    allClasses,
+    BasketRequest,
+    ClassPick,
+    countTowardDiscount,
+    keepAvailable,
+    Picks,
+    SemesterCatalog,
+    toBasketRequest,
+} from './basket';
+import { readPicks, writePicks } from './basket-storage';
+
+export interface OpenSemester extends SemesterCatalog {
+    additionalInfoPanel?: AdditionalInfoPanel;
+}
+
+export interface BasketCosts {
+    discountAmounts: Array<{ code: string; amount: number }>;
+    finalTotal: number;
+    originalTotal: number;
+}
+
+/** State shared by every step of the new enrollment. Provided on its route. */
+@Injectable()
+export class EnrollStore {
+    private readonly functions = inject(FirebaseFunctionsService);
+    private readonly api = inject(MountainSolApiService);
+
+    private readonly picksState = signal<Picks>(readPicks());
+    readonly picks = this.picksState.asReadonly();
+    readonly pickCount = computed(() => Object.keys(this.picks()).length);
+
+    readonly catalog = rxResource({ stream: () => this.loadCatalog() });
+    readonly messages = rxResource({
+        stream: () =>
+            this.api
+                .getEnrollmentMessages()
+                .pipe(map(({ messages }) => messages)),
+    });
+    readonly semesters = computed<Array<OpenSemester>>(() =>
+        this.catalog.hasValue() ? this.catalog.value() : []
+    );
+    private readonly discountResource = rxResource({
+        stream: () =>
+            this.api
+                .getActiveMultiClassDiscount()
+                .pipe(map(({ discount }) => discount)),
+    });
+
+    readonly pickedClasses = computed(() =>
+        allClasses(this.semesters()).filter(({ id }) => id in this.picks())
+    );
+
+    /** How close the picks are to the multi-class discount, if one is active. */
+    readonly discountProgress = computed(() => {
+        const discount = this.discountResource.hasValue()
+            ? this.discountResource.value()
+            : undefined;
+        if (!discount || discount.minimum < 1) return undefined;
+        const count = countTowardDiscount(
+            this.picks(),
+            this.semesters(),
+            discount
+        );
+        return {
+            ...discount,
+            count,
+            remaining: Math.max(0, discount.minimum - count),
+        };
+    });
+
+    private readonly basketRequest = computed(() => {
+        const discount = this.discountProgress();
+        return toBasketRequest(
+            this.picks(),
+            discount?.remaining === 0 ? [discount.code] : []
+        );
+    });
+
+    private readonly costsResource = rxResource({
+        // Compared by content: new objects with the same picks need no request.
+        params: computed(() => this.basketRequest(), {
+            equal: (a, b) => JSON.stringify(a) === JSON.stringify(b),
+        }),
+        stream: ({ params }) => this.loadCosts(params),
+    });
+    readonly isPricing = this.costsResource.isLoading;
+    readonly pricingFailed = computed(
+        () => this.costsResource.status() === 'error'
+    );
+    /** Holds the last total while a new one loads, so the bar doesn't blink. */
+    readonly costs = linkedSignal<
+        BasketCosts | undefined,
+        BasketCosts | undefined
+    >({
+        source: () =>
+            this.costsResource.hasValue()
+                ? this.costsResource.value()
+                : undefined,
+        computation: (latest, previous) =>
+            latest ?? (this.isPricing() ? previous?.value : undefined),
+    }).asReadonly();
+
+    constructor() {
+        effect(() => writePicks(this.picks()));
+        effect(() => {
+            const semesters = this.semesters();
+            if (semesters.length > 0) {
+                untracked(() =>
+                    this.picksState.update((picks) =>
+                        keepAvailable(picks, semesters)
+                    )
+                );
+            }
+        });
+    }
+
+    add(classes: Array<SemesterClass>): void {
+        this.picksState.update((picks) => ({
+            ...picks,
+            ...Object.fromEntries(
+                classes.map(({ id, semesterId }) => [
+                    id,
+                    picks[id] ?? { semesterId, optionIds: [] },
+                ])
+            ),
+        }));
+    }
+
+    remove(classes: Array<SemesterClass>): void {
+        const ids = classes.map(({ id }) => id);
+        this.picksState.update((picks) =>
+            Object.fromEntries(
+                Object.entries(picks).filter(([id]) => !ids.includes(id))
+            )
+        );
+    }
+
+    setAmount(classId: string, amount: number): void {
+        this.change(classId, { amount });
+    }
+
+    toggleOption(classId: string, optionId: string): void {
+        const optionIds = this.picks()[classId]?.optionIds ?? [];
+        this.change(classId, {
+            optionIds: optionIds.includes(optionId)
+                ? optionIds.filter((id) => id !== optionId)
+                : [...optionIds, optionId],
+        });
+    }
+
+    private change(classId: string, change: Partial<ClassPick>): void {
+        this.picksState.update((picks) =>
+            picks[classId]
+                ? { ...picks, [classId]: { ...picks[classId], ...change } }
+                : picks
+        );
+    }
+
+    private loadCatalog(): Observable<Array<OpenSemester>> {
+        return this.request<{
+            semesters: Array<{
+                id: string;
+                name: string;
+                additionalInfoPanel?: AdditionalInfoPanel;
+            }>;
+        }>('semestersAvailableToEnroll').pipe(
+            switchMap(({ semesters }) =>
+                this.request<
+                    Record<
+                        string,
+                        {
+                            classes: Array<SemesterClass>;
+                            groups: Array<SemesterClassGroup>;
+                        }
+                    >
+                >(
+                    'classesBySemester',
+                    semesters.map(({ id }) => id)
+                ).pipe(
+                    map((bySemester) =>
+                        semesters.map((semester) => ({
+                            ...semester,
+                            ...onlyOpen(bySemester[semester.id]),
+                        }))
+                    )
+                )
+            )
+        );
+    }
+
+    private loadCosts(request: BasketRequest): Observable<BasketCosts> {
+        if (request.classes.length === 0) {
+            return of({ discountAmounts: [], finalTotal: 0, originalTotal: 0 });
+        }
+        return timer(150).pipe(
+            switchMap(() =>
+                this.request<BasketCosts>('calculateBasket', request)
+            )
+        );
+    }
+
+    /** Like `callFn`, but failures reach the resource instead of hanging. */
+    private request<T>(name: string, body?: unknown): Observable<T> {
+        return this.functions.call<T>(name, body).pipe(
+            filter(RequestedUtility.isComplete),
+            switchMap((response) =>
+                RequestedUtility.isLoaded(response)
+                    ? of(response)
+                    : throwError(() => new Error(`${name} failed`))
+            )
+        );
+    }
+}
+
+function onlyOpen(
+    semester:
+        | { classes: Array<SemesterClass>; groups: Array<SemesterClassGroup> }
+        | undefined
+) {
+    const now = Date.now();
+    const isOpen = ({ registrationEndMs }: SemesterClass) =>
+        registrationEndMs >= now;
+    const groups = semester?.groups ?? [];
+    return {
+        // A bundle with a closed class can't be sold whole; its open classes can.
+        classes: [
+            ...(semester?.classes ?? []),
+            ...groups
+                .filter((group) => !group.classes.every(isOpen))
+                .flatMap((group) => group.classes),
+        ]
+            .filter(isOpen)
+            .sort((a, b) => a.startMs - b.startMs),
+        groups: groups
+            .filter((group) => group.classes.every(isOpen))
+            .sort((a, b) => a.classes[0].startMs - b.classes[0].startMs),
+    };
+}
