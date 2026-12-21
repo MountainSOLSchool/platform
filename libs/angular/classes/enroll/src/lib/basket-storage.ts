@@ -8,7 +8,7 @@ const isPick = (value: unknown): value is ClassPick => {
         typeof pick?.semesterId === 'string' &&
         Array.isArray(pick.optionIds) &&
         pick.optionIds.every((id) => typeof id === 'string') &&
-        (pick.amount === undefined || typeof pick.amount === 'number')
+        (pick.amount === undefined || Number.isFinite(pick.amount))
     );
 };
 

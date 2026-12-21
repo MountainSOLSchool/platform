@@ -11,11 +11,14 @@ describe('picks storage', () => {
         expect(readPicks()).toEqual(picks);
     });
 
-    it.each(['not json', 'null', '[]', '{"a":{"semesterId":1}}'])(
-        'starts empty when storage holds %s',
-        (saved) => {
-            localStorage.setItem(KEY, saved);
-            expect(readPicks()).toEqual({});
-        }
-    );
+    it.each([
+        'not json',
+        'null',
+        '[]',
+        '{"a":{"semesterId":1}}',
+        '{"a":{"semesterId":"s","optionIds":[],"amount":1e999}}',
+    ])('starts empty when storage holds %s', (saved) => {
+        localStorage.setItem(KEY, saved);
+        expect(readPicks()).toEqual({});
+    });
 });

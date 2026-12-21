@@ -61,7 +61,7 @@ export class EnrollStore {
     readonly messages = rxResource({
         stream: () =>
             this.api
-                .getEnrollmentMessages(undefined as never)
+                .getEnrollmentMessages()
                 .pipe(map(({ messages }) => messages)),
     });
     readonly semesters = computed<Array<OpenSemester>>(() =>
@@ -70,7 +70,7 @@ export class EnrollStore {
     private readonly discountResource = rxResource({
         stream: () =>
             this.api
-                .getActiveMultiClassDiscount(undefined as never)
+                .getActiveMultiClassDiscount()
                 .pipe(map(({ discount }) => discount)),
     });
 
