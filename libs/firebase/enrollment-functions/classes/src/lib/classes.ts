@@ -1,24 +1,42 @@
-import { Functions } from '@sol/firebase/functions';
-
+import { AuthUtility, Functions } from '@sol/firebase/functions';
+import { SemesterClass } from '@sol/classes/domain';
 import { Semester } from '@sol/firebase/classes/semester';
-import { _getClasses } from '@sol/firebase/enrollment-functions/shared';
+import {
+    _getClasses,
+    _toPublicClass,
+} from '@sol/firebase/enrollment-functions/shared';
+
+const toPublicClasses = (
+    classes: Array<SemesterClass> | Record<string, Array<SemesterClass>>
+) =>
+    Array.isArray(classes)
+        ? classes.map(_toPublicClass)
+        : Object.fromEntries(
+              Object.entries(classes).map(([semesterId, semesterClasses]) => [
+                  semesterId,
+                  semesterClasses.map(_toPublicClass),
+              ])
+          );
 
 export const classes = Functions.endpoint.handle<
     | {
-        query:
-        | Array<{ id: string; semesterId: string }>
-        | { semesterId: string };
-    }
+          query:
+              | Array<{ id: string; semesterId: string }>
+              | { semesterId: string };
+      }
     | undefined
 >(async (request, response) => {
-    const activeSemesterClasses = Semester.active().classes;
-
     const query = request.body.data?.query;
     const classes = query
         ? 'semesterId' in query
             ? await Semester.of(query.semesterId).classes.getAll()
             : await _getClasses(query)
-        : await activeSemesterClasses.getAll();
+        : await Semester.active().classes.getAll();
 
-    response.send({ classes });
+    // The student portal's unit update tool needs each class's student IDs.
+    response.send({
+        classes: (await AuthUtility.isAdminRequest(request))
+            ? classes
+            : toPublicClasses(classes),
+    });
 });

@@ -588,7 +588,6 @@ describe('Additional Options Subcollection', () => {
                                 id: string;
                                 description: string;
                                 cost: number;
-                                studentsIds: string[];
                             }>;
                         }>;
                     }
@@ -606,9 +605,7 @@ describe('Additional Options Subcollection', () => {
             expect(testClass!.additionalOptions![0].description).toBe(
                 'Before care'
             );
-            expect(testClass!.additionalOptions![0].studentsIds).toContain(
-                'student-1'
-            );
+            expect(JSON.stringify(result.data)).not.toContain('student-1');
         });
     });
 

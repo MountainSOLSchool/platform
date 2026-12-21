@@ -1,5 +1,6 @@
 import { Functions } from '@sol/firebase/functions';
 import { Semester } from '@sol/firebase/classes/semester';
+import { _toPublicClassGroup } from '@sol/firebase/enrollment-functions/shared';
 
 export const classGroups = Functions.endpoint.handle<{
     query: Array<{ id: string; semesterId: string }>;
@@ -21,19 +22,23 @@ export const classGroups = Functions.endpoint.handle<{
 
     const groups = await (groupIdsBySemesterId
         ? Object.fromEntries(
-            await Promise.all(
-                Object.entries(groupIdsBySemesterId).map(
-                    async ([semesterId, groupIds]) =>
-                        [
-                            semesterId,
-                            await Semester.of(semesterId).groups.getMany(
-                                groupIds
-                            ),
-                        ] as const
-                )
-            )
-        )
-        : activeSemesterGroups.getOpenForRegistration());
+              await Promise.all(
+                  Object.entries(groupIdsBySemesterId).map(
+                      async ([semesterId, groupIds]) =>
+                          [
+                              semesterId,
+                              (
+                                  await Semester.of(semesterId).groups.getMany(
+                                      groupIds
+                                  )
+                              ).map(_toPublicClassGroup),
+                          ] as const
+                  )
+              )
+          )
+        : (await activeSemesterGroups.getOpenForRegistration()).map(
+              _toPublicClassGroup
+          ));
 
     response.send({ groups });
 });

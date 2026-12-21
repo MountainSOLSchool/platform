@@ -1,6 +1,12 @@
 import { Functions } from '@sol/firebase/functions';
 import { SemesterClass, SemesterClassGroup } from '@sol/classes/domain';
 import { DatabaseUtility } from '@sol/firebase/database';
+import {
+    _toPublicClass,
+    _toPublicClassGroup,
+    type PublicSemesterClass,
+    type PublicSemesterClassGroup,
+} from '@sol/firebase/enrollment-functions/shared';
 import { ClassDbo, SemesterClassGroupDbo } from '@sol/classes/repository';
 import { DocumentReference, Timestamp } from 'firebase-admin/firestore';
 
@@ -445,8 +451,8 @@ export const classesBySemester = Functions.endpoint.handle<string[]>(
             const results: Record<
                 string,
                 {
-                    classes: SemesterClass[];
-                    groups: SemesterClassGroup[];
+                    classes: PublicSemesterClass[];
+                    groups: PublicSemesterClassGroup[];
                 }
             > = {};
 
@@ -464,8 +470,8 @@ export const classesBySemester = Functions.endpoint.handle<string[]>(
 
             allResults.forEach(({ semesterId, classesNotInGroups, groups }) => {
                 results[semesterId] = {
-                    classes: classesNotInGroups,
-                    groups,
+                    classes: classesNotInGroups.map(_toPublicClass),
+                    groups: groups.map(_toPublicClassGroup),
                 };
             });
 

@@ -40,6 +40,23 @@ export class AuthUtility {
         }
     }
 
+    /**
+     * Whether a public endpoint is being called by an admin. Never replies, so
+     * a missing or invalid token just means "no".
+     */
+    public static async isAdminRequest(
+        req: Pick<Request, 'headers'>
+    ): Promise<boolean> {
+        const [, idToken] = req.headers.authorization?.split('Bearer ') ?? [];
+        if (!idToken) {
+            return false;
+        }
+        const decoded = await getAuth()
+            .verifyIdToken(idToken)
+            .catch(() => undefined);
+        return !!decoded && (await AuthUtility.isAdmin(decoded.uid));
+    }
+
     private static async isAdmin(userId: string): Promise<boolean> {
         const db = DatabaseUtility.getDatabase();
         const admin = await DatabaseUtility.fetchFirstMatchingDocument(

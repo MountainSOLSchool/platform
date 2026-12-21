@@ -55,7 +55,7 @@ import {
 
             <div class="student-actions">
                 <a
-                    [href]="getUnitTreeUrl(s.id)"
+                    [href]="unitTreeUrl()"
                     target="_blank"
                     rel="noopener noreferrer"
                     class="action-link"
@@ -199,9 +199,10 @@ export class StudentCardComponent {
         return colors[hash % colors.length];
     });
 
-    getUnitTreeUrl(studentId: string): string {
-        return `https://students.mountainsol.org/units/student/${studentId}`;
-    }
+    readonly unitTreeUrl = computed(
+        () =>
+            `https://students.mountainsol.org/units/student/${this.student().unitLinkId}`
+    );
 }
 
 @Component({
