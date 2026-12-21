@@ -60,7 +60,9 @@ export function _mapStudentFormToStudentDbEntry(
         medical_notes: form.medicalNotes ?? '',
         insurance_company: form.insuranceCompany,
         insurance_id: form.insuranceId,
-        does_not_have_insurance: form.doesNotHaveInsurance,
+        // The current enrollment page can't change the flag, only the company.
+        does_not_have_insurance:
+            form.doesNotHaveInsurance && !form.insuranceCompany,
         doctor: form.doctorName,
         doctor_phone: form.doctorPhone,
         parent_notes: form.notes,

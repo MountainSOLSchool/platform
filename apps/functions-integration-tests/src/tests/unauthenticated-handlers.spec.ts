@@ -15,6 +15,8 @@ describe('Unauthenticated handler rejection', () => {
         'roles',
         'myEnrolledStudents',
         'getMyStudent',
+        'getFamily',
+        'saveFamily',
         'loadEnrollmentDraft',
         'deleteEnrollmentDraft',
         'updateEnrollmentDraft',
