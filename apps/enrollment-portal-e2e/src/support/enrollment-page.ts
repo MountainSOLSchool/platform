@@ -744,7 +744,6 @@ export class EnrollmentPage {
 
     // ─── helpers ──────────────────────────────────────────────────────────────
 
-    /** Open a collapsed mat-expansion-panel by its header title text. */
     private async scrollVerticallyTo(target: Locator): Promise<void> {
         await target.evaluate((element) => {
             const { top, height } = element.getBoundingClientRect();
@@ -755,6 +754,7 @@ export class EnrollmentPage {
         });
     }
 
+    /** Open a collapsed mat-expansion-panel by its header title text. */
     async openPanel(titleText: string): Promise<void> {
         const header = this.page
             .locator('mat-expansion-panel-header')
