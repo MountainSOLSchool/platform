@@ -24,6 +24,7 @@ import {
     CdkStepper,
     CdkStepperModule,
     STEPPER_GLOBAL_OPTIONS,
+    StepperSelectionEvent,
 } from '@angular/cdk/stepper';
 import { MedicalComponent } from '../medical/medical.component';
 import { MatProgressSpinnerModule } from '@angular/material/progress-spinner';
@@ -34,12 +35,29 @@ import { ReleasesComponent } from '../releases/releases.component';
 import { UserService } from '@sol/auth/user';
 import { Dialog } from '@angular/cdk/dialog';
 import { StartOverDialogComponent } from '../start-over-dialog/start-over-dialog.component';
-import { rxResource } from '@angular/core/rxjs-interop';
+import {
+    rxResource,
+    takeUntilDestroyed,
+    toObservable,
+} from '@angular/core/rxjs-interop';
+import { UsageCountService } from '@sol/angular/usage-counts';
 import { FirebaseRemoteConfigService } from '@sol/firebase/remote-config-api';
 import { RequestedOperatorsUtility } from '@sol/angular/request';
 import { MountainSolApiService } from '@sol/angular/firebase/api';
 import { AcknowledgeOutOfDateComponent } from '../acknowledge-out-of-date/acknowledge-out-of-date.component';
 import { MarkdownModule } from 'ngx-markdown';
+
+/** Step labels to the names usage counts are reported under. */
+const STEP_COUNT_NAMES: Record<string, string | undefined> = {
+    'Class Selection': 'classes',
+    Events: 'events',
+    Account: 'account',
+    'Student Selection': 'student',
+    'Student Info': 'student-info',
+    'Medical Info': 'medical',
+    Releases: 'releases',
+    'Confirm Enrollment': 'confirm',
+};
 
 @Component({
     changeDetection: ChangeDetectionStrategy.OnPush,
@@ -130,11 +148,52 @@ export class ClassEnrollmentComponent implements OnInit {
         () => !!this.store.state().draftEnrollment
     );
 
+    private readonly usageCounts = inject(UsageCountService);
+
+    constructor() {
+        this.store
+            .select((s) => s.status)
+            .pipe(takeUntilDestroyed())
+            .subscribe((status) => {
+                if (status !== 'draft') {
+                    this.count(status);
+                }
+            });
+        toObservable(this.didLoadFromDraft)
+            .pipe(filter(Boolean), takeUntilDestroyed())
+            .subscribe(() => this.count('resumed'));
+    }
+
+    countStep({
+        selectedStep,
+        selectedIndex,
+        previouslySelectedStep,
+        previouslySelectedIndex,
+    }: StepperSelectionEvent) {
+        const left = STEP_COUNT_NAMES[previouslySelectedStep.label];
+        const entered = STEP_COUNT_NAMES[selectedStep.label];
+        const movedOn = selectedIndex > previouslySelectedIndex;
+        if (left && movedOn && previouslySelectedStep.hasError) {
+            this.count(`${left}-errors`);
+        }
+        if (entered) {
+            this.count(entered);
+        }
+    }
+
+    private count(name: string) {
+        this.usageCounts.countEvent(
+            `${this.isAddendumMode() ? 'enroll-add' : 'enroll'}-${name}`
+        );
+    }
+
     ngOnInit() {
         const enrollmentId = this.route.snapshot.paramMap.get('enrollmentId');
         if (enrollmentId) {
             this.store.initAddendum(enrollmentId);
         }
+        // The stepper doesn't report the step it opens on.
+        this.count('classes');
     }
 
     readonly isSubmitting$ = this.store.submitting$;
