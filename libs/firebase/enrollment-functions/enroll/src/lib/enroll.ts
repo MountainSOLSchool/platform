@@ -7,7 +7,7 @@ import { Transaction, ValidationErrorsCollection } from 'braintree';
 import { StudentRepository } from '@sol/student/repository';
 import { Semester } from '@sol/firebase/classes/semester';
 import {
-    _assertUserCanManageStudent,
+    _userCanManageStudent,
     _getClasses,
     _calculateEnrollmentCost,
     _doesStudentInfoRequireReview,
@@ -52,8 +52,11 @@ export const enroll = Functions.endpoint
             expectedTotal,
         } = request.body.data;
 
-        if (student?.id) {
-            await _assertUserCanManageStudent(user, student.id, response);
+        if (
+            student?.id &&
+            !(await _userCanManageStudent(user, student.id, response))
+        ) {
+            return;
         }
 
         const updatedStudentDbEntry = Object.assign(

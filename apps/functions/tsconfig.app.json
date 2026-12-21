@@ -14,7 +14,7 @@
     "include": [
         "**/*.ts",
         "../../libs/firebase/enrollment-functions/all-students/src/lib/all-students.ts",
-        "../../libs/firebase/enrollment-functions/shared/src/lib/_assertUserCanManageStudent.ts",
+        "../../libs/firebase/enrollment-functions/shared/src/lib/_userCanManageStudent.ts",
         "../../libs/firebase/enrollment-functions/shared/src/lib/_deleteEnrollmentDraft.ts",
         "../../libs/firebase/enrollment-functions/shared/src/lib/_getCategorizedClasses.ts",
         "../../libs/firebase/enrollment-functions/shared/src/lib/_getClasses.ts",
