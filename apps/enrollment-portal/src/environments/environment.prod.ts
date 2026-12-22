@@ -3,4 +3,5 @@ export const environment = {
     remoteFunctions: true,
     useEmulators: false,
     usageCountUrl: 'https://mountainsol.goatcounter.com/count',
+    devProviders: [],
 };
