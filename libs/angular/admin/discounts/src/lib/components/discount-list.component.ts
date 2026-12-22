@@ -182,7 +182,7 @@ const DISCOUNT_TYPE_LABELS: Record<string, string> = {
                                     <button
                                         mat-icon-button
                                         matTooltip="Edit"
-                                        aria-label="Edit"
+                                        [attr.aria-label]="'Edit ' + d.code"
                                         (click)="editDiscount(d)"
                                     >
                                         <mat-icon>edit</mat-icon>
@@ -190,7 +190,7 @@ const DISCOUNT_TYPE_LABELS: Record<string, string> = {
                                     <button
                                         mat-icon-button
                                         matTooltip="Delete"
-                                        aria-label="Delete"
+                                        [attr.aria-label]="'Delete ' + d.code"
                                         (click)="confirmDelete(d)"
                                     >
                                         <mat-icon>delete</mat-icon>

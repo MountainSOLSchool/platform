@@ -153,7 +153,9 @@ let nextId = 0;
                                 <button
                                     mat-icon-button
                                     color="warn"
-                                    aria-label="Remove message"
+                                    [attr.aria-label]="
+                                        'Remove message ' + (i + 1)
+                                    "
                                     (click)="removeMessage(i)"
                                 >
                                     <mat-icon>delete</mat-icon>
