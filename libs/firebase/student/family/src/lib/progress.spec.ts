@@ -1,3 +1,4 @@
+import type { PermissionVersion } from '@sol/student/domain';
 import {
     describeProgress,
     expiredScreens,
@@ -32,6 +33,36 @@ describe('progress', () => {
     it('knows the difference between nobody chosen and nobody going', () => {
         expect(describeProgress({}, [], now).going).toBeUndefined();
         expect(describeProgress({ going: [] }, [], now).going).toEqual([]);
+    });
+
+    it('keeps a signature only while it still covers what it was for', () => {
+        const permissions = [
+            { id: 'medical' as const, version: 1 },
+            { id: 'liability' as const, version: 2 },
+        ];
+        const signature = {
+            name: 'Robin Alder',
+            signedAt: '2026-12-01T12:00:00.000Z',
+            childIds: ['juniper'],
+        };
+        const signatureWhen = (
+            current: Array<PermissionVersion>,
+            signedAt = signature.signedAt
+        ) =>
+            describeProgress(
+                { signature: { ...signature, signedAt, permissions } },
+                [],
+                now,
+                current
+            ).signature;
+        expect(signatureWhen(permissions)).toEqual(signature);
+        expect(
+            signatureWhen([permissions[1], { id: 'medical', version: 2 }])
+        ).toBeUndefined();
+        expect(signatureWhen([permissions[0]])).toBeUndefined();
+        expect(
+            signatureWhen(permissions, '2026-11-01T12:00:00.000Z')
+        ).toBeUndefined();
     });
 
     it('refuses screen names and answers the page would never send', () => {

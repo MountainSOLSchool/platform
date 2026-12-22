@@ -8,6 +8,7 @@ import type { SaveFamilyProgressRequest } from '@sol/ts/firebase/api-types';
  */
 export const saveFamilyProgress = Functions.endpoint
     .signedIn()
+    .partOfNewEnrollment()
     .handle<SaveFamilyProgressRequest>(async (request, response) => {
         const user = request.caller;
         const isSaved = await FamilyRepository.saveProgress(

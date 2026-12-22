@@ -6,3 +6,8 @@ export { checkFamily } from './lib/family/check-family';
 export { checkChild, TSHIRT_SIZES } from './lib/family/check-child';
 export { type FamilyProblem } from './lib/family/checks';
 export { mayGiveMedication } from './lib/may-give-medication';
+export {
+    checkSignature,
+    checkWording,
+    paragraphsOf,
+} from './lib/family/check-permission';

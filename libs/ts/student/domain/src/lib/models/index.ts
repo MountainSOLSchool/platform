@@ -25,3 +25,10 @@ export {
     type PhotoPermission,
     type TshirtSize,
 } from './child.interface';
+export {
+    type FamilySignature,
+    type PermissionDocument,
+    type PermissionId,
+    type PermissionVersion,
+    type PermissionWording,
+} from './permission.interface';

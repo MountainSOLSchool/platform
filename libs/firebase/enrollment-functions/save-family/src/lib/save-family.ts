@@ -12,6 +12,7 @@ import type {
  */
 export const saveFamily = Functions.endpoint
     .signedIn()
+    .partOfNewEnrollment()
     .handle<SaveFamilyRequest>(async (request, response) => {
         const user = request.caller;
         const { changes, alsoUpdate = {}, screen } = request.body.data ?? {};

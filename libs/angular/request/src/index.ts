@@ -19,6 +19,7 @@ export {
     declareFunction,
     declareFunctionWithState,
 } from './lib/utilities/declare-function.utility';
+export { requestOrThrow } from './lib/utilities/request-or-throw.utility';
 export const requestStateDirectives = [
     SolLoadedDirective,
     SolLoadingDirective,

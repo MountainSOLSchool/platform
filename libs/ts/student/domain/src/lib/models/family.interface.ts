@@ -1,4 +1,5 @@
 import type { ChildAnswers } from './child.interface';
+import type { FamilySignature } from './permission.interface';
 
 export interface FamilyGuardian {
     name: string;
@@ -52,4 +53,6 @@ export interface FamilyProgress {
     going?: Array<string>;
     /** Typed but not saved yet, by screen. Unchecked. */
     unfinished: Record<string, unknown>;
+    /** Gone once something that was signed for has changed. */
+    signature?: FamilySignature;
 }

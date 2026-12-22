@@ -1,5 +1,6 @@
 import { decideAccess, valueAt, type Access } from './access.utility';
 import { passesAppCheck } from './app-check.utility';
+import { NewEnrollmentUtility } from './new-enrollment.utility';
 import { visitorAddress, withinPaymentLimits } from './payment-limit.utility';
 import type { Caller, Role } from './auth.utility';
 import {
@@ -60,6 +61,7 @@ const corsMiddleware = (
 interface Protection {
     appCheck?: string;
     paymentLimit?: { endpoint: string; emailPath?: string };
+    newEnrollmentOnly?: boolean;
 }
 
 type EndpointRequest<RequestData, QueryData, DeclaredAccess> = Omit<
@@ -163,6 +165,14 @@ class FunctionBuilder<DeclaredAccess extends Access | undefined> {
         });
     }
 
+    /** Refuses everyone but admins until the new enrollment is switched on. */
+    partOfNewEnrollment() {
+        return new FunctionBuilder(this.secrets, this.strings, this.access, {
+            ...this.protection,
+            newEnrollmentOnly: true,
+        });
+    }
+
     /**
      * For endpoints that charge a card: App Check, plus a limit on attempts per
      * network address and per person. A person is the caller when signed in,
@@ -170,6 +180,7 @@ class FunctionBuilder<DeclaredAccess extends Access | undefined> {
      */
     takesPayment(endpoint: string, { emailPath }: { emailPath?: string } = {}) {
         return new FunctionBuilder(this.secrets, this.strings, this.access, {
+            ...this.protection,
             appCheck: endpoint,
             paymentLimit: { endpoint, emailPath },
         });
@@ -191,7 +202,8 @@ class FunctionBuilder<DeclaredAccess extends Access | undefined> {
             (request, response) =>
                 corsMiddleware(request, response, async () => {
                     try {
-                        const { appCheck, paymentLimit } = protection;
+                        const { appCheck, paymentLimit, newEnrollmentOnly } =
+                            protection;
                         if (
                             appCheck &&
                             !(await passesAppCheck(request, appCheck))
@@ -202,6 +214,15 @@ class FunctionBuilder<DeclaredAccess extends Access | undefined> {
                         const decision = await decideAccess(access, request);
                         if (!decision.granted) {
                             response.status(403).send('Unauthorized');
+                            return;
+                        }
+                        if (
+                            newEnrollmentOnly &&
+                            !(await NewEnrollmentUtility.isOpenTo(
+                                decision.caller
+                            ))
+                        ) {
+                            refuse(response, 403, 'PERMISSION_DENIED');
                             return;
                         }
                         if (

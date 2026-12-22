@@ -5,6 +5,7 @@ import type { RemoveChildRequest } from '@sol/ts/firebase/api-types';
 /** Take back a child the signed-in parent added but hasn't enrolled. */
 export const removeChild = Functions.endpoint
     .signedIn()
+    .partOfNewEnrollment()
     .handle<RemoveChildRequest>(async (request, response) => {
         const user = request.caller;
         const { childId } = request.body.data ?? {};

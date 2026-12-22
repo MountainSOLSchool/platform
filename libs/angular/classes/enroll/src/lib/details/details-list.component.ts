@@ -48,9 +48,8 @@ import { DetailsEntry, FamilyStore } from './family.store';
                 }
                 @if (!store.nextEntry() && store.going().length > 0) {
                     <p class="notice">
-                        <b>That's everything we need to know.</b> We're still
-                        building permissions and payment here. To enroll today,
-                        use our current enrollment page.
+                        <b>That's everything we need to know.</b> Next, read and
+                        sign two permissions.
                     </p>
                 }
             </div>
@@ -64,8 +63,8 @@ import { DetailsEntry, FamilyStore } from './family.store';
                         >Next: choose who's going</a
                     >
                 } @else {
-                    <a mat-flat-button routerLink="/classes/enrollment"
-                        >Go to current enrollment</a
+                    <a mat-flat-button routerLink="/enroll/permissions"
+                        >Next: permissions</a
                     >
                 }
             </div>

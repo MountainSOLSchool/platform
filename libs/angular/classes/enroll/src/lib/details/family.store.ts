@@ -21,9 +21,10 @@ import type {
     SaveChildRequest,
     SaveFamilyProgressRequest,
     SaveFamilyRequest,
+    SignPermissionsRequest,
 } from '@sol/ts/firebase/api-types';
 import { firstValueFrom, fromEvent } from 'rxjs';
-import { requestOrThrow } from '../request-or-throw';
+import { requestOrThrow } from '@sol/angular/request';
 import { Answers, isDone } from './answers';
 import { childScreens } from './child-screens';
 import { FAMILY_SCREENS } from './family-screens';
@@ -98,6 +99,16 @@ export class FamilyStore {
     ]);
     readonly nextEntry = computed(() => this.entries().find(needsWork));
 
+    /** Only when it covers everyone who's going. */
+    readonly signature = computed(() => {
+        const signature = this.current()?.progress.signature;
+        const going = this.going();
+        return going.length > 0 &&
+            going.every(({ id }) => signature?.childIds.includes(id))
+            ? signature
+            : undefined;
+    });
+
     /**
      * Typed in this visit but not saved, for one account. Nothing means it has
      * been saved or thrown away since the family was loaded.
@@ -162,6 +173,19 @@ export class FamilyStore {
         request: SaveChildRequest
     ): Promise<Array<FamilyProblem>> {
         return this.save('saveChild', screen.key, request);
+    }
+
+    /** The problems the server found, if any. Throws when it can't be reached. */
+    async sign(request: SignPermissionsRequest): Promise<Array<FamilyProblem>> {
+        const response = await this.inTurn(() =>
+            this.request<GetFamilyResponse | RefusedAnswers>(
+                'signPermissions',
+                request
+            )
+        );
+        if ('problems' in response) return response.problems;
+        this.loaded.set(response);
+        return [];
     }
 
     async chooseGoing(childIds: Array<string>): Promise<void> {

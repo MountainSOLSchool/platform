@@ -1,10 +1,12 @@
-import { RequestedUtility } from '@sol/angular/request';
-import { FirebaseFunctionsService } from '@sol/firebase/functions-api';
 import { filter, Observable, of, switchMap, throwError } from 'rxjs';
+import { Requested } from '../models/requested.type';
+import { RequestedUtility } from './requested.utility';
 
 /** Like `callFn`, but a failure reaches the caller instead of hanging. */
 export function requestOrThrow<T>(
-    functions: FirebaseFunctionsService,
+    functions: {
+        call<T>(name: string, request?: unknown): Observable<Requested<T>>;
+    },
     name: string,
     body?: unknown
 ): Observable<T> {

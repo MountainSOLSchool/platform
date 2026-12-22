@@ -246,6 +246,12 @@ Always use server timestamps for consistency via `FieldValue.serverTimestamp()`.
 
 **Reference**: `libs/firebase/enrollment-functions/shared/src/lib/_toPublicClass.ts`, tested in `apps/functions-integration-tests/src/tests/public-class-fields.spec.ts`
 
+## The New Enrollment Switch
+
+Endpoints that only the new enrollment uses declare `.partOfNewEnrollment()`, which refuses everyone but admins until `config/newEnrollment` has `isOpen: true`. A missing setting means off. It's read on every request, so changing it needs no release. Hiding pages isn't enough: checkout (#395) must declare it too.
+
+**Reference**: `libs/firebase/functions/src/lib/utilities/new-enrollment.utility.ts`, tested in `apps/functions-integration-tests/src/tests/endpoint-access.spec.ts`
+
 ## Family Details
 
 Details that brothers and sisters share (contact, address, guardians, pickup, emergency contacts, doctor, insurance) live in `families/{uid}` and are copied onto each child, so rosters, info sheets and reports keep reading only `students`.
@@ -264,6 +270,16 @@ Details that brothers and sisters share (contact, address, guardians, pickup, em
 **Reference**: `libs/firebase/student/family/src/lib/child-sections.ts`, `progress.ts`
 
 **Reference**: `libs/firebase/student/family/src/lib/family.ts` (rules), `family-sections.ts` (which student fields belong to each section)
+
+### Permissions and signatures
+
+- **Wording is versioned and never edited.** Version 1 is in code, word for word what the current enrollment shows: `first-wording.ts`. An admin publishes later ones to `permissions/{id}/versions/{version}`.
+- **A signature keeps a full copy of the wording** in `signatures`, with who signed, when, and for which children. Never update or delete one. The parent is emailed the same words in the same transaction.
+- **`families/{uid}/progress/current` says whether a signature still counts** for the enrollment in progress. It stops counting after 30 days, when the wording changes, or when a signed child's name or health details change, because signing says those are correct.
+- **Checkout must check `progress.signature` covers every child**, and has to keep a new child's id when making their student record, because signatures are found by child id.
+- **The info sheet shows the newest medical release** from `signatures` or from an enrollment's `releaseSignatures`. Addendums have no signature, so never read only the latest enrollment.
+
+**Reference**: `libs/firebase/student/permissions/src/lib/permission.repository.ts`, tested in `apps/functions-integration-tests/src/tests/permissions.spec.ts`
 
 ## Email Integration
 

@@ -1,6 +1,7 @@
 import { Routes } from '@angular/router';
 import { provideRequests } from '@sol/angular/request';
 import { FamilyStore } from './details/family.store';
+import { newEnrollmentGuard } from './new-enrollment.guard';
 import { EnrollStore } from './enroll.store';
 import { signedIn, signedOut } from './sign-in/sign-in.guards';
 import { EnrollShellComponent } from './shell/enroll-shell.component';
@@ -10,6 +11,7 @@ export const enrollRoutes: Routes = [
     {
         path: '',
         component: EnrollShellComponent,
+        canActivateChild: [newEnrollmentGuard],
         providers: [provideRequests(), EnrollStore, FamilyStore],
         children: [
             { path: '', redirectTo: 'classes', pathMatch: 'full' },
@@ -25,7 +27,7 @@ export const enrollRoutes: Routes = [
             {
                 path: 'sign-in',
                 title: 'Save your place | Mountain SOL',
-                data: { step: 'who' },
+                data: { step: 'who', isAlwaysOpen: true },
                 canActivate: [signedOut],
                 loadComponent: () =>
                     import('./sign-in/sign-in.component').then(
@@ -36,7 +38,7 @@ export const enrollRoutes: Routes = [
                 // Where emailed links land.
                 path: 'sign-in/finish',
                 title: 'Signing in | Mountain SOL',
-                data: { step: 'who' },
+                data: { step: 'who', isAlwaysOpen: true },
                 loadComponent: () =>
                     import('./sign-in/finish-sign-in.component').then(
                         (m) => m.FinishSignInComponent
@@ -88,6 +90,16 @@ export const enrollRoutes: Routes = [
                 loadComponent: () =>
                     import('./details/family-screen.component').then(
                         (m) => m.FamilyScreenComponent
+                    ),
+            },
+            {
+                path: 'permissions',
+                title: 'Permissions | Mountain SOL',
+                data: { step: 'permissions' },
+                canActivate: [signedIn],
+                loadComponent: () =>
+                    import('./permissions/permissions.component').then(
+                        (m) => m.PermissionsComponent
                     ),
             },
         ],

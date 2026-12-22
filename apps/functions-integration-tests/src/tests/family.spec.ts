@@ -90,6 +90,7 @@ describe('Family', () => {
     beforeEach(async () => {
         await clearAuthEmulator();
         await clearFirestoreEmulator();
+        await setFirestoreDoc('config', 'newEnrollment', { isOpen: true });
         parent = await createTestUser('parent@test.com', 'password123');
         other = await createTestUser('other@test.com', 'password123');
         await setFirestoreDoc('students', 'juniper', student('Juniper'));
