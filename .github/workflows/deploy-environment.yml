@@ -119,32 +119,18 @@ jobs:
               run: npx tsx tools/release.ts begin --environment "live-$ALIAS" --sha "$SHA"
 
             # Batches run one at a time: concurrent deploys to one codebase race
-            # on Firebase's "deployment in progress" lock. Retries absorb
-            # transient upload errors.
+            # on Firebase's "deployment in progress" lock.
             - name: Deploy functions
               if: steps.plan.outputs.functions != ''
-              working-directory: ${{ runner.temp }}/functions
               env:
-                  BATCHES: ${{ steps.plan.outputs.batches }}
+                  FUNCTIONS: ${{ steps.plan.outputs.functions }}
+                  SINCE: ${{ steps.record.outputs.since }}
                   GCP_TOKEN: ${{ steps.auth.outputs.access_token }}
               run: |
-                  for batch in $BATCHES; do
-                    echo "::group::$batch"
-                    deployed=false
-                    for attempt in 1 2 3; do
-                      if "$GITHUB_WORKSPACE/node_modules/.bin/firebase" deploy \
-                        --only "$batch" --project "$ALIAS" --force --token "$GCP_TOKEN" < /dev/null; then
-                        deployed=true
-                        break
-                      fi
-                      echo "::warning::functions deploy to $ALIAS attempt $attempt failed"
-                      sleep 30
-                    done
-                    echo "::endgroup::"
-                    [ "$deployed" = true ] || { echo "::error::functions deploy to $ALIAS failed after 3 attempts"; exit 1; }
-                  done
+                  npx tsx tools/release.ts deploy --project "$PROJECT" --alias "$ALIAS" \
+                    --since "$SINCE" --directory "$RUNNER_TEMP/functions" --functions "$FUNCTIONS"
 
-            # firebase-tools exits 0 when the API rejects some of the updates.
+            # A last look at all of them together, once every batch is done.
             - name: Check every function has the new code
               if: steps.plan.outputs.functions != ''
               env:
