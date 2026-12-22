@@ -226,6 +226,57 @@ describe('Permissions', () => {
         });
     });
 
+    describe('short summaries, until they are approved', () => {
+        /** Phrases from each summary that aren't in any full text. */
+        const SUMMARY_PHRASES = [
+            'always try to reach you first',
+            'The health details you gave us are correct',
+            'carry real risks',
+            'give up claims against Mountain SOL',
+            'your child may be removed',
+            newWording.summary[0],
+        ];
+        const expectNoSummary = (value: unknown) => {
+            const text = JSON.stringify(value);
+            expect(
+                SUMMARY_PHRASES.filter((phrase) => text.includes(phrase))
+            ).toEqual([]);
+        };
+
+        it('reach neither the page, the signed record nor the emailed copy', async () => {
+            const { data } = await call<GetPermissionsResponse>(
+                parent,
+                'getPermissions'
+            );
+            expect(data?.areSummariesApproved).toBe(false);
+            expect(data?.permissions.map(({ summary }) => summary)).toEqual([
+                [],
+                [],
+            ]);
+            // The text itself is all there.
+            expect(data?.permissions[1].text).toContain('simple negligence');
+            await sign();
+            for (const collection of ['signatures', 'mail']) {
+                const saved = await list(collection);
+                expect(saved).toHaveLength(1);
+                expectNoSummary(saved);
+            }
+            expectNoSummary(data);
+        });
+
+        it("can't be added by publishing new wording", async () => {
+            const { data } = await publish(admin);
+            expectNoSummary(data);
+            expectNoSummary(await list('permissions/medical/versions'));
+            await sign({
+                permissions: [{ id: 'medical', version: 2 }, FIRST[1]],
+            });
+            const signed = await list('signatures');
+            expect(JSON.stringify(signed)).toContain('Entirely <new> wording');
+            expectNoSummary([signed, await list('mail')]);
+        });
+    });
+
     describe('signing again', () => {
         beforeEach(async () => {
             await sign();
@@ -269,7 +320,12 @@ describe('Permissions', () => {
             expect((await publish(parent)).status).toBe(403);
             const { data } = await publish(admin);
             expect(data).toMatchObject({
-                published: { ...newWording, id: 'medical', version: 2 },
+                published: {
+                    ...newWording,
+                    summary: [],
+                    id: 'medical',
+                    version: 2,
+                },
             });
             const current = await call<GetPermissionsResponse>(
                 parent,
