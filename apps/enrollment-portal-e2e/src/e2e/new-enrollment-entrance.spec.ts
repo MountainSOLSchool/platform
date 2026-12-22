@@ -131,6 +131,29 @@ test.describe('Getting to the new enrollment once it is open', () => {
         });
     });
 
+    test('a slow check says it is loading, and a stuck one is not waited for', async ({
+        page,
+    }) => {
+        const loading = page.getByText('Loading…', { exact: true });
+        const canAnswer = Promise.withResolvers<void>();
+        await page.route(/getNewEnrollmentStatus/, async (route) => {
+            await canAnswer.promise;
+            await route.continue();
+        });
+        await page.goto('/', { waitUntil: 'domcontentloaded' });
+        await expect(loading).toBeVisible();
+        canAnswer.resolve();
+        await expect(page).toHaveURL(NEW);
+        await expect(loading).toHaveCount(0);
+
+        await page.unroute(/getNewEnrollmentStatus/);
+        await page.route(/getNewEnrollmentStatus/, () => undefined);
+        await page.goto('/', { waitUntil: 'domcontentloaded' });
+        await expect(loading).toBeVisible();
+        await expect(page).toHaveURL(OLDER, { timeout: 10_000 });
+        await expect(page.locator('sol-class-card').first()).toBeVisible();
+    });
+
     test('a failed check leaves the older one open', async ({ page }) => {
         await page.route(/getNewEnrollmentStatus/, (route) => route.abort());
         await page.goto('/');
