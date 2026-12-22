@@ -556,7 +556,6 @@ export async function seedSiblings(
             status: 'enrolled',
             classes: [],
             discounts: [],
-            finalCost: 0,
             timestamp: new FirestoreTimestamp(new Date(0)),
         });
     }
