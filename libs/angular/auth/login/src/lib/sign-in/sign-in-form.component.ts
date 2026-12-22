@@ -126,6 +126,13 @@ export class SignInFormComponent {
         this.screen.set({ name: 'choose' });
     }
 
+    /** The link was opened in another tab, which may not have an answer yet. */
+    protected carryOn(): void {
+        const email = this.signIn.unconfirmedNewAccount();
+        if (email) this.screen.set({ name: 'new account', email });
+        else this.signedIn.emit();
+    }
+
     /** The parent has enrolled before, with another email. */
     protected startAgain(): void {
         this.email.set('');

@@ -155,6 +155,29 @@ test.describe('Signing in during the current enrollment', () => {
         await flow.chooseNewStudent();
     });
 
+    test('by emailed link: a new account is asked about in the first tab too', async ({
+        page,
+        context,
+    }) => {
+        const email = newEmail();
+        const flow = new EnrollmentPage(page);
+        await flow.goto();
+        await flow.selectClassByName(SEED.freeClassName);
+        await flow.continue();
+        const signIn = new NewEnrollmentPage(page);
+        await signIn.askForLink(email);
+
+        const tab = await context.newPage();
+        await tab.goto(await latestSignInLink(email));
+        await new NewEnrollmentPage(tab).expectAskedIfNew(email);
+
+        // Left unanswered there.
+        await page.getByRole('button', { name: 'Continue' }).click();
+        await signIn.expectAskedIfNew(email);
+        await page.getByRole('button', { name: "Yes, I'm new" }).click();
+        await expect(page.getByText('Thank you for signing in')).toBeVisible();
+    });
+
     test("with a Google account we don't know, it asks before starting a new one", async ({
         page,
     }) => {

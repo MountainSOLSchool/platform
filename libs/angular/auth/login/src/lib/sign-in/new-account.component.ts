@@ -26,7 +26,7 @@ import { SignInService } from './sign-in.service';
         @if (problem(); as message) {
             <p class="problem" role="alert">{{ message }}</p>
         }
-        <button mat-flat-button type="button" (click)="confirmed.emit()">
+        <button mat-flat-button type="button" (click)="confirm()">
             Yes, I'm new
         </button>
         <button
@@ -52,6 +52,11 @@ export class NewAccountComponent {
 
     protected readonly isWorking = signal(false);
     protected readonly problem = signal<string | undefined>(undefined);
+
+    protected confirm(): void {
+        this.signIn.confirmNewAccount();
+        this.confirmed.emit();
+    }
 
     protected async hasAnother(): Promise<void> {
         this.isWorking.set(true);

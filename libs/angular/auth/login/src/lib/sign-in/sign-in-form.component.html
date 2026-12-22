@@ -8,7 +8,7 @@
     @if (isSignedIn()) {
         <h1>You're signed in</h1>
         <p>You opened the link in another tab. You can carry on here too.</p>
-        <button mat-flat-button type="button" (click)="signedIn.emit()">
+        <button mat-flat-button type="button" (click)="carryOn()">
             Continue
         </button>
     } @else {
