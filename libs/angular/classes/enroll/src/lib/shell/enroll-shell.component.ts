@@ -15,7 +15,7 @@ import {
     RouterLink,
     RouterOutlet,
 } from '@angular/router';
-import { MobileMenuComponent } from '@sol/header';
+import { MobileMenuComponent, ProgramTabsComponent } from '@sol/header';
 import { filter, map, startWith } from 'rxjs';
 import { EnrollStore } from '../enroll.store';
 
@@ -37,6 +37,7 @@ const ADDING = ['classes', 'pay'];
         MatIconButton,
         MatIcon,
         MobileMenuComponent,
+        ProgramTabsComponent,
         RouterLink,
         RouterOutlet,
     ],
@@ -57,8 +58,14 @@ const ADDING = ['classes', 'pay'];
                     <img src="assets/header/sol-logo.png" alt="" />
                     Mountain SOL
                 </a>
-                <sol-mobile-menu showProgramTabs showAdmin />
+                <sol-mobile-menu
+                    showAdmin
+                    [showProgramTabs]="!isChoosingProgram()"
+                />
             </div>
+            @if (isChoosingProgram()) {
+                <sol-program-tabs variant="bar" />
+            }
             <div class="progress" aria-hidden="true">
                 @for (step of steps(); track step.id) {
                     <span [class.reached]="$index <= stepIndex()"></span>
@@ -102,6 +109,11 @@ export class EnrollShellComponent {
             0,
             this.steps().findIndex(({ id }) => id === this.step())
         )
+    );
+
+    /** Where someone may still be after medic classes instead. */
+    protected readonly isChoosingProgram = computed(
+        () => this.stepIndex() === 0 && !this.enroll.isAdding()
     );
 
     protected back(): void {
