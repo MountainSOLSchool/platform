@@ -79,6 +79,7 @@ Phone Safari → Angular (4200) → Local Functions (5001) → Remote Firebase (
   - `.devcontainer/devcontainer.json` image (`javascript-node:24`)
 - npm
 - Firebase CLI: `npm install -g firebase-tools`
+- Java 25 for the Firebase emulators (firebase-tools 16 refuses anything older)
 - Git
 
 ### Initial Setup
