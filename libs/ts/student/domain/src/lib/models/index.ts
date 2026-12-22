@@ -1,5 +1,6 @@
 export { type Contact } from './contact.type';
 export {
+    type MedicationAuthorization,
     type StudentDbEntry,
     type NewStudentDbEntry,
 } from './student-db-entry.type';

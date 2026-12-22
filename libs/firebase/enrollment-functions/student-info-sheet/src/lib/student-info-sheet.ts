@@ -1,6 +1,6 @@
 import { StudentRepository } from '@sol/student/repository';
 import { Functions, Role } from '@sol/firebase/functions';
-import { StudentDbEntry } from '@sol/student/domain';
+import { mayGiveMedication, StudentDbEntry } from '@sol/student/domain';
 import { ClassEnrollmentRepository } from '@sol/classes/enrollment/repository';
 
 class StudentInfoSheetFactory {
@@ -422,7 +422,7 @@ class StudentInfoSheetFactory {
                             </div>
                         </div>
                     `).join('')}
-                    ${student.authorized_to_administer_meds ?
+                    ${mayGiveMedication(student.authorized_to_administer_meds) ?
                     '<div style="color: #16a34a; font-size: 13px; margin-top: 8px;">✓ Authorized to administer medication</div>' : ''}
                 </div>
                 ` : ''}
