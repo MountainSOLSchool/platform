@@ -2,7 +2,7 @@ import {
     _getCategorizedClasses,
     _getSemestersAvailableToEnroll,
     _toPublicClass,
-    _toPublicClassGroup,
+    _toPublicGroup,
 } from '@sol/firebase/enrollment-functions/shared';
 import { Functions } from '@sol/firebase/functions';
 
@@ -21,7 +21,7 @@ export const availableEnrollmentClasses = Functions.endpoint
                     semester.id,
                     {
                         classes: classes.map(_toPublicClass),
-                        groups: groups.map(_toPublicClassGroup),
+                        groups: groups.map(_toPublicGroup),
                     },
                 ] as const;
             })

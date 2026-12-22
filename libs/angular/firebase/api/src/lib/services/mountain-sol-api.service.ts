@@ -78,6 +78,9 @@ import type {
     AudienceContact,
     ContactAudienceRequest,
     ContactAudienceResponse,
+    GetFamilyResponse,
+    SaveFamilyRequest,
+    SaveFamilyResponse,
 } from '@sol/ts/firebase/api-types';
 
 // Re-export types for consumers
@@ -411,4 +414,18 @@ export class MountainSolApiService {
         ContactAudienceRequest,
         ContactAudienceResponse
     >(this.#functions, 'contactAudiences');
+
+    // =========================================================================
+    // Family
+    // =========================================================================
+
+    readonly getFamily = declareFunction<void, GetFamilyResponse>(
+        this.#functions,
+        'getFamily'
+    );
+
+    readonly saveFamily = declareFunction<
+        SaveFamilyRequest,
+        SaveFamilyResponse
+    >(this.#functions, 'saveFamily');
 }

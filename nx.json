@@ -230,6 +230,7 @@
                 "libs/firebase/functions-api/**/*",
                 "libs/firebase/payments/**/*",
                 "libs/firebase/remote-config-api/**/*",
+                "libs/firebase/student/family/**/*",
                 "libs/firebase/student/reports/**/*",
                 "libs/firebase/student/repository/**/*",
                 "libs/react/auth/**/*",

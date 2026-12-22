@@ -19,6 +19,8 @@ export { addEmailToSolsticeList } from '@sol/firebase/enrollment-functions/add-e
 export { createEnrollmentEmail } from '@sol/firebase/enrollment-functions/create-enrollment-email';
 export { adminEnrollments } from '@sol/firebase/enrollment-functions/admin-enrollments';
 export { myEnrolledStudents } from '@sol/firebase/enrollment-functions/my-enrolled-students';
+export { getFamily } from '@sol/firebase/enrollment-functions/get-family';
+export { saveFamily } from '@sol/firebase/enrollment-functions/save-family';
 export { getMyStudent } from '@sol/firebase/enrollment-functions/get-my-student';
 export { studentHealth } from '@sol/firebase/enrollment-functions/student-health';
 export { historicalSemesters } from '@sol/firebase/enrollment-functions/historical-semesters';

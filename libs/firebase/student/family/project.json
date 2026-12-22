@@ -1,0 +1,9 @@
+{
+    "name": "student-family",
+    "$schema": "../../../../node_modules/nx/schemas/project-schema.json",
+    "sourceRoot": "libs/firebase/student/family/src",
+    "projectType": "library",
+    "tags": ["scope:student"],
+    "// targets": "to see all targets run: nx show project student-family --web",
+    "targets": {}
+}

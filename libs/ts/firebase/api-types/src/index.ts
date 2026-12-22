@@ -130,3 +130,10 @@ export {
     UNCOLLECTED_STATUSES,
     netAmount,
 } from './lib/finance.types';
+
+// Family (shared details for all of a parent's children)
+export type {
+    GetFamilyResponse,
+    SaveFamilyRequest,
+    SaveFamilyResponse,
+} from './lib/family.types';

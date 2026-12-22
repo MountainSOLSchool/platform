@@ -234,6 +234,8 @@ libs/
       upload-class-image/     # Upload class image to Storage
       full-units-and-paths/   # Fetch paths & units for standard classes
       get-age-group-units/    # Fetch units for Mallards/Mapaches
+      get-family/             # A parent's shared family details and children
+      save-family/            # Save them and copy to the children who share them
     functions-api/            # Low-level functions client
     config/                   # Configuration
   ts/                         # Framework-agnostic TypeScript

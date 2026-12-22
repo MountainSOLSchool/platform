@@ -1,3 +1,4 @@
+export { _toPublicClass, _toPublicGroup } from './lib/_toPublicClass';
 export { _deleteEnrollmentDraft } from './lib/_deleteEnrollmentDraft';
 export { _getCategorizedClasses } from './lib/_getCategorizedClasses';
 export { _getClasses } from './lib/_getClasses';
@@ -10,8 +11,3 @@ export type {
     CalculateEnrollmentCostInput,
     CalculateEnrollmentCostResult,
 } from './lib/_calculateEnrollmentCost';
-export { _toPublicClass, _toPublicClassGroup } from './lib/_toPublicClass';
-export type {
-    PublicSemesterClass,
-    PublicSemesterClassGroup,
-} from './lib/_toPublicClass';

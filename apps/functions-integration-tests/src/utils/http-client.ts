@@ -6,6 +6,8 @@ interface CallFunctionOptions<T> {
     idToken?: string;
     /** The visitor's network address, as Google's front end would report it. */
     address?: string;
+    /** Where to call it, if not the Functions emulator. */
+    baseUrl?: string;
 }
 
 export interface FunctionResponse<R> {
@@ -18,7 +20,9 @@ export interface FunctionResponse<R> {
 export async function callFunction<RequestData = void, ResponseData = unknown>(
     options: CallFunctionOptions<RequestData>
 ): Promise<FunctionResponse<ResponseData>> {
-    const url = getFunctionUrl(options.functionName);
+    const url = options.baseUrl
+        ? `${options.baseUrl}/${options.functionName}`
+        : getFunctionUrl(options.functionName);
 
     const headers: Record<string, string> = {
         'Content-Type': 'application/json',
