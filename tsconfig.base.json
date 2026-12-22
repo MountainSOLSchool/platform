@@ -217,6 +217,9 @@
             "@sol/firebase/enrollment-functions/delete-enrollment-draft": [
                 "libs/firebase/enrollment-functions/delete-enrollment-draft/src/index.ts"
             ],
+            "@sol/firebase/enrollment-functions/discounts": [
+                "libs/firebase/enrollment-functions/discounts/src/index.ts"
+            ],
             "@sol/firebase/enrollment-functions/does-student-info-require-review": [
                 "libs/firebase/enrollment-functions/does-student-info-require-review/src/index.ts"
             ],

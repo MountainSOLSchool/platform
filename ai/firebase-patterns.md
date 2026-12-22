@@ -142,6 +142,16 @@ Cloud Functions are located in `/libs/firebase/enrollment-functions/*/src/lib/`.
 - CORS is applied automatically
 - Return consistent response shapes with `success` boolean
 
+### Grouping Endpoints
+
+Every deployed function makes releases slower, so endpoints that belong together can share one. `Functions.router` puts them behind one address: `discounts/getDiscount` is the route `getDiscount` of the function `discounts` (`libs/firebase/enrollment-functions/discounts/`).
+
+- **Each route is a normal endpoint** made with `Functions.endpoint`, and still checks access, App Check and limits itself. One without access doesn't compile. The access tests cover every route.
+- **Callers use the longer name**: `declareFunction(this.#functions, 'discounts/getDiscount')`. Nothing else changes.
+- **Shared by all routes**: memory, time limit and secrets. Keep an endpoint on its own if it needs different ones, or if it takes payments.
+- **Moving existing endpoints**: export the old functions too for one release, since open tabs still call them. Removing the export doesn't delete a function; that's done by hand, with David's OK.
+- **This is a trial.** New endpoints for discounts go here. Others can stay as they are until it has proven itself.
+
 ### Endpoint Access
 
 Every endpoint declares exactly one of these. The builder checks it before the handler runs, so handlers never send a 403 for identity or role themselves.

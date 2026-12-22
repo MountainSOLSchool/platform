@@ -16,6 +16,11 @@ const READ_BUNDLE = `
     const functions = await import(process.argv[1]);
     const endpoints = Object.entries(functions)
         .filter(([, fn]) => fn.__endpoint?.httpsTrigger ?? fn.__endpoint?.callableTrigger)
+        .flatMap(([name, fn]) =>
+            fn.routes
+                ? Object.entries(fn.routes).map(([route, endpoint]) => [\`\${name}/\${route}\`, endpoint])
+                : [[name, fn]]
+        )
         .map(([name, fn]) => ({ name, access: fn.access, protection: fn.protection }));
     process.stdout.write('\\n' + JSON.stringify(endpoints));
 `;
@@ -39,7 +44,8 @@ const SERVE_BUNDLE = `
     const functions = await import(process.argv[1]);
     const server = express()
         .use(express.json())
-        .all('/:name', (request, response) =>
+        // Takes the name off the path, as Google does.
+        .use('/:name', (request, response) =>
             functions[request.params.name](request, response)
         )
         .listen(0, '127.0.0.1', () => process.send(server.address().port));
