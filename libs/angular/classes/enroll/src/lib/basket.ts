@@ -99,15 +99,19 @@ export function suggestedAmounts({
         .sort((a, b) => a - b);
 }
 
+/** Each child's place counts, so two children in one class are two. */
 export function countTowardDiscount(
     picks: Picks,
     catalog: Array<SemesterCatalog>,
-    discount: MultiClassDiscount
+    discount: MultiClassDiscount,
+    childrenIn: (classId: string) => number = () => 1
 ): number {
-    return allClasses(catalog).filter(
-        ({ id, classType }) =>
-            id in picks && discount.classTypes.includes(classType)
-    ).length;
+    return allClasses(catalog)
+        .filter(
+            ({ id, classType }) =>
+                id in picks && discount.classTypes.includes(classType)
+        )
+        .reduce((count, { id }) => count + childrenIn(id), 0);
 }
 
 /** The server works out every price; this only says what to price. */

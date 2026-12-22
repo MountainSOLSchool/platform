@@ -101,7 +101,7 @@ export class PayComponent {
                               childPrice,
                               this.enroll.pickedClasses(),
                               groups,
-                              this.enroll.discountProgress()
+                              this.enroll.multiClassDiscount()
                           ),
                       },
                   ]
