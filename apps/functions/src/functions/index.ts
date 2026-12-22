@@ -21,6 +21,9 @@ export { adminEnrollments } from '@sol/firebase/enrollment-functions/admin-enrol
 export { myEnrolledStudents } from '@sol/firebase/enrollment-functions/my-enrolled-students';
 export { getFamily } from '@sol/firebase/enrollment-functions/get-family';
 export { saveFamily } from '@sol/firebase/enrollment-functions/save-family';
+export { saveFamilyProgress } from '@sol/firebase/enrollment-functions/save-family-progress';
+export { saveChild } from '@sol/firebase/enrollment-functions/save-child';
+export { removeChild } from '@sol/firebase/enrollment-functions/remove-child';
 export { getMyStudent } from '@sol/firebase/enrollment-functions/get-my-student';
 export { studentHealth } from '@sol/firebase/enrollment-functions/student-health';
 export { historicalSemesters } from '@sol/firebase/enrollment-functions/historical-semesters';

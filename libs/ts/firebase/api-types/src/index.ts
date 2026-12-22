@@ -134,6 +134,11 @@ export {
 // Family (shared details for all of a parent's children)
 export type {
     GetFamilyResponse,
+    RefusedAnswers,
+    RemoveChildRequest,
+    SaveChildRequest,
+    SaveChildResponse,
+    SaveFamilyProgressRequest,
     SaveFamilyRequest,
     SaveFamilyResponse,
 } from './lib/family.types';

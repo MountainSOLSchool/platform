@@ -79,6 +79,10 @@ import type {
     ContactAudienceRequest,
     ContactAudienceResponse,
     GetFamilyResponse,
+    RemoveChildRequest,
+    SaveChildRequest,
+    SaveChildResponse,
+    SaveFamilyProgressRequest,
     SaveFamilyRequest,
     SaveFamilyResponse,
 } from '@sol/ts/firebase/api-types';
@@ -428,4 +432,19 @@ export class MountainSolApiService {
         SaveFamilyRequest,
         SaveFamilyResponse
     >(this.#functions, 'saveFamily');
+
+    readonly saveFamilyProgress = declareFunction<
+        SaveFamilyProgressRequest,
+        { success: true }
+    >(this.#functions, 'saveFamilyProgress');
+
+    readonly saveChild = declareFunction<SaveChildRequest, SaveChildResponse>(
+        this.#functions,
+        'saveChild'
+    );
+
+    readonly removeChild = declareFunction<
+        RemoveChildRequest,
+        { success: true }
+    >(this.#functions, 'removeChild');
 }

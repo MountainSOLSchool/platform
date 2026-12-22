@@ -1,0 +1,165 @@
+<form novalidate (submit)="submit($event)">
+    <div class="page">
+        <h1 #heading tabindex="-1">{{ screen().title }}</h1>
+        @if (screen().intro; as intro) {
+            <p class="intro">{{ intro }}</p>
+        }
+        <ng-content select="[start]" />
+
+        @if (listedProblems().length > 0) {
+            <div #problemSummary class="problems" role="alert" tabindex="-1">
+                <b>{{
+                    listedProblems().length === 1
+                        ? 'One thing to fix'
+                        : listedProblems().length + ' things to fix'
+                }}</b>
+                <ul>
+                    @for (problem of listedProblems(); track problem.field) {
+                        <li>
+                            <button type="button" (click)="goTo(problem.field)">
+                                {{ problem.text }}
+                            </button>
+                        </li>
+                    }
+                </ul>
+            </div>
+        }
+
+        @for (part of parts(); track keyOf(part)) {
+            @switch (part.type) {
+                @case ('note') {
+                    <p class="hint">{{ part.text }}</p>
+                }
+                @case ('text') {
+                    <sol-answer-field
+                        [question]="part.question"
+                        [value]="textAt(part.question.path)"
+                        [problem]="problemAt(part.question.path)"
+                        [wasTried]="wasTried()"
+                        (valueChange)="answer(part.question.path, $event)"
+                    />
+                }
+                @case ('row') {
+                    <div class="row">
+                        @for (question of part.questions; track question.path) {
+                            <sol-answer-field
+                                [question]="question"
+                                [value]="textAt(question.path)"
+                                [problem]="problemAt(question.path)"
+                                [wasTried]="wasTried()"
+                                (valueChange)="answer(question.path, $event)"
+                            />
+                        }
+                    </div>
+                }
+                @case ('choice') {
+                    <sol-choice-field
+                        [question]="part.question"
+                        [value]="valueAt(part.question.path)"
+                        [problem]="problemAt(part.question.path)"
+                        [wasTried]="wasTried()"
+                        (valueChange)="answer(part.question.path, $event)"
+                    />
+                }
+                @case ('date') {
+                    <sol-date-field
+                        [question]="part.question"
+                        [value]="textAt(part.question.path)"
+                        [problem]="problemAt(part.question.path)"
+                        [wasTried]="wasTried()"
+                        (valueChange)="answer(part.question.path, $event)"
+                    />
+                }
+                @case ('list') {
+                    @if (part.question.intro; as intro) {
+                        <p>{{ intro }}</p>
+                    }
+                    @for (
+                        item of itemsIn(part.question);
+                        track $index;
+                        let index = $index
+                    ) {
+                        <fieldset class="card">
+                            <legend>
+                                {{ part.question.item }} {{ index + 1 }}
+                            </legend>
+                            @for (
+                                question of questionsFor(part.question, index);
+                                track question.path
+                            ) {
+                                <sol-answer-field
+                                    [question]="question"
+                                    [value]="textAt(question.path)"
+                                    [problem]="problemAt(question.path)"
+                                    [wasTried]="wasTried()"
+                                    (valueChange)="
+                                        answer(question.path, $event)
+                                    "
+                                />
+                            }
+                            @if (
+                                itemsIn(part.question).length >
+                                part.question.fewest
+                            ) {
+                                <button
+                                    mat-button
+                                    type="button"
+                                    [attr.aria-label]="
+                                        'Remove ' + nameOf(part.question, index)
+                                    "
+                                    (click)="remove(part.question, index)"
+                                >
+                                    Remove
+                                </button>
+                            }
+                        </fieldset>
+                    }
+                    @if (
+                        suggestions()?.path === part.question.path &&
+                        suggestions()?.items?.length
+                    ) {
+                        <div class="suggestions">
+                            <p>{{ suggestions()?.label }}</p>
+                            @for (
+                                item of suggestions()?.items;
+                                track item.name
+                            ) {
+                                <button
+                                    mat-stroked-button
+                                    type="button"
+                                    (click)="addSuggested(part.question, item)"
+                                >
+                                    <mat-icon>add</mat-icon>
+                                    {{ item.name }}
+                                </button>
+                            }
+                        </div>
+                    }
+                    @if (itemsIn(part.question).length < mostItems) {
+                        <button
+                            mat-stroked-button
+                            type="button"
+                            (click)="add(part.question)"
+                        >
+                            {{ part.question.add }}
+                        </button>
+                    }
+                }
+            }
+        }
+
+        <ng-content />
+
+        @if (couldNotSave()) {
+            <p class="problems" role="alert">
+                We couldn't save this. Check your connection and try again. Your
+                answers are still here.
+            </p>
+        }
+    </div>
+    <div class="bar">
+        <button mat-flat-button type="submit" [disabled]="isSaving()">
+            {{ isSaving() ? 'Saving…' : saveLabel() }}
+        </button>
+    </div>
+</form>

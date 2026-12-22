@@ -95,12 +95,14 @@ describe('describeFamily', () => {
                 memberId: 'S-1',
             },
         } satisfies Family);
-        expect(children).toEqual([
+        expect(children).toMatchObject([
             {
                 id: 'Juniper',
                 firstName: 'Juniper',
                 lastName: 'Alder',
+                isNew: false,
                 different: {},
+                details: { livesWith: [{ name: 'Robin Alder', lives: true }] },
             },
         ]);
     });

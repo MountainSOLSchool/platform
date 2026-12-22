@@ -14,7 +14,7 @@ export const saveFamily = Functions.endpoint
     .signedIn()
     .handle<SaveFamilyRequest>(async (request, response) => {
         const user = request.caller;
-        const { changes, alsoUpdate = {} } = request.body.data ?? {};
+        const { changes, alsoUpdate = {}, screen } = request.body.data ?? {};
         const studentIds = await AuthUtility.getUserStudentIds(user);
         const isAllowed = Object.values(alsoUpdate ?? {}).every(
             (ids: unknown) =>
@@ -27,6 +27,7 @@ export const saveFamily = Functions.endpoint
         const result = await FamilyRepository.save(user.uid, studentIds, {
             changes,
             alsoUpdate: alsoUpdate ?? {},
+            screen,
         });
         if ('problems' in result) {
             // A 200, because callable errors don't carry details to the page.

@@ -1,3 +1,5 @@
+import type { ChildAnswers } from './child.interface';
+
 export interface FamilyGuardian {
     name: string;
     relationship: string;
@@ -37,6 +39,17 @@ export interface FamilyChild {
     id: string;
     firstName: string;
     lastName: string;
+    /** Added by the parent and not enrolled in anything yet. */
+    isNew: boolean;
     /** This child's own version of the sections that aren't the family's. */
     different: Partial<Family>;
+    details: ChildAnswers;
+}
+
+/** Where a parent is in an enrollment they haven't finished. */
+export interface FamilyProgress {
+    /** The children being enrolled. Nothing until the parent has chosen. */
+    going?: Array<string>;
+    /** Typed but not saved yet, by screen. Unchecked. */
+    unfinished: Record<string, unknown>;
 }

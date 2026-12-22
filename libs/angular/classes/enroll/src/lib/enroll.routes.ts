@@ -51,6 +51,16 @@ export const enrollRoutes: Routes = [
                     import('./who/who.component').then((m) => m.WhoComponent),
             },
             {
+                path: 'who/add',
+                title: 'Add a child | Mountain SOL',
+                data: { step: 'who' },
+                canActivate: [signedIn],
+                loadComponent: () =>
+                    import('./who/add-child.component').then(
+                        (m) => m.AddChildComponent
+                    ),
+            },
+            {
                 path: 'details',
                 title: 'Your details | Mountain SOL',
                 data: { step: 'details' },
@@ -58,6 +68,16 @@ export const enrollRoutes: Routes = [
                 loadComponent: () =>
                     import('./details/details-list.component').then(
                         (m) => m.DetailsListComponent
+                    ),
+            },
+            {
+                path: 'details/child/:child/:screen',
+                title: 'Your details | Mountain SOL',
+                data: { step: 'details' },
+                canActivate: [signedIn],
+                loadComponent: () =>
+                    import('./details/child-screen.component').then(
+                        (m) => m.ChildScreenComponent
                     ),
             },
             {

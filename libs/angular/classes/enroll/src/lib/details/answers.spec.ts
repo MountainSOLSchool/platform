@@ -1,6 +1,6 @@
 import type { Family } from '@sol/student/domain';
 import {
-    addPerson,
+    addItem,
     describeSection,
     findProblems,
     finishAnswers,
@@ -44,6 +44,9 @@ const family: Family = {
 };
 
 const screen = (id: string) => findScreen(id)!;
+const pickupPeople = screen('pickup').parts.flatMap((part) =>
+    part.type === 'list' ? [part.question] : []
+)[0];
 const fields = (id: string, answers: object) =>
     findProblems(screen(id), answers).map(({ field }) => field);
 
@@ -93,7 +96,7 @@ describe('answers', () => {
     });
 
     it('ignores an extra person left blank, but not one half filled in', () => {
-        const blank = addPerson({ pickup: family.pickup }, 'pickup.people');
+        const blank = addItem({ pickup: family.pickup }, pickupPeople);
         expect(fields('pickup', blank)).toEqual([]);
         expect(finishAnswers(screen('pickup'), blank)).toEqual({
             pickup: family.pickup,

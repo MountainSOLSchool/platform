@@ -1,51 +1,13 @@
-import type { FamilySection } from '@sol/student/domain';
+import { checkFamily, Family } from '@sol/student/domain';
+import { choice, ScreenFor, text, TextQuestion, YES_OR_NO } from './screen';
 
-export interface TextQuestion {
-    /** Where the answer lives, like `contact.email`. */
-    path: string;
-    label: string;
-    hint?: string;
-    kind?: 'text' | 'email' | 'phone';
-    /** Lets the phone offer the parent's own saved details. */
-    autocomplete?: string;
-    inputmode?: 'numeric';
-}
-
-export interface PeopleQuestion {
-    path: string;
-    /** The first ones can't be removed. */
-    fewest: number;
-    person: string;
-    add: string;
-    /** Asked about each person; paths continue from the person. */
-    each: Array<TextQuestion>;
-}
-
-export type ScreenPart =
-    | { type: 'text'; question: TextQuestion }
-    | { type: 'people'; question: PeopleQuestion }
-    | { type: 'insurance' };
-
-export interface FamilyScreen {
-    id: string;
-    title: string;
-    intro?: string;
-    sections: Array<FamilySection>;
-    parts: Array<ScreenPart>;
-}
-
-export const MOST_PEOPLE = 10;
-
-const text = (question: TextQuestion): ScreenPart => ({
-    type: 'text',
-    question,
-});
+export type FamilyScreen = ScreenFor<Family>;
 
 const NAME = { path: 'name', label: 'Full name' };
 const PHONE: TextQuestion = { path: 'phone', label: 'Phone', kind: 'phone' };
 
 /** Same questions as the current enrollment, one topic at a time. */
-export const FAMILY_SCREENS: Array<FamilyScreen> = [
+const SCREENS: Array<Omit<FamilyScreen, 'key' | 'check'>> = [
     {
         id: 'about-you',
         title: 'About you',
@@ -111,11 +73,11 @@ export const FAMILY_SCREENS: Array<FamilyScreen> = [
         sections: ['guardians'],
         parts: [
             {
-                type: 'people',
+                type: 'list',
                 question: {
                     path: 'guardians',
                     fewest: 1,
-                    person: 'Parent or guardian',
+                    item: 'Parent or guardian',
                     add: 'Add another parent or guardian',
                     each: [
                         NAME,
@@ -138,11 +100,11 @@ export const FAMILY_SCREENS: Array<FamilyScreen> = [
         sections: ['emergencyContacts'],
         parts: [
             {
-                type: 'people',
+                type: 'list',
                 question: {
                     path: 'emergencyContacts',
                     fewest: 2,
-                    person: 'Emergency contact',
+                    item: 'Emergency contact',
                     add: 'Add another contact',
                     each: [
                         NAME,
@@ -169,11 +131,11 @@ export const FAMILY_SCREENS: Array<FamilyScreen> = [
                 hint: 'Anyone picking up has to say this word.',
             }),
             {
-                type: 'people',
+                type: 'list',
                 question: {
                     path: 'pickup.people',
                     fewest: 0,
-                    person: 'Pickup person',
+                    item: 'Pickup person',
                     add: 'Add someone else who may pick up',
                     each: [
                         NAME,
@@ -198,15 +160,32 @@ export const FAMILY_SCREENS: Array<FamilyScreen> = [
                 label: "Doctor's phone",
                 kind: 'phone',
             }),
-            { type: 'insurance' },
+            choice({
+                path: 'insurance.isInsured',
+                label: 'Do you have health insurance?',
+                hint: "It's fine if you don't.",
+                options: YES_OR_NO,
+            }),
+            {
+                ...text({
+                    path: 'insurance.company',
+                    label: 'Insurance company',
+                }),
+                when: { path: 'insurance.isInsured', is: true },
+            },
+            {
+                ...text({ path: 'insurance.memberId', label: 'Member ID' }),
+                when: { path: 'insurance.isInsured', is: true },
+            },
         ],
     },
 ];
 
-export const INSURANCE_QUESTIONS: Array<TextQuestion> = [
-    { path: 'insurance.company', label: 'Insurance company' },
-    { path: 'insurance.memberId', label: 'Member ID' },
-];
+export const FAMILY_SCREENS: Array<FamilyScreen> = SCREENS.map((screen) => ({
+    ...screen,
+    key: screen.id,
+    check: checkFamily,
+}));
 
 export const findScreen = (
     id: string | null | undefined

@@ -14,5 +14,14 @@ export {
     type FamilyChild,
     type FamilyGuardian,
     type FamilyPerson,
+    type FamilyProgress,
     type FamilySection,
 } from './family.interface';
+export {
+    type ChildAnswers,
+    type ChildDetails,
+    type ChildSection,
+    type Medication,
+    type PhotoPermission,
+    type TshirtSize,
+} from './child.interface';

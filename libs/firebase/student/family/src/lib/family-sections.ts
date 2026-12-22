@@ -33,8 +33,16 @@ const toContact = (person: FamilyPerson): ContactDbEntry => ({
     email: '',
 });
 
+export const toGuardianContact = (
+    guardian: Family['guardians'][number]
+): ContactDbEntry => ({ ...toContact(guardian), email: guardian.email });
+
 const letters = (text: string | undefined) =>
     (text ?? '').trim().replace(/\s+/g, ' ').toLowerCase();
+export const isSameText = (
+    a: string | undefined,
+    b: string | undefined
+): boolean => letters(a) === letters(b);
 const digits = (text: string | undefined) => (text ?? '').replace(/\D/g, '');
 
 export const SECTIONS: { [S in FamilySection]: SectionMapping<S> } = {
@@ -78,8 +86,7 @@ export const SECTIONS: { [S in FamilySection]: SectionMapping<S> } = {
                 : undefined,
         write: (guardians, student) => ({
             guardians: guardians.map((guardian) => ({
-                ...toContact(guardian),
-                email: guardian.email,
+                ...toGuardianContact(guardian),
                 resides_with_student: livesWith(guardian, student),
             })),
         }),

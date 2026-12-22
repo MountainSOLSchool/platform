@@ -89,7 +89,9 @@ export class NewEnrollmentPage {
 
     async expectSignedInAs(email: string): Promise<void> {
         await expect(this.page).toHaveURL(/\/enroll\/who$/);
-        await expect(this.page.getByText(`As ${email}.`)).toBeVisible();
+        await expect(
+            this.page.getByText(`Signed in as ${email}.`)
+        ).toBeVisible();
     }
 
     async expectAskedIfNew(email: string): Promise<void> {
@@ -114,6 +116,25 @@ export class NewEnrollmentPage {
         );
     }
 
+    /** Taps an answer to a question that has a few to choose from. */
+    async choose(question: string, answer: string): Promise<void> {
+        const button = this.page
+            .getByRole('group', { name: question })
+            .getByRole('button', { name: answer, exact: true });
+        await button.click();
+        await expect(button).toHaveAttribute('aria-pressed', 'true');
+    }
+
+    async fillBirthday(
+        month: string,
+        day: string,
+        year: string
+    ): Promise<void> {
+        await this.page.getByLabel('Month').fill(month);
+        await this.page.getByLabel('Day', { exact: true }).fill(day);
+        await this.page.getByLabel('Year').fill(year);
+    }
+
     /** Boxes for one person, such as "Emergency contact 2". */
     person(title: string): Locator {
         return this.page.getByRole('group', { name: title });
@@ -126,5 +147,39 @@ export class NewEnrollmentPage {
         for (const [label, answer] of Object.entries(answers)) {
             await this.person(title).getByLabel(label).fill(answer);
         }
+    }
+
+    /** Nothing off the side, and nothing too small to tap or read. */
+    async expectFits(where: string): Promise<void> {
+        const faults = await this.page.evaluate(() => {
+            const all = (selector: string) =>
+                [...document.querySelectorAll(selector)].map((element) => ({
+                    element,
+                    name: element.textContent?.trim(),
+                }));
+            return {
+                wide: document.documentElement.scrollWidth - window.innerWidth,
+                small: all(
+                    'sol-enroll-shell button, sol-enroll-shell .page a, sol-enroll-shell .bar a'
+                )
+                    .filter(
+                        ({ element }) =>
+                            element.getBoundingClientRect().height < 44
+                    )
+                    .map(({ name }) => name),
+                tinyBoxes: all(
+                    'sol-enroll-shell input, sol-enroll-shell textarea'
+                ).filter(
+                    ({ element }) =>
+                        parseFloat(getComputedStyle(element).fontSize) < 16
+                ).length,
+            };
+        });
+        expect({ where, ...faults }).toEqual({
+            where,
+            wide: 0,
+            small: [],
+            tinyBoxes: 0,
+        });
     }
 }

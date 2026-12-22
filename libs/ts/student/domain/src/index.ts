@@ -2,5 +2,7 @@ export * from './lib/student-domain';
 export * from './lib/models';
 export { type StudentForm } from './lib/models/student-form.interface';
 export { type Enrollment } from './lib/models/enrollment.interface';
-export { checkFamily, type FamilyProblem } from './lib/family/check-family';
+export { checkFamily } from './lib/family/check-family';
+export { checkChild, TSHIRT_SIZES } from './lib/family/check-child';
+export { type FamilyProblem } from './lib/family/checks';
 export { mayGiveMedication } from './lib/may-give-medication';
