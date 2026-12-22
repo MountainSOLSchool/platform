@@ -19,6 +19,7 @@ import { ProgramTabsComponent } from './program-tabs.component';
 import { UserMenuComponent } from './user-menu.component';
 import { MobileMenuComponent } from './mobile-menu.component';
 import { AdminDrawerNavComponent } from './admin-drawer-nav.component';
+import { StaffBarComponent } from './staff-bar.component';
 
 @Component({
     changeDetection: ChangeDetectionStrategy.OnPush,
@@ -32,6 +33,7 @@ import { AdminDrawerNavComponent } from './admin-drawer-nav.component';
         UserMenuComponent,
         MobileMenuComponent,
         AdminDrawerNavComponent,
+        StaffBarComponent,
     ],
     styles: [
         `
@@ -63,6 +65,9 @@ import { AdminDrawerNavComponent } from './admin-drawer-nav.component';
                 color: inherit;
             }
             .logo-group img {
+                width: 40px;
+                height: 40px;
+                border-radius: 8px;
                 margin-right: 10px;
             }
             .logo-group h2 {
@@ -84,6 +89,18 @@ import { AdminDrawerNavComponent } from './admin-drawer-nav.component';
                 width: 1px;
                 height: 24px;
                 background: rgba(255, 255, 255, 0.3);
+            }
+            .staff {
+                --mat-button-text-label-text-color: #fff;
+                --mat-button-text-label-text-size: 16px;
+            }
+            @media print {
+                mat-sidenav {
+                    display: none;
+                }
+                mat-sidenav-content {
+                    margin: 0 !important;
+                }
             }
             mat-sidenav-container {
                 flex: 1;
@@ -107,12 +124,8 @@ import { AdminDrawerNavComponent } from './admin-drawer-nav.component';
             <mat-toolbar class="toolbar">
                 <div class="toolbar-left">
                     <a class="logo-group" routerLink="/">
-                        <img
-                            [src]="logoSrc()"
-                            [style.height]="logoHeight()"
-                            alt="sol-logo"
-                        />
-                        <h2>Registration</h2>
+                        <img src="assets/header/sol-logo.png" alt="" />
+                        <h2>Mountain SOL</h2>
                     </a>
                     @if (isDesktop() && showProgramTabs()) {
                         <sol-program-tabs variant="toolbar" />
@@ -121,7 +134,7 @@ import { AdminDrawerNavComponent } from './admin-drawer-nav.component';
 
                 <div class="toolbar-right">
                     @if (isDesktop()) {
-                        @if (isAdminUser()) {
+                        @if (isAdminUser() && !hasSideNav()) {
                             <div class="split-btn">
                                 <button
                                     mat-icon-button
@@ -138,15 +151,15 @@ import { AdminDrawerNavComponent } from './admin-drawer-nav.component';
                             <sol-user-menu />
                         }
                     } @else {
-                        @if (isAdminUser()) {
-                            <button
-                                mat-icon-button
-                                (click)="toggleDrawer()"
-                                aria-label="Toggle admin menu"
-                                style="color: #fff;"
+                        @if (isAdminUser() && !hasStaffBar()) {
+                            <a
+                                mat-button
+                                class="staff"
+                                [routerLink]="
+                                    isAdmin() ? '/admin' : '/medic/admin'
+                                "
+                                >Staff</a
                             >
-                                <mat-icon>menu</mat-icon>
-                            </button>
                         }
                         <sol-mobile-menu />
                     }
@@ -160,10 +173,12 @@ import { AdminDrawerNavComponent } from './admin-drawer-nav.component';
         <mat-sidenav-container>
             @if (isAdminUser()) {
                 <mat-sidenav
-                    position="end"
-                    mode="over"
-                    [opened]="drawerOpen()"
-                    (openedChange)="drawerOpen.set($event)"
+                    [position]="hasSideNav() ? 'start' : 'end'"
+                    [mode]="hasSideNav() ? 'side' : 'over'"
+                    [opened]="hasSideNav() || drawerOpen()"
+                    [fixedInViewport]="!hasSideNav()"
+                    [fixedBottomGap]="hasStaffBar() ? 61 : 0"
+                    (openedChange)="drawerOpen.set($event && !hasSideNav())"
                 >
                     <sol-admin-drawer-nav
                         [isMedicAdmin]="isMedicAdmin()"
@@ -177,6 +192,13 @@ import { AdminDrawerNavComponent } from './admin-drawer-nav.component';
                 </div>
             </mat-sidenav-content>
         </mat-sidenav-container>
+        @if (hasStaffBar()) {
+            <sol-staff-bar
+                [isAdmin]="isAdmin()"
+                [isMenuOpen]="drawerOpen()"
+                (menuTapped)="toggleDrawer()"
+            />
+        }
     `,
 })
 export class HeaderComponent {
@@ -215,13 +237,22 @@ export class HeaderComponent {
 
     readonly drawerOpen = signal(false);
 
-    readonly logoSrc = computed(() =>
-        this.isDesktop()
-            ? 'https://www.mountainsol.org/wp-content/uploads/2023/07/Banner-4.png'
-            : 'https://firebasestorage.googleapis.com/v0/b/mountain-sol-platform.appspot.com/o/SOL-horizontal-large-1024x234-1.jpg?alt=media&token=ec0f774c-3862-41b6-a646-c834468a3cb1'
+    private readonly isStaffPage = computed(() =>
+        /^\/(admin|medic\/admin|calendar)(\/|$|\?)/.test(this.url())
     );
-
-    readonly logoHeight = computed(() => (this.isDesktop() ? '50px' : '35px'));
+    private readonly isWide = toSignal(
+        inject(BreakpointObserver)
+            .observe('(min-width: 1100px)')
+            .pipe(map(({ matches }) => matches)),
+        { initialValue: false }
+    );
+    /** On a wide screen the menu stays open, so nobody has to look for it. */
+    readonly hasSideNav = computed(
+        () => this.isWide() && this.isStaffPage() && this.isAdminUser()
+    );
+    readonly hasStaffBar = computed(
+        () => !this.isDesktop() && this.isStaffPage() && this.isAdminUser()
+    );
 
     readonly showProgramTabs = computed(() => {
         const u = this.url();
