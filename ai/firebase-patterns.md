@@ -217,6 +217,12 @@ Always use server timestamps for consistency via `FieldValue.serverTimestamp()`.
 
 **Reference**: `libs/firebase/enrollment-functions/get-my-student/src/lib/get-my-student.ts`, tested in `apps/functions-integration-tests/src/tests/student-access.spec.ts`
 
+## Public Class Answers
+
+`availableEnrollmentClasses`, `classesBySemester`, `classes` and `classGroups` answer anyone. They must pass every class through `_toPublicClass()` / `_toPublicGroup()`, which list the allowed fields one by one. Never add anything that identifies a student. `classes` also includes `studentIds` when an admin asks, for recording completed units in the student portal.
+
+**Reference**: `libs/firebase/enrollment-functions/shared/src/lib/_toPublicClass.ts`, tested in `apps/functions-integration-tests/src/tests/public-class-fields.spec.ts`
+
 ## Family Details
 
 Details that brothers and sisters share (contact, address, guardians, pickup, emergency contacts, doctor, insurance) live in `families/{uid}` and are copied onto each child, so rosters, info sheets and reports keep reading only `students`.
