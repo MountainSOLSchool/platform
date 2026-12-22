@@ -2,7 +2,9 @@ import { FirebaseOptions } from '@firebase/app';
 
 export const solFirebaseConfig: FirebaseOptions = {
     apiKey: 'AIzaSyBxv66X_Ye4MXI5lt8Sjc1xz88rdWJJ0ho',
-    authDomain: 'mountain-sol-platform.web.app',
+    // Shown while signing in with Google. Its /__/auth/handler address must be
+    // an authorized redirect URI of the project's OAuth web client.
+    authDomain: 'enrollment.mountainsol.org',
     projectId: 'mountain-sol-platform',
     storageBucket: 'mountain-sol-platform.appspot.com',
     messagingSenderId: '319228048592',
