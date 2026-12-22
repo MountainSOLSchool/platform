@@ -3,6 +3,7 @@ import { DatabaseUtility } from '@sol/firebase/database';
 import type { GetActiveMultiClassDiscountResponse } from '@sol/ts/firebase/api-types';
 
 export const getActiveMultiClassDiscount = Functions.endpoint
+    .publicAccess('Advertised to families before sign-in.')
     .handle(async (_request, response) => {
         const db = DatabaseUtility.getDatabase();
 

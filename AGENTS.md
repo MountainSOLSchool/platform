@@ -171,6 +171,11 @@ Day-to-day development practices and tooling:
 
 **Reference**: `libs/angular/firebase/api/src/lib/services/mountain-sol-api.service.ts`
 
+**Endpoint access**:
+- Every Cloud Function declares who may call it: `publicAccess`, `signedIn`, `restrictedToRoles` or `restrictedToStudentFamily`
+
+**Reference**: [Endpoint Access](./ai/firebase-patterns.md#endpoint-access)
+
 **Conditional rendering with signals**:
 - Return `undefined` when loading
 - Wait for defined state before rendering components with inputs

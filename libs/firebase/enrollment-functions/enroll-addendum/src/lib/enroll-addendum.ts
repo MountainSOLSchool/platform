@@ -1,5 +1,5 @@
 import { SystemPaymentCategory } from '@sol/payments/domain';
-import { AuthUtility, Functions } from '@sol/firebase/functions';
+import { Functions } from '@sol/firebase/functions';
 import { Braintree } from '@sol/payments/braintree';
 import { StudentForm } from '@sol/student/domain';
 import { ClassEnrollmentRepository } from '@sol/classes/enrollment/repository';
@@ -7,13 +7,13 @@ import { Transaction, ValidationErrorsCollection } from 'braintree';
 import { StudentRepository } from '@sol/student/repository';
 import { Semester } from '@sol/firebase/classes/semester';
 import {
-    _userCanManageStudent,
     _getClasses,
     _calculateEnrollmentCost,
     _mapStudentFormToStudentDbEntry,
 } from '@sol/firebase/enrollment-functions/shared';
 
 export const enrollAddendum = Functions.endpoint
+    .restrictedToStudentFamily('student.id', { allowNewStudent: true })
     .usingSecrets(...Braintree.SECRET_NAMES)
     .usingStrings(...Braintree.STRING_NAMES)
     .handle<{
@@ -29,12 +29,7 @@ export const enrollAddendum = Functions.endpoint
         newAdditionalOptionIdsByClassId: { [classId: string]: Array<string> };
         expectedTotal?: number;
     }>(async (request, response, secrets, strings) => {
-        const user = await AuthUtility.getUserFromRequest(request, response);
-
-        if (!user) {
-            // getUserFromRequest already sent a 403.
-            return;
-        }
+        const user = request.caller;
 
         const {
             originalEnrollmentId,
@@ -67,13 +62,6 @@ export const enrollAddendum = Functions.endpoint
             response
                 .status(400)
                 .send({ error: 'Original enrollment is not active' });
-            return;
-        }
-
-        if (
-            student?.id &&
-            !(await _userCanManageStudent(user, student.id, response))
-        ) {
             return;
         }
 

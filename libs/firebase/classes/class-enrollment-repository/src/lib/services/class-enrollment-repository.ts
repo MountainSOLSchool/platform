@@ -1,9 +1,6 @@
 import { ClassEnrollmentDbo } from '../models/db/class-enrollment.dbo';
 import { DatabaseUtility } from '@sol/firebase/database';
-import { AuthUtility } from '@sol/firebase/functions';
 import { type Firestore } from 'firebase-admin/firestore';
-import { Request } from 'firebase-functions/v2/https';
-import type * as express from 'express';
 import { SemesterEnrollment } from '@sol/classes/domain';
 
 export class ClassEnrollmentRepository {
@@ -187,18 +184,13 @@ export class ClassEnrollmentRepository {
         return results;
     }
 
-    static async getCurrentUserCompletedEnrollments(
-        request: Request,
-        response: express.Response
+    static async getCompletedEnrollmentsOfUser(
+        userId: string
     ): Promise<Array<SemesterEnrollment>> {
-        const user = await AuthUtility.getUserFromRequest(request, response);
-        if (!user) {
-            return [];
-        }
         // load enrollments from database with userId matching uid
         const snapshot = await this.database
             .collection('enrollment')
-            .where('userId', '==', user.uid)
+            .where('userId', '==', userId)
             .where('status', '==', 'enrolled')
             .get();
         return await Promise.all(

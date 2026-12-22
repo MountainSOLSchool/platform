@@ -10,13 +10,10 @@ import type {
  * child who shares them. Always the parent's own children: there is no family
  * or account id to pass in.
  */
-export const saveFamily = Functions.endpoint.handle<SaveFamilyRequest>(
-    async (request, response) => {
-        const user = await AuthUtility.getUserFromRequest(request, response);
-        if (!user) {
-            // getUserFromRequest already sent a 403.
-            return;
-        }
+export const saveFamily = Functions.endpoint
+    .signedIn()
+    .handle<SaveFamilyRequest>(async (request, response) => {
+        const user = request.caller;
         const { changes, alsoUpdate = {}, screen } = request.body.data ?? {};
         const studentIds = await AuthUtility.getUserStudentIds(user);
         const isAllowed = Object.values(alsoUpdate ?? {}).every(
@@ -40,5 +37,4 @@ export const saveFamily = Functions.endpoint.handle<SaveFamilyRequest>(
         }
         const saved: SaveFamilyResponse = result.saved;
         response.send(saved);
-    }
-);
+    });

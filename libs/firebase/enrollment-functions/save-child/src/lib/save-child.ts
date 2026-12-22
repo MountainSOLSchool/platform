@@ -9,13 +9,10 @@ import type {
  * Save some of one child's details, or add a child. The child has to be the
  * signed-in parent's own.
  */
-export const saveChild = Functions.endpoint.handle<SaveChildRequest>(
-    async (request, response) => {
-        const user = await AuthUtility.getUserFromRequest(request, response);
-        if (!user) {
-            // getUserFromRequest already sent a 403.
-            return;
-        }
+export const saveChild = Functions.endpoint
+    .signedIn()
+    .handle<SaveChildRequest>(async (request, response) => {
+        const user = request.caller;
         const { childId, changes, screen } = request.body.data ?? {};
         const result = await FamilyRepository.saveChild(
             user.uid,
@@ -30,5 +27,4 @@ export const saveChild = Functions.endpoint.handle<SaveChildRequest>(
         const answer: SaveChildResponse =
             'problems' in result ? result : result.saved;
         response.send(answer);
-    }
-);
+    });
