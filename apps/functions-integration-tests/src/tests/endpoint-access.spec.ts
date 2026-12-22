@@ -94,6 +94,7 @@ const SIGNED_IN_REQUESTS: Record<string, unknown> = {
     saveChild: { childId: studentId, changes: {} },
     saveFamilyProgress: { going: [studentId] },
     saveFamily: { changes: {}, alsoUpdate: { address: [studentId] } },
+    sendEnrollmentComment: { score: 2, comment: 'Hello' },
     signPermissions: {
         name: 'Sam Stranger',
         childIds: [studentId],
@@ -289,6 +290,7 @@ describe('Endpoint access', () => {
             'saveChild',
             'saveFamily',
             'saveFamilyProgress',
+            'sendEnrollmentComment',
             'signPermissions',
         ];
         const refusal = async (name: string, user: TestUser) => {

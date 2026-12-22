@@ -90,3 +90,16 @@ export type PublishPermissionResponse =
 export interface GetNewEnrollmentStatusResponse {
     isOpen: boolean;
 }
+
+export const LONGEST_ENROLLMENT_COMMENT = 1000;
+
+export interface SendEnrollmentCommentRequest {
+    /** 1 is very hard, 7 is very easy. */
+    score: number;
+    comment: string;
+}
+
+export interface SendEnrollmentCommentResponse {
+    /** False once they've sent a few in one day. */
+    isSent: boolean;
+}
