@@ -1,5 +1,9 @@
 import { expect, test, Page } from '@playwright/test';
-import { FirestoreRef } from '../support/emulator';
+import {
+    FirestoreRef,
+    getFirestoreDoc,
+    setFirestoreDoc,
+} from '../support/emulator';
 import { EnrollmentPage } from '../support/enrollment-page';
 import {
     answerEverything,
@@ -47,6 +51,11 @@ test.describe('Staff pages', () => {
         const children = await seedSiblings(uid);
         juniper = children.juniper;
         await answerEverything(juniper);
+        // Other specs leave a Juniper Alder too, some with other details.
+        await setFirestoreDoc('students', juniper, {
+            ...(await getFirestoreDoc(`students/${juniper}`)),
+            last_name: 'Thistle',
+        });
         await seedClass(CLASS.id, {
             name: CLASS.name,
             students: [new FirestoreRef(`students/${juniper}`)],
@@ -95,9 +104,9 @@ test.describe('Staff pages', () => {
                 await page.goto('/admin/students');
                 await page
                     .getByPlaceholder('Search students...')
-                    .fill('juniper alder');
+                    .fill('juniper thistle');
                 const found = page.getByRole('button', {
-                    name: /Alder, Juniper/,
+                    name: /Thistle, Juniper/,
                 });
                 await expect(found.first()).toContainText(
                     'Life-threatening allergy: Bees'
