@@ -3,13 +3,16 @@ import { describe, it } from 'node:test';
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 import {
+    BATCH_INTERVAL_MS,
+    BATCH_SIZE,
     decideScope,
+    deployInBatches,
     describeDrift,
     findUnpublished,
     functionNameOf,
     parseExportedFunctions,
     selectFunctions,
-    toBatches,
+    servesNewest,
 } from './release';
 
 // main is a → b → c. `x` is on another branch.
@@ -128,19 +131,95 @@ describe('function names', () => {
     });
 });
 
-describe('toBatches', () => {
-    it('keeps every function', () => {
-        const names = Array.from({ length: 31 }, (_, i) => `f${i}`);
-        const batches = toBatches(names);
-        assert.equal(batches.length, 3);
+describe('deployInBatches', () => {
+    const names = (count: number) =>
+        Array.from({ length: count }, (_, i) => `f${i}`);
+
+    /** `failures[name]` is how many times deploying that function fails. */
+    async function run(
+        functions: string[],
+        failures: Record<string, number> = {}
+    ) {
+        let clock = 0;
+        const deploys: Array<{ at: number; names: string[] }> = [];
+        const failed = new Set<string>();
+        await deployInBatches({
+            functions,
+            deploy: (only) => {
+                const batch = only
+                    .split(',')
+                    .map((name) => name.replace('functions:', ''));
+                deploys.push({ at: clock, names: batch });
+                batch.forEach((name) => {
+                    failed.delete(name);
+                    if (failures[name]) {
+                        failures[name]--;
+                        failed.add(name);
+                    }
+                });
+                clock += 60_000;
+            },
+            findMissing: async (batch) =>
+                batch.filter((name) => failed.has(name)),
+            wait: async (ms) => {
+                clock += ms;
+            },
+            now: () => clock,
+        });
+        return deploys;
+    }
+
+    it('deploys every function, in batches far enough apart', async () => {
+        const deploys = await run(names(31));
         assert.deepEqual(
-            batches.flatMap((batch) => batch.split(',')),
-            names.map((name) => `functions:${name}`)
+            deploys.map((deploy) => deploy.names.length),
+            [BATCH_SIZE, BATCH_SIZE, 1]
+        );
+        assert.deepEqual(
+            deploys.flatMap((deploy) => deploy.names),
+            names(31)
+        );
+        assert.deepEqual(
+            deploys.map((deploy) => deploy.at),
+            [0, BATCH_INTERVAL_MS, 2 * BATCH_INTERVAL_MS]
         );
     });
 
-    it('is empty when there is nothing to publish', () => {
-        assert.deepEqual(toBatches([]), []);
+    it('retries only the functions that failed, after a wait', async () => {
+        const deploys = await run(names(16), { f3: 2, f7: 1 });
+        assert.deepEqual(
+            deploys.slice(1).map((deploy) => deploy.names),
+            [['f3', 'f7'], ['f3'], ['f15']]
+        );
+        assert.equal(deploys[1].at, BATCH_INTERVAL_MS);
+    });
+
+    it('gives up on a function that never starts', async () => {
+        await assert.rejects(run(names(2), { f1: 99 }), /f1/);
+    });
+
+    it('does nothing when there is nothing to publish', async () => {
+        assert.deepEqual(await run([]), []);
+    });
+});
+
+describe('servesNewest', () => {
+    it('is false when the new revision failed to start', () => {
+        // What Cloud Run showed after the CPU quota ran out.
+        const service = {
+            name: 'getpaymentcategories',
+            latestCreatedRevision: 'getpaymentcategories-00011-rat',
+            latestReadyRevision: 'getpaymentcategories-00008-cer',
+        };
+        assert.equal(servesNewest(service), false);
+        assert.equal(
+            servesNewest({
+                ...service,
+                latestReadyRevision: service.latestCreatedRevision,
+            }),
+            true
+        );
+        assert.equal(servesNewest(undefined), false);
     });
 });
 
@@ -151,15 +230,41 @@ describe('findUnpublished', () => {
             name: 'ok',
             state: 'ACTIVE',
             updateTime: '2026-12-22T00:01:00.123456789Z',
+            servesNewest: true,
         },
-        { name: 'stale', state: 'ACTIVE', updateTime: '2026-12-21T23:50:00Z' },
-        { name: 'broken', state: 'FAILED', updateTime: '2026-12-22T00:01:00Z' },
+        {
+            name: 'stale',
+            state: 'ACTIVE',
+            updateTime: '2026-12-21T23:50:00Z',
+            servesNewest: true,
+        },
+        {
+            name: 'notStarted',
+            state: 'ACTIVE',
+            updateTime: '2026-12-22T00:01:00Z',
+            servesNewest: false,
+        },
+        {
+            name: 'broken',
+            state: 'FAILED',
+            updateTime: '2026-12-22T00:01:00Z',
+            servesNewest: true,
+        },
     ];
 
     it('catches missing, failed and still-old functions', () => {
         assert.deepEqual(
-            findUnpublished(['ok', 'stale', 'broken', 'gone'], live, since),
-            ['stale (old code)', 'broken (FAILED)', 'gone (missing)']
+            findUnpublished(
+                ['ok', 'stale', 'notStarted', 'broken', 'gone'],
+                live,
+                since
+            ),
+            [
+                'stale (old code)',
+                'notStarted (new code did not start)',
+                'broken (FAILED)',
+                'gone (missing)',
+            ]
         );
     });
 });
@@ -171,6 +276,7 @@ describe('findUnpublished clock skew', () => {
                 name: 'fn',
                 state: 'ACTIVE',
                 updateTime: '2026-12-21T23:59:30Z',
+                servesNewest: true,
             },
         ];
         assert.deepEqual(
