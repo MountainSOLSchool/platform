@@ -98,7 +98,10 @@ export const createEnrollmentEmail = onDocumentCreated(
                 const isExistingClass = existingClassIds.has(c.id);
                 return {
                     ...c,
-                    cost: isExistingClass ? 0 : c.cost,
+                    cost: isExistingClass
+                        ? 0
+                        : (enrollmentRecord.userCostsToClassIds?.[c.id] ??
+                          c.cost),
                     additionalOptions: optionDetails,
                     isExistingClass,
                 };
@@ -116,8 +119,9 @@ export const createEnrollmentEmail = onDocumentCreated(
                 (total, d) => total + d.amount,
                 0
             );
-            const costAdjustment =
-                enrollmentRecord.finalCost - (classesCost - totalDiscounts);
+            const costAdjustment = toCents(
+                enrollmentRecord.finalCost - (classesCost - totalDiscounts)
+            );
             const user = await AuthUtility.getUser(enrollmentRecord.userId);
 
             const recipient = user.email ?? enrollmentRecord.contactEmail;
@@ -211,6 +215,9 @@ export const createEnrollmentEmail = onDocumentCreated(
         }
     }
 );
+
+/** Adding up dollars can leave a sliver of a cent, which isn't a cost. */
+const toCents = (amount: number) => Math.round(amount * 100) / 100;
 
 /**
  * Doesn't sign anyone in: these emails get forwarded, and an account shows

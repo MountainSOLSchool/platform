@@ -64,6 +64,9 @@ const STYLES = `
     .attachments li { margin: 4px 0; }
 `;
 
+/** On each cell, because some email apps drop the styles above. */
+const CELL = 'padding: 8px; text-align: left; border-bottom: 1px solid #ddd;';
+
 function renderSemesterContentHtml(
     semester: EmailSemester,
     showSemesterHeader: boolean
@@ -194,13 +197,13 @@ export function renderEnrollmentEmail(
 
                 <p>Here's your ${receiptLabel}:</p>
 
-                <table>
+                <table style="width: 100%; border-collapse: collapse; margin: 20px 0;">
                 <thead>
                 <tr>
-                    <th>Class</th>
-                    <th>Semester</th>
-                    <th>Details</th>
-                    <th>Cost</th>
+                    <th style="${CELL}">Class</th>
+                    <th style="${CELL}">Semester</th>
+                    <th style="${CELL}">Details</th>
+                    <th style="${CELL}">Cost</th>
                 </tr>
                 </thead>
                 <tbody>
@@ -210,26 +213,26 @@ export function renderEnrollmentEmail(
                     ${
                         c.isExistingClass
                             ? `<tr class="existing-class">
-                        <td>${c.title}</td>
-                        <td>${c.semester}</td>
-                        <td>Already enrolled</td>
-                        <td>--</td>
+                        <td style="${CELL}">${c.title}</td>
+                        <td style="${CELL}">${c.semester}</td>
+                        <td style="${CELL}">Already enrolled</td>
+                        <td style="${CELL}">--</td>
                     </tr>`
                             : `<tr>
-                        <td>${c.title}</td>
-                        <td>${c.semester}</td>
-                        <td>Base registration</td>
-                        <td>$${c.baseCost}</td>
+                        <td style="${CELL}">${c.title}</td>
+                        <td style="${CELL}">${c.semester}</td>
+                        <td style="${CELL}">Base registration</td>
+                        <td style="${CELL}">$${c.baseCost.toFixed(2)}</td>
                     </tr>`
                     }
                     ${c.options
                         .map(
                             (opt) => `
                     <tr>
-                        <td></td>
-                        <td></td>
-                        <td class="indent">+ ${opt.description}</td>
-                        <td>+$${opt.cost}</td>
+                        <td style="${CELL}"></td>
+                        <td style="${CELL}"></td>
+                        <td class="indent" style="${CELL}">+ ${opt.description}</td>
+                        <td style="${CELL}">+$${opt.cost.toFixed(2)}</td>
                     </tr>`
                         )
                         .join('')}`
@@ -239,8 +242,8 @@ export function renderEnrollmentEmail(
                     .map(
                         (d) => `
                     <tr class="discount-row">
-                        <td colspan="3">${d.description}</td>
-                        <td>-$${d.amount.toFixed(2)}</td>
+                        <td colspan="3" style="${CELL}">${d.description}</td>
+                        <td style="${CELL}">-$${d.amount.toFixed(2)}</td>
                     </tr>`
                     )
                     .join('')}
@@ -248,14 +251,14 @@ export function renderEnrollmentEmail(
                     costAdjustment !== 0
                         ? `
                     <tr class="discount-row">
-                        <td colspan="3">Other Adjustments</td>
-                        <td>${costAdjustment > 0 ? '+' : '-'}$${Math.abs(costAdjustment).toFixed(2)}</td>
+                        <td colspan="3" style="${CELL}">Other Adjustments</td>
+                        <td style="${CELL}">${costAdjustment > 0 ? '+' : '-'}$${Math.abs(costAdjustment).toFixed(2)}</td>
                     </tr>`
                         : ''
                 }
                 <tr class="total-row">
-                    <td colspan="3">${totalLabel}</td>
-                    <td>$${finalCost.toFixed(2)}</td>
+                    <td colspan="3" style="${CELL}">${totalLabel}</td>
+                    <td style="${CELL}">$${finalCost.toFixed(2)}</td>
                 </tr>
                 </tbody>
                 </table>
@@ -298,8 +301,8 @@ ${classesContent
         (c) => `
 ${c.title}
 Semester: ${c.semester}
-${c.isExistingClass ? 'Already enrolled' : `Base registration: $${c.baseCost}`}${c.options
-            .map((opt) => `\n+ ${opt.description}: +$${opt.cost}`)
+${c.isExistingClass ? 'Already enrolled' : `Base registration: $${c.baseCost.toFixed(2)}`}${c.options
+            .map((opt) => `\n+ ${opt.description}: +$${opt.cost.toFixed(2)}`)
             .join('')}
 `
     )

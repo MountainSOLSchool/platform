@@ -71,7 +71,7 @@ export class PayComponent {
             this.enroll.catalog.hasValue() && !this.before()
                 ? {
                       children: this.children(),
-                      discountCodes: this.codes(),
+                      discountCodes: this.enroll.codes(),
                   }
                 : undefined,
         // Compared by content, so the same order isn't priced again.
@@ -113,11 +113,10 @@ export class PayComponent {
         });
     });
 
-    protected readonly isAddingCode = signal(false);
-    protected readonly codes = signal<Array<string>>([]);
+    protected readonly isAddingCode = signal(this.enroll.codes().length > 0);
     protected readonly codeNotes = computed(() => {
         const price = this.price.hasValue() ? this.price.value() : undefined;
-        return this.codes().map((code) => {
+        return this.enroll.codes().map((code) => {
             const found = (price?.children ?? []).flatMap(({ discounts }) =>
                 discounts.filter((discount) => discount.code === code)
             );
@@ -154,14 +153,8 @@ export class PayComponent {
     protected addCode(event: Event, box: HTMLInputElement): void {
         event.preventDefault();
         const code = box.value.trim().toUpperCase();
-        if (code && !this.codes().includes(code)) {
-            this.codes.update((codes) => [...codes, code]);
-        }
+        if (code) this.enroll.addCode(code);
         box.value = '';
-    }
-
-    protected removeCode(code: string): void {
-        this.codes.update((codes) => codes.filter((other) => other !== code));
     }
 
     protected async pay(): Promise<void> {
