@@ -17,6 +17,8 @@ import type {
 } from '@sol/ts/firebase/api-types';
 import type { SemesterEnrollment } from '@sol/classes/domain';
 
+type Revoked = Extract<RevokeEnrollmentResponse, { success: true }>;
+
 const SEMESTER_ID = 'test-semester-revoke';
 
 const futureDate = new Date();
@@ -186,14 +188,13 @@ describe('Revoke Enrollment', () => {
                 makeEnrollmentDoc(nonAdminUser.uid)
             );
 
-            const result = await callFunction<
-                RevokeEnrollmentRequest,
-                RevokeEnrollmentResponse
-            >({
-                functionName: 'revokeEnrollment',
-                data: { enrollmentId: 'revoke-me' },
-                idToken: adminUser.idToken,
-            });
+            const result = await callFunction<RevokeEnrollmentRequest, Revoked>(
+                {
+                    functionName: 'revokeEnrollment',
+                    data: { enrollmentId: 'revoke-me' },
+                    idToken: adminUser.idToken,
+                }
+            );
 
             expect(result.status).toBe(200);
             expect(result.data?.success).toBe(true);
@@ -207,10 +208,7 @@ describe('Revoke Enrollment', () => {
                 makeEnrollmentDoc(nonAdminUser.uid)
             );
 
-            await callFunction<
-                RevokeEnrollmentRequest,
-                RevokeEnrollmentResponse
-            >({
+            await callFunction<RevokeEnrollmentRequest, Revoked>({
                 functionName: 'revokeEnrollment',
                 data: { enrollmentId: 'revoke-visible' },
                 idToken: adminUser.idToken,
@@ -254,14 +252,13 @@ describe('Revoke Enrollment', () => {
                 })
             );
 
-            const result = await callFunction<
-                RevokeEnrollmentRequest,
-                RevokeEnrollmentResponse
-            >({
-                functionName: 'revokeEnrollment',
-                data: { enrollmentId: 'revoke-roster' },
-                idToken: adminUser.idToken,
-            });
+            const result = await callFunction<RevokeEnrollmentRequest, Revoked>(
+                {
+                    functionName: 'revokeEnrollment',
+                    data: { enrollmentId: 'revoke-roster' },
+                    idToken: adminUser.idToken,
+                }
+            );
 
             expect(result.status).toBe(200);
             expect(result.data?.success).toBe(true);
@@ -277,14 +274,13 @@ describe('Revoke Enrollment', () => {
                 })
             );
 
-            const result = await callFunction<
-                RevokeEnrollmentRequest,
-                RevokeEnrollmentResponse
-            >({
-                functionName: 'revokeEnrollment',
-                data: { enrollmentId: 'free-enrollment' },
-                idToken: adminUser.idToken,
-            });
+            const result = await callFunction<RevokeEnrollmentRequest, Revoked>(
+                {
+                    functionName: 'revokeEnrollment',
+                    data: { enrollmentId: 'free-enrollment' },
+                    idToken: adminUser.idToken,
+                }
+            );
 
             expect(result.status).toBe(200);
             expect(result.data?.success).toBe(true);
@@ -305,17 +301,16 @@ describe('Revoke Enrollment', () => {
                 })
             );
 
-            const result = await callFunction<
-                RevokeEnrollmentRequest,
-                RevokeEnrollmentResponse
-            >({
-                functionName: 'revokeEnrollment',
-                data: {
-                    enrollmentId: 'full-via-ids',
-                    classIdsToRevoke: ['class-a', 'class-b'],
-                },
-                idToken: adminUser.idToken,
-            });
+            const result = await callFunction<RevokeEnrollmentRequest, Revoked>(
+                {
+                    functionName: 'revokeEnrollment',
+                    data: {
+                        enrollmentId: 'full-via-ids',
+                        classIdsToRevoke: ['class-a', 'class-b'],
+                    },
+                    idToken: adminUser.idToken,
+                }
+            );
 
             expect(result.status).toBe(200);
             expect(result.data?.success).toBe(true);
@@ -362,18 +357,17 @@ describe('Revoke Enrollment', () => {
                 })
             );
 
-            const result = await callFunction<
-                RevokeEnrollmentRequest,
-                RevokeEnrollmentResponse
-            >({
-                functionName: 'revokeEnrollment',
-                data: {
-                    enrollmentId: 'partial-revoke',
-                    classIdsToRevoke: ['class-a', 'class-b'],
-                    refundAmount: 200,
-                },
-                idToken: adminUser.idToken,
-            });
+            const result = await callFunction<RevokeEnrollmentRequest, Revoked>(
+                {
+                    functionName: 'revokeEnrollment',
+                    data: {
+                        enrollmentId: 'partial-revoke',
+                        classIdsToRevoke: ['class-a', 'class-b'],
+                        refundAmount: 200,
+                    },
+                    idToken: adminUser.idToken,
+                }
+            );
 
             expect(result.status).toBe(200);
             expect(result.data?.success).toBe(true);
@@ -417,10 +411,7 @@ describe('Revoke Enrollment', () => {
                 })
             );
 
-            await callFunction<
-                RevokeEnrollmentRequest,
-                RevokeEnrollmentResponse
-            >({
+            await callFunction<RevokeEnrollmentRequest, Revoked>({
                 functionName: 'revokeEnrollment',
                 data: {
                     enrollmentId: 'partial-classes',
@@ -465,18 +456,17 @@ describe('Revoke Enrollment', () => {
             );
 
             // Admin overrides refund to $150 instead of full $200
-            const result = await callFunction<
-                RevokeEnrollmentRequest,
-                RevokeEnrollmentResponse
-            >({
-                functionName: 'revokeEnrollment',
-                data: {
-                    enrollmentId: 'custom-refund',
-                    classIdsToRevoke: ['custom-class'],
-                    refundAmount: 150,
-                },
-                idToken: adminUser.idToken,
-            });
+            const result = await callFunction<RevokeEnrollmentRequest, Revoked>(
+                {
+                    functionName: 'revokeEnrollment',
+                    data: {
+                        enrollmentId: 'custom-refund',
+                        classIdsToRevoke: ['custom-class'],
+                        refundAmount: 150,
+                    },
+                    idToken: adminUser.idToken,
+                }
+            );
 
             expect(result.status).toBe(200);
             expect(result.data?.refundAmount).toBe(150);
@@ -522,10 +512,7 @@ describe('Revoke Enrollment', () => {
                 })
             );
 
-            await callFunction<
-                RevokeEnrollmentRequest,
-                RevokeEnrollmentResponse
-            >({
+            await callFunction<RevokeEnrollmentRequest, Revoked>({
                 functionName: 'revokeEnrollment',
                 data: {
                     enrollmentId: 'partial-roster',
@@ -574,18 +561,17 @@ describe('Revoke Enrollment', () => {
                 })
             );
 
-            const result = await callFunction<
-                RevokeEnrollmentRequest,
-                RevokeEnrollmentResponse
-            >({
-                functionName: 'revokeEnrollment',
-                data: {
-                    enrollmentId: 'free-partial',
-                    classIdsToRevoke: ['free-a'],
-                    refundAmount: 0,
-                },
-                idToken: adminUser.idToken,
-            });
+            const result = await callFunction<RevokeEnrollmentRequest, Revoked>(
+                {
+                    functionName: 'revokeEnrollment',
+                    data: {
+                        enrollmentId: 'free-partial',
+                        classIdsToRevoke: ['free-a'],
+                        refundAmount: 0,
+                    },
+                    idToken: adminUser.idToken,
+                }
+            );
 
             expect(result.status).toBe(200);
             expect(result.data?.success).toBe(true);
