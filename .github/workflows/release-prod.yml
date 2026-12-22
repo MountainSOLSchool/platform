@@ -101,6 +101,7 @@ jobs:
             project: mountain-sol-platform
             workload_identity_provider: projects/319228048592/locations/global/workloadIdentityPools/github-pool/providers/github-provider
             portal_configuration: production
+            instance_budget: 60 # The limit is 88, and visitors need some.
             sha: ${{ needs.candidate.outputs.sha }}
             build_run_id: ${{ inputs.build_run_id }}
             allow_older: ${{ inputs.allow_older }}

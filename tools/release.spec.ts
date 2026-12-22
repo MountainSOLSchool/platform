@@ -10,6 +10,7 @@ import {
     describeDrift,
     findUnpublished,
     functionNameOf,
+    INSTANCE_LIFETIME_MS,
     parseExportedFunctions,
     selectFunctions,
     servesNewest,
@@ -138,13 +139,15 @@ describe('deployInBatches', () => {
     /** `failures[name]` is how many times deploying that function fails. */
     async function run(
         functions: string[],
-        failures: Record<string, number> = {}
+        failures: Record<string, number> = {},
+        instanceBudget = 1000
     ) {
         let clock = 0;
         const deploys: Array<{ at: number; names: string[] }> = [];
         const failed = new Set<string>();
         await deployInBatches({
             functions,
+            instanceBudget,
             deploy: (only) => {
                 const batch = only
                     .split(',')
@@ -200,6 +203,42 @@ describe('deployInBatches', () => {
 
     it('does nothing when there is nothing to publish', async () => {
         assert.deepEqual(await run([]), []);
+    });
+
+    /** The most instances running at once, if each lasts its full lifetime. */
+    const peak = (deploys: Awaited<ReturnType<typeof run>>) =>
+        Math.max(
+            ...deploys.map(({ at }) =>
+                deploys
+                    .filter(
+                        (other) =>
+                            other.at <= at &&
+                            other.at + INSTANCE_LIFETIME_MS > at
+                    )
+                    .reduce((sum, other) => sum + other.names.length, 0)
+            )
+        );
+    const minutes = (deploys: Awaited<ReturnType<typeof run>>) =>
+        (deploys.at(-1)?.at ?? 0) / 60_000 + 1;
+
+    it('keeps a full release within its budget, retries included', async () => {
+        const without = await run(names(94));
+        assert.ok(peak(without) > 88, 'the old pace went over the limit');
+
+        const deploys = await run(names(94), { f70: 1, f93: 2 }, 60);
+        assert.ok(peak(deploys) <= 60);
+        assert.equal(new Set(deploys.flatMap(({ names }) => names)).size, 94);
+        // The access token and the job both last about an hour.
+        assert.ok(minutes(deploys) < 40, `${minutes(deploys)} minutes`);
+    });
+
+    it('does not slow down a small release', async () => {
+        assert.deepEqual(await run(names(32), {}, 60), await run(names(32)));
+    });
+
+    it('refuses a budget no batch fits in', async () => {
+        await assert.rejects(run(names(1), {}, 10), /budget/);
+        await assert.rejects(run(names(1), {}, NaN), /budget/);
     });
 });
 
