@@ -1,3 +1,5 @@
+import { readFileSync } from 'node:fs';
+import { resolve } from 'node:path';
 import { cleanErrorMessage } from '@sol/ts/firebase/api-types';
 import { cleanReport } from './clean-report';
 
@@ -19,6 +21,13 @@ describe('cleanErrorMessage', () => {
         'Failed to load /enroll/sign-in/finish?oobCode=abc123',
         'Student x7Kq9mZp2LwRt5Yb8NcD is missing',
         `"Fern's codeword is heron" is wrong`,
+        '"Fern""Wren"',
+        `Bad "Fern said "peanut" twice" here`,
+        `Bad 'Fern "Wren" heron' and "it' s heron"`,
+        'Cut off "Fern \\',
+        'name="Fern"',
+        'Call(304) 555-0117',
+        'Fern2016 is taken',
     ])('takes out what could be personal: %s', (message) => {
         expect(cleanErrorMessage(message)).not.toMatch(PRIVATE);
     });
@@ -35,6 +44,18 @@ describe('cleanErrorMessage', () => {
         ['getFamily failed with internal', /^getFamily failed with internal$/],
     ])('keeps what says what broke: %s', (message, expected) => {
         expect(cleanErrorMessage(message)).toMatch(expected);
+    });
+
+    it('has no lookbehind, which stops the whole site in older Safari', () => {
+        const source = readFileSync(
+            resolve(
+                __dirname,
+                '../../../../../ts/firebase/api-types/src/lib/browser-error.types.ts'
+            ),
+            'utf8'
+        );
+        expect(source).toContain('cleanErrorMessage');
+        expect(source).not.toMatch(/\(\?<[=!]/);
     });
 
     it('stays short, and quick on something huge', () => {
