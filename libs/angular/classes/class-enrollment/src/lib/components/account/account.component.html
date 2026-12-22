@@ -1,4 +1,4 @@
-@if (user$ | async; as user) {
+@if (signedInUser(); as user) {
     <mat-card
         style="
             width: 100%;
@@ -31,10 +31,9 @@
             information will be saved for future enrollment.
         </div>
     </div>
-    <div style="margin-top: 3rem">
-        <sol-login
-            [isCreatingNewAccount]="false"
-            [standalone]="true"
-        ></sol-login>
-    </div>
+    <sol-sign-in-form
+        linkHint="Open it on this device, then come back to this tab. Everything you chose stays here."
+        [linkPath]="linkPath"
+        (signedIn)="isAsking.set(false)"
+    />
 }

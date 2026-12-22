@@ -64,20 +64,18 @@ test.describe('New enrollment: permissions', () => {
         await expect(page.getByText('Step 4 of 5: Permissions')).toBeVisible();
 
         const medical = permission(page, MEDICAL);
-        await expect(medical).toContainText('We will always try to reach you');
-        await expect(page.getByText('order injection')).toHaveCount(0);
-        await medical
-            .getByRole('button', { name: 'Read the full text' })
-            .click();
+        // Everything to read is open, and nothing but the full text.
         await expect(medical).toContainText(
             'order injection, anesthesia or surgery for the child'
         );
-        await permission(page, LIABILITY)
-            .getByRole('button', { name: 'Read the full text' })
-            .click();
         await expect(permission(page, LIABILITY)).toContainText(
             'to the maximum extent permitted by West Virginia State law.'
         );
+        await expect(page.getByText(/short version/i)).toHaveCount(0);
+        await expect(page.getByText('Read the full text')).toHaveCount(0);
+        await expect(
+            page.getByText('We will always try to reach you')
+        ).toHaveCount(0);
 
         await signEverything(page);
         await enroll.expectScreen('Review and pay');
@@ -197,6 +195,7 @@ test.describe('New enrollment: permissions', () => {
             'The wording changed while this page was open'
         );
         await expect(agree(page, 'Newer medical release')).not.toBeChecked();
+        await expect(page.getByText('Something else.')).toHaveCount(0);
         expect(await signaturesBy(uid)).toEqual([]);
 
         await agree(page, 'Newer medical release').click();
@@ -235,11 +234,6 @@ test.describe('New enrollment: permissions', () => {
             await page.setViewportSize({ width, height: 844 });
             await page.goto('/enroll/permissions');
             await enroll.expectScreen('Permissions');
-            for (const name of [MEDICAL, LIABILITY]) {
-                await permission(page, name)
-                    .getByRole('button', { name: 'Read the full text' })
-                    .click();
-            }
             await sign(page);
             await expect(page.getByRole('alert')).toBeVisible();
             await enroll.expectFits('Permissions');
@@ -262,6 +256,8 @@ test('an admin publishes new wording as a new version', async ({ page }) => {
     const publish = form.getByRole('button', { name: 'Publish new version' });
     await expect(form).toContainText('Version 1');
     await expect(publish).toBeDisabled();
+    // Nowhere to write a summary until they're approved.
+    await expect(form.getByLabel('Short version')).toHaveCount(0);
     const other = page.getByRole('group', { name: LIABILITY });
     await other.getByLabel('Title').fill('Not published yet');
     await form.getByLabel('Full text').fill('');

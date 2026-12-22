@@ -9,6 +9,7 @@ import { toSignal } from '@angular/core/rxjs-interop';
 import { MatButton } from '@angular/material/button';
 import { MatIcon } from '@angular/material/icon';
 import { Router, RouterLink } from '@angular/router';
+import { describeProblem, SignInService } from '@sol/auth/login';
 import { UserService } from '@sol/auth/user';
 import type { FamilyChild } from '@sol/student/domain';
 import { describeChild } from '../details/child-screens';
@@ -16,8 +17,6 @@ import { DetailsLoadingComponent } from '../details/details-loading.component';
 import { FamilyStore } from '../details/family.store';
 import { EnrollStore } from '../enroll.store';
 import { findUnassigned, takersOf } from '../pay/order';
-import { describeProblem } from '../sign-in/sign-in-problem';
-import { SignInService } from '../sign-in/sign-in.service';
 
 /** Which children this enrollment is for. */
 @Component({

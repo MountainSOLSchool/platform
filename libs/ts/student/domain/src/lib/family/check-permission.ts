@@ -29,10 +29,10 @@ export function checkWording(wording: unknown): {
     const checks = new Checks();
     const fields = asFields(wording);
     const points = Array.isArray(fields['summary']) ? fields['summary'] : [];
-    if (points.length === 0 || points.length > MOST_POINTS) {
+    if (points.length > MOST_POINTS) {
         checks.problems.push({
             field: 'wording.summary',
-            message: `Enter from 1 to ${MOST_POINTS} points`,
+            message: `Enter ${MOST_POINTS} points or fewer`,
         });
     }
     return {

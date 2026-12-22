@@ -4,7 +4,7 @@ title: Admin access & roles
 
 # Admin access & roles
 
-Admins use the **same portal and the same email/password sign-in** as families —
+Admins use the **same portal and the same sign-in** as families (Google, an emailed link, or a password) —
 there's no separate admin login. After you sign in, the admin tools appear
 automatically if your account has been granted access.
 
@@ -54,7 +54,7 @@ access they need. Removing access works the same way.
 
 {/*
   Doc-maintainer notes (not shown to readers):
-  - Sign-in: shared Firebase Auth email/password; same login as families.
+  - Sign-in: shared Firebase Auth (Google, emailed link, password); same login as families.
   - Roles resolved server-side via the `roles` Cloud Function.
     Role enum: admin / medic_admin / finance (finance = `finance_users` only, not implied by admin).
   - Access is stored in Firestore `admins` / `medic_admins` collections keyed by

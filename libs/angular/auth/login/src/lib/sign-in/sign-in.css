@@ -1,0 +1,89 @@
+/* px, and sizes set here, because the app's root font size is too small. */
+:host {
+    --mat-button-filled-container-height: 52px;
+    --mat-button-filled-container-shape: 14px;
+    --mat-button-filled-label-text-size: 17px;
+    --mat-button-filled-label-text-weight: 700;
+    --mat-button-filled-container-color: var(--sol-primary);
+    --mat-button-outlined-container-height: 48px;
+    --mat-button-outlined-container-shape: 14px;
+    --mat-button-outlined-label-text-size: 16px;
+    --mat-button-outlined-label-text-weight: 700;
+    --mat-button-outlined-label-text-color: var(--sol-primary);
+    --mat-button-outlined-outline-color: var(--sol-primary);
+    --mat-button-text-container-height: 44px;
+    --mat-button-text-label-text-size: 16px;
+    --mat-button-text-label-text-weight: 700;
+    --mat-button-text-label-text-color: var(--sol-primary);
+    --mat-form-field-container-text-size: 16px;
+    --mat-form-field-outlined-label-text-size: 16px;
+    display: flex;
+    flex-direction: column;
+    gap: 16px;
+    max-width: 480px;
+    margin: 0 auto;
+    padding: 24px 16px 40px;
+}
+:host([hidden]) {
+    display: none;
+}
+h1 {
+    margin: 0;
+    font-size: 32px !important;
+    line-height: 1.1;
+}
+p {
+    margin: 0;
+    font-size: 17px;
+    overflow-wrap: anywhere;
+}
+.muted {
+    color: var(--enroll-muted, #4b5a45);
+    font-size: 16px;
+}
+.problem {
+    padding: 14px 16px;
+    border: 2px solid var(--sol-error);
+    border-radius: 14px;
+    background: #fdf0ec;
+    color: #7d1c0a;
+    font-weight: 700;
+}
+.notice {
+    padding: 14px 16px;
+    border-radius: 14px;
+    background: var(--enroll-tint, #f1f5ee);
+}
+.google {
+    --mat-button-outlined-container-height: 54px;
+    --mat-button-outlined-label-text-color: var(--enroll-ink, #14290a);
+    --mat-button-outlined-outline-color: #7c8b76;
+}
+.google svg {
+    width: 20px;
+    height: 20px;
+    margin-right: 10px;
+    vertical-align: -4px;
+}
+.or {
+    display: flex;
+    align-items: center;
+    gap: 12px;
+    color: var(--enroll-muted, #4b5a45);
+}
+.or::before,
+.or::after {
+    content: '';
+    flex: 1;
+    height: 1px;
+    background: var(--enroll-line, #d5dfd0);
+}
+form {
+    display: flex;
+    flex-direction: column;
+    gap: 16px;
+}
+mat-form-field {
+    width: 100%;
+    --mat-form-field-outlined-container-shape: 12px;
+}
