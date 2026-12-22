@@ -352,7 +352,7 @@ Example PR description:
 **Release to production**: `.github/workflows/release-prod.yml`
 - Waits for approval (`firebase-prod` environment), then deploys the build dev tested
 - Only the newest version waits. A newer one replaces the older request and includes its changes
-- To roll back, run it by hand with an older "Deploy on merge" run ID and `allow_older`
+- To roll back, run it by hand with an older "Deploy on merge" run ID and `allow_older`. Builds are kept 30 days. For a version from before #411, revert on `main` instead
 
 **Deploy to an environment**: `.github/workflows/deploy-environment.yml`, with its logic in `tools/release.ts` (tests: `npx tsx --test tools/release.spec.ts`)
 - Shared by dev and prod. See [What a deploy publishes](#what-a-deploy-publishes)

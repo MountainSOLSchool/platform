@@ -14,9 +14,9 @@ name: Deploy on merge
 #
 # Deploys use keyless Workload Identity Federation (#231).
 #
-# workflow_dispatch tries a branch out on dev and stops there. The exception is
-# `promote` on main, for security-autofix: it merges as GITHUB_TOKEN, which
-# starts no push run.
+# workflow_dispatch tries a branch out on dev, its Firestore indexes included,
+# and stops there. The exception is `promote` on main, for security-autofix: it
+# merges as GITHUB_TOKEN, which starts no push run.
 
 on:
     push:

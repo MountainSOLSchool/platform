@@ -152,7 +152,7 @@ describe('findUnpublished', () => {
             state: 'ACTIVE',
             updateTime: '2026-12-22T00:01:00.123456789Z',
         },
-        { name: 'stale', state: 'ACTIVE', updateTime: '2026-12-21T23:59:00Z' },
+        { name: 'stale', state: 'ACTIVE', updateTime: '2026-12-21T23:50:00Z' },
         { name: 'broken', state: 'FAILED', updateTime: '2026-12-22T00:01:00Z' },
     ];
 
@@ -160,6 +160,22 @@ describe('findUnpublished', () => {
         assert.deepEqual(
             findUnpublished(['ok', 'stale', 'broken', 'gone'], live, since),
             ['stale (old code)', 'broken (FAILED)', 'gone (missing)']
+        );
+    });
+});
+
+describe('findUnpublished clock skew', () => {
+    it('allows for a small difference between clocks', () => {
+        const live = [
+            {
+                name: 'fn',
+                state: 'ACTIVE',
+                updateTime: '2026-12-21T23:59:30Z',
+            },
+        ];
+        assert.deepEqual(
+            findUnpublished(['fn'], live, new Date('2026-12-22T00:00:00Z')),
+            []
         );
     });
 });

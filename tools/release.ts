@@ -133,21 +133,27 @@ export interface LiveFunction {
     updateTime: string;
 }
 
+/** The runner's clock and Google's may differ a little. */
+const CLOCK_SKEW_MS = 60_000;
+
 /**
  * ACTIVE alone is not proof: a function whose update was rejected stays ACTIVE
  * on its old code. It must also have been updated since the deploy started.
+ * That holds even when its code is unchanged: firebase-tools skips unchanged
+ * functions, but never ones named in `--only`, as every batch does.
  */
 export function findUnpublished(
     expected: string[],
     live: LiveFunction[],
     since: Date
 ): string[] {
+    const earliest = new Date(since.getTime() - CLOCK_SKEW_MS);
     const byName = new Map(live.map((fn) => [fn.name, fn]));
     return expected.flatMap((name) => {
         const fn = byName.get(name);
         if (!fn) return [`${name} (missing)`];
         if (fn.state !== 'ACTIVE') return [`${name} (${fn.state})`];
-        if (new Date(fn.updateTime) < since) return [`${name} (old code)`];
+        if (new Date(fn.updateTime) < earliest) return [`${name} (old code)`];
         return [];
     });
 }

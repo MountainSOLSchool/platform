@@ -7,6 +7,7 @@ name: Release to production
 #
 # To roll back, run this by hand with the "Deploy on merge" run ID of the older
 # version and allow_older. It still needs approval. Builds are kept 30 days.
+# Versions from before #411 lack tools/release.ts; revert on main instead.
 
 on:
     workflow_dispatch:
