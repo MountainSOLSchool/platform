@@ -10,7 +10,7 @@ This repository is configured for GitHub Codespaces, enabling development from a
 
 **What's pre-configured**:
 - Node 24 with npm (matches `package.json` `engines` — see [Development Workflow](./ai/development-workflow.md#prerequisites))
-- Java 21 (for Firebase emulators)
+- Not included: Java 25, which the Firebase emulators need
 - Firebase CLI, GitHub CLI, and ngrok installed globally
 - SSH server for terminal access from mobile apps (Termius)
 - Port forwarding for all dev servers
