@@ -31,9 +31,13 @@ export class SignInService {
         );
     }
 
-    async emailLink(email: string): Promise<void> {
+    async emailLink(
+        email: string,
+        params: Record<string, string> = {}
+    ): Promise<void> {
+        const query = new URLSearchParams(params).toString();
         await this.auth.sendSignInLinkToEmail(email, {
-            url: `${this.document.location.origin}/enroll/sign-in/finish`,
+            url: `${this.document.location.origin}/enroll/sign-in/finish${query && `?${query}`}`,
             handleCodeInApp: true,
         });
         // So the link doesn't have to ask again when it opens in this browser.

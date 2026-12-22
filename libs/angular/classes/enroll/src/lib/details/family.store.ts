@@ -77,6 +77,11 @@ export class FamilyStore {
               : [];
     });
 
+    /** Said by the parent, not assumed. */
+    readonly hasChosenGoing = computed(
+        () => !!this.current()?.progress.going?.length
+    );
+
     /** Children by the class they're taking. Empty until the parent says. */
     readonly taking = computed(() => this.current()?.progress.taking ?? {});
 

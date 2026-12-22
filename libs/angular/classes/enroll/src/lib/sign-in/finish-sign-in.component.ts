@@ -7,7 +7,8 @@ import {
     viewChild,
 } from '@angular/core';
 import { MatButton } from '@angular/material/button';
-import { Router, RouterLink } from '@angular/router';
+import { ActivatedRoute, Router, RouterLink } from '@angular/router';
+import { afterSignIn, keepAdding } from './after-sign-in';
 import { EmailFieldComponent } from './email-field.component';
 import { NewAccountComponent } from './new-account.component';
 import { describeProblem } from './sign-in-problem';
@@ -31,7 +32,12 @@ type Screen =
         } @else if (badLink(); as message) {
             <h1>This link didn't work</h1>
             <p role="alert">{{ message }}</p>
-            <a mat-flat-button routerLink="/enroll/sign-in">Get a new link</a>
+            <a
+                mat-flat-button
+                routerLink="/enroll/sign-in"
+                [queryParams]="adding"
+                >Get a new link</a
+            >
         } @else if (screen().name === 'ask for email') {
             <h1>One last check</h1>
             <p>Which email did we send this link to?</p>
@@ -54,6 +60,8 @@ type Screen =
 export class FinishSignInComponent {
     private readonly signIn = inject(SignInService);
     private readonly router = inject(Router);
+    private readonly params = inject(ActivatedRoute).snapshot.queryParamMap;
+    protected readonly adding = keepAdding(this.params);
 
     protected readonly screen = signal<Screen>({ name: 'working' });
     protected readonly newAccountEmail = computed(() => {
@@ -92,7 +100,7 @@ export class FinishSignInComponent {
     /** The parent has enrolled before, with another email. */
     protected startAgain(): void {
         this.router.navigate(['/enroll/sign-in'], {
-            queryParams: { returning: true },
+            queryParams: { returning: true, ...this.adding },
             replaceUrl: true,
         });
     }
@@ -105,7 +113,7 @@ export class FinishSignInComponent {
             if (signedIn.isNewAccount) {
                 this.screen.set({ name: 'new account', email: signedIn.email });
             } else {
-                await this.router.navigate(['/enroll/who'], {
+                await this.router.navigate(afterSignIn(this.params), {
                     replaceUrl: true,
                 });
             }

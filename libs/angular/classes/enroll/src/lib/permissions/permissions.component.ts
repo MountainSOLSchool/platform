@@ -27,6 +27,7 @@ import { AnswerFieldComponent } from '../details/answer-field.component';
 import { DetailsLoadingComponent } from '../details/details-loading.component';
 import { FamilyStore } from '../details/family.store';
 import { fieldId } from '../details/field-id';
+import { EnrollSteps } from '../enroll-steps';
 import type { TextQuestion } from '../details/screen';
 import { requestOrThrow } from '@sol/angular/request';
 
@@ -56,6 +57,7 @@ export class PermissionsComponent {
     private readonly usageCounts = inject(UsageCountService);
     private readonly router = inject(Router);
     protected readonly store = inject(FamilyStore);
+    protected readonly steps = inject(EnrollSteps);
 
     protected readonly nameQuestion = NAME_QUESTION;
     protected readonly paragraphsOf = paragraphsOf;

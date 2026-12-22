@@ -9,10 +9,12 @@ import {
 import { MatButton } from '@angular/material/button';
 import { MatFormField, MatLabel } from '@angular/material/form-field';
 import { MatInput } from '@angular/material/input';
-import { Router } from '@angular/router';
+import { Router, RouterLink } from '@angular/router';
 import { SemesterClass } from '@sol/classes/domain';
 import { MarkdownComponent } from 'ngx-markdown';
 import { describeGrade, money } from '../describe-class';
+import { FamilyStore } from '../details/family.store';
+import { EnrollSteps } from '../enroll-steps';
 import { EnrollStore } from '../enroll.store';
 import { ClassBundleComponent } from './class-bundle.component';
 import { ClassCardComponent } from './class-card.component';
@@ -36,6 +38,7 @@ const SEARCH_FROM = 9;
         MatLabel,
         NightHillsComponent,
         OrderSummaryComponent,
+        RouterLink,
         SemesterInfoComponent,
     ],
     templateUrl: './class-picker.component.html',
@@ -43,6 +46,8 @@ const SEARCH_FROM = 9;
 })
 export class ClassPickerComponent {
     protected readonly store = inject(EnrollStore);
+    protected readonly family = inject(FamilyStore);
+    private readonly steps = inject(EnrollSteps);
     private readonly router = inject(Router);
 
     protected readonly describeGrade = describeGrade;
@@ -126,7 +131,14 @@ export class ClassPickerComponent {
         this.search.set('');
     }
 
+    /** Straight to paying for a family with nothing else left to do. */
     protected next(): void {
-        this.router.navigate(['/enroll/who']);
+        const isKnown =
+            this.family.loaded.hasValue() && this.family.hasChosenGoing();
+        this.router.navigate([
+            isKnown
+                ? (this.steps.before()?.link?.path ?? '/enroll/pay')
+                : '/enroll/who',
+        ]);
     }
 }

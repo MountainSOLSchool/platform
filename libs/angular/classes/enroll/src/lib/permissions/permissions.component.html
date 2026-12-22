@@ -26,6 +26,17 @@
     <div class="bar">
         <a mat-flat-button routerLink="/enroll/details">Go to your details</a>
     </div>
+} @else if (steps.isSigned()) {
+    <div class="page">
+        <h1>Permissions signed</h1>
+        <p class="intro">
+            You signed these for {{ names() }} earlier this semester. Nothing
+            you signed for has changed, so it still counts.
+        </p>
+    </div>
+    <div class="bar">
+        <a mat-flat-button routerLink="/enroll/pay">Next: review and pay</a>
+    </div>
 } @else {
     <form novalidate (submit)="submit($event)">
         <div class="page">

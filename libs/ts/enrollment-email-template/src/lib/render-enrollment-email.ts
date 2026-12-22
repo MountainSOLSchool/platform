@@ -41,6 +41,8 @@ export interface RenderEnrollmentEmailInput {
      */
     costAdjustment: number;
     isAddendum: boolean;
+    /** Where to add another class for this student, when that's possible. */
+    addClassUrl?: string;
     attachments?: Array<EmailAttachment>;
 }
 
@@ -123,6 +125,7 @@ export function renderEnrollmentEmail(
         semesters,
         costAdjustment,
         isAddendum,
+        addClassUrl,
         attachments = [],
     } = input;
 
@@ -179,6 +182,15 @@ export function renderEnrollmentEmail(
                 ${backpackSection}
 
                 ${attachmentsHtml}
+
+                ${
+                    addClassUrl
+                        ? `
+                <p><b>Want to add another class for ${studentName}?</b><br>
+                    Everything is on file. Just pick and pay.</p>
+                <p><a href="${addClassUrl}" style="display: inline-block; padding: 14px 24px; border-radius: 10px; background-color: #006633; color: #ffffff; font-weight: bold; text-decoration: none;">Add a class</a></p>`
+                        : ''
+                }
 
                 <p>Here's your ${receiptLabel}:</p>
 
@@ -274,7 +286,11 @@ Got questions? Just reply to this email or reach out to your instructor directly
 
 You can check out all your enrollments anytime by logging in here:
 https://enrollment.mountainsol.org/account/enrollments
-${backpackSectionPlain}${attachmentsTextSection}
+${backpackSectionPlain}${attachmentsTextSection}${
+        addClassUrl
+            ? `\nWant to add another class for ${studentName}? Everything is on file. Just pick and pay:\n${addClassUrl}\n`
+            : ''
+    }
 Here's your ${receiptLabel}:
 
 ${classesContent

@@ -45,6 +45,49 @@ const SERVE_BUNDLE = `
         .listen(0, '127.0.0.1', () => process.send(server.address().port));
 `;
 
+const bundleEnvironment = () => ({
+    ...process.env,
+    ALLOWED_ORIGINS: EMULATOR_CONFIG.origin,
+    PORTAL_URL: EMULATOR_CONFIG.origin,
+    BRAINTREE_ENV: 'DEV',
+    FIREBASE_AUTH_EMULATOR_HOST: EMULATOR_CONFIG.authHost,
+    FIRESTORE_EMULATOR_HOST: EMULATOR_CONFIG.firestoreHost,
+    FUNCTIONS_EMULATOR: 'true',
+    GCLOUD_PROJECT: EMULATOR_CONFIG.projectId,
+});
+
+const RUN_ENROLLMENT_EMAIL = `
+    const { createEnrollmentEmail } = await import(process.argv[1]);
+    const [enrollmentId, record] = [process.argv[2], JSON.parse(process.argv[3])];
+    await createEnrollmentEmail.run({
+        params: { enrollmentId },
+        data: { data: () => record },
+    });
+    process.exit();
+`;
+
+/**
+ * Sends one enrollment's confirmation now. The emulator would get to it, but on
+ * CI that can take over 20 seconds behind other tests' enrollments.
+ */
+export function sendEnrollmentEmail(
+    enrollmentId: string,
+    record: object
+): void {
+    execFileSync(
+        process.execPath,
+        [
+            '--input-type=module',
+            '--eval',
+            RUN_ENROLLMENT_EMAIL,
+            BUNDLE,
+            enrollmentId,
+            JSON.stringify(record),
+        ],
+        { env: bundleEnvironment(), stdio: ['ignore', 'ignore', 'inherit'] }
+    );
+}
+
 /**
  * Serves every endpoint from one process, against the running Firestore and
  * Auth emulators. The Functions emulator starts a process per function, so
@@ -59,15 +102,7 @@ export async function serveEndpoints(): Promise<{
         ['--input-type=module', '--eval', SERVE_BUNDLE, BUNDLE],
         {
             stdio: ['ignore', 'ignore', 'inherit', 'ipc'],
-            env: {
-                ...process.env,
-                ALLOWED_ORIGINS: EMULATOR_CONFIG.origin,
-                BRAINTREE_ENV: 'DEV',
-                FIREBASE_AUTH_EMULATOR_HOST: EMULATOR_CONFIG.authHost,
-                FIRESTORE_EMULATOR_HOST: EMULATOR_CONFIG.firestoreHost,
-                FUNCTIONS_EMULATOR: 'true',
-                GCLOUD_PROJECT: EMULATOR_CONFIG.projectId,
-            },
+            env: bundleEnvironment(),
         }
     );
     const [port] = await Promise.race([

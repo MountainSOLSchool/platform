@@ -18,6 +18,7 @@ import type {
 import { of } from 'rxjs';
 import { FamilyStore } from '../details/family.store';
 import { EnrollStore } from '../enroll.store';
+import { EnrollSteps } from '../enroll-steps';
 import { PayComponent } from './pay.component';
 
 jest.mock('@sol/payments/braintree-client', () => ({
@@ -57,6 +58,7 @@ describe('PayComponent', () => {
             imports: [PayComponent],
             providers: [
                 provideRouter([]),
+                EnrollSteps,
                 {
                     provide: UsageCountService,
                     useValue: { countEvent: jest.fn() },
@@ -86,7 +88,14 @@ describe('PayComponent', () => {
                     provide: FamilyStore,
                     useValue: {
                         loaded: resource({}),
-                        going: signal([{ id: 'fern', firstName: 'Fern' }]),
+                        going: signal([
+                            {
+                                id: 'fern',
+                                firstName: 'Fern',
+                                enrolledClassIds: [],
+                                signedSemesterIds: [],
+                            },
+                        ]),
                         taking: signal({}),
                         nextEntry: signal(undefined),
                         signature: signal({ name: 'Robin Alder' }),

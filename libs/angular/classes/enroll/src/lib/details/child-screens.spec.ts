@@ -47,6 +47,9 @@ const child = (
     firstName,
     lastName: 'Alder',
     isNew: false,
+    isReviewDue: false,
+    enrolledClassIds: [],
+    signedSemesterIds: [],
     different: {},
     details: known,
 });

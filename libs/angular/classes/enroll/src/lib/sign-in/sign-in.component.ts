@@ -14,6 +14,7 @@ import { MatInput } from '@angular/material/input';
 import { ActivatedRoute, Router, RouterLink } from '@angular/router';
 import { UserService } from '@sol/auth/user';
 import { map } from 'rxjs';
+import { afterSignIn, keepAdding } from './after-sign-in';
 import { EmailFieldComponent } from './email-field.component';
 import { NewAccountComponent } from './new-account.component';
 import { describeProblem } from './sign-in-problem';
@@ -54,10 +55,9 @@ export class SignInComponent {
     protected readonly wasResent = signal(false);
     protected readonly problem = signal<string | undefined>(undefined);
 
+    private readonly route = inject(ActivatedRoute);
     protected readonly isReturning = toSignal(
-        inject(ActivatedRoute).queryParamMap.pipe(
-            map((params) => params.has('returning'))
-        )
+        this.route.queryParamMap.pipe(map((params) => params.has('returning')))
     );
     /** True once the emailed link is opened in another tab of this browser. */
     protected readonly isSignedIn = toSignal(inject(UserService).isLoggedIn(), {
@@ -97,7 +97,7 @@ export class SignInComponent {
             );
         } else {
             this.attempt(async () => {
-                await this.signIn.emailLink(email);
+                await this.signIn.emailLink(email, this.adding());
                 this.wasResent.set(false);
                 this.screen.set({ name: 'link sent' });
             });
@@ -107,7 +107,7 @@ export class SignInComponent {
     protected resend(): void {
         this.wasResent.set(false);
         this.attempt(async () => {
-            await this.signIn.emailLink(this.email().trim());
+            await this.signIn.emailLink(this.email().trim(), this.adding());
             this.wasResent.set(true);
         });
     }
@@ -128,6 +128,7 @@ export class SignInComponent {
         this.changeEmail();
         this.router.navigate([], {
             queryParams: { returning: true },
+            queryParamsHandling: 'merge',
             replaceUrl: true,
         });
     }
@@ -136,8 +137,15 @@ export class SignInComponent {
         if (isNewAccount) {
             this.screen.set({ name: 'new account', email });
         } else {
-            this.router.navigate(['/enroll/who'], { replaceUrl: true });
+            this.router.navigate(
+                afterSignIn(this.route.snapshot.queryParamMap),
+                { replaceUrl: true }
+            );
         }
+    }
+
+    private adding(): Record<string, string> {
+        return keepAdding(this.route.snapshot.queryParamMap);
     }
 
     private async attempt(action: () => Promise<void>): Promise<void> {

@@ -128,3 +128,14 @@ aside {
         background: var(--enroll-tint);
     }
 }
+.adding {
+    margin: 0;
+    font-size: 17px;
+}
+.adding a {
+    display: inline-flex;
+    align-items: center;
+    min-height: 44px;
+    color: var(--sol-primary);
+    font-weight: 700;
+}

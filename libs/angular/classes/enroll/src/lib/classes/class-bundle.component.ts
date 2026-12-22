@@ -10,6 +10,7 @@ import { MatIcon } from '@angular/material/icon';
 import { SemesterClassGroup } from '@sol/classes/domain';
 import { canPick } from '../basket';
 import { money } from '../describe-class';
+import { FamilyStore } from '../details/family.store';
 import { EnrollStore } from '../enroll.store';
 import { ClassCardComponent } from './class-card.component';
 
@@ -95,6 +96,7 @@ import { ClassCardComponent } from './class-card.component';
 })
 export class ClassBundleComponent {
     protected readonly store = inject(EnrollStore);
+    private readonly family = inject(FamilyStore);
     protected readonly money = money;
 
     readonly group = input.required<SemesterClassGroup>();
@@ -102,8 +104,17 @@ export class ClassBundleComponent {
     protected readonly isPicked = computed(() =>
         this.group().classes.every(({ id }) => id in this.store.picks())
     );
+    /** Not when someone going is in part of it: they can't take that again. */
     protected readonly canPick = computed(() =>
-        this.group().classes.every(canPick)
+        this.group().classes.every(
+            (aClass) =>
+                canPick(aClass) &&
+                !this.family
+                    .going()
+                    .some(({ enrolledClassIds }) =>
+                        enrolledClassIds.includes(aClass.id)
+                    )
+        )
     );
     protected readonly savings = computed(
         () =>

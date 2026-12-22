@@ -1,6 +1,6 @@
 import { onDocumentCreated } from 'firebase-functions/v2/firestore';
 import { ClassEnrollmentDbo } from '@sol/classes/enrollment/repository';
-import { AuthUtility } from '@sol/firebase/functions';
+import { AuthUtility, NewEnrollmentUtility } from '@sol/firebase/functions';
 import { DatabaseUtility } from '@sol/firebase/database';
 import { Semester } from '@sol/firebase/classes/semester';
 import { SemesterClass } from '@sol/classes/domain';
@@ -161,6 +161,7 @@ export const createEnrollmentEmail = onDocumentCreated(
                 })),
                 costAdjustment,
                 isAddendum,
+                addClassUrl: await addClassUrlFor(enrollmentRecord),
                 attachments: aggregatedAttachments,
             });
 
@@ -210,6 +211,19 @@ export const createEnrollmentEmail = onDocumentCreated(
         }
     }
 );
+
+/**
+ * Doesn't sign anyone in: these emails get forwarded, and an account shows
+ * health details.
+ */
+async function addClassUrlFor({
+    studentId,
+}: ClassEnrollmentDbo): Promise<string | undefined> {
+    const portal = process.env['PORTAL_URL'];
+    return portal && studentId && (await NewEnrollmentUtility.isOpen())
+        ? `${portal}/enroll/add/${studentId}`
+        : undefined;
+}
 
 function collectSemestersInEnrollment(
     classesWithOptions: Array<SemesterClass & { isExistingClass?: boolean }>,

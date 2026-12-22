@@ -4,6 +4,12 @@
 
 <div class="columns">
     <div class="list">
+        @if (store.isAdding() && family.going()[0]; as child) {
+            <p class="adding">
+                Adding a class for <b>{{ child.firstName }}</b
+                >. <a routerLink="/enroll/who">Someone else?</a>
+            </p>
+        }
         @if (store.messages.hasValue()) {
             @for (message of store.messages.value(); track message.id) {
                 <markdown

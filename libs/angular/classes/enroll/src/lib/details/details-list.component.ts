@@ -11,6 +11,7 @@ import { MatButton } from '@angular/material/button';
 import { MatIcon } from '@angular/material/icon';
 import { RouterLink } from '@angular/router';
 import type { FamilySection } from '@sol/student/domain';
+import { EnrollSteps } from '../enroll-steps';
 import { describeSection } from './answers';
 import { describeChild } from './child-screens';
 import { DetailsLoadingComponent } from './details-loading.component';
@@ -69,8 +70,10 @@ import { DetailsEntry, FamilyStore, isOnlyReview } from './family.store';
                 }
                 @if (!store.nextEntry() && store.going().length > 0) {
                     <p class="notice">
-                        <b>That's everything we need to know.</b> Next, read and
-                        sign two permissions.
+                        <b>That's everything we need to know.</b>
+                        @if (!steps.isSigned()) {
+                            Next, read and sign two permissions.
+                        }
                     </p>
                 }
             </div>
@@ -88,9 +91,15 @@ import { DetailsEntry, FamilyStore, isOnlyReview } from './family.store';
                         >Next: choose who's going</a
                     >
                 } @else {
-                    <a mat-flat-button routerLink="/enroll/permissions"
-                        >Next: permissions</a
-                    >
+                    @if (steps.isSigned()) {
+                        <a mat-flat-button routerLink="/enroll/pay"
+                            >Next: review and pay</a
+                        >
+                    } @else {
+                        <a mat-flat-button routerLink="/enroll/permissions"
+                            >Next: permissions</a
+                        >
+                    }
                 }
             </div>
         }
@@ -280,6 +289,7 @@ import { DetailsEntry, FamilyStore, isOnlyReview } from './family.store';
 })
 export class DetailsListComponent {
     protected readonly store = inject(FamilyStore);
+    protected readonly steps = inject(EnrollSteps);
     private readonly document = inject(DOCUMENT);
 
     constructor() {

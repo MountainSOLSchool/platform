@@ -37,7 +37,9 @@
     >
         {{ isOpen() ? 'Less' : 'Details' }}
     </button>
-    @if (canPick()) {
+    @if (alreadyIn() && !isPicked()) {
+        <span class="full">{{ alreadyIn() }}</span>
+    } @else if (canPick()) {
         @if (isPicked()) {
             <button
                 mat-flat-button
