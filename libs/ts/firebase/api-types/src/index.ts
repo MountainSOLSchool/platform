@@ -163,3 +163,4 @@ export type {
     SignPermissionsRequest,
     SignPermissionsResponse,
 } from './lib/family.types';
+export * from './lib/browser-error.types';
