@@ -66,9 +66,9 @@ export class AccountEnrollmentsComponent {
         )
     );
 
+    /** Unknown at first, so the button doesn't change under someone's finger. */
     readonly isNewEnrollmentOpen = toSignal(
-        inject(NewEnrollmentAccess).isOpen(),
-        { initialValue: false }
+        inject(NewEnrollmentAccess).isOpen()
     );
 
     public sortEnrollments(

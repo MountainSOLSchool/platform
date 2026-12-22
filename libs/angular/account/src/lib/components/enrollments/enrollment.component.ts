@@ -75,7 +75,9 @@ import { RouterLink } from '@angular/router';
                         enrollmentValue.additionalOptionIdsByClassId ?? {}
                     "
                 ></sol-class-summary-table>
-                @if (canAddToEnrollment()) {
+                @if (
+                    canAddToEnrollment() && isNewEnrollmentOpen() !== undefined
+                ) {
                     @let addendum =
                         ['/classes/enrollment/addendum', enrollmentValue.id];
                     <div style="margin-top: 1rem;">
@@ -122,7 +124,8 @@ import { RouterLink } from '@angular/router';
 export class EnrollmentComponent {
     readonly enrollment = input.required<SemesterEnrollment>();
     readonly enrollableSemesterIds = input<Array<string>>([]);
-    readonly isNewEnrollmentOpen = input(false);
+    /** Undefined until we know, which hides the ways to add something. */
+    readonly isNewEnrollmentOpen = input<boolean>();
 
     readonly canAddToEnrollment = computed(() => {
         const enrollment = this.enrollment();

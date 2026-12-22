@@ -74,7 +74,17 @@ test.describe('Getting to the new enrollment once it is open', () => {
             E2E_USERS.addendum.email,
             E2E_USERS.addendum.password
         );
+        const canAnswer = Promise.withResolvers<void>();
+        await page.route(/getNewEnrollmentStatus/, async (route) => {
+            await canAnswer.promise;
+            await route.continue();
+        });
         await page.goto('/account/enrollments');
+        await expect(page.getByText('Transaction ID:').first()).toBeVisible();
+        await expect(
+            page.getByRole('link', { name: 'Add to Enrollment' })
+        ).toHaveCount(0);
+        canAnswer.resolve();
         await page
             .getByRole('link', { name: 'Add Extras to These Classes' })
             .first()
