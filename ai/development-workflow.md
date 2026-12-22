@@ -249,6 +249,7 @@ nx test enrollment-portal --watch
 nx build enrollment-portal --configuration=production
 
 # Build output: dist/apps/enrollment-portal
+# Uses Angular's esbuild builder (@angular/build). Storybook still uses webpack (build-angular).
 ```
 
 ### Build Functions
