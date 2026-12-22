@@ -90,6 +90,16 @@ export const enrollRoutes: Routes = [
                         (m) => m.FamilyScreenComponent
                     ),
             },
+            {
+                path: 'permissions',
+                title: 'Permissions | Mountain SOL',
+                data: { step: 'permissions' },
+                canActivate: [signedIn],
+                loadComponent: () =>
+                    import('./permissions/permissions.component').then(
+                        (m) => m.PermissionsComponent
+                    ),
+            },
         ],
     },
 ];

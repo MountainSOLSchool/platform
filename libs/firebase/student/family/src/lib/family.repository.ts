@@ -3,19 +3,24 @@ import {
     AlsoUpdate,
     checkChild,
     checkFamily,
+    checkSignature,
     ChildDetails,
     Family,
     FamilyChild,
     FamilyProblem,
     FamilyProgress,
+    PermissionVersion,
 } from '@sol/student/domain';
+import { PermissionRepository } from '@sol/student/permissions';
 import { FieldValue } from 'firebase-admin/firestore';
+import { isDeepStrictEqual } from 'node:util';
 import { describeLivesWith, writeChild } from './child-sections';
 import { describeFamily, planStudentUpdates } from './family';
 import { isSameText, StoredStudent } from './family-sections';
 import {
     describeProgress,
     expiredScreens,
+    isCurrentWording,
     isScreenName,
     packAnswers,
     StoredProgress,
@@ -42,6 +47,8 @@ interface Stored {
     students: Array<StoredStudent>;
     newChildren: Array<NewChild>;
     progress: StoredProgress;
+    /** Only looked up when there's a signature to compare it with. */
+    currentWording?: Array<PermissionVersion>;
 }
 
 type Transaction = FirebaseFirestore.Transaction;
@@ -171,7 +178,124 @@ export class FamilyRepository {
                 stored.progress,
                 request.screen
             );
+            const signedFor = (view: FamilyView) => {
+                const child = view.children.find(({ id }) => id === childId);
+                return [child?.details.basics, child?.details.health];
+            };
+            if (
+                next.progress.signature &&
+                !isDeepStrictEqual(
+                    signedFor(this.describe(stored)),
+                    signedFor(this.describe(next))
+                )
+            ) {
+                // Signing says these are correct, so changes need a new one.
+                transaction.set(
+                    this.progressRef(userId),
+                    { signature: FieldValue.delete() },
+                    { merge: true }
+                );
+                next.progress = { ...next.progress, signature: undefined };
+            }
             return { saved: this.describe(next) };
+        });
+    }
+
+    /**
+     * One signature on every permission. Nothing comes back when a child isn't
+     * this family's.
+     */
+    static async sign(
+        user: { uid: string; email?: string },
+        studentIds: Array<string>,
+        request: { name: unknown; childIds: unknown; permissions: unknown }
+    ): Promise<SaveFamilyResult | undefined> {
+        const { name, problems } = checkSignature(request.name);
+        const childIds = asList(request.childIds);
+        const permissions = asList(request.permissions).map(
+            (permission) => asObject(permission) as PermissionVersion
+        );
+
+        return await this.database.runTransaction(async (transaction) => {
+            const [stored, current] = await Promise.all([
+                this.load(transaction, user.uid, studentIds),
+                PermissionRepository.getCurrent(transaction),
+            ]);
+            const view = this.describe({ ...stored, currentWording: current });
+            const children = view.children.filter(({ id }) =>
+                childIds.includes(id)
+            );
+            if (
+                children.length === 0 ||
+                children.length !== new Set(childIds).size
+            ) {
+                return undefined;
+            }
+            if (problems.length > 0) return { problems };
+            if (!isCurrentWording(permissions, current)) {
+                return {
+                    problems: [
+                        {
+                            field: 'permissions',
+                            message: 'The wording has changed',
+                        },
+                    ],
+                };
+            }
+            // Signing says the health details are correct, so they must exist.
+            const unanswered = children.flatMap(
+                ({ details }) =>
+                    checkChild({ health: details.health ?? {} }).problems
+            );
+            if (unanswered.length > 0) return { problems: unanswered };
+
+            // Tapping twice, or trying again after a lost answer.
+            const { signature: existing } = view.progress;
+            if (children.every(({ id }) => existing?.childIds.includes(id))) {
+                return { saved: view };
+            }
+
+            const signature = {
+                name,
+                signedAt: new Date().toISOString(),
+                childIds: children.map(({ id }) => id),
+            };
+            PermissionRepository.addSignature(
+                transaction,
+                {
+                    ...signature,
+                    userId: user.uid,
+                    children: children.map(({ id, firstName, lastName }) => ({
+                        id,
+                        firstName,
+                        lastName,
+                    })),
+                    documents: current,
+                },
+                user.email
+            );
+            const progress: StoredProgress = {
+                ...stored.progress,
+                signature: {
+                    ...signature,
+                    permissions: current.map(({ id, version }) => ({
+                        id,
+                        version,
+                    })),
+                },
+            };
+            transaction.set(
+                this.progressRef(user.uid),
+                { signature: progress.signature },
+                { mergeFields: ['signature'] }
+            );
+            return {
+                saved: this.describe({
+                    ...stored,
+                    progress,
+                    currentWording: current,
+                }),
+            };
         });
     }
 
@@ -344,7 +468,8 @@ export class FamilyRepository {
             progress: describeProgress(
                 stored.progress,
                 all.map(({ id }) => id),
-                new Date()
+                new Date(),
+                stored.currentWording
             ),
         };
     }
@@ -363,9 +488,14 @@ export class FamilyRepository {
                 ),
                 transaction.get(this.newChildrenRef(userId)),
             ]);
+        const storedProgress = (progress.data() ?? {}) as StoredProgress;
         return {
             family: (family.data() ?? {}) as Partial<Family>,
-            progress: (progress.data() ?? {}) as StoredProgress,
+            progress: storedProgress,
+            ...(storedProgress.signature && {
+                currentWording:
+                    await PermissionRepository.getCurrent(transaction),
+            }),
             students: students
                 .filter((student) => student.exists)
                 .map((student) => ({ ...student.data(), id: student.id })),
@@ -434,3 +564,6 @@ const withoutScreens = (screens: Array<string>) =>
 
 const asObject = (value: unknown): object =>
     value && typeof value === 'object' ? value : {};
+
+const asList = (value: unknown): Array<unknown> =>
+    Array.isArray(value) ? value : [];

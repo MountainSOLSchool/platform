@@ -78,6 +78,14 @@ const SIGNED_IN_REQUESTS: Record<string, unknown> = {
     saveChild: { childId: studentId, changes: {} },
     saveFamilyProgress: { going: [studentId] },
     saveFamily: { changes: {}, alsoUpdate: { address: [studentId] } },
+    signPermissions: {
+        name: 'Sam Stranger',
+        childIds: [studentId],
+        permissions: [
+            { id: 'medical', version: 1 },
+            { id: 'liability', version: 1 },
+        ],
+    },
 };
 
 const requestWith = (path: string, value: unknown) =>

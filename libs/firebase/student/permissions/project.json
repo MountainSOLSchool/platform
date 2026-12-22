@@ -1,0 +1,9 @@
+{
+    "name": "student-permissions",
+    "$schema": "../../../../node_modules/nx/schemas/project-schema.json",
+    "sourceRoot": "libs/firebase/student/permissions/src",
+    "projectType": "library",
+    "tags": ["scope:student"],
+    "// targets": "to see all targets run: nx show project student-permissions --web",
+    "targets": {}
+}

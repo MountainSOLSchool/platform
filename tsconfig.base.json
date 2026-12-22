@@ -253,6 +253,15 @@
             "@sol/firebase/enrollment-functions/remove-child": [
                 "libs/firebase/enrollment-functions/remove-child/src/index.ts"
             ],
+            "@sol/firebase/enrollment-functions/get-permissions": [
+                "libs/firebase/enrollment-functions/get-permissions/src/index.ts"
+            ],
+            "@sol/firebase/enrollment-functions/sign-permissions": [
+                "libs/firebase/enrollment-functions/sign-permissions/src/index.ts"
+            ],
+            "@sol/firebase/enrollment-functions/publish-permission": [
+                "libs/firebase/enrollment-functions/publish-permission/src/index.ts"
+            ],
             "@sol/firebase/enrollment-functions/save-child": [
                 "libs/firebase/enrollment-functions/save-child/src/index.ts"
             ],
@@ -343,6 +352,9 @@
             "@sol/react/request": ["libs/react/request/src/index.ts"],
             "@sol/record/domain": ["libs/ts/record/domain/src/index.ts"],
             "@sol/student/domain": ["libs/ts/student/domain/src/index.ts"],
+            "@sol/student/permissions": [
+                "libs/firebase/student/permissions/src/index.ts"
+            ],
             "@sol/student/family": [
                 "libs/firebase/student/family/src/index.ts"
             ],
@@ -364,6 +376,9 @@
             "@sol/medic/domain": ["libs/ts/medic/domain/src/index.ts"],
             "@sol/angular/admin/discounts": [
                 "libs/angular/admin/discounts/src/index.ts"
+            ],
+            "@sol/angular/admin/permissions": [
+                "libs/angular/admin/permissions/src/index.ts"
             ],
             "@sol/angular/admin/enrollment-messages": [
                 "libs/angular/admin/enrollment-messages/src/index.ts"

@@ -130,6 +130,15 @@ export const appRoutes: Routes = [
                                             ),
                                     },
                                     {
+                                        // Not in the menu until the new enrollment replaces the current one.
+                                        path: 'permissions',
+                                        loadComponent: () =>
+                                            import('@sol/angular/admin/permissions').then(
+                                                (m) =>
+                                                    m.PermissionsEditorComponent
+                                            ),
+                                    },
+                                    {
                                         path: 'messages',
                                         loadComponent: () =>
                                             import('@sol/angular/admin/enrollment-messages').then(

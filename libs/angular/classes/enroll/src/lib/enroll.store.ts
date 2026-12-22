@@ -27,7 +27,7 @@ import {
     toBasketRequest,
 } from './basket';
 import { readPicks, writePicks } from './basket-storage';
-import { requestOrThrow } from './request-or-throw';
+import { requestOrThrow } from '@sol/angular/request';
 
 export interface OpenSemester extends SemesterCatalog {
     additionalInfoPanel?: AdditionalInfoPanel;

@@ -5,6 +5,9 @@ import type {
     FamilyChild,
     FamilyProblem,
     FamilyProgress,
+    PermissionDocument,
+    PermissionVersion,
+    PermissionWording,
 } from '@sol/student/domain';
 
 export interface GetFamilyResponse {
@@ -53,3 +56,25 @@ export interface SaveFamilyProgressRequest {
     /** Leave out the answers to forget them. */
     unfinished?: { screen: string; answers?: unknown };
 }
+
+export interface GetPermissionsResponse {
+    permissions: Array<PermissionDocument>;
+}
+
+export interface SignPermissionsRequest {
+    name: string;
+    childIds: Array<string>;
+    /** What was on the page. Refused if there's newer wording. */
+    permissions: Array<PermissionVersion>;
+}
+
+export type SignPermissionsResponse = GetFamilyResponse | RefusedAnswers;
+
+export interface PublishPermissionRequest {
+    /** The version that was being edited. */
+    replaces: PermissionVersion;
+    wording: PermissionWording;
+}
+
+export type PublishPermissionResponse =
+    { published: PermissionDocument } | RefusedAnswers;
