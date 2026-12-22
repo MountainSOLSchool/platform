@@ -350,7 +350,7 @@ The sandbox tier (`apps/functions-integration-tests/src/sandbox/`) calls `paymen
 - **Venmo**: `BRAINTREE_VENMO_PROFILE_ID` (CI: `BRAINTREE_SANDBOX_VENMO_PROFILE_ID`) must be a profile of the sandbox merchant; the production profile id fails with "Venmo Profile ID does not exist".
 - **Custom fields**: every key in `customFields` must be defined as **Store and Pass Back** in the *sandbox* Control Panel (Settings → Processing → Custom Fields), separately from production. If a field is missing, the sale fails and the test says so.
 
-Run it locally (needs Java 21 for the emulators). Put the **sandbox** credentials in the non-`_PROD` names in the repo-root `.secret.local` (gitignored). The `_PROD` names can hold any placeholder:
+Run it locally (needs Java 25 for the emulators). Put the **sandbox** credentials in the non-`_PROD` names in the repo-root `.secret.local` (gitignored). The `_PROD` names can hold any placeholder:
 
 ```bash
 npx nx run functions-integration-tests:test-sandbox-with-emulators
