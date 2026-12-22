@@ -7,15 +7,21 @@ interface HostingRule {
 }
 
 /** Hosting looks at its rules before the app gets to see the address. */
-it('leaves /enroll to the app, not to the function of the same name', () => {
-    const { hosting } = JSON.parse(
-        readFileSync(resolve(__dirname, '../../../../firebase.json'), 'utf8')
-    ) as { hosting: { rewrites: Array<HostingRule> } };
-    const sentToFunctions = [hosting]
-        .flat()
-        .flatMap(({ rewrites }) => rewrites)
-        .filter((rule) => rule.function)
-        .map(({ source }) => source);
-    expect(sentToFunctions.length).toBeGreaterThan(0);
-    expect(sentToFunctions).not.toContain('/enroll');
-});
+it.each(['/enroll', '/classes'])(
+    'leaves %s to the app, not the function of that name',
+    (page) => {
+        const { hosting } = JSON.parse(
+            readFileSync(
+                resolve(__dirname, '../../../../firebase.json'),
+                'utf8'
+            )
+        ) as { hosting: { rewrites: Array<HostingRule> } };
+        const sentToFunctions = [hosting]
+            .flat()
+            .flatMap(({ rewrites }) => rewrites)
+            .filter((rule) => rule.function)
+            .map(({ source }) => source);
+        expect(sentToFunctions.length).toBeGreaterThan(0);
+        expect(sentToFunctions).not.toContain(page);
+    }
+);
