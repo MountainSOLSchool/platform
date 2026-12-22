@@ -1,22 +1,10 @@
-import { AuthUtility, Functions } from '@sol/firebase/functions';
 import { SemesterClass } from '@sol/classes/domain';
 import { Semester } from '@sol/firebase/classes/semester';
 import {
     _getClasses,
     _toPublicClass,
 } from '@sol/firebase/enrollment-functions/shared';
-
-const toPublicClasses = (
-    classes: Array<SemesterClass> | Record<string, Array<SemesterClass>>
-) =>
-    Array.isArray(classes)
-        ? classes.map(_toPublicClass)
-        : Object.fromEntries(
-              Object.entries(classes).map(([semesterId, semesterClasses]) => [
-                  semesterId,
-                  semesterClasses.map(_toPublicClass),
-              ])
-          );
+import { AuthUtility, Functions } from '@sol/firebase/functions';
 
 export const classes = Functions.endpoint.handle<
     | {
@@ -27,16 +15,23 @@ export const classes = Functions.endpoint.handle<
     | undefined
 >(async (request, response) => {
     const query = request.body.data?.query;
-    const classes = query
-        ? 'semesterId' in query
-            ? await Semester.of(query.semesterId).classes.getAll()
-            : await _getClasses(query)
-        : await Semester.active().classes.getAll();
+    // The student portal records completed units for everyone in a class.
+    const isAdmin = await AuthUtility.isRequestFromAdmin(request);
+    const visible = (found: Array<SemesterClass>) =>
+        found.map((aClass) => ({
+            ..._toPublicClass(aClass),
+            ...(isAdmin && { studentIds: aClass.studentIds }),
+        }));
 
-    // The student portal's unit update tool needs each class's student IDs.
-    response.send({
-        classes: (await AuthUtility.isAdminRequest(request))
-            ? classes
-            : toPublicClasses(classes),
-    });
+    if (Array.isArray(query)) {
+        const bySemester = Object.entries(await _getClasses(query));
+        response.send({
+            classes: Object.fromEntries(
+                bySemester.map(([id, found]) => [id, visible(found)])
+            ),
+        });
+        return;
+    }
+    const semester = query ? Semester.of(query.semesterId) : Semester.active();
+    response.send({ classes: visible(await semester.classes.getAll()) });
 });
