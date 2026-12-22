@@ -433,6 +433,8 @@ Similar pattern but stores payment method for later capture.
 
 The new enrollment (`/enroll`, #399) pays for several children at once: one Braintree sale and one `enrollment` record per child, sharing a `checkoutId` and `transactionId`. Rosters, refunds and finance keep working per child.
 
+**The card form.** `new-enrollment-card.spec.ts` pays through Braintree's real form and sandbox: declined, a changed price, a lost answer, and refunding one child. It needs the same `.secret.local` and `BRAINTREE_SANDBOX_IN_EMULATOR=true` as the [sandbox tier](#integration-test-tiers), and is skipped in CI. Run it after changing the pay step or `PaymentCollectorComponent`. Pay waits for the form (`waitForCard()` in `pay.component.ts`), because Braintree needs a moment after the last digit.
+
 **Order of work** (`libs/firebase/enrollment-functions/checkout/`):
 
 1. `CheckoutRepository.begin` checks everything in one transaction and writes `families/{uid}/checkouts/{checkoutId}`. A family can have one unanswered payment at a time (`paying` in their progress).

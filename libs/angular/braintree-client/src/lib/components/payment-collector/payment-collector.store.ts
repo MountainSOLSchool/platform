@@ -254,6 +254,11 @@ export class PaymentCollectorStore extends ComponentStore<{
         );
     });
 
+    /** Filled in, though Braintree may still be turning it into a payment. */
+    hasDetails(): boolean {
+        return !!this.get().dropInInstance?.isPaymentMethodRequestable();
+    }
+
     selectPaymentMethod(): Observable<
         | {
               nonce: string;
