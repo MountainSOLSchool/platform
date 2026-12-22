@@ -1,6 +1,7 @@
 import {
     ChangeDetectionStrategy,
     Component,
+    forwardRef,
     input,
     output,
     signal,
@@ -31,12 +32,26 @@ const CARD = { nonce: 'nonce', deviceData: '{}' };
 @Component({
     changeDetection: ChangeDetectionStrategy.OnPush,
     selector: 'sol-payment-collector',
-    template: `<button (click)="paymentMethod.emit(card)">Fill card</button>`,
+    template: `
+        <button (click)="isFilled = true">Type last digit</button>
+        <button (click)="paymentMethod.emit(card)">Fill card</button>
+    `,
+    providers: [
+        {
+            provide: PaymentCollectorComponent,
+            useExisting: forwardRef(() => CardFormComponent),
+        },
+    ],
 })
 class CardFormComponent {
     readonly randomValueThatResetsPaymentCollector = input<string>();
     readonly paymentMethod = output<typeof CARD>();
     protected readonly card = CARD;
+    protected isFilled = false;
+
+    hasDetails(): boolean {
+        return this.isFilled;
+    }
 }
 
 const creek = { id: 'creek', title: 'Creek Walk', cost: 100 } as SemesterClass;
@@ -128,15 +143,19 @@ describe('PayComponent', () => {
             .mockResolvedValue(true);
         await fixture.whenStable();
         const page: HTMLElement = fixture.nativeElement;
-        const click = async (text: string) => {
+        const tap = (text: string) => {
             fixture.detectChanges();
             [...page.querySelectorAll('button')]
                 .find((button) => button.textContent?.includes(text))!
                 .click();
+            fixture.detectChanges();
+        };
+        const click = async (text: string) => {
+            tap(text);
             await fixture.whenStable();
             fixture.detectChanges();
         };
-        return { page, click, navigate };
+        return { page, tap, click, navigate };
     };
 
     beforeEach(() => {
@@ -160,6 +179,20 @@ describe('PayComponent', () => {
         expect(navigate).toHaveBeenCalledWith(['/enroll/done'], {
             replaceUrl: true,
         });
+    });
+
+    it('waits when Pay is tapped before Braintree is done with the card', async () => {
+        const { page, tap, click } = await setUp();
+        await click('Type last digit');
+        tap('Pay $100');
+        expect(page.textContent).toContain('Working on it. Please wait…');
+        expect(sent).toEqual([]);
+        expect(page.querySelector('[role=alert]')).toBeNull();
+        await click('Fill card');
+        expect(sent).toEqual([
+            expect.objectContaining({ paymentMethod: CARD }),
+        ]);
+        expect(finish).toHaveBeenCalled();
     });
 
     it.each([
