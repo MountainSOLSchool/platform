@@ -189,6 +189,8 @@ describe('PayComponent', () => {
         expect(sent).toEqual([]);
         expect(page.querySelector('[role=alert]')).toBeNull();
         await click('Fill card');
+        // Paying carries on after the tap that filled in the card.
+        await new Promise((resolve) => setTimeout(resolve));
         expect(sent).toEqual([
             expect.objectContaining({ paymentMethod: CARD }),
         ]);
