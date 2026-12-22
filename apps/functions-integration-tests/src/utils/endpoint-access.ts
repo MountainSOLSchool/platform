@@ -7,6 +7,7 @@ import { EMULATOR_CONFIG } from './emulator-config';
 export interface Endpoint {
     name: string;
     access?: Access;
+    protection?: { paymentLimit?: unknown };
 }
 
 const BUNDLE = resolve(__dirname, '../../../../dist/apps/functions/main.js');
@@ -15,7 +16,7 @@ const READ_BUNDLE = `
     const functions = await import(process.argv[1]);
     const endpoints = Object.entries(functions)
         .filter(([, fn]) => fn.__endpoint?.httpsTrigger ?? fn.__endpoint?.callableTrigger)
-        .map(([name, fn]) => ({ name, access: fn.access }));
+        .map(([name, fn]) => ({ name, access: fn.access, protection: fn.protection }));
     process.stdout.write('\\n' + JSON.stringify(endpoints));
 `;
 

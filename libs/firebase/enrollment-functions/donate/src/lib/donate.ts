@@ -17,6 +17,7 @@ interface LegacyDonationRequest {
 
 export const donate = Functions.endpoint
     .publicAccess('Anyone may donate without an account.')
+    .takesPayment('donate', { emailPath: 'donorEmail' })
     .usingSecrets(...Braintree.SECRET_NAMES)
     .usingStrings(...Braintree.STRING_NAMES)
     .handle<LegacyDonationRequest>(
