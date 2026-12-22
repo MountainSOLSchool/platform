@@ -121,15 +121,10 @@ export class StudentRepository {
     }
 
     static async allStudentsOfAllTime(): Promise<Array<StudentDbEntry>> {
-        const studentsCollection = this.database.collection('students');
-
-        const students = await DatabaseUtility.fetchMatchingDocuments(
-            studentsCollection,
-            ['school', '>=', '']
-        );
-
-        return await DatabaseUtility.getHydratedDocuments(
-            students.map((doc) => doc.ref)
+        // No filter: one on any field leaves out students who lack that field.
+        const students = await this.database.collection('students').get();
+        return students.docs.map(
+            (doc) => ({ ...doc.data(), id: doc.id }) as StudentDbEntry
         );
     }
 }
