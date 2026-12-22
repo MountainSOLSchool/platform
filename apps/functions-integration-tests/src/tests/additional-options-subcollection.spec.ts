@@ -537,7 +537,7 @@ describe('Additional Options Subcollection', () => {
     });
 
     describe('classesBySemester reads subcollection options', () => {
-        it('should return additional options from subcollection with student IDs', async () => {
+        it('should return additional options from subcollection, without who chose them', async () => {
             // Seed class
             await setFirestoreDoc(
                 `semesters/${SEMESTER_ID}/classes`,
@@ -605,7 +605,10 @@ describe('Additional Options Subcollection', () => {
             expect(testClass!.additionalOptions![0].description).toBe(
                 'Before care'
             );
-            expect(JSON.stringify(result.data)).not.toContain('student-1');
+            // Who chose the option is for the roster, not the public list.
+            expect(testClass!.additionalOptions![0]).not.toHaveProperty(
+                'studentsIds'
+            );
         });
     });
 

@@ -234,6 +234,29 @@ Always use server timestamps for consistency via `FieldValue.serverTimestamp()`.
 
 **Example**: `libs/firebase/enrollment-functions/donate/src/lib/donate.ts:98-107`
 
+## Access to a Student
+
+`_userCanManageStudent()` sends a 403 and returns `false` when the user may not touch a student. **Always return when it's false.** Sending a response does not stop a handler: anything after it still runs.
+
+**Reference**: `libs/firebase/enrollment-functions/get-my-student/src/lib/get-my-student.ts`, tested in `apps/functions-integration-tests/src/tests/student-access.spec.ts`
+
+## Public Class Answers
+
+`availableEnrollmentClasses`, `classesBySemester`, `classes` and `classGroups` answer anyone. They must pass every class through `_toPublicClass()` / `_toPublicGroup()`, which list the allowed fields one by one. Never add anything that identifies a student. `classes` also includes `studentIds` when an admin asks, for recording completed units in the student portal.
+
+**Reference**: `libs/firebase/enrollment-functions/shared/src/lib/_toPublicClass.ts`, tested in `apps/functions-integration-tests/src/tests/public-class-fields.spec.ts`
+
+## Family Details
+
+Details that brothers and sisters share (contact, address, guardians, pickup, emergency contacts, doctor, insurance) live in `families/{uid}` and are copied onto each child, so rosters, info sheets and reports keep reading only `students`.
+
+- **Children's records win.** The current enrollment and staff tools change them without knowing about the family. The stored family settles which version is the family's when children differ, and holds details entered before there are children.
+- **A child whose details differ keeps them** when the family is saved, unless the parent names that child in `alsoUpdate`. The difference can matter, such as who may pick them up.
+- **Whether a guardian lives with a child** stays on the child.
+- `saveFamily` answers 200 with `problems` when something needs fixing, because callable errors can't carry details to the page.
+
+**Reference**: `libs/firebase/student/family/src/lib/family.ts` (rules), `family-sections.ts` (which student fields belong to each section)
+
 ## Email Integration
 
 The codebase uses a Firebase extension (Firestore-triggered email) via a `mail` collection.

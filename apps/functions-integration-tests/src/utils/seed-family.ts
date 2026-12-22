@@ -43,7 +43,7 @@ export async function seedFamily(parent: TestUser): Promise<void> {
         last_name: 'Teacher',
         email: 'private-teacher@test.com',
     });
-    await setFirestoreDoc(`semesters/${semesterId}/classes`, classId, {
+    const openClass = {
         name: 'Creek Walk',
         description: '',
         live: true,
@@ -68,7 +68,11 @@ export async function seedFamily(parent: TestUser): Promise<void> {
         start: daysFromNow(-1),
         end: daysFromNow(30),
         registration_end_date: daysFromNow(30),
-    });
+    };
+    const classes = `semesters/${semesterId}/classes`;
+    await setFirestoreDoc(classes, classId, openClass);
+    // Classes in a group and on their own are sent by different code.
+    await setFirestoreDoc(classes, `${classId}-ungrouped`, openClass);
     await setFirestoreDoc(`semesters/${semesterId}/groups`, groupId, {
         name: 'Full day',
         cost: 40,

@@ -247,6 +247,12 @@
             "@sol/firebase/enrollment-functions/get-enrollment-for-addendum": [
                 "libs/firebase/enrollment-functions/get-enrollment-for-addendum/src/index.ts"
             ],
+            "@sol/firebase/enrollment-functions/get-family": [
+                "libs/firebase/enrollment-functions/get-family/src/index.ts"
+            ],
+            "@sol/firebase/enrollment-functions/save-family": [
+                "libs/firebase/enrollment-functions/save-family/src/index.ts"
+            ],
             "@sol/firebase/enrollment-functions/get-my-student": [
                 "libs/firebase/enrollment-functions/get-my-student/src/index.ts"
             ],
@@ -328,6 +334,9 @@
             "@sol/react/request": ["libs/react/request/src/index.ts"],
             "@sol/record/domain": ["libs/ts/record/domain/src/index.ts"],
             "@sol/student/domain": ["libs/ts/student/domain/src/index.ts"],
+            "@sol/student/family": [
+                "libs/firebase/student/family/src/index.ts"
+            ],
             "@sol/student/import": ["libs/ts/student/import/src/index.ts"],
             "@sol/student/reports": [
                 "libs/firebase/student/reports/src/index.ts"

@@ -1,5 +1,5 @@
 import {
-    callFunction,
+    callFunction as callEndpoint,
     clearAuthEmulator,
     clearFirestoreEmulator,
     createTestUser,
@@ -7,6 +7,7 @@ import {
     PRIVATE_VALUES,
     readEndpoints,
     seedFamily,
+    serveEndpoints,
     setFirestoreDoc,
 } from '../utils';
 import type { Endpoint, TestUser } from '../utils';
@@ -73,6 +74,7 @@ const PUBLIC_REQUESTS: Record<string, [data: unknown, status: number]> = {
 /** Requests that ask a signed-in endpoint for another family's records. */
 const SIGNED_IN_REQUESTS: Record<string, unknown> = {
     getEnrollmentForAddendum: { enrollmentId },
+    saveFamily: { changes: {}, alsoUpdate: [studentId] },
 };
 
 const requestWith = (path: string, value: unknown) =>
@@ -82,12 +84,14 @@ const requestWith = (path: string, value: unknown) =>
 
 /** Driven by what each endpoint declares, so new endpoints are covered too. */
 describe('Endpoint access', () => {
+    let server: Awaited<ReturnType<typeof serveEndpoints>>;
     let parent: TestUser;
     let stranger: TestUser;
     /** For each role, someone with every role except that one. */
     const holdersOfOtherRoles: Record<string, TestUser> = {};
 
     beforeAll(async () => {
+        server = await serveEndpoints();
         await clearAuthEmulator();
         await clearFirestoreEmulator();
         parent = await createTestUser('parent@test.com', 'password123');
@@ -114,6 +118,14 @@ describe('Endpoint access', () => {
         }
     });
 
+    afterAll(() => server?.stop());
+
+    const callFunction = (request: {
+        functionName: string;
+        data?: unknown;
+        idToken?: string;
+    }) => callEndpoint<unknown>({ ...request, baseUrl: server.url });
+
     const statusOf = async (name: string, data: unknown, user?: TestUser) =>
         (
             await callFunction({
@@ -135,6 +147,36 @@ describe('Endpoint access', () => {
         expect(
             endpoints.filter(({ access }) => !access).map(({ name }) => name)
         ).toEqual([]);
+    });
+
+    // Without these, a server that refused everyone would pass every other test.
+    describe('lets the right people in', () => {
+        it.each([
+            ['admin', 'getCompletedUnits', { studentId }, 200],
+            ['medic_admin', 'getMedicClassesAdmin', {}, 200],
+            ['finance', 'getFinanceTransactions', {}, 400],
+        ])('%s: %s', async (role, name, data, expectedStatus) => {
+            const user = await createTestUser(
+                `${role}@test.com`,
+                'password123'
+            );
+            await setFirestoreDoc(ROLE_COLLECTIONS[role], role, {
+                userId: user.uid,
+            });
+            expect(await statusOf(name, data, user)).toBe(expectedStatus);
+        });
+
+        it('any account: roles', async () => {
+            expect(await statusOf('roles', {}, stranger)).toBe(200);
+        });
+
+        it.each(table(withAccess('studentFamily')))(
+            "the student's family: %s",
+            async (name, { access }) => {
+                const data = requestWith(access.studentIdPath, studentId);
+                expect(await statusOf(name, data, parent)).not.toBe(403);
+            }
+        );
     });
 
     it.each(table(endpoints.filter(({ access }) => access?.type !== 'public')))(

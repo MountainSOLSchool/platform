@@ -1,3 +1,4 @@
+import { getApps, initializeApp } from 'firebase-admin/app';
 import { getAuth } from 'firebase-admin/auth';
 import type { Request } from 'firebase-functions/v2/https';
 import { DatabaseUtility } from '@sol/firebase/database';
@@ -8,6 +9,9 @@ export enum Role {
     /** Only people listed in `finance_users`; being an admin doesn't grant it. */
     Finance = 'finance',
 }
+
+/** Starts the Admin SDK if nothing has yet; importing this must not. */
+const auth = () => getAuth(getApps()[0] ?? initializeApp());
 
 /** The signed-in person making a request, from their verified ID token. */
 export interface Caller {
@@ -35,7 +39,7 @@ export class AuthUtility {
             return undefined;
         }
         try {
-            const { uid, email } = await getAuth().verifyIdToken(idToken);
+            const { uid, email } = await auth().verifyIdToken(idToken);
             return { uid, email };
         } catch (error) {
             console.error('Error while verifying Firebase ID token:', error);
@@ -70,6 +74,6 @@ export class AuthUtility {
     }
 
     static async getUser(uid: string) {
-        return await getAuth().getUser(uid);
+        return await auth().getUser(uid);
     }
 }
