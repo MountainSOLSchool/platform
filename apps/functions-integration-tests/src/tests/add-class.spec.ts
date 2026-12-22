@@ -140,27 +140,28 @@ describe('Adding a class later', () => {
     });
 
     it('is offered in the confirmation email, only while the new enrollment is on', async () => {
-        const linksFrom = async (count: number) => {
+        // By enrollment: another test's email can still be on its way.
+        const emailFor = async (enrollmentId: string) => {
             for (let attempt = 0; attempt < 40; attempt++) {
-                const texts = (await listFirestoreDocs('mail'))
+                const email = (await listFirestoreDocs('mail'))
                     .map(
                         ({ data }) =>
-                            data['message'] as { subject: string; text: string }
+                            data['message'] as {
+                                messageId?: string;
+                                text: string;
+                            }
                     )
-                    .filter(({ subject }) => subject.startsWith('Class conf'))
-                    .map(({ text }) => text);
-                if (texts.length === count) {
-                    return texts.filter((text) =>
-                        text.includes(
-                            `http://localhost:4200/enroll/add/${fern}`
-                        )
-                    ).length;
-                }
+                    .find(({ messageId }) =>
+                        messageId?.includes(`enrollment-${enrollmentId}.`)
+                    );
+                if (email) return email.text;
                 await new Promise((done) => setTimeout(done, 500));
             }
             throw new Error('The confirmation never arrived');
         };
-        expect(await linksFrom(1)).toBe(1);
+        const link = `http://localhost:4200/enroll/add/${fern}`;
+        const [enrollment] = await listFirestoreDocs('enrollment');
+        expect(await emailFor(enrollment.id)).toContain(link);
 
         await setFirestoreDoc('config', 'newEnrollment', { isOpen: false });
         await setFirestoreDoc('enrollment', 'from-the-current-page', {
@@ -176,6 +177,8 @@ describe('Adding a class later', () => {
             status: 'enrolled',
             timestamp: inDays(0),
         });
-        expect(await linksFrom(2)).toBe(1);
+        const email = await emailFor('from-the-current-page');
+        expect(email).toContain('Fern Alder');
+        expect(email).not.toContain('/enroll/add/');
     });
 });
