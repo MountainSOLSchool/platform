@@ -1,10 +1,11 @@
-import { Braintree } from '@sol/payments/braintree';
+import { Braintree, paymentRefusal } from '@sol/payments/braintree';
 import { DatabaseUtility } from '@sol/firebase/database';
 import {
     PaymentFactory,
     PaymentResult,
     BasePaymentRequest,
     PaymentDbo,
+    PaymentRefusal,
 } from '@sol/payments/domain';
 import { PaymentRepository } from './payment.repository';
 import { PaymentCategoryRepository } from './payment-category.repository';
@@ -13,6 +14,8 @@ interface TransactionResult {
     success: boolean;
     transactionId?: string;
     errors?: string[];
+    /** For the saved record only; never return it to the payer. */
+    refusal?: PaymentRefusal;
 }
 
 export abstract class PaymentHandler<TRequest extends BasePaymentRequest> {
@@ -52,6 +55,7 @@ export abstract class PaymentHandler<TRequest extends BasePaymentRequest> {
             await PaymentRepository.update(paymentId, {
                 status: 'failed',
                 errors: txResult.errors,
+                refusal: txResult.refusal,
             });
             return {
                 success: false,
@@ -125,6 +129,7 @@ export abstract class PaymentHandler<TRequest extends BasePaymentRequest> {
             return {
                 success: false,
                 errors: errorMessages,
+                refusal: paymentRefusal(result.transaction),
             };
         } catch (error) {
             console.error('Payment transaction error:', error);

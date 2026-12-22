@@ -7,6 +7,7 @@ import {
     getFirestoreDoc,
     listFirestoreDocs,
     setFirestoreDoc,
+    studentForm,
     setUpReadyFamily,
 } from '../utils';
 import type { TestUser } from '../utils';
@@ -40,6 +41,7 @@ const AMOUNTS = {
     donateVenmo: saleAmount(210),
     medicClass: saleAmount(300),
     paidClass: saleAmount(330),
+    duplicate: saleAmount(480),
     checkoutFirstChild: saleAmount(360),
     checkoutSecondChild: saleAmount(390),
     lostCheckout: saleAmount(450),
@@ -136,7 +138,8 @@ describeSandbox('Braintree sandbox: payment endpoints', () => {
                     amount: 26.5,
                     paymentMethodNonce: NONCES.consumed,
                     invoiceNumber: `${RUN_TAG}-declined-nonce`,
-                })
+                }),
+                undefined
             );
         });
 
@@ -146,8 +149,27 @@ describeSandbox('Braintree sandbox: payment endpoints', () => {
                 servicePayment({
                     amount: DECLINE_AMOUNT,
                     invoiceNumber: `${RUN_TAG}-declined-amount`,
-                })
+                }),
+                processorDecline(DECLINE_AMOUNT)
             );
+        });
+
+        it('saves why Braintree rejected a duplicate, without telling the payer', async () => {
+            const request = servicePayment({
+                amount: AMOUNTS.duplicate,
+                payerEmail: 'sandbox-duplicate@test.com',
+                invoiceNumber: `${RUN_TAG}-duplicate`,
+            });
+            const first = await callFunction<unknown, PaymentSuccess>({
+                functionName: 'payment',
+                data: request,
+            });
+            await expectSaleAccepted(first, 'payment', AMOUNTS.duplicate);
+
+            await expectDeclinedPayment('payment', request, {
+                status: 'gateway_rejected',
+                gatewayRejectionReason: 'duplicate',
+            });
         });
     });
 
@@ -222,7 +244,8 @@ describeSandbox('Braintree sandbox: payment endpoints', () => {
         it('returns 400 and marks the record failed for a declined card', async () => {
             await expectDeclinedPayment(
                 'donate',
-                donation({ amount: DECLINE_AMOUNT + 1 })
+                donation({ amount: DECLINE_AMOUNT + 1 }),
+                processorDecline(DECLINE_AMOUNT + 1)
             );
         });
     });
@@ -373,6 +396,9 @@ describeSandbox('Braintree sandbox: payment endpoints', () => {
                     d.data['status'] === 'failed'
             );
             expect(failedPayments).toHaveLength(1);
+            expect(failedPayments[0].data['refusal']).toEqual(
+                processorDecline(DECLINE_AMOUNT)
+            );
         });
     });
 });
@@ -472,13 +498,26 @@ describeSandbox('Braintree sandbox: enroll (paid path)', () => {
         expect(response.status).toBe(200);
         expect(response.data!.success).toBe(false);
 
-        const statuses = (await enrollmentsFor(classId)).map(
-            (d) => d.data['status']
-        );
+        const records = await enrollmentsFor(classId);
+        const statuses = records.map((d) => d.data['status']);
         expect(statuses).toContain('failed');
         expect(statuses).not.toContain('enrolled');
+        const failed = records.find((d) => d.data['status'] === 'failed');
+        expect(failed?.data['refusal']).toEqual(
+            processorDecline(DECLINE_AMOUNT)
+        );
+        expect(response.data).toEqual({ success: false, errors: [] });
     });
 });
+
+/** The sandbox declines $2000-$2999 with the amount as the response code. */
+function processorDecline(amount: number) {
+    return {
+        status: 'processor_declined',
+        processorResponseCode: String(amount),
+        processorResponseText: expect.any(String),
+    };
+}
 
 describeSandbox('Braintree sandbox: one checkout for several children', () => {
     const SEMESTER_ID = `${RUN_TAG}-checkout`;
@@ -629,14 +668,21 @@ describeSandbox('Braintree sandbox: one checkout for several children', () => {
 
 async function expectDeclinedPayment(
     functionName: 'payment' | 'donate',
-    data: Record<string, unknown>
+    data: Record<string, unknown>,
+    refusal: Record<string, unknown> | undefined
 ) {
     const response = await callFunction<unknown, unknown>({
         functionName,
         data,
     });
     expect(response.status).toBe(400);
-    expect((response.raw as FailureBody).success).toBe(false);
+    const body = response.raw as FailureBody;
+    expect(body.success).toBe(false);
+    expect(body.message).toBe('Unable to process payment. Please try again.');
+    if (refusal) {
+        // A refused transaction has no validation errors to show.
+        expect(body.errors).toEqual([]);
+    }
 
     const payerEmail = (data['payerEmail'] ?? data['donorEmail']) as string;
     const failed = (await listFirestoreDocs('payments')).filter(
@@ -646,61 +692,5 @@ async function expectDeclinedPayment(
             d.data['status'] === 'failed'
     );
     expect(failed).toHaveLength(1);
-}
-
-function studentForm() {
-    return {
-        firstName: 'Sandbox',
-        lastName: 'Student',
-        birthdate: '2015-01-01',
-        pronouns: 'they/them',
-        school: 'Test School',
-        tshirtSize: 'M',
-        notes: '',
-        contactEmail: 'sandbox-parent@test.com',
-        contactFirstName: 'Parent',
-        contactLastName: 'Test',
-        studentEmail: '',
-        contactPhone: '555-0100',
-        studentPhone: '',
-        address: '123 Test St',
-        city: 'Testville',
-        state: 'CO',
-        zip: '80000',
-        deetBugspray: false,
-        naturalBugspray: false,
-        sunscreen: true,
-        photography: 'yes',
-        guardians: [
-            {
-                guardianName: 'Parent Test',
-                guardianRelationship: 'Parent',
-                guardianPhone: '555-0100',
-                guardianEmail: 'sandbox-parent@test.com',
-                guardianResidesWithStudent: true,
-            },
-        ],
-        pickupCodeword: 'test',
-        authorizedForPickup: [],
-        emergencyContacts: [
-            {
-                name: 'Emergency Contact',
-                relationship: 'Aunt',
-                phone: '555-0200',
-            },
-        ],
-        weightImperial: 80,
-        heightFeet: 4,
-        heightInches: 6,
-        doctorName: 'Dr. Test',
-        doctorPhone: '555-0300',
-        insuranceCompany: 'Test Insurance',
-        insuranceId: 'INS-001',
-        doesNotHaveInsurance: false,
-        hasLifeThreateningAllergies: false,
-        allergies: undefined,
-        medications: [],
-        authorizedToAdministerMedication: true,
-        medicalNotes: undefined,
-    };
+    expect(failed[0].data['refusal']).toEqual(refusal);
 }
