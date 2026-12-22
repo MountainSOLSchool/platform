@@ -29,6 +29,8 @@ const table = <Item extends { name: string }>(items: Array<Item>) =>
 const { semesterId, classId, groupId, enrollmentId, studentId } = FAMILY;
 const theClass = { id: classId, semesterId };
 
+const UNIT_LINK_ID = 'unit-link';
+
 const ROLE_COLLECTIONS: Record<string, string> = {
     admin: 'admins',
     medic_admin: 'medic_admins',
@@ -61,7 +63,7 @@ const PUBLIC_REQUESTS: Record<string, [data: unknown, status: number]> = {
     getEnrollmentMessages: [undefined, 200],
     getMedicClasses: [undefined, 200],
     getPaymentCategories: [undefined, 200],
-    getStudentCompletedUnits: [{ studentId }, 200],
+    getStudentCompletedUnits: [{ studentId: UNIT_LINK_ID }, 200],
     historicalSemesters: [undefined, 200],
     payment: [{}, 400],
     paymentToken: [{ anonymous: true }, 200],
@@ -91,6 +93,9 @@ describe('Endpoint access', () => {
         parent = await createTestUser('parent@test.com', 'password123');
         stranger = await createTestUser('stranger@test.com', 'password123');
         await seedFamily(parent);
+        await setFirestoreDoc('student_unit_links', UNIT_LINK_ID, {
+            studentId,
+        });
         for (const role of Object.keys(ROLE_COLLECTIONS)) {
             const user = await createTestUser(
                 `not-${role}@test.com`,

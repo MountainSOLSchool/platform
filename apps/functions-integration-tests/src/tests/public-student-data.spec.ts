@@ -96,8 +96,21 @@ describe('Student data in public responses', () => {
             });
         });
 
-        it('still opens links shared before private links existed', async () => {
-            expect((await open(studentId)).status).toBe(200);
+        it('does not open with the student ID', async () => {
+            expect((await open(studentId)).status).toBe(404);
+        });
+
+        it('gives admins the same link', async () => {
+            await setFirestoreDoc('admins', 'admin', { userId: parent.uid });
+            const { data } = await callFunction<
+                unknown,
+                { unitLinkId: string }
+            >({
+                functionName: 'getCompletedUnits',
+                data: { studentId },
+                idToken: parent.idToken,
+            });
+            expect(data?.unitLinkId).toBe(await getLink());
         });
 
         it.each(['nobody', 'a/b/c', '', undefined, { id: studentId }])(

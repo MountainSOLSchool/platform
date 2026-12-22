@@ -121,11 +121,12 @@ export const loadStudentCompletedUnitsEpic: Epic<
             return fromPromise(
                 FirebaseFunctions.getCompletedUnitIds(studentId)
             ).pipe(
-                map(({ regularUnitIds, repeatableCompletions }) =>
+                map(({ regularUnitIds, repeatableCompletions, unitLinkId }) =>
                     updateUnitsSlice.actions.studentCompletedUnitsLoadSucceeded(
                         {
                             regularUnitIds,
                             repeatableCompletions,
+                            unitLinkId,
                         }
                     )
                 ),
