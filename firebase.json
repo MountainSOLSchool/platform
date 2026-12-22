@@ -11,11 +11,7 @@
         {
             "target": "portal",
             "public": "public",
-            "ignore": [
-                "firebase.json",
-                "**/.*",
-                "**/node_modules/**"
-            ],
+            "ignore": ["firebase.json", "**/.*", "**/node_modules/**"],
             "rewrites": [
                 {
                     "source": "/roster",
@@ -122,11 +118,24 @@
                     "function": "donate"
                 },
                 {
+                    "source": "/.well-known/apple-developer-merchantid-domain-association",
+                    "destination": "/assets/apple-pay/domain-association"
+                },
+                {
                     "source": "**",
                     "destination": "/index.html"
                 }
             ],
             "headers": [
+                {
+                    "source": "/.well-known/apple-developer-merchantid-domain-association",
+                    "headers": [
+                        {
+                            "key": "Content-Type",
+                            "value": "application/octet-stream"
+                        }
+                    ]
+                },
                 {
                     "source": "/index.html",
                     "headers": [

@@ -62,7 +62,7 @@ function fromPayment(id: string, d: DocumentData): Row | undefined {
         date: toIso(d['completedAt'] ?? d['timestamp']),
         amount: Number(d['amount'] ?? 0),
         categoryId: d['categoryId'] ?? inferred,
-        method: d['paymentMethod'] === 'venmo' ? 'venmo' : 'card',
+        method: d['paymentMethod'] ?? 'card',
         status: d['status'],
         payerName: d['payerName'] ?? '',
         payerEmail: d['payerEmail'] ?? '',

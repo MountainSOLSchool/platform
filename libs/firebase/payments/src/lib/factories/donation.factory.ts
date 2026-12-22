@@ -4,6 +4,7 @@ import {
     PaymentDbo,
     PaymentEmailStrategy,
     DonationRequest,
+    toPaymentMethod,
     ValidationResult,
     validationSuccess,
     validationFailure,
@@ -42,12 +43,10 @@ export class DonationFactory implements PaymentFactory<DonationRequest> {
     }
 
     createPayment(request: DonationRequest): Omit<PaymentDbo, 'timestamp'> {
-        const isVenmo = request.paymentMethodType === 'VenmoAccount';
-
         return {
             amount: request.amount,
             currency: 'USD',
-            paymentMethod: isVenmo ? 'venmo' : 'card',
+            paymentMethod: toPaymentMethod(request.paymentMethodType),
             paymentType: 'donation',
             status: 'pending',
             categoryId: SystemPaymentCategory.Donation,
