@@ -42,7 +42,7 @@
         "parse5 (scoped)": "hast-util-from-html and hast-util-raw (nextra, docs build), and jest-environment-jsdom 30 with @types/jsdom (tests) want parse5 7 (denial of service, fixed only in 8.1.1). None of them runs in production. Remove once those parents allow >=8.1.1."
     },
     "//dependencies": {
-        "marked-katex-extension": "Not imported by our code: ngx-markdown 22 dynamically imports it (optional peer) and webpack (build-angular:browser) resolves that import at build time, so the build fails without it. Remove if ngx-markdown stops importing it or we leave webpack."
+        "marked-katex-extension": "Not imported by our code: ngx-markdown 22 dynamically imports it (optional peer) and Storybook's webpack build resolves that import, so it fails without it. Remove if ngx-markdown stops importing it or Storybook leaves webpack."
     },
     "overrides": {
         "@angular-devkit/build-angular": {
@@ -147,6 +147,7 @@
         "@angular-eslint/eslint-plugin": "22.9.0",
         "@angular-eslint/eslint-plugin-template": "22.9.0",
         "@angular-eslint/template-parser": "22.9.0",
+        "@angular/build": "22.3.2",
         "@angular/cli": "22.3.2",
         "@angular/compiler-cli": "22.3.4",
         "@angular/language-service": "22.3.4",

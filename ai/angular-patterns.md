@@ -477,7 +477,7 @@ Built next to the older flow, and takes over from it when switched on (epic #399
 - **Switched off by default.** `isOpen` in `config/newEnrollment` turns it on for everyone. `NewEnrollmentAccess` (`@sol/auth/user`) reads it, once a visit
     - Off: only admins get into `/enroll`; everyone else is sent to the older enrollment (`new-enrollment.guard.ts`). Signing in stays open, so emailed links work and admins can get through
     - On: every link to `/classes/enrollment` leads to `/enroll` (`olderEnrollmentGuard`). `?classic` still opens the older one, and so do its addendum pages, the only place to add extras to a class someone already has
-    - If the check fails, the older one opens
+    - If the check fails or takes over five seconds, the older one opens. `AppComponent` says "Loading…" until the first page is ready
 - **One route per step**, so the back button works and each step can be opened by address: `libs/angular/classes/enroll/src/lib/enroll.routes.ts`
 - **`EnrollStore`** is provided on the route and shared by every step. Data loads through `rxResource`; failures reach the resource, so the page can offer another try: `enroll.store.ts`
 - **Prices come only from `calculateBasket`.** The client decides what to price, never the amount: `basket.ts`
@@ -493,6 +493,7 @@ Built next to the older flow, and takes over from it when switched on (epic #399
 - **`requestOrThrow()`** from `@sol/angular/request` lets a failed call reach the page. `callFn` and `declareFunction` drop failures, so a page waiting on them waits forever
 - **Who takes which class** is asked only when several children are going, and is saved with their progress on the server: `takersOf()` in `pay/order.ts`
 - **Paying** (`pay/`): the server prices and charges. `refusals.ts` says what went wrong, whether money moved, and what to do. See [Payment Processing](./payment-processing.md#checkout-for-several-children)
+- **"How easy was that?"** (`pay/done.component.ts`) is counted once, when the parent leaves the page, so they can change it. What they write after a low score goes to staff through `sendEnrollmentComment`, never through usage counts
 - **When a child's details differ**, show the child's version and ask, defaulting to keeping it. The choice is per section (`alsoUpdate`)
 - **Sizes are in px** because the app's root font size is 14px. Text fields need at least 16px or iPhones zoom in. Shared colors and Material sizes are set once on the shell: `shell/enroll-shell.component.css`
 - **Browser tests** use `NewEnrollmentPage` and run at 320, 390 and 1280px: `apps/enrollment-portal-e2e/src/e2e/new-enrollment-classes.spec.ts`

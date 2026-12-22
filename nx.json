@@ -137,15 +137,7 @@
                 },
                 "defaultConfiguration": "development"
             }
-        ],
-        "@angular-devkit/build-angular:browser": {
-            "options": {
-                "allowedCommonJsDependencies": [
-                    "braintree-web",
-                    "braintree-web-drop-in"
-                ]
-            }
-        }
+        ]
     },
     "namedInputs": {
         "default": ["{projectRoot}/**/*", "sharedGlobals"],
