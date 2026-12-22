@@ -69,14 +69,17 @@ const DISCOUNT_TYPE_LABELS: Record<string, string> = {
 
             @if (loading()) {
                 <div class="loading-container">
-                    <mat-spinner diameter="48"></mat-spinner>
+                    <mat-spinner
+                        diameter="48"
+                        aria-label="Loading"
+                    ></mat-spinner>
                     <p>Loading discounts...</p>
                 </div>
             } @else if (!hasAnyDiscounts()) {
                 <mat-card class="empty-state">
                     <mat-card-content>
                         <mat-icon>local_offer</mat-icon>
-                        <h3>No discount codes yet</h3>
+                        <h2>No discount codes yet</h2>
                         <p>Create a discount code to get started.</p>
                         <button
                             mat-raised-button
@@ -126,7 +129,7 @@ const DISCOUNT_TYPE_LABELS: Record<string, string> = {
                     <mat-card class="empty-state">
                         <mat-card-content>
                             <mat-icon>filter_list_off</mat-icon>
-                            <h3>No matching discounts</h3>
+                            <h2>No matching discounts</h2>
                             <p>Try adjusting your filters.</p>
                         </mat-card-content>
                     </mat-card>
@@ -179,6 +182,7 @@ const DISCOUNT_TYPE_LABELS: Record<string, string> = {
                                     <button
                                         mat-icon-button
                                         matTooltip="Edit"
+                                        aria-label="Edit"
                                         (click)="editDiscount(d)"
                                     >
                                         <mat-icon>edit</mat-icon>
@@ -186,6 +190,7 @@ const DISCOUNT_TYPE_LABELS: Record<string, string> = {
                                     <button
                                         mat-icon-button
                                         matTooltip="Delete"
+                                        aria-label="Delete"
                                         (click)="confirmDelete(d)"
                                     >
                                         <mat-icon>delete</mat-icon>
@@ -248,7 +253,8 @@ const DISCOUNT_TYPE_LABELS: Record<string, string> = {
                 height: 64px;
                 color: #ccc;
             }
-            .empty-state h3 {
+            .empty-state h2 {
+                font-size: 1.17em;
                 margin: 1rem 0 0.5rem;
             }
             .empty-state p {
