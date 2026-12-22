@@ -307,7 +307,7 @@ Endpoints that charge a card declare `.takesPayment('functionName', { emailPath 
 
 **Code**: `app-check.utility.ts` and `payment-limit.utility.ts` in `libs/firebase/functions/src/lib/utilities/`; the browser side is `libs/ts/firebase/firebase-config/src/lib/sol-app-check.ts`.
 
-App Check starts in the browser only when `appCheckSiteKey` is set for that project in `sol-firebase-config.ts` or `sol-firebase-config.dev.ts`.
+App Check starts in the browser only when `appCheckSiteKey` is set for that project in `sol-firebase-config.ts` or `sol-firebase-config.dev.ts`. Each project has its own score-only reCAPTCHA Enterprise key (visitors never get a puzzle), limited to the portal's domains. A new portal domain must be added to the key first (`gcloud recaptcha keys update`), or its visitors get no token.
 
 **Before setting `enforce`**: watch the `app_check` log lines until real visitors arrive with `result: "valid"`. Keep dev on `monitor`, because the automated browser tests can't get a token. Some in-app browsers (Facebook, Instagram) can't either, so enforcing turns those visitors away. To undo it, set the mode back to `monitor` and deploy.
 
