@@ -345,17 +345,20 @@ Example PR description:
 
 ### GitHub Actions Workflows
 
-**Functions deployment**: `.github/workflows/firebase-functions-merge.yml`
-- Runs on push to `main`
-- Uses Nx to detect affected functions (lines 37-98)
-- Builds all functions (line 102)
-- Deploys affected functions in groups of 5 (lines 61-92, 154-161)
-- Parallel build, sequential deploy (line 131)
+**Deploy on merge**: `.github/workflows/firebase-functions-merge.yml`
+- Runs on push to `main`: builds the functions, deploys to dev, runs the e2e tests there, then starts "Release to production"
+- Run it by hand on a branch to try that branch out on dev. It stops there, and the next merge puts dev back
 
-**Hosting deployment**: `.github/workflows/firebase-hosting-merge.yml`
-- Runs on push to `main`
-- Builds enrollment-portal (line 16)
-- Deploys to Firebase Hosting (lines 17-21)
+**Release to production**: `.github/workflows/release-prod.yml`
+- Waits for approval (`firebase-prod` environment), then deploys the build dev tested
+- Only the newest version waits. A newer one replaces the older request and includes its changes
+- To roll back, run it by hand with an older "Deploy on merge" run ID and `allow_older`
+
+**Deploy to an environment**: `.github/workflows/deploy-environment.yml`, with its logic in `tools/release.ts` (tests: `npx tsx --test tools/release.spec.ts`)
+- Shared by dev and prod. See [What a deploy publishes](#what-a-deploy-publishes)
+
+**Production drift check**: `.github/workflows/deploy-drift.yml`
+- Daily; fails when `main` has merges that aren't in production and no release is running or waiting
 
 **Build check**: `.github/workflows/build-check.yml`
 - Runs on pull requests
@@ -383,20 +386,21 @@ firebase deploy --only functions:donate
 # Deploy frontend
 firebase deploy --only hosting
 
-# Deploy Firestore rules/indexes
-firebase deploy --only firestore:rules
+# Deploy Firestore indexes
 firebase deploy --only firestore:indexes
 ```
 
-### Deployment Process
+### What a deploy publishes
 
-1. Push changes to `main` branch
-2. GitHub Actions automatically:
-   - Detects affected projects
-   - Builds changed functions
-   - Deploys to production
-3. Monitor deployment in GitHub Actions UI
-4. Check Firebase Console for function status
+Each deploy publishes **everything changed since that environment's last finished deploy**, never just the latest merge. GitHub keeps only one waiting run and cancels the rest, so a deploy that looked only at its own merge would lose the changes of cancelled ones (this happened to #407).
+
+- The last deploy is recorded as a GitHub deployment in the `live-dev` or `live-prod` environment. Don't add those by hand.
+- The record says `in_progress` until the functions, their check and the portal are all done. If a deploy doesn't finish, the next one publishes every function, because nobody can say which ones it reached.
+- The check requires each function to be `ACTIVE` **and** updated since the deploy started. `firebase deploy` exits 0 when some updates are rejected, and those functions stay `ACTIVE` on their old code.
+- A version older than the live one is refused, unless `allow_older` is set.
+- Firestore indexes deploy to both projects on every merge, without approval.
+
+**Not covered:** Firestore and Storage rules need a manual deploy. **Don't deploy `firestore.rules` to production yet**: the live rules allow the student portal's direct reads of `paths` and `units`, and the file in the repo doesn't. The student portal deploys itself to production on every merge through Firebase App Hosting, with no approval.
 
 ## Security Advisories
 

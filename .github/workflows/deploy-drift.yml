@@ -1,0 +1,31 @@
+name: Check production is up to date
+
+# Fails, which emails, when main has merges that are not in production and no
+# release is running or waiting for approval.
+
+on:
+    schedule:
+        # 14:00 UTC = 9am Eastern (10am in summer), after security-autofix.
+        - cron: '0 14 * * *'
+    workflow_dispatch:
+
+permissions:
+    actions: read
+    contents: read
+    deployments: read
+
+jobs:
+    drift:
+        runs-on: ubuntu-latest
+        if: github.repository == 'MountainSOLSchool/platform'
+        steps:
+            - uses: actions/checkout@v7
+              with:
+                  ref: main
+                  fetch-depth: 0
+            - uses: actions/setup-node@v6
+              with:
+                  node-version: '24'
+            - env:
+                  GH_TOKEN: ${{ github.token }}
+              run: npx -y tsx tools/release.ts drift --environment live-prod --sha "$(git rev-parse HEAD)"

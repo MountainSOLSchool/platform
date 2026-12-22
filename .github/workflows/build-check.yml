@@ -40,6 +40,8 @@ jobs:
                   node-version: '24'
             - name: Test the audit gate
               run: npx -y tsx --test tools/security-autofix.spec.ts
+            - name: Test the release planning
+              run: npx -y tsx --test tools/release.spec.ts
             # Fails only on high/critical advisories this PR ADDS. Ones already
             # on main show as warnings; the daily security-autofix workflow
             # fixes those. A registry outage (exit 3) warns, never fails.

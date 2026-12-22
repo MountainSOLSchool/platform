@@ -1,0 +1,397 @@
+#!/usr/bin/env npx tsx
+/**
+ * Decides what a deploy must publish, and proves that it did. Used by
+ * .github/workflows/deploy-environment.yml and deploy-drift.yml.
+ *
+ * Each deploy is recorded as a GitHub deployment in the `live-dev` or
+ * `live-prod` environment. A deploy publishes everything that changed since
+ * the last record, so a cancelled, failed or superseded run loses nothing: its
+ * changes are still in the next run's range. If the last deploy did not finish,
+ * nobody can say which functions it reached, so the next one publishes all.
+ *
+ *   release.ts plan   --environment live-prod --sha <sha> [--allow-older]
+ *   release.ts begin  --environment live-prod --sha <sha>
+ *   release.ts verify --project <id> --since <iso> --functions "a b"
+ *   release.ts finish --id <deployment> --state success|failure
+ *   release.ts drift  --environment live-prod --sha <sha>
+ */
+import { execFileSync, spawnSync } from 'node:child_process';
+import { appendFileSync, readFileSync } from 'node:fs';
+
+const FUNCTIONS_INDEX = 'apps/functions/src/functions/index.ts';
+const LIBRARY_PREFIX = 'firebase-enrollment-functions-';
+
+/**
+ * More than about 15 creates at once overruns the Cloud Functions operation
+ * throttle. The API answers 409 and firebase-tools still exits 0.
+ */
+export const BATCH_SIZE = 15;
+
+export interface DeployRecord {
+    sha: string;
+    state: string;
+}
+
+export type Scope =
+    | { kind: 'since'; base: string }
+    | { kind: 'everything'; reason: string }
+    | { kind: 'refuse'; reason: string };
+
+export function decideScope(options: {
+    record: DeployRecord | undefined;
+    sha: string;
+    allowOlder: boolean;
+    isAncestor: (ancestor: string, descendant: string) => boolean;
+}): Scope {
+    const { record, sha, allowOlder, isAncestor } = options;
+    if (!record) {
+        return { kind: 'everything', reason: 'no deploy is on record' };
+    }
+    const isOlder = record.sha !== sha && isAncestor(sha, record.sha);
+    if (isOlder && !allowOlder) {
+        return {
+            kind: 'refuse',
+            reason: `${sha} is older than ${record.sha}, which was deployed after it`,
+        };
+    }
+    if (isOlder) {
+        return { kind: 'everything', reason: 'this is a rollback' };
+    }
+    if (record.state !== 'success') {
+        return {
+            kind: 'everything',
+            reason: `the last deploy (${record.sha}) did not finish`,
+        };
+    }
+    if (!isAncestor(record.sha, sha)) {
+        return {
+            kind: 'everything',
+            reason: `the last deploy (${record.sha}) came from another branch`,
+        };
+    }
+    return { kind: 'since', base: record.sha };
+}
+
+export function parseExportedFunctions(indexSource: string): string[] {
+    return indexSource
+        .split('\n')
+        .map((line) => line.trim())
+        .filter((line) => line.startsWith('export'))
+        .map((line) => {
+            const name = /^export \{ (\w+) \} from /.exec(line)?.[1];
+            if (!name) {
+                throw new Error(
+                    `${FUNCTIONS_INDEX} has an export the deploy can't read: ${line}`
+                );
+            }
+            return name;
+        });
+}
+
+export function functionNameOf(library: string): string {
+    return library
+        .slice(LIBRARY_PREFIX.length)
+        .replace(/-(\w)/g, (_, letter: string) => letter.toUpperCase());
+}
+
+/** `affectedProjects` is undefined when everything must be published. */
+export function selectFunctions(options: {
+    exported: string[];
+    allProjects: string[];
+    affectedProjects: string[] | undefined;
+}): string[] {
+    const { exported, allProjects, affectedProjects } = options;
+    if (!affectedProjects) return exported;
+    const namesOf = (projects: string[]) =>
+        new Set(
+            projects
+                .filter((project) => project.startsWith(LIBRARY_PREFIX))
+                .map(functionNameOf)
+        );
+    const known = namesOf(allProjects);
+    const affected = namesOf(affectedProjects);
+    // A function whose library Nx can't be matched to is always published.
+    return exported.filter((name) => affected.has(name) || !known.has(name));
+}
+
+export function toBatches(names: string[], size = BATCH_SIZE): string[] {
+    const batches: string[] = [];
+    for (let i = 0; i < names.length; i += size) {
+        batches.push(
+            names
+                .slice(i, i + size)
+                .map((name) => `functions:${name}`)
+                .join(',')
+        );
+    }
+    return batches;
+}
+
+export interface LiveFunction {
+    name: string;
+    state: string;
+    updateTime: string;
+}
+
+/**
+ * ACTIVE alone is not proof: a function whose update was rejected stays ACTIVE
+ * on its old code. It must also have been updated since the deploy started.
+ */
+export function findUnpublished(
+    expected: string[],
+    live: LiveFunction[],
+    since: Date
+): string[] {
+    const byName = new Map(live.map((fn) => [fn.name, fn]));
+    return expected.flatMap((name) => {
+        const fn = byName.get(name);
+        if (!fn) return [`${name} (missing)`];
+        if (fn.state !== 'ACTIVE') return [`${name} (${fn.state})`];
+        if (new Date(fn.updateTime) < since) return [`${name} (old code)`];
+        return [];
+    });
+}
+
+export function describeDrift(options: {
+    record: DeployRecord | undefined;
+    sha: string;
+    unreleased: string[];
+    releaseUnderway: boolean;
+}): { ok: boolean; message: string } {
+    const { record, sha, unreleased, releaseUnderway } = options;
+    if (record?.state === 'success' && record.sha === sha) {
+        return { ok: true, message: 'Production has everything on main.' };
+    }
+    const what = !record
+        ? 'No finished production release is on record.'
+        : record.state !== 'success'
+          ? `The last production release (${record.sha.slice(0, 8)}) did not finish.`
+          : `${unreleased.length} merge(s) on main are not in production:\n${unreleased.join('\n')}`;
+    return releaseUnderway
+        ? {
+              ok: true,
+              message: `${what}\nA release is running or waiting for approval.`,
+          }
+        : {
+              ok: false,
+              message: `${what}\nNo release is running or waiting for approval.`,
+          };
+}
+
+function run(command: string, args: string[], input?: string): string {
+    return execFileSync(command, args, {
+        encoding: 'utf8',
+        input,
+        maxBuffer: 64 * 1024 * 1024,
+        stdio: ['pipe', 'pipe', 'inherit'],
+    }).trim();
+}
+
+const repo = () => `repos/${process.env['GITHUB_REPOSITORY']}`;
+
+function isAncestor(ancestor: string, descendant: string): boolean {
+    return (
+        spawnSync('git', ['merge-base', '--is-ancestor', ancestor, descendant])
+            .status === 0
+    );
+}
+
+function lastRecord(environment: string): DeployRecord | undefined {
+    const [latest] = JSON.parse(
+        run('gh', [
+            'api',
+            `${repo()}/deployments?environment=${environment}&per_page=1`,
+        ])
+    ) as Array<{ id: number; sha: string }>;
+    if (!latest) return undefined;
+    const [status] = JSON.parse(
+        run('gh', [
+            'api',
+            `${repo()}/deployments/${latest.id}/statuses?per_page=1`,
+        ])
+    ) as Array<{ state: string }>;
+    return { sha: latest.sha, state: status?.state ?? 'unknown' };
+}
+
+function setState(id: string, state: string): void {
+    run(
+        'gh',
+        ['api', `${repo()}/deployments/${id}/statuses`, '--input', '-'],
+        JSON.stringify({
+            state,
+            log_url: `${process.env['GITHUB_SERVER_URL']}/${process.env['GITHUB_REPOSITORY']}/actions/runs/${process.env['GITHUB_RUN_ID']}`,
+        })
+    );
+}
+
+function output(name: string, value: string): void {
+    const file = process.env['GITHUB_OUTPUT'];
+    if (file) appendFileSync(file, `${name}=${value}\n`);
+}
+
+function summarize(text: string): void {
+    console.log(text);
+    const file = process.env['GITHUB_STEP_SUMMARY'];
+    if (file) appendFileSync(file, `${text}\n\n`);
+}
+
+function nxProjects(...args: string[]): string[] {
+    return JSON.parse(
+        run('npx', ['nx', 'show', 'projects', '--json', ...args])
+    ) as string[];
+}
+
+function plan(environment: string, sha: string, allowOlder: boolean): void {
+    const scope = decideScope({
+        record: lastRecord(environment),
+        sha,
+        allowOlder,
+        isAncestor,
+    });
+    if (scope.kind === 'refuse') {
+        throw new Error(
+            `Refusing to deploy to ${environment}: ${scope.reason}. To roll back, run "Release to production" by hand with allow_older.`
+        );
+    }
+    const functions = selectFunctions({
+        exported: parseExportedFunctions(readFileSync(FUNCTIONS_INDEX, 'utf8')),
+        allProjects: nxProjects(),
+        affectedProjects:
+            scope.kind === 'since'
+                ? nxProjects(
+                      '--affected',
+                      `--base=${scope.base}`,
+                      `--head=${sha}`
+                  )
+                : undefined,
+    });
+    output('functions', functions.join(' '));
+    output('batches', toBatches(functions).join(' '));
+    summarize(
+        `**${environment}**: publishing ${functions.length} function(s) and the portal at ${sha.slice(0, 8)}, ` +
+            (scope.kind === 'since'
+                ? `everything changed since ${scope.base.slice(0, 8)}.`
+                : `everything, because ${scope.reason}.`)
+    );
+}
+
+function begin(environment: string, sha: string): void {
+    const { id } = JSON.parse(
+        run(
+            'gh',
+            ['api', `${repo()}/deployments`, '--input', '-'],
+            JSON.stringify({
+                ref: sha,
+                environment,
+                auto_merge: false,
+                required_contexts: [],
+                production_environment: environment === 'live-prod',
+            })
+        )
+    ) as { id: number };
+    setState(String(id), 'in_progress');
+    output('id', String(id));
+    output('since', new Date().toISOString());
+}
+
+async function verify(
+    project: string,
+    since: string,
+    functions: string[]
+): Promise<void> {
+    const response = await fetch(
+        `https://cloudfunctions.googleapis.com/v2/projects/${project}/locations/-/functions?pageSize=1000`,
+        { headers: { Authorization: `Bearer ${process.env['GCP_TOKEN']}` } }
+    );
+    if (!response.ok) {
+        throw new Error(`Could not list functions: HTTP ${response.status}`);
+    }
+    const body = (await response.json()) as { functions?: LiveFunction[] };
+    const live = (body.functions ?? []).map((fn) => ({
+        ...fn,
+        name: fn.name.split('/').pop() ?? fn.name,
+    }));
+    const unpublished = findUnpublished(functions, live, new Date(since));
+    if (unpublished.length) {
+        throw new Error(
+            `Not published to ${project}: ${unpublished.join(', ')}. The next deploy will publish every function.`
+        );
+    }
+    console.log(`All ${functions.length} function(s) have the new code.`);
+}
+
+function drift(environment: string, sha: string): void {
+    const record = lastRecord(environment);
+    const active = ['firebase-functions-merge.yml', 'release-prod.yml'].flatMap(
+        (workflow) =>
+            (
+                JSON.parse(
+                    run('gh', [
+                        'api',
+                        `${repo()}/actions/workflows/${workflow}/runs?branch=main&per_page=20`,
+                    ])
+                ) as { workflow_runs: Array<{ status: string }> }
+            ).workflow_runs.filter(({ status }) => status !== 'completed')
+    );
+    const { ok, message } = describeDrift({
+        record,
+        sha,
+        unreleased: record
+            ? run('git', [
+                  'log',
+                  '--first-parent',
+                  '--format=- %h %s',
+                  `${record.sha}..${sha}`,
+              ])
+                  .split('\n')
+                  .filter(Boolean)
+            : [],
+        releaseUnderway: active.length > 0,
+    });
+    summarize(message);
+    if (!ok) throw new Error('Production is behind main. See the summary.');
+}
+
+async function main(): Promise<void> {
+    const [command, ...rest] = process.argv.slice(2);
+    const arg = (name: string): string => {
+        const value = rest[rest.indexOf(`--${name}`) + 1];
+        if (!rest.includes(`--${name}`) || value === undefined) {
+            throw new Error(`${command} needs --${name}`);
+        }
+        return value;
+    };
+    switch (command) {
+        case 'plan':
+            return plan(
+                arg('environment'),
+                arg('sha'),
+                rest.includes('--allow-older')
+            );
+        case 'begin':
+            return begin(arg('environment'), arg('sha'));
+        case 'verify':
+            return verify(
+                arg('project'),
+                arg('since'),
+                arg('functions').split(' ').filter(Boolean)
+            );
+        case 'finish':
+            return setState(arg('id'), arg('state'));
+        case 'drift':
+            return drift(arg('environment'), arg('sha'));
+        default:
+            throw new Error(
+                'Usage: release.ts plan|begin|verify|finish|drift [options]'
+            );
+    }
+}
+
+if (require.main === module) {
+    main().catch((error: unknown) => {
+        console.log(
+            `::error::${error instanceof Error ? error.message : String(error)}`
+        );
+        process.exit(1);
+    });
+}
