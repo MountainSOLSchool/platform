@@ -1,0 +1,109 @@
+---
+title: New enrollment (preview)
+---
+
+# The new enrollment: a preview
+
+> **This is a preview. It isn't open to families yet.** Families still use the
+> enrollment they know, and nothing here changes what you do today.
+
+We rebuilt enrollment for phones first, because that's what most parents have in
+their hand. It asks the same questions as today, but a parent answers each one
+once, can stop and come back, and can enroll all of their children together.
+
+The short videos below follow a made-up family, Robin Alder and two children,
+Juniper and Fern. The classes and prices are made up too. Each video repeats by
+itself, and you can pause it at any time.
+
+## 1. Choose classes
+
+Parents see the classes first, before signing in. They can pick their child's
+grade to narrow the list and open any class to read more. The total stays at the
+bottom of the screen.
+
+<Clip phone slug="new-enrollment-classes" caption="Pick a grade, read about a class, and add two." />
+
+## 2. Sign in
+
+There's no password to remember. A parent can use Google, or enter their email
+and open the link we send. Families who already have an account use the same
+email, and their children are there. A password still works too.
+
+<Clip phone slug="new-enrollment-sign-in" caption="Enter an email, open the link, and carry on." />
+
+## 3. Add children
+
+Everyone goes in one enrollment. With more than one child, the parent says who
+is in each class.
+
+<Clip phone slug="new-enrollment-children" caption="Add two children, then choose who is in each class." />
+
+## 4. Family details, once
+
+Address, guardians, emergency contacts, pickup, doctor and insurance are entered
+one time for the whole family, in short screens. What we already know is filled
+in: here, Robin is listed as a guardian without typing it again.
+
+Health questions are always asked for each child separately.
+
+<Clip phone slug="new-enrollment-family" caption="Contact details and address, then guardians already filled in." />
+
+## 5. Stop and come back
+
+Family details are saved along the way. A parent who gets interrupted can finish
+the next day. The details are there on any phone or computer they sign in on. On
+a different one, they pick their classes again.
+
+Families who return after about two years are shown everything we have on file
+and asked to confirm it or change it.
+
+<Clip phone slug="new-enrollment-come-back" caption="Stop halfway through a health question, and find it there the next day." />
+
+## 6. Permissions
+
+The medical release and the liability release are word for word the same as
+today. The parent reads both, agrees to each, and signs once for all of their
+children. We email them a copy of exactly what they signed.
+
+<Clip phone slug="new-enrollment-permissions" caption="Read and agree to both releases, then sign once." />
+
+## 7. One payment
+
+One page lists every child, every class and the total, with one payment for
+everyone. Brothers and sisters count together toward the multi-class discount.
+
+Parents can pay by card or Venmo, as they do now. The card form isn't shown in
+this video.
+
+<Clip phone slug="new-enrollment-pay" caption="Check everything, pay once, and both children are in." />
+
+## 8. Add a class later
+
+The confirmation email has an **Add a class** button. It goes straight to the
+class list, shows which classes the child is already in, and only asks them to
+pick and pay. There's nothing to fill in or sign again in the same semester,
+unless something they signed for has changed.
+
+<Clip phone slug="new-enrollment-add-class" caption="From the confirmation email to a new class in two steps." />
+
+## What stays the same for staff
+
+Rosters, info sheets, health reports and refunds work the way they do now. Each
+child still has their own enrollment, even when a family pays once.
+
+## Tell us what you think
+
+What would confuse the families you know? What's missing? Send your thoughts to
+**david@mountainsol.org**.
+
+{/*
+  Doc-maintainer notes (not shown to readers):
+  - The new enrollment is at /enroll, off for families until config/newEnrollment.isOpen
+    is true (#397). When it opens, turn this page into a normal guide page.
+  - Clips: recorded with Playwright at 390x844 against the local emulators, with
+    a made-up family. Never record on dev or production. <Clip phone> shows them
+    at phone size.
+  - The permission summaries are hidden until approved (ARE_SUMMARIES_APPROVED).
+    Record the permissions clip again if they're turned on.
+  - Braintree's card form needs sandbox keys, so the payment clip skips it.
+*/}
