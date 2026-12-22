@@ -1,4 +1,5 @@
 import {
+    booleanAttribute,
     ChangeDetectionStrategy,
     Component,
     computed,
@@ -61,6 +62,9 @@ import { ProgramTabsComponent } from './program-tabs.component';
                 >
                 <a mat-menu-item routerLink="/account/students">Students</a>
                 <a mat-menu-item routerLink="/account/manage">Manage Account</a>
+                @if (showAdmin() && isAdmin()) {
+                    <a mat-menu-item routerLink="/admin">Admin Dashboard</a>
+                }
                 <mat-divider></mat-divider>
                 <button mat-menu-item (click)="signOut()">
                     <mat-icon>logout</mat-icon>
@@ -78,7 +82,13 @@ export class MobileMenuComponent {
     private readonly userService = inject(UserService);
     private readonly auth = inject(FirebaseAuthService);
 
-    readonly showProgramTabs = input(false);
+    readonly showProgramTabs = input(false, { transform: booleanAttribute });
+    /** For pages without the admin drawer next to this menu. */
+    readonly showAdmin = input(false, { transform: booleanAttribute });
+
+    readonly isAdmin = toSignal(this.userService.isAdmin(), {
+        initialValue: false,
+    });
 
     readonly email = toSignal(
         this.userService.getUser().pipe(map((u) => u?.email ?? null)),

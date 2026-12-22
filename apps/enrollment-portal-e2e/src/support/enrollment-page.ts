@@ -1,7 +1,7 @@
 import { Locator, Page, expect } from '@playwright/test';
 
 /**
- * Page object for the Mountain SOL class enrollment flow at /classes/enrollment.
+ * Page object for the older class enrollment flow at /classes/enrollment.
  *
  * Selectors are derived from the *migrated Angular Material* templates (no p-*
  * PrimeNG selectors). Each method cites the template + line range it was read
@@ -123,7 +123,8 @@ export class EnrollmentPage {
         // waitUntil 'domcontentloaded' (not the default 'load'): the Angular
         // dev-server's live-reload connection can keep the page's load event
         // pending on slower CI runners, hanging goto until the test times out.
-        await this.page.goto('/classes/enrollment', {
+        // Without `classic` it leads to the new enrollment once that's open.
+        await this.page.goto('/classes/enrollment?classic', {
             waitUntil: 'domcontentloaded',
         });
     }
