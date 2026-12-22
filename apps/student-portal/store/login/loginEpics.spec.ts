@@ -107,6 +107,15 @@ describe('student portal sign-in', () => {
         expect(unknown.passwordEmail).toEqual(known.passwordEmail);
     });
 
+    it('names the address it went to, even if the box was edited', async () => {
+        const { run } = setUp();
+        const sending = run(loginSlice.actions.sendPasswordEmail());
+        await run(loginSlice.actions.setEmail('other@example.com'));
+        const { passwordEmail } = await sending;
+        expect(passwordEmail.sent).toContain(EMAIL);
+        expect(passwordEmail.sent).not.toContain('other@example.com');
+    });
+
     it('needs an email address first', async () => {
         const { passwordEmail } = await setUp('  ').run(
             loginSlice.actions.sendPasswordEmail()

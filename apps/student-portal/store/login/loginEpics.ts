@@ -48,12 +48,12 @@ export const sendPasswordEmailEpic: LoginEpic = (action$, state$) =>
         filter(([, { email }]) => !!email),
         switchMap(([, { email }]) =>
             defer(() => getSolAuthClient().sendPasswordResetEmail(email)).pipe(
-                map(() => loginSlice.actions.passwordEmailSent()),
+                map(() => loginSlice.actions.passwordEmailSent(email)),
                 catchError((error: unknown) =>
                     // Don't say which addresses have an account.
                     of(
                         codeOf(error) === 'auth/user-not-found'
-                            ? loginSlice.actions.passwordEmailSent()
+                            ? loginSlice.actions.passwordEmailSent(email)
                             : loginSlice.actions.passwordEmailFailed()
                     )
                 )

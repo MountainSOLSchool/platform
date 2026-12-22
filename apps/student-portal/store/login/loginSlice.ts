@@ -31,6 +31,8 @@ export type State = {
     /** Firebase's error code for the last failed sign-in. */
     signInErrorCode?: string;
     passwordEmail: 'none' | 'sending' | 'sent' | 'noEmail' | 'failed';
+    /** The address the last one went to, which may since have been edited. */
+    passwordEmailSentTo: string;
 };
 
 const initialState: State = {
@@ -38,6 +40,7 @@ const initialState: State = {
     password: '',
     requestState: RequestState.Empty,
     passwordEmail: 'none',
+    passwordEmailSentTo: '',
 };
 
 export const loginSlice = createSlice({
@@ -68,8 +71,9 @@ export const loginSlice = createSlice({
         sendPasswordEmail: (state) => {
             state.passwordEmail = state.email.trim() ? 'sending' : 'noEmail';
         },
-        passwordEmailSent: (state) => {
+        passwordEmailSent: (state, action: { payload: string }) => {
             state.passwordEmail = 'sent';
+            state.passwordEmailSentTo = action.payload;
         },
         passwordEmailFailed: (state) => {
             state.passwordEmail = 'failed';
@@ -152,7 +156,7 @@ export const selectPasswordEmail = createSelector([selectState], (state) => ({
     isSending: state.passwordEmail === 'sending',
     sent:
         state.passwordEmail === 'sent'
-            ? `If ${state.email.trim()} has an account, we've sent it a link to set a new password. Then come back here to sign in.`
+            ? `If ${state.passwordEmailSentTo} has an account, we've sent it a link to set a new password. Then come back here to sign in.`
             : '',
     problem:
         state.passwordEmail === 'noEmail'
