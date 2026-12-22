@@ -10,6 +10,7 @@ export interface StudentSummary {
     id: string;
     name: string;
     birthday: string;
+    unitLinkId: string;
     completedUnitsCount: number;
     currentClasses: ClassEnrollment[];
 }

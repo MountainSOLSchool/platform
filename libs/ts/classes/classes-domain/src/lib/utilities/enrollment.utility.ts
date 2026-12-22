@@ -24,11 +24,19 @@ export class EnrollmentUtility {
         if (
             classes.some((c) => {
                 const userCost = userCostsToClassIds[c.id];
-                return userCost
-                    ? !c.paymentRange ||
-                          userCost < (c.paymentRange.lowest ?? c.cost) ||
-                          userCost > (c.paymentRange.highest ?? c.cost)
-                    : false;
+                if (!c.paymentRange) {
+                    return !!userCost;
+                }
+                // Families send this amount, so 0 has to be checked too.
+                return (
+                    userCost !== undefined &&
+                    userCost !== null &&
+                    !(
+                        Number.isFinite(userCost) &&
+                        userCost >= (c.paymentRange.lowest ?? c.cost) &&
+                        userCost <= (c.paymentRange.highest ?? c.cost)
+                    )
+                );
             })
         ) {
             return {

@@ -1,4 +1,7 @@
-import { StudentRepository } from '@sol/student/repository';
+import {
+    StudentRepository,
+    StudentUnitLinkRepository,
+} from '@sol/student/repository';
 import { Functions, Role } from '@sol/firebase/functions';
 
 export const getCompletedUnits = Functions.endpoint
@@ -19,16 +22,21 @@ export const getCompletedUnits = Functions.endpoint
                         type: 'repeatable',
                         unitId: item.unit.id,
                         recordedDate: item.recorded_date,
-                        appliedToPath: item.applied_to_path?.id
+                        appliedToPath: item.applied_to_path?.id,
                     });
                 } else {
                     completedUnits.push({
                         type: 'regular',
-                        unitId: item.id
+                        unitId: item.id,
                     });
                 }
             }
         }
 
-        response.send({ completedUnits });
+        response.send({
+            completedUnits,
+            unitLinkId: student?.first_name
+                ? await StudentUnitLinkRepository.getOrCreate(studentId)
+                : undefined,
+        });
     });

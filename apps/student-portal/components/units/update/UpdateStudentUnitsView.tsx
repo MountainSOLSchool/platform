@@ -25,6 +25,7 @@ export interface UpdateStudentUnitsViewProps {
     selectedClassId: string;
     selectedClassUnitIds: Array<string>;
     selectedStudentId: string | undefined;
+    selectedStudentUnitLinkId: string | undefined;
     completedUnitIds: Requested<Array<string>>;
     repeatableCompletions: RepeatableUnitCompletion[];
     units: Requested<
@@ -199,7 +200,7 @@ export function UpdateStudentUnitsView(
                                     onRepeatableCompletionRemoved={
                                         props.removeRepeatableCompletion
                                     }
-                                    student={props.selectedStudentId}
+                                    unitLinkId={props.selectedStudentUnitLinkId}
                                     isCompletedByUnitId={Object.fromEntries([
                                         ...(RequestedUtility.isLoaded(
                                             props.completedUnitIds

@@ -1,14 +1,30 @@
-import { StudentRepository } from '@sol/student/repository';
+import {
+    StudentRepository,
+    StudentUnitLinkRepository,
+} from '@sol/student/repository';
 import { Functions } from '@sol/firebase/functions';
 
+/**
+ * Public: families open and share this page without signing in. `studentId` is
+ * the last part of the page's address, which is a private link ID. A student's
+ * real ID opens nothing.
+ */
 export const getStudentCompletedUnits = Functions.endpoint.handle<{
     studentId: string;
 }>(async (request, response) => {
-    const { studentId } = request.body.data;
+    const linkId = request.body.data?.studentId;
 
-    const student = await StudentRepository.get(studentId);
+    if (typeof linkId !== 'string' || !/^[\w-]+$/.test(linkId)) {
+        response.status(404).send();
+        return;
+    }
 
-    if (!student) {
+    const studentId = await StudentUnitLinkRepository.getStudentId(linkId);
+    const student = studentId
+        ? await StudentRepository.get(studentId)
+        : undefined;
+
+    if (!student?.first_name) {
         response.status(404).send();
         return;
     }
