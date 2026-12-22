@@ -12,6 +12,7 @@ The payment system has four layers:
 4. **Cloud Functions**: Thin function wrappers (`@sol/firebase/enrollment-functions/payment`, `donate`)
 
 **Key Libraries**:
+
 - `libs/ts/payments/domain/` - Domain types (PaymentDbo, factories, strategies)
 - `libs/angular/braintree-client/` - Frontend payment collection
 - `libs/firebase/payments/` - Backend processing (handlers, repositories, email strategies)
@@ -40,6 +41,7 @@ Cloud Function (thin wrapper)
 **Location**: `libs/ts/payments/domain/src/lib/`
 
 **Key interfaces**:
+
 - `PaymentDbo` - Base payment database object (`payment.dbo.ts`)
 - `PaymentFactory<TRequest>` - Factory interface (`payment.factory.ts`)
 - `PaymentEmailStrategy` - Email generation strategy (`payment-email.strategy.ts`)
@@ -51,14 +53,17 @@ Cloud Function (thin wrapper)
 **Location**: `libs/firebase/payments/src/lib/`
 
 **Payment Handler** (Template Method): `payment-handler.ts`
+
 - Abstract `handle()` method defines the processing skeleton
 - Concrete handlers implement `getFactory()` to provide type-specific behavior
 
 **Factories**:
+
 - `ServicePaymentFactory` - For service payments (`factories/service-payment.factory.ts`)
 - `DonationFactory` - For donations (`factories/donation.factory.ts`)
 
 **Email Strategies**:
+
 - `ServicePaymentEmailStrategy` - No tax language (`email-strategies/service-payment.email-strategy.ts`)
 - `DonationEmailStrategy` - Includes 501(c)(3) info (`email-strategies/donation.email-strategy.ts`)
 
@@ -84,6 +89,7 @@ The `PaymentCollectorComponent` wraps Braintree's Drop-in UI.
 **Component definition**: `libs/angular/braintree-client/src/lib/components/payment-collector/payment-collector.component.ts:32-63`
 
 **Key inputs**:
+
 - `anonymous` (line 39) - Controls vault access
 - `paymentMethods` (line 40) - Array of allowed payment types
 
@@ -98,6 +104,7 @@ Wait for user state before rendering to ensure correct initialization.
 **Pattern**: `apps/enrollment-portal/src/app/payment.component.ts:184-197`
 
 **Key Points**:
+
 - `anonymous="false"` enables Braintree Vault (saved payment methods)
 - Only render when user state is known (not `undefined`)
 - The `anonymous` input is read only in `ngOnInit()` (payment-collector.component.ts:56-62), so component must initialize with correct value
@@ -111,6 +118,7 @@ Set `[anonymous]="true"` on the payment collector component.
 **Handler example**: `apps/enrollment-portal/src/app/payment.component.ts:485-493`
 
 The `type` field indicates payment method:
+
 - `'CreditCard'` - Credit/debit card
 - `'VenmoAccount'` - Venmo
 - `'PayPalAccount'` - PayPal
@@ -128,6 +136,7 @@ The `PaymentCollectorStore` manages Braintree Drop-in state using NgRx Component
 **Initialize effect**: Lines 105-208
 
 **Key steps**:
+
 1. Load token (lines 126)
 2. Wait for token (lines 128-130)
 3. Create Braintree client and data collector (lines 132-150)
@@ -141,6 +150,7 @@ The `PaymentCollectorStore` manages Braintree Drop-in state using NgRx Component
 **loadToken$ effect**: Lines 78-103
 
 **Key logic**:
+
 - Line 90: Store anonymous state
 - Line 93: Call payment service to get token
 - Payment service filters on user state (lines 13-14 in payment.service.ts)
@@ -168,6 +178,7 @@ Emits `undefined` until all required data is available (nonce, deviceData, payme
 **Pattern**: See enrollment functions for payment token generation
 
 **Key logic**:
+
 - Anonymous tokens for guest checkout
 - Customer-specific tokens with vault access for logged-in users
 - Use `request.auth?.uid` for authenticated user ID
@@ -179,6 +190,7 @@ Payment processing now uses the shared `PaymentHandler` infrastructure.
 **Example Cloud Function**: `libs/firebase/enrollment-functions/payment/src/lib/payment.ts`
 
 The Cloud Function is a thin wrapper:
+
 1. Create Braintree instance with secrets
 2. Create handler (e.g., `ServicePaymentHandler`)
 3. Call `handler.handle(request)`
@@ -281,10 +293,12 @@ Display user-friendly messages using computed signals.
 ### Backend Errors
 
 The `PaymentHandler` returns structured results:
+
 - Success: `{ success: true, paymentId, transactionId, amount }`
 - Failure: `{ success: false, errors, message }`
 
 **Common Braintree error types**:
+
 - "Insufficient funds"
 - "Credit card declined"
 - "Invalid payment method nonce"
@@ -316,18 +330,20 @@ Braintree sandbox provides test Venmo accounts.
 
 ### Integration test tiers
 
-| Tier | What hits Braintree | Where it runs |
-|------|---------------------|---------------|
-| Hermetic (`functions-integration-tests:test`) | Nothing: in the emulator `Braintree` returns `EMULATOR_MOCK_TRANSACTION` | Every PR (`Firebase Integration Tests`) |
-| Sandbox (`functions-integration-tests:test-sandbox`) | The real Braintree sandbox, from the emulator | Every PR with sandbox secrets (`Braintree Sandbox Integration Tests`); skipped on forks |
-| Paid enrollment e2e | The real sandbox, through the browser on deployed dev | Post-merge (`E2E_TARGET=dev`) |
+| Tier                                                 | What hits Braintree                                                      | Where it runs                                                                           |
+| ---------------------------------------------------- | ------------------------------------------------------------------------ | --------------------------------------------------------------------------------------- |
+| Hermetic (`functions-integration-tests:test`)        | Nothing: in the emulator `Braintree` returns `EMULATOR_MOCK_TRANSACTION` | Every PR (`Firebase Integration Tests`)                                                 |
+| Sandbox (`functions-integration-tests:test-sandbox`) | The real Braintree sandbox, from the emulator                            | Every PR with sandbox secrets (`Braintree Sandbox Integration Tests`); skipped on forks |
+| Paid enrollment e2e                                  | The real sandbox, through the browser on deployed dev                    | Post-merge (`E2E_TARGET=dev`)                                                           |
 
 The sandbox tier (`apps/functions-integration-tests/src/sandbox/`) calls `payment`, `donate`, `donateVenmo`, `enrollMedic` and the paid path of `enroll` with Braintree's server-side test nonces (`fake-valid-nonce`, `fake-venmo-account-nonce`, `fake-consumed-nonce`) and decline amounts ($2000.00–$2999.99). The `fake-processor-declined-*` nonces only fail card verification, not a sale, so declines use amounts. After each sale it looks the transaction up with `gateway.transaction.find` and asserts amount, status, `customFields` (`purpose`, `note`), `orderId` and customer email. Declines must return 400 (enroll: 200 with `success: false`) and leave the Firestore record `failed`.
 
 - **Switch**: `BRAINTREE_SANDBOX_IN_EMULATOR=true` makes `libs/firebase/braintree/src/lib/braintree.utility.ts` use the sandbox gateway with the non-`_PROD` secrets inside the emulator. It never selects production, even when `BRAINTREE_ENV=PROD`, and it does nothing outside the emulator. Without it the emulator stays mocked.
 - **Expected values**: `EXPECTED_PURPOSE` in `src/sandbox/sandbox-env.ts` holds the `customFields.purpose` each endpoint sends: the payment's finance category id (#379), e.g. `donation`, `tuition`, `medical-class`.
+- **Amounts**: every PR shares one sandbox merchant, and Braintree rejects a repeat of a recent sale (same amount, payment method and order id) as a duplicate. Sales that should succeed use `saleAmount(base)` from `src/sandbox/sandbox-env.ts`, which varies per run; space bases $30 apart. Decline amounts stay fixed because Braintree gives them meaning.
+- **Refused sales**: a gateway rejection has no validation errors, so the endpoints return and store `errors: []`. `expectSaleAccepted` looks the refused transaction up in Braintree and prints its reason.
 - **Venmo**: `BRAINTREE_VENMO_PROFILE_ID` (CI: `BRAINTREE_SANDBOX_VENMO_PROFILE_ID`) must be a profile of the sandbox merchant; the production profile id fails with "Venmo Profile ID does not exist".
-- **Custom fields**: every key in `customFields` must be defined as **Store and Pass Back** in the *sandbox* Control Panel (Settings → Processing → Custom Fields), separately from production. If a field is missing, the sale fails and the test says so.
+- **Custom fields**: every key in `customFields` must be defined as **Store and Pass Back** in the _sandbox_ Control Panel (Settings → Processing → Custom Fields), separately from production. If a field is missing, the sale fails and the test says so.
 
 Run it locally (needs Java 21 for the emulators). Put the **sandbox** credentials in the non-`_PROD` names in the repo-root `.secret.local` (gitignored). The `_PROD` names can hold any placeholder:
 
@@ -362,6 +378,7 @@ All payment operations require HTTPS. Firebase Hosting enforces this automatical
 ### 5. PCI Compliance
 
 By using Braintree Drop-in:
+
 - Card data never touches your servers
 - PCI compliance simplified
 - Braintree handles tokenization
@@ -389,6 +406,7 @@ The PaymentService uses observables with automatic caching - tokens aren't re-re
 **Complete flow**: `apps/enrollment-portal/src/app/payment.component.ts:495-556`
 
 **Key elements**:
+
 - Extract payment method data (line 496)
 - Guard check (line 497)
 - Set processing state (lines 499-500)
