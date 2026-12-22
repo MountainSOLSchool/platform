@@ -21,7 +21,8 @@ export const previewPartialRevoke = Functions.endpoint
             return;
         }
 
-        const enrollment = await ClassEnrollmentRepository.getById(enrollmentId);
+        const enrollment =
+            await ClassEnrollmentRepository.getById(enrollmentId);
 
         if (!enrollment) {
             response.status(404).send({ error: 'Enrollment not found' });
@@ -29,16 +30,19 @@ export const previewPartialRevoke = Functions.endpoint
         }
 
         if (enrollment.status !== 'enrolled') {
-            response.status(400).send({ error: 'Enrollment is not in enrolled status' });
+            response
+                .status(400)
+                .send({ error: 'Enrollment is not in enrolled status' });
             return;
         }
 
-        const allClasses = 'classes' in enrollment
-            ? enrollment.classes
-            : (enrollment as { classIds: string[] }).classIds.map((id) => ({
-                  id,
-                  semesterId: '',
-              }));
+        const allClasses =
+            'classes' in enrollment
+                ? enrollment.classes
+                : (enrollment as { classIds: string[] }).classIds.map((id) => ({
+                      id,
+                      semesterId: '',
+                  }));
 
         const classesBySemester = await _getClasses(allClasses);
         const allClassDetails = Object.values(classesBySemester).flat();
@@ -65,7 +69,7 @@ export const previewPartialRevoke = Functions.endpoint
             const costResult = await _calculateEnrollmentCost({
                 selectedClasses: remainingWithOptions,
                 discountCodes: enrollment.discountIds,
-                userCostsToClassIds: {},
+                userCostsToClassIds: enrollment.userCostsToClassIds ?? {},
             });
 
             if (!('error' in costResult)) {

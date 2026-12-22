@@ -11,101 +11,156 @@ export const revokeEnrollment = Functions.endpoint
     .restrictedToRoles(Role.Admin)
     .usingSecrets(...Braintree.SECRET_NAMES)
     .usingStrings(...Braintree.STRING_NAMES)
-    .handle<RevokeEnrollmentRequest>(async (request, response, secrets, strings) => {
-        const { enrollmentId, classIdsToRevoke, refundAmount } = request.body.data;
+    .handle<RevokeEnrollmentRequest>(
+        async (request, response, secrets, strings) => {
+            const { enrollmentId, classIdsToRevoke, refundAmount } =
+                request.body.data;
 
-        if (!enrollmentId) {
-            response.status(400).send({ error: 'enrollmentId is required' });
-            return;
-        }
+            if (!enrollmentId) {
+                response
+                    .status(400)
+                    .send({ error: 'enrollmentId is required' });
+                return;
+            }
 
-        const enrollment = await ClassEnrollmentRepository.getById(enrollmentId);
+            const enrollment =
+                await ClassEnrollmentRepository.getById(enrollmentId);
 
-        if (!enrollment) {
-            response.status(404).send({ error: 'Enrollment not found' });
-            return;
-        }
+            if (!enrollment) {
+                response.status(404).send({ error: 'Enrollment not found' });
+                return;
+            }
 
-        if (enrollment.status !== 'enrolled') {
-            response.status(400).send({ error: 'Enrollment is not in enrolled status' });
-            return;
-        }
+            if (enrollment.status !== 'enrolled') {
+                response
+                    .status(400)
+                    .send({ error: 'Enrollment is not in enrolled status' });
+                return;
+            }
 
-        const allClasses = 'classes' in enrollment
-            ? enrollment.classes
-            : (enrollment as { classIds: string[] }).classIds.map((id) => ({ id, semesterId: '' }));
+            const allClasses =
+                'classes' in enrollment
+                    ? enrollment.classes
+                    : (enrollment as { classIds: string[] }).classIds.map(
+                          (id) => ({ id, semesterId: '' })
+                      );
 
-        const classesToRevoke = classIdsToRevoke?.length
-            ? allClasses.filter((c) => classIdsToRevoke.includes(c.id))
-            : allClasses;
+            const classesToRevoke = classIdsToRevoke?.length
+                ? allClasses.filter((c) => classIdsToRevoke.includes(c.id))
+                : allClasses;
 
-        const isFullRevocation = classesToRevoke.length >= allClasses.length;
-        const effectiveRefundAmount = refundAmount ?? enrollment.finalCost;
-
-        let refunded = false;
-
-        if (enrollment.transactionId && effectiveRefundAmount > 0) {
-            const braintree = new Braintree(secrets, strings);
-            const result = isFullRevocation
-                ? await braintree.refund(enrollment.transactionId)
-                : await braintree.refund(enrollment.transactionId, effectiveRefundAmount);
-
-            if (!result.success) {
-                const details = result.errors?.deepErrors().map((e) => e.message) ?? [];
-                const isSettlementIssue = details.some((d) =>
-                    d.toLowerCase().includes('settled')
-                );
+            const isFullRevocation =
+                classesToRevoke.length >= allClasses.length;
+            const effectiveRefundAmount = refundAmount ?? enrollment.finalCost;
+            if (!(
+                effectiveRefundAmount >= 0 &&
+                effectiveRefundAmount <= enrollment.finalCost
+            )) {
                 response.status(400).send({
-                    error: isSettlementIssue
-                        ? 'Transaction has not settled yet. Partial refunds require a settled transaction. Please try again later or use a full revocation (void).'
-                        : 'Refund failed: ' + details.join('; '),
+                    error: `The refund can be from $0 to $${enrollment.finalCost.toFixed(2)}, what was paid for this student.`,
                 });
                 return;
             }
 
-            refunded = true;
-        }
-
-        if (enrollment.studentId) {
-            await Promise.allSettled(
-                classesToRevoke
-                    .filter((c) => c.semesterId)
-                    .map((c) =>
-                        Semester.of(c.semesterId).classes.removeStudentFromClass(
-                            enrollment.studentId!,
-                            c.id,
-                            enrollment.additionalOptionIdsByClassId[c.id] ?? []
-                        )
-                    )
-            );
-        }
-
-        if (isFullRevocation) {
-            await ClassEnrollmentRepository.updateStatus(enrollmentId, 'revoked');
-        } else {
-            const remainingClasses = allClasses.filter(
-                (c) => !classIdsToRevoke!.includes(c.id)
-            );
-            const remainingOptions: Record<string, Array<string>> = {};
-            for (const c of remainingClasses) {
-                if (enrollment.additionalOptionIdsByClassId[c.id]) {
-                    remainingOptions[c.id] =
-                        enrollment.additionalOptionIdsByClassId[c.id];
-                }
+            if (!(await ClassEnrollmentRepository.startRefund(enrollmentId))) {
+                response.status(409).send({
+                    error: 'This enrollment is already being revoked. Reload the page to see the result.',
+                });
+                return;
             }
-            const newCost = enrollment.finalCost - effectiveRefundAmount;
-            await ClassEnrollmentRepository.updateEnrollmentClasses(
-                enrollmentId,
-                remainingClasses,
-                remainingOptions,
-                newCost
-            );
-        }
 
-        const result: RevokeEnrollmentResponse = {
-            success: true,
-            refunded,
-            refundAmount: effectiveRefundAmount,
-        };
-        response.send(result);
-    });
+            let refunded = false;
+
+            if (enrollment.transactionId && effectiveRefundAmount > 0) {
+                // Refunding without an amount gives back the whole payment, which
+                // may have paid for a brother or sister too.
+                const isShared =
+                    await ClassEnrollmentRepository.isPaymentShared(enrollment);
+                const isWholePayment =
+                    !isShared &&
+                    isFullRevocation &&
+                    effectiveRefundAmount === enrollment.finalCost;
+                const braintree = new Braintree(secrets, strings);
+                let result: Awaited<ReturnType<Braintree['refund']>>;
+                try {
+                    result = await braintree.refund(
+                        enrollment.transactionId,
+                        isWholePayment ? undefined : effectiveRefundAmount
+                    );
+                } catch (error) {
+                    await ClassEnrollmentRepository.cancelRefund(enrollmentId);
+                    throw error;
+                }
+
+                if (!result.success) {
+                    await ClassEnrollmentRepository.cancelRefund(enrollmentId);
+                    const details =
+                        result.errors?.deepErrors().map((e) => e.message) ?? [];
+                    const isSettlementIssue = details.some((d) =>
+                        d.toLowerCase().includes('settled')
+                    );
+                    response.status(400).send({
+                        error: !isSettlementIssue
+                            ? 'Refund failed: ' + details.join('; ')
+                            : isShared
+                              ? 'This payment also paid for another child, so part of it can only be refunded once it settles, usually within two days. Please try again then.'
+                              : 'Transaction has not settled yet. Partial refunds require a settled transaction. Please try again later or use a full revocation (void).',
+                    });
+                    return;
+                }
+
+                refunded = true;
+            }
+
+            if (enrollment.studentId) {
+                await Promise.allSettled(
+                    classesToRevoke
+                        .filter((c) => c.semesterId)
+                        .map((c) =>
+                            Semester.of(
+                                c.semesterId
+                            ).classes.removeStudentFromClass(
+                                enrollment.studentId!,
+                                c.id,
+                                enrollment.additionalOptionIdsByClassId[c.id] ??
+                                    []
+                            )
+                        )
+                );
+            }
+
+            if (isFullRevocation) {
+                await ClassEnrollmentRepository.revoke(
+                    enrollmentId,
+                    refunded ? effectiveRefundAmount : 0
+                );
+            } else {
+                const remainingClasses = allClasses.filter(
+                    (c) => !classIdsToRevoke!.includes(c.id)
+                );
+                const remainingOptions: Record<string, Array<string>> = {};
+                for (const c of remainingClasses) {
+                    if (enrollment.additionalOptionIdsByClassId[c.id]) {
+                        remainingOptions[c.id] =
+                            enrollment.additionalOptionIdsByClassId[c.id];
+                    }
+                }
+                await ClassEnrollmentRepository.revokeClasses(
+                    enrollmentId,
+                    enrollment,
+                    effectiveRefundAmount,
+                    {
+                        classes: remainingClasses,
+                        additionalOptionIdsByClassId: remainingOptions,
+                    }
+                );
+            }
+
+            const result: RevokeEnrollmentResponse = {
+                success: true,
+                refunded,
+                refundAmount: effectiveRefundAmount,
+            };
+            response.send(result);
+        }
+    );

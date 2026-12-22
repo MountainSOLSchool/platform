@@ -131,6 +131,17 @@ export {
     netAmount,
 } from './lib/finance.types';
 
+// Checkout (one payment for several children)
+export type {
+    CheckoutChild,
+    CheckoutPrice,
+    CheckoutRefusal,
+    CheckoutRequest,
+    CheckoutResponse,
+    PriceCheckoutRequest,
+    PriceCheckoutResponse,
+} from './lib/checkout.types';
+
 // Family (shared details for all of a parent's children)
 export type {
     GetFamilyResponse,

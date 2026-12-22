@@ -210,7 +210,7 @@ describe('Children', () => {
         await call(parent, 'removeChild', { childId: fern.id });
         const { children, progress } = await get(parent);
         expect(children.map(({ id }) => id)).toEqual(['juniper']);
-        expect(progress).toEqual({ going: [], unfinished: {} });
+        expect(progress).toEqual({ going: [], taking: {}, unfinished: {} });
     });
 
     it('keeps unfinished answers until their screen is saved', async () => {
@@ -224,6 +224,7 @@ describe('Children', () => {
         });
         expect((await get(parent)).progress).toEqual({
             going: ['juniper'],
+            taking: {},
             unfinished: { 'juniper-health': answers, home: { address: {} } },
         });
         expect(await getFirestoreDoc('students', 'juniper')).toMatchObject({
@@ -238,9 +239,13 @@ describe('Children', () => {
         await saveProgress(parent, { unfinished: { screen: 'home' } });
         expect((await get(parent)).progress).toEqual({
             going: ['juniper'],
+            taking: {},
             unfinished: {},
         });
-        expect((await get(other)).progress).toEqual({ unfinished: {} });
+        expect((await get(other)).progress).toEqual({
+            taking: {},
+            unfinished: {},
+        });
     });
 
     it('keeps only so many unfinished screens, but always the ones it has', async () => {

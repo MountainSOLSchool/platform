@@ -28,6 +28,8 @@ export { getPermissions } from '@sol/firebase/enrollment-functions/get-permissio
 export { signPermissions } from '@sol/firebase/enrollment-functions/sign-permissions';
 export { publishPermission } from '@sol/firebase/enrollment-functions/publish-permission';
 export { getNewEnrollmentStatus } from '@sol/firebase/enrollment-functions/get-new-enrollment-status';
+export { priceCheckout } from '@sol/firebase/enrollment-functions/price-checkout';
+export { checkout } from '@sol/firebase/enrollment-functions/checkout';
 export { getMyStudent } from '@sol/firebase/enrollment-functions/get-my-student';
 export { studentHealth } from '@sol/firebase/enrollment-functions/student-health';
 export { historicalSemesters } from '@sol/firebase/enrollment-functions/historical-semesters';

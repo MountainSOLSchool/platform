@@ -53,6 +53,8 @@ export interface RemoveChildRequest {
 
 export interface SaveFamilyProgressRequest {
     going?: Array<string>;
+    /** Which children take which class. Replaces what was saved. */
+    taking?: Record<string, Array<string>>;
     /** Leave out the answers to forget them. */
     unfinished?: { screen: string; answers?: unknown };
 }

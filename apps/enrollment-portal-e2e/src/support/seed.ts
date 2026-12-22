@@ -32,6 +32,7 @@ import {
     clearFirestoreEmulator,
     createTestUser,
     deleteFirestoreCollection,
+    getFirestoreDoc,
     setFirestoreDoc,
 } from './emulator';
 
@@ -557,6 +558,42 @@ export async function seedSiblings(
         });
     }
     return ids;
+}
+
+/** Everything `seedSiblings` leaves for the parent to answer. */
+const ANSWERED = {
+    pronouns: 'she/her',
+    tshirt_size: 'M',
+    heightFeet: 4,
+    heightInches: 0,
+    weightPounds: 61,
+    authorized_to_administer_meds: 'No',
+    medical_notes: '',
+    ok_sunscreen: true,
+    ok_natural_bugspray: true,
+    ok_deet_bugspray: false,
+    ok_to_photograph: false,
+    ok_use_name_photographs: false,
+};
+
+/** Leaves a child from `seedSiblings` with nothing left to ask. */
+export async function answerEverything(studentId: string): Promise<void> {
+    await setFirestoreDoc('students', studentId, {
+        ...(await getFirestoreDoc(`students/${studentId}`)),
+        ...ANSWERED,
+    });
+}
+
+/** An extra class of our own, so filling it can't disturb other specs. */
+export async function seedClass(
+    id: string,
+    overrides: Record<string, unknown>
+): Promise<void> {
+    await setFirestoreDoc(
+        `semesters/${SEED.semesterId}/classes`,
+        id,
+        makeClassDoc(overrides)
+    );
 }
 
 /**

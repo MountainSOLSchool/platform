@@ -73,6 +73,9 @@ export class FamilyStore {
               : [];
     });
 
+    /** Children by the class they're taking. Empty until the parent says. */
+    readonly taking = computed(() => this.current()?.progress.taking ?? {});
+
     readonly familyEntries = computed<Array<DetailsEntry>>(() =>
         FAMILY_SCREENS.map((screen) => ({
             screen,
@@ -199,6 +202,17 @@ export class FamilyStore {
         }
     }
 
+    async chooseTaking(taking: Record<string, Array<string>>): Promise<void> {
+        const before = this.taking();
+        this.setTaking(taking);
+        try {
+            await this.sendProgress({ taking });
+        } catch (error) {
+            this.setTaking(before);
+            throw error;
+        }
+    }
+
     async removeChild(childId: string): Promise<void> {
         const request: RemoveChildRequest = { childId };
         await this.inTurn(() => this.request('removeChild', request));
@@ -277,6 +291,16 @@ export class FamilyStore {
                 [key]: answers,
             },
         }));
+    }
+
+    private setTaking(taking: Record<string, Array<string>>): void {
+        this.loaded.update(
+            (current) =>
+                current && {
+                    ...current,
+                    progress: { ...current.progress, taking },
+                }
+        );
     }
 
     private setGoing(going: Array<string> | undefined): void {

@@ -116,6 +116,18 @@ export class NewEnrollmentPage {
         );
     }
 
+    async signPermissions(name: string): Promise<void> {
+        const boxes = this.page.getByRole('checkbox', {
+            name: 'I have read this and agree',
+        });
+        await expect(boxes).toHaveCount(2);
+        for (const box of await boxes.all()) await box.click();
+        await this.page.getByLabel('Sign once by typing').fill(name);
+        await this.page
+            .getByRole('button', { name: 'Sign and continue' })
+            .click();
+    }
+
     /** Taps an answer to a question that has a few to choose from. */
     async choose(question: string, answer: string): Promise<void> {
         const button = this.page

@@ -26,6 +26,15 @@ export interface BraintreeSale extends BraintreeTransactionStatus {
     orderId: string;
 }
 
+/** Braintree statuses that mean money came in (or is on its way). */
+export const MONEY_IN_STATUSES: ReadonlySet<string> = new Set([
+    'authorized',
+    'submitted_for_settlement',
+    'settlement_pending',
+    'settling',
+    'settled',
+]);
+
 const fullName = (p?: { firstName?: string; lastName?: string }) =>
     [p?.firstName, p?.lastName].filter(Boolean).join(' ').trim();
 
@@ -117,6 +126,13 @@ export class Braintree {
 
     public async transact(transaction: PreparedTransaction) {
         if (this.isEmulator) {
+            // Braintree's own test nonces for declined cards.
+            if (transaction.nonce.startsWith('fake-processor-declined')) {
+                return {
+                    ...Braintree.EMULATOR_MOCK_TRANSACTION,
+                    success: false,
+                };
+            }
             return Braintree.EMULATOR_MOCK_TRANSACTION;
         }
         return await this.gateway.transaction.sale({
@@ -170,6 +186,20 @@ export class Braintree {
             return voidResult;
         }
         return await this.gateway.transaction.refund(transactionId);
+    }
+
+    /** A payment that went through, by the order id it was made with. */
+    public async findSaleByOrderId(
+        orderId: string
+    ): Promise<{ id: string } | undefined> {
+        if (this.isEmulator) {
+            return undefined;
+        }
+        const sales = await this.search((search) => {
+            search.orderId().is(orderId);
+            search.type().is('sale');
+        });
+        return sales.find(({ status }) => MONEY_IN_STATUSES.has(status));
     }
 
     /**

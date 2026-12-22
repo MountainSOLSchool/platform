@@ -154,13 +154,11 @@ export const createEnrollmentEmail = onDocumentCreated(
                         cost: opt.cost,
                     })),
                 })),
-                semesters: semestersInEnrollment.map(
-                    (s): EmailSemester => ({
-                        id: s.id,
-                        name: s.name,
-                        enrollmentEmailContent: s.enrollmentEmailContent,
-                    })
-                ),
+                semesters: semestersInEnrollment.map((s): EmailSemester => ({
+                    id: s.id,
+                    name: s.name,
+                    enrollmentEmailContent: s.enrollmentEmailContent,
+                })),
                 costAdjustment,
                 isAddendum,
                 attachments: aggregatedAttachments,
@@ -170,8 +168,8 @@ export const createEnrollmentEmail = onDocumentCreated(
                 ? `Enrollment addendum for ${enrollmentRecord.studentName}`
                 : `Class confirmation for ${enrollmentRecord.studentName}`;
 
-            const messageIdLocalPart =
-                enrollmentRecord.transactionId ?? `enrollment-${enrollmentId}`;
+            // Not the transaction: children paid for together share that.
+            const messageIdLocalPart = `enrollment-${enrollmentId}`;
 
             const mailDoc = await DatabaseUtility.getDatabase()
                 .collection('mail')

@@ -2,7 +2,7 @@
     <sol-details-loading />
 } @else if (store.signature(); as signature) {
     <div class="page">
-        <h1 #heading tabindex="-1">Permissions signed</h1>
+        <h1>Permissions signed</h1>
         <p class="intro">
             Signed by {{ signature.name }} on
             {{ signature.signedAt | date: 'longDate' }} for {{ names() }}.
@@ -11,15 +11,9 @@
             We emailed a copy of exactly what you signed to
             {{ store.accountEmail() }}.
         </p>
-        <p class="notice">
-            We're still building payment here. To enroll today, use our current
-            enrollment page.
-        </p>
     </div>
     <div class="bar">
-        <a mat-flat-button routerLink="/classes/enrollment"
-            >Go to current enrollment</a
-        >
+        <a mat-flat-button routerLink="/enroll/pay">Next: review and pay</a>
     </div>
 } @else if (store.nextEntry() || store.going().length === 0) {
     <div class="page">

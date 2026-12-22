@@ -25,6 +25,16 @@ export type ClassEnrollmentDbo = {
     additionalOptionIdsByClassId: Record<string, Array<string>>;
     enrollmentType?: 'standard' | 'addendum';
     originalEnrollmentId?: string;
+    /** Shared by every child paid for together, as is `transactionId`. */
+    checkoutId?: string;
+    /** Amounts chosen on sliding scales, for pricing it again. */
+    userCostsToClassIds?: Record<string, number>;
+    /** What was paid at first. `finalCost` goes down with partial refunds. */
+    paidAmount?: number;
+    /** Everything given back from this enrollment. */
+    refundedAmount?: number;
+    /** A refund is under way, so another can't start. */
+    refundStartedAt?: string;
 } & (
     | {
           /** @deprecated Only old records have unqualified classes */

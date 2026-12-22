@@ -1,0 +1,56 @@
+section {
+    display: flex;
+    flex-direction: column;
+    gap: 8px;
+}
+small {
+    display: block;
+    color: var(--enroll-muted);
+    font-size: 15px;
+}
+.line {
+    display: flex;
+    align-items: baseline;
+    justify-content: space-between;
+    gap: 16px;
+}
+.line span:last-child {
+    white-space: nowrap;
+}
+.less {
+    color: var(--sol-primary);
+    font-weight: 700;
+}
+.subtotal {
+    padding-top: 8px;
+    border-top: 1px solid var(--enroll-line);
+    font-weight: 700;
+}
+.total span {
+    font-size: 20px;
+    font-weight: 700;
+}
+.total strong {
+    font: 600 32px var(--sol-font-heading);
+}
+.edit {
+    display: flex;
+    flex-wrap: wrap;
+    margin: -8px -12px 0;
+}
+.code {
+    display: flex;
+    align-items: center;
+    gap: 12px;
+}
+.code mat-form-field {
+    flex: 1;
+    min-width: 0;
+}
+.problems a {
+    display: inline-flex;
+    align-items: center;
+    min-height: 44px;
+    color: inherit;
+    font-weight: 700;
+}
