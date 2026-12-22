@@ -27,6 +27,8 @@ export type ClassEnrollmentDbo = {
     additionalOptionIdsByClassId: Record<string, Array<string>>;
     enrollmentType?: 'standard' | 'addendum';
     originalEnrollmentId?: string;
+    /** False until the child is in every class. Missing on older records. */
+    areClassesSaved?: boolean;
     /** Shared by every child paid for together, as is `transactionId`. */
     checkoutId?: string;
     /** Amounts chosen on sliding scales, for pricing it again. */
