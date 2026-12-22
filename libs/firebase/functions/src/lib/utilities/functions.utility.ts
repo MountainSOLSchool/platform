@@ -283,8 +283,42 @@ const valuesOf = (params: Record<string, SecretParam | StringParam>) =>
         Object.entries(params).map(([name, param]) => [name, param.value()])
     );
 
+/** What `handle` returns. A plain `onRequest` isn't one: it has no access. */
+type Endpoint = ReturnType<typeof onRequest> & {
+    access: Access;
+    protection: Protection;
+};
+
+/**
+ * One function that answers for several endpoints, so a release has fewer to
+ * replace. `/discounts/getDiscount` goes to the route `getDiscount`, which
+ * checks access, App Check and limits itself, as it does on its own.
+ *
+ * Routes share the function's memory and time limit, and its secrets.
+ */
+function router<Routes extends Record<string, Endpoint>>(routes: Routes) {
+    const secrets = Object.values(routes).flatMap(
+        ({ __endpoint }) =>
+            __endpoint.secretEnvironmentVariables?.map(({ key }) => key) ?? []
+    );
+    const group = onRequest(
+        { secrets: [...new Set(secrets)] },
+        async (request, response) => {
+            const name = request.path.slice(1);
+            if (!Object.hasOwn(routes, name)) {
+                response.status(404).send();
+                return;
+            }
+            await routes[name](request, response);
+        }
+    );
+    // The access tests check every route.
+    return Object.assign(group, { routes });
+}
+
 export class Functions {
     public static endpoint = new FunctionBuilder({}, {}, undefined);
+    public static router = router;
 }
 
 interface ParsedQs {
