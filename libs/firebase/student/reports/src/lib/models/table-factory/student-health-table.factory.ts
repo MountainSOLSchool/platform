@@ -1,4 +1,8 @@
-import { ContactDbEntry, StudentDbEntry } from '@sol/student/domain';
+import {
+    ContactDbEntry,
+    mayGiveMedication,
+    StudentDbEntry,
+} from '@sol/student/domain';
 import { TableHeader } from '@sol/table/domain';
 import { FlatRecord } from '@sol/record/domain';
 import { TableHtmlFactory } from '@sol/table/html';
@@ -106,7 +110,11 @@ export class StudentHealthTableFactory extends TableHtmlFactory<
                         : 'No',
                 },
                 authorizedToAdministerMedication: {
-                    value: student.authorized_to_administer_meds ? 'Yes' : 'No',
+                    value: mayGiveMedication(
+                        student.authorized_to_administer_meds
+                    )
+                        ? 'Yes'
+                        : 'No',
                 },
                 medicalNotes: { value: student.medical_notes },
                 insurance: {
