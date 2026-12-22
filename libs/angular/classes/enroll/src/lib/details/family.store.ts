@@ -1,22 +1,50 @@
-import { computed, inject, Injectable, signal } from '@angular/core';
-import { rxResource, toSignal } from '@angular/core/rxjs-interop';
+import {
+    computed,
+    DestroyRef,
+    DOCUMENT,
+    inject,
+    Injectable,
+    signal,
+} from '@angular/core';
+import {
+    rxResource,
+    takeUntilDestroyed,
+    toSignal,
+} from '@angular/core/rxjs-interop';
 import { UserService } from '@sol/auth/user';
 import { FirebaseFunctionsService } from '@sol/firebase/functions-api';
-import type { FamilyProblem } from '@sol/student/domain';
+import type { FamilyChild, FamilyProblem } from '@sol/student/domain';
 import type {
     GetFamilyResponse,
+    RefusedAnswers,
+    RemoveChildRequest,
+    SaveChildRequest,
+    SaveFamilyProgressRequest,
     SaveFamilyRequest,
-    SaveFamilyResponse,
 } from '@sol/ts/firebase/api-types';
-import { firstValueFrom } from 'rxjs';
+import { firstValueFrom, fromEvent } from 'rxjs';
 import { requestOrThrow } from '../request-or-throw';
 import { Answers, isDone } from './answers';
+import { childScreens } from './child-screens';
 import { FAMILY_SCREENS } from './family-screens';
+import type { Screen } from './screen';
 
-/** The signed-in family's shared details. Provided on the enroll route. */
+/** A screen in the list of details, and whether there's more to do on it. */
+export interface DetailsEntry {
+    screen: Screen;
+    link: Array<string>;
+    child?: FamilyChild;
+    isDone: boolean;
+    hasUnfinished: boolean;
+}
+
+const PAUSE_IN_TYPING_MS = 700;
+
+/** The signed-in family and their enrollment. Provided on the enroll route. */
 @Injectable()
 export class FamilyStore {
     private readonly functions = inject(FirebaseFunctionsService);
+    private readonly document = inject(DOCUMENT);
     private readonly user = toSignal(inject(UserService).getUser());
 
     readonly accountEmail = computed(() => this.user()?.email ?? '');
@@ -27,56 +55,216 @@ export class FamilyStore {
         stream: () =>
             requestOrThrow<GetFamilyResponse>(this.functions, 'getFamily'),
     });
-    readonly family = computed(() =>
-        this.loaded.hasValue() ? this.loaded.value().family : {}
+    private readonly current = computed(() =>
+        this.loaded.hasValue() ? this.loaded.value() : undefined
     );
-    readonly children = computed(() =>
-        this.loaded.hasValue() ? this.loaded.value().children : []
-    );
-    readonly screens = computed(() =>
+    readonly family = computed(() => this.current()?.family ?? {});
+    readonly children = computed(() => this.current()?.children ?? []);
+
+    /** An only child is assumed to be going; with more, the parent says who. */
+    readonly going = computed(() => {
+        const children = this.children();
+        const chosen = this.current()?.progress.going;
+        return chosen
+            ? children.filter(({ id }) => chosen.includes(id))
+            : children.length === 1
+              ? children
+              : [];
+    });
+
+    readonly familyEntries = computed<Array<DetailsEntry>>(() =>
         FAMILY_SCREENS.map((screen) => ({
             screen,
+            link: ['/enroll/details', screen.id],
             isDone: isDone(screen, this.family()),
+            hasUnfinished: !!this.unfinished(screen.key),
         }))
     );
-    readonly nextScreen = computed(
-        () => this.screens().find((entry) => !entry.isDone)?.screen
+    readonly childEntries = computed(() =>
+        this.going().map((child) => ({
+            child,
+            entries: childScreens(child).map((screen): DetailsEntry => ({
+                screen,
+                child,
+                link: ['/enroll/details/child', child.id, screen.id],
+                isDone: isDone(screen, child.details),
+                hasUnfinished: !!this.unfinished(screen.key),
+            })),
+        }))
     );
+    readonly entries = computed(() => [
+        ...this.familyEntries(),
+        ...this.childEntries().flatMap(({ entries }) => entries),
+    ]);
+    readonly nextEntry = computed(() => this.entries().find(needsWork));
 
-    private readonly unsavedState = signal<{
+    /**
+     * Typed in this visit but not saved, for one account. Nothing means it has
+     * been saved or thrown away since the family was loaded.
+     */
+    private readonly typed = signal<{
         uid?: string;
-        answers: Record<string, Answers>;
+        answers: Record<string, Answers | undefined>;
     }>({ answers: {} });
+    /** Screens the server hasn't been told about yet. */
+    private readonly unsent = new Set<string>();
+    private timer: ReturnType<typeof setTimeout> | undefined;
+    /** One request at a time, so older answers can't replace newer ones. */
+    private lastRequest: Promise<unknown> = Promise.resolve();
 
-    /** Typed but not saved, so going back and forth in a visit loses nothing. */
-    unsaved(screenId: string): Answers | undefined {
-        const { uid, answers } = this.unsavedState();
-        return uid === this.user()?.uid ? answers[screenId] : undefined;
+    constructor() {
+        // Phones often close a page without warning once it's out of sight.
+        fromEvent(this.document, 'visibilitychange')
+            .pipe(takeUntilDestroyed())
+            .subscribe(() => {
+                if (this.document.visibilityState === 'hidden') {
+                    this.sendUnfinished();
+                }
+            });
+        inject(DestroyRef).onDestroy(() => this.sendUnfinished());
     }
 
-    keepUnsaved(screenId: string, answers: Answers | undefined): void {
-        const uid = this.user()?.uid;
-        this.unsavedState.update((state) => {
-            const { [screenId]: _, ...others } =
-                state.uid === uid ? state.answers : {};
-            return {
-                uid,
-                answers: answers ? { ...others, [screenId]: answers } : others,
-            };
-        });
+    /** Answers typed but not saved: in this visit, or an earlier one. */
+    unfinished(key: string): Answers | undefined {
+        const { uid, answers } = this.typed();
+        return uid === this.user()?.uid && key in answers
+            ? answers[key]
+            : (this.current()?.progress.unfinished[key] as Answers | undefined);
+    }
+
+    keepUnfinished(key: string, answers: Answers): void {
+        this.setTyped(key, answers);
+        this.unsent.add(key);
+        clearTimeout(this.timer);
+        this.timer = setTimeout(
+            () => this.sendUnfinished(),
+            PAUSE_IN_TYPING_MS
+        );
+    }
+
+    /** The entry to go to after this one, if any still needs something. */
+    entryAfter(key: string): DetailsEntry | undefined {
+        const entries = this.entries();
+        const position = entries.findIndex(({ screen }) => screen.key === key);
+        return entries.slice(position + 1).find(needsWork);
     }
 
     /** The problems the server found, if any. Throws when it can't be reached. */
-    async save(request: SaveFamilyRequest): Promise<Array<FamilyProblem>> {
-        const response = await firstValueFrom(
-            requestOrThrow<SaveFamilyResponse>(
-                this.functions,
-                'saveFamily',
-                request
-            )
+    saveFamily(
+        screen: Screen,
+        request: SaveFamilyRequest
+    ): Promise<Array<FamilyProblem>> {
+        return this.save('saveFamily', screen.key, request);
+    }
+
+    saveChild(
+        screen: Screen,
+        request: SaveChildRequest
+    ): Promise<Array<FamilyProblem>> {
+        return this.save('saveChild', screen.key, request);
+    }
+
+    async chooseGoing(childIds: Array<string>): Promise<void> {
+        const before = this.current()?.progress.going;
+        this.setGoing(childIds);
+        try {
+            await this.sendProgress({ going: childIds });
+        } catch (error) {
+            this.setGoing(before);
+            throw error;
+        }
+    }
+
+    async removeChild(childId: string): Promise<void> {
+        const request: RemoveChildRequest = { childId };
+        await this.inTurn(() => this.request('removeChild', request));
+        this.loaded.update(
+            (current) =>
+                current && {
+                    ...current,
+                    children: current.children.filter(
+                        ({ id }) => id !== childId
+                    ),
+                }
         );
-        if ('problems' in response) return response.problems;
-        this.loaded.set(response);
-        return [];
+    }
+
+    private async save(
+        name: 'saveFamily' | 'saveChild',
+        key: string,
+        request: SaveFamilyRequest | SaveChildRequest
+    ): Promise<Array<FamilyProblem>> {
+        this.unsent.delete(key);
+        try {
+            const response = await this.inTurn(() =>
+                this.request<GetFamilyResponse | RefusedAnswers>(name, {
+                    ...request,
+                    screen: key,
+                })
+            );
+            if ('problems' in response) return response.problems;
+            this.loaded.set(response);
+            this.setTyped(key, undefined);
+            return [];
+        } catch (error) {
+            this.unsent.add(key);
+            throw error;
+        }
+    }
+
+    private sendUnfinished(): void {
+        clearTimeout(this.timer);
+        const { uid, answers } = this.typed();
+        const screens = [...this.unsent];
+        this.unsent.clear();
+        // Never under another account that has signed in since.
+        if (!uid || uid !== this.user()?.uid) return;
+        for (const screen of screens) {
+            this.sendProgress({
+                unfinished: { screen, answers: answers[screen] },
+            }).catch(() => this.unsent.add(screen));
+        }
+    }
+
+    private sendProgress(request: SaveFamilyProgressRequest): Promise<unknown> {
+        return this.inTurn(() => this.request('saveFamilyProgress', request));
+    }
+
+    private inTurn<T>(send: () => Promise<T>): Promise<T> {
+        const uid = this.user()?.uid;
+        const result = this.lastRequest.then(() => {
+            if (this.user()?.uid !== uid) throw new Error('Account changed');
+            return send();
+        });
+        this.lastRequest = result.catch(() => undefined);
+        return result;
+    }
+
+    private request<T>(name: string, body: object): Promise<T> {
+        return firstValueFrom(requestOrThrow<T>(this.functions, name, body));
+    }
+
+    private setTyped(key: string, answers: Answers | undefined): void {
+        const uid = this.user()?.uid;
+        this.typed.update((typed) => ({
+            uid,
+            answers: {
+                ...(typed.uid === uid ? typed.answers : {}),
+                [key]: answers,
+            },
+        }));
+    }
+
+    private setGoing(going: Array<string> | undefined): void {
+        this.loaded.update(
+            (current) =>
+                current && {
+                    ...current,
+                    progress: { ...current.progress, going },
+                }
+        );
     }
 }
+
+const needsWork = ({ isDone, hasUnfinished }: DetailsEntry): boolean =>
+    !isDone || hasUnfinished;

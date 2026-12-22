@@ -250,6 +250,15 @@
             "@sol/firebase/enrollment-functions/get-family": [
                 "libs/firebase/enrollment-functions/get-family/src/index.ts"
             ],
+            "@sol/firebase/enrollment-functions/remove-child": [
+                "libs/firebase/enrollment-functions/remove-child/src/index.ts"
+            ],
+            "@sol/firebase/enrollment-functions/save-child": [
+                "libs/firebase/enrollment-functions/save-child/src/index.ts"
+            ],
+            "@sol/firebase/enrollment-functions/save-family-progress": [
+                "libs/firebase/enrollment-functions/save-family-progress/src/index.ts"
+            ],
             "@sol/firebase/enrollment-functions/save-family": [
                 "libs/firebase/enrollment-functions/save-family/src/index.ts"
             ],

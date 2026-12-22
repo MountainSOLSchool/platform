@@ -10,9 +10,8 @@ import { MatFormField, MatSuffix } from '@angular/material/form-field';
 import { MatIcon } from '@angular/material/icon';
 import { MatInput } from '@angular/material/input';
 import { formatPhone } from './answers';
-import { TextQuestion } from './family-screens';
-
-export const fieldId = (path: string): string => path.replace(/\./g, '-');
+import { fieldId } from './field-id';
+import type { TextQuestion } from './screen';
 
 /**
  * One typed answer. A mistake is explained on leaving the box and clears as
@@ -24,7 +23,12 @@ export const fieldId = (path: string): string => path.replace(/\./g, '-');
     imports: [MatFormField, MatIcon, MatInput, MatSuffix],
     template: `
         @let id = fieldId(question().path);
-        <label [for]="id">{{ question().label }}</label>
+        <label [for]="id"
+            >{{ question().label }}
+            @if (question().isOptional) {
+                <span>(optional)</span>
+            }
+        </label>
         @if (question().hint; as hint) {
             <p class="hint" [id]="id + '-hint'">{{ hint }}</p>
         }
@@ -33,23 +37,38 @@ export const fieldId = (path: string): string => path.replace(/\./g, '-');
             subscriptSizing="dynamic"
             [class.wrong]="shownProblem()"
         >
-            <input
-                matInput
-                [id]="id"
-                [name]="id"
-                [type]="type()"
-                [value]="value()"
-                [attr.autocomplete]="question().autocomplete ?? 'off'"
-                [attr.inputmode]="question().inputmode"
-                [attr.autocapitalize]="
-                    question().kind === 'email' ? 'none' : null
-                "
-                [attr.aria-invalid]="!!shownProblem()"
-                [attr.aria-describedby]="describedBy()"
-                (input)="typed($event)"
-                (change)="left.set(true)"
-                (blur)="leave()"
-            />
+            @if (question().kind === 'long') {
+                <textarea
+                    matInput
+                    rows="4"
+                    autocomplete="off"
+                    [id]="id"
+                    [name]="id"
+                    [value]="value()"
+                    [attr.aria-invalid]="!!shownProblem()"
+                    [attr.aria-describedby]="describedBy()"
+                    (input)="typed($event)"
+                    (blur)="leave()"
+                ></textarea>
+            } @else {
+                <input
+                    matInput
+                    [id]="id"
+                    [name]="id"
+                    [type]="type()"
+                    [value]="value()"
+                    [attr.autocomplete]="question().autocomplete ?? 'off'"
+                    [attr.inputmode]="question().inputmode"
+                    [attr.autocapitalize]="
+                        question().kind === 'email' ? 'none' : null
+                    "
+                    [attr.aria-invalid]="!!shownProblem()"
+                    [attr.aria-describedby]="describedBy()"
+                    (input)="typed($event)"
+                    (change)="left.set(true)"
+                    (blur)="leave()"
+                />
+            }
             @if (isGood()) {
                 <mat-icon matSuffix aria-hidden="true">check</mat-icon>
             }
@@ -67,6 +86,9 @@ export const fieldId = (path: string): string => path.replace(/\./g, '-');
             margin-bottom: 6px;
             font-size: 17px;
             font-weight: 700;
+        }
+        label span {
+            font-weight: 400;
         }
         .hint {
             margin: -4px 0 6px;
@@ -127,7 +149,9 @@ export class AnswerFieldComponent {
     });
 
     protected typed(event: Event): void {
-        this.value.set((event.target as HTMLInputElement).value);
+        this.value.set(
+            (event.target as HTMLInputElement | HTMLTextAreaElement).value
+        );
     }
 
     protected leave(): void {

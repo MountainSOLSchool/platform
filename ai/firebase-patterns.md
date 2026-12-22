@@ -232,6 +232,14 @@ Details that brothers and sisters share (contact, address, guardians, pickup, em
 - **Whether a guardian lives with a child** stays on the child.
 - `saveFamily` answers 200 with `problems` when something needs fixing, because callable errors can't carry details to the page.
 
+### Children and progress
+
+- **A child who hasn't enrolled yet** lives in `families/{uid}/children`, not `students`, so staff lists don't fill up with children who never enroll. `saveChild` writes to whichever record the child has.
+- **Unfinished answers and who's going** live in `families/{uid}/progress/current`. The answers are unchecked, so they're stored as text and never read as details. They can include health notes: ones older than 30 days are dropped the next time the parent opens the enrollment.
+- **Medication permission** is stored as the words `Yes` and `No`, although `StudentDbEntry` says boolean. `'No'` is truthy: compare the value, don't just test it.
+
+**Reference**: `libs/firebase/student/family/src/lib/child-sections.ts`, `progress.ts`
+
 **Reference**: `libs/firebase/student/family/src/lib/family.ts` (rules), `family-sections.ts` (which student fields belong to each section)
 
 ## Email Integration

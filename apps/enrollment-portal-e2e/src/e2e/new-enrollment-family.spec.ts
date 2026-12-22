@@ -13,7 +13,7 @@ async function signIn(page: Page, { withChildren = false } = {}) {
     await enroll.goToSignIn();
     await enroll.signInWithPassword(email, PASSWORD);
     await enroll.expectSignedInAs(email);
-    await page.getByRole('link', { name: 'Continue' }).click();
+    await page.goto('/enroll/details');
     await enroll.expectScreen('Your details');
     return { email, uid, enroll, children };
 }
@@ -80,7 +80,9 @@ test.describe('New enrollment: family details', () => {
         await enroll.save();
 
         await enroll.expectScreen('Your details');
-        await expect(page.getByText("That's your family done.")).toBeVisible();
+        await expect(
+            page.getByRole('link', { name: "Next: choose who's going" })
+        ).toBeVisible();
         await expect(page.getByText('No health insurance')).toBeVisible();
         expect(await getFirestoreDoc(`families/${uid}`)).toMatchObject({
             contact: { firstName: 'Robin', email, phone: '(304) 555-0142' },
@@ -97,7 +99,7 @@ test.describe('New enrollment: family details', () => {
         page,
     }) => {
         const { enroll, children } = await signIn(page, { withChildren: true });
-        await expect(page.getByText("That's your family done.")).toBeVisible();
+        await expect(page.getByRole('link', { name: /^Start/ })).toHaveCount(0);
         await expect(page.getByText('12 Sample St')).toBeVisible();
 
         await page.getByRole('link', { name: 'Change: Home address' }).click();
@@ -229,16 +231,19 @@ test.describe('New enrollment: family details', () => {
 
         // Typed, not saved: still there after going back and forth.
         const name = page.getByLabel('Full name');
+        const isKept = page.waitForResponse(/saveFamilyProgress/);
         await name.fill('Robin Alder');
+        await isKept;
         await page.goBack();
         await enroll.expectScreen('Home address');
         await page.goForward();
         await enroll.expectScreen('Parents and guardians');
         await expect(name).toHaveValue('Robin Alder');
 
-        // Saved: still there after closing the page.
+        // And after closing the page, even without saving.
         await page.reload();
         await enroll.expectScreen('Parents and guardians');
+        await expect(name).toHaveValue('Robin Alder');
         await page.goto('/enroll/details');
         await enroll.expectScreen('Your details');
         await expect(page.getByText('12 Sample St')).toBeVisible();
@@ -292,29 +297,7 @@ test.describe('New enrollment: family details', () => {
             ]) {
                 await page.goto(`/enroll/details${path}`);
                 await enroll.expectScreen(title);
-                const faults = await page.evaluate(() => ({
-                    wide:
-                        document.documentElement.scrollWidth -
-                        window.innerWidth,
-                    small: [
-                        ...document.querySelectorAll(
-                            'sol-enroll-shell button, sol-enroll-shell .page a, sol-enroll-shell .bar a'
-                        ),
-                    ]
-                        .filter((e) => e.getBoundingClientRect().height < 44)
-                        .map((e) => e.textContent?.trim()),
-                    tinyBoxes: [
-                        ...document.querySelectorAll('sol-enroll-shell input'),
-                    ].filter(
-                        (i) => parseFloat(getComputedStyle(i).fontSize) < 16
-                    ).length,
-                }));
-                expect({ path, ...faults }).toEqual({
-                    path,
-                    wide: 0,
-                    small: [],
-                    tinyBoxes: 0,
-                });
+                await enroll.expectFits(path);
             }
         });
     }

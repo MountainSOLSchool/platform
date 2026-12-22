@@ -1,19 +1,17 @@
-import {
-    checkFamily,
+import type {
     Family,
     FamilyGuardian,
     FamilyPerson,
     FamilyProblem,
     FamilySection,
 } from '@sol/student/domain';
-import { FamilyScreen, PeopleQuestion } from './family-screens';
+import type { FamilyScreen } from './family-screens';
+import type { ListQuestion, Screen, ScreenFor, ScreenPart } from './screen';
 
 /** A screen's answers while they're being typed: maybe blank, maybe wrong. */
-export type Answers = { [S in FamilySection]?: unknown };
+export type Answers = Record<string, unknown>;
 
 type Node = Record<string, unknown>;
-
-const BLANK_PERSON = { name: '', relationship: '', phone: '' };
 
 export function readAnswer(answers: Answers, path: string): unknown {
     return path
@@ -46,13 +44,21 @@ export function writeAnswer(
     return write(answers, key, rest) as Answers;
 }
 
-export const peopleAt = (answers: Answers, path: string): Array<unknown> =>
-    (readAnswer(answers, path) as Array<unknown> | undefined) ?? [];
+export const listAt = (answers: Answers, path: string): Array<unknown> => {
+    const list = readAnswer(answers, path);
+    return Array.isArray(list) ? list : [];
+};
 
-const peopleQuestions = (screen: FamilyScreen): Array<PeopleQuestion> =>
+const listQuestions = (screen: Screen): Array<ListQuestion> =>
     screen.parts.flatMap((part) =>
-        part.type === 'people' ? [part.question] : []
+        part.type === 'list' ? [part.question] : []
     );
+
+const blankItem = ({ each }: ListQuestion): Node =>
+    Object.fromEntries(each.map(({ path }) => [path, '']));
+
+export const isAsked = ({ when }: ScreenPart, answers: Answers): boolean =>
+    !when || readAnswer(answers, when.path) === when.is;
 
 /** What to show first: saved details, or blanks with anything we already know. */
 export function startAnswers(
@@ -88,27 +94,28 @@ export function startAnswers(
             family[section] ?? blanks[section],
         ])
     );
-    return peopleQuestions(screen).reduce((padded, { path, fewest }) => {
-        const people = peopleAt(padded, path);
-        const missing = Math.max(0, fewest - people.length);
+    return listQuestions(screen).reduce((padded, question) => {
+        const { path, fewest } = question;
+        const items = listAt(padded, path);
+        const missing = Math.max(0, fewest - items.length);
         return writeAnswer(padded, path, [
-            ...people,
-            ...Array.from({ length: missing }, () => BLANK_PERSON),
+            ...items,
+            ...Array.from({ length: missing }, () => blankItem(question)),
         ]);
     }, answers);
 }
 
-export const addPerson = (
+export const addItem = (
     answers: Answers,
-    path: string,
-    person: Partial<FamilyPerson> = {}
+    question: ListQuestion,
+    item: object = {}
 ): Answers =>
-    writeAnswer(answers, path, [
-        ...peopleAt(answers, path),
-        { ...BLANK_PERSON, ...person },
+    writeAnswer(answers, question.path, [
+        ...listAt(answers, question.path),
+        { ...blankItem(question), ...item },
     ]);
 
-export const removePerson = (
+export const removeItem = (
     answers: Answers,
     path: string,
     index: number
@@ -116,25 +123,25 @@ export const removePerson = (
     writeAnswer(
         answers,
         path,
-        peopleAt(answers, path).filter((_, i) => i !== index)
+        listAt(answers, path).filter((_, i) => i !== index)
     );
 
-const isBlank = (person: unknown): boolean =>
-    Object.values(person as Node).every((value) => !String(value ?? '').trim());
+const isBlank = (item: unknown): boolean =>
+    Object.values(item as Node).every((value) => !String(value ?? '').trim());
 
-/** An extra person added and then left blank counts as not added. */
+/** An extra one added and then left blank counts as not added. */
 const isLeftBlank = (
     answers: Answers,
-    { path, fewest }: PeopleQuestion,
+    { path, fewest }: ListQuestion,
     index: number
-): boolean => index >= fewest && isBlank(peopleAt(answers, path)[index]);
+): boolean => index >= fewest && isBlank(listAt(answers, path)[index]);
 
 export function findProblems(
-    screen: FamilyScreen,
+    screen: Screen,
     answers: Answers
 ): Array<FamilyProblem> {
-    const questions = peopleQuestions(screen);
-    return checkFamily(answers).problems.filter(
+    const questions = listQuestions(screen);
+    return screen.check(answers).problems.filter(
         ({ field }) =>
             !questions.some((question) => {
                 const [, index] =
@@ -146,33 +153,34 @@ export function findProblems(
 }
 
 /** The answers to save. Call only when there are no problems. */
-export function finishAnswers(
-    screen: FamilyScreen,
+export function finishAnswers<Saved>(
+    screen: ScreenFor<Saved>,
     answers: Answers
-): Partial<Family> {
-    const filled = peopleQuestions(screen).reduce(
+): Partial<Saved> {
+    const filled = listQuestions(screen).reduce(
         (kept, question) =>
             writeAnswer(
                 kept,
                 question.path,
-                peopleAt(answers, question.path).filter(
+                listAt(answers, question.path).filter(
                     (_, index) => !isLeftBlank(answers, question, index)
                 )
             ),
         answers
     );
-    return checkFamily(filled).changes;
+    return screen.check(filled).changes;
 }
 
-export const isDone = (
-    screen: FamilyScreen,
-    family: Partial<Family>
-): boolean =>
-    screen.sections.every((section) => family[section] !== undefined) &&
-    findProblems(
-        screen,
-        Object.fromEntries(screen.sections.map((s) => [s, family[s]]))
-    ).length === 0;
+export function isDone(screen: Screen, saved: object): boolean {
+    const answers = saved as Answers;
+    return (
+        screen.sections.every((section) => answers[section] !== undefined) &&
+        findProblems(
+            screen,
+            Object.fromEntries(screen.sections.map((s) => [s, answers[s]]))
+        ).length === 0
+    );
+}
 
 const same = (a: string, b: string) =>
     !!a.trim() && a.trim().toLowerCase() === b.trim().toLowerCase();
@@ -215,7 +223,7 @@ export function formatPhone(value: string): string {
 }
 
 /** Spaces and hyphens that keep a phone number on one line. */
-const unbroken = (phone: string) =>
+export const unbroken = (phone: string) =>
     phone.replace(/ /g, '\u00a0').replace(/-/g, '\u2011');
 
 const describePerson = ({ name, relationship, phone }: FamilyPerson) =>

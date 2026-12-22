@@ -4,6 +4,7 @@ import type {
     FamilyChild,
     FamilySection,
 } from '@sol/student/domain';
+import { readChild } from './child-sections';
 import {
     isSameSection,
     SECTION_NAMES,
@@ -38,7 +39,9 @@ export function describeFamily(
             id: student.id,
             firstName: student.first_name ?? '',
             lastName: student.last_name ?? '',
+            isNew: false,
             different: differences(family, student),
+            details: readChild(student, family.guardians),
         })),
     };
 }

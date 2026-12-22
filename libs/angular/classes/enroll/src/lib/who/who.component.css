@@ -1,0 +1,51 @@
+.child {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    border: 1.5px solid #7c8b76;
+    border-radius: 18px;
+}
+.child:has([aria-checked='true']) {
+    border-color: var(--sol-primary);
+    background: var(--enroll-picked);
+}
+[role='checkbox'] {
+    display: flex;
+    flex: 1 1 200px;
+    align-items: center;
+    gap: 12px;
+    min-width: 0;
+    min-height: 72px;
+    padding: 12px 16px;
+    border: 0;
+    border-radius: 18px;
+    background: none;
+    color: var(--enroll-ink);
+    font: 400 16px var(--sol-font-body);
+    text-align: left;
+    cursor: pointer;
+}
+[role='checkbox']:focus-visible {
+    outline: 3px solid var(--enroll-sun);
+}
+[role='checkbox'] mat-icon {
+    flex: none;
+    color: var(--sol-primary);
+}
+[role='checkbox'] b {
+    display: block;
+    font-size: 19px;
+    overflow-wrap: anywhere;
+}
+.child .notice {
+    flex: 1 1 100%;
+    border-radius: 0 0 16px 16px;
+}
+.account {
+    margin-top: 12px;
+    color: var(--enroll-muted);
+    font-size: 16px;
+}
+.account button {
+    margin-left: -12px;
+}
