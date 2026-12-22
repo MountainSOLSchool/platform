@@ -28,6 +28,46 @@ test.describe('Getting to the new enrollment once it is open', () => {
         await expect(page).toHaveURL(NEW);
     });
 
+    for (const width of [320, 390, 1280]) {
+        test(`Youth and Medic are in plain sight at ${width}px`, async ({
+            page,
+        }) => {
+            await page.setViewportSize({ width, height: 844 });
+            for (const [path, current] of [
+                ['/enroll/classes', 'Youth'],
+                ['/classes/enrollment?classic', 'Youth'],
+                ['/medic/sign-up', 'Medic'],
+            ]) {
+                await page.goto(path, { waitUntil: 'domcontentloaded' });
+                const programs = page.getByRole('navigation', {
+                    name: 'Programs',
+                });
+                await expect(programs.getByRole('link')).toHaveText([
+                    'Youth',
+                    'Medic',
+                ]);
+                await expect(
+                    programs.locator('[aria-current=page]')
+                ).toHaveText(current);
+                const { height } = (await programs
+                    .getByRole('link', { name: 'Medic' })
+                    .boundingBox())!;
+                if (width < 620) expect(height).toBeGreaterThanOrEqual(44);
+                expect(
+                    await page.evaluate(
+                        () =>
+                            document.documentElement.scrollWidth -
+                            window.innerWidth
+                    )
+                ).toBeLessThanOrEqual(0);
+                if (process.env['SHOTS'])
+                    await page.screenshot({
+                        path: `${process.env['SHOTS']}-${width}-${path.split('/')[1]}.png`,
+                    });
+            }
+        });
+    }
+
     test('staff can still open the older one for a family', async ({
         page,
     }) => {
@@ -57,7 +97,7 @@ test.describe('Getting to the new enrollment once it is open', () => {
             await page.getByRole('menuitem', { name: 'Students' }).click();
             await expect(page).toHaveURL(/\/account\/students$/);
             await page.goBack();
-            await openMenu(page);
+            // Nobody looks for medic classes behind an account icon.
             await page.getByRole('link', { name: 'Medic' }).click();
             await expect(page).toHaveURL(/\/medic\/sign-up$/);
             await page.goBack();
