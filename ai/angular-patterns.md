@@ -477,7 +477,7 @@ Built next to the older flow, and takes over from it when switched on (epic #399
 - **Switched off by default.** `isOpen` in `config/newEnrollment` turns it on for everyone. `NewEnrollmentAccess` (`@sol/auth/user`) reads it, once a visit
     - Off: only admins get into `/enroll`; everyone else is sent to the older enrollment (`new-enrollment.guard.ts`). Signing in stays open, so emailed links work and admins can get through
     - On: every link to `/classes/enrollment` leads to `/enroll` (`olderEnrollmentGuard`). `?classic` still opens the older one, and so do its addendum pages, the only place to add extras to a class someone already has
-    - If the check fails, the older one opens
+    - If the check fails or takes over five seconds, the older one opens. `AppComponent` says "Loading…" until the first page is ready
 - **One route per step**, so the back button works and each step can be opened by address: `libs/angular/classes/enroll/src/lib/enroll.routes.ts`
 - **`EnrollStore`** is provided on the route and shared by every step. Data loads through `rxResource`; failures reach the resource, so the page can offer another try: `enroll.store.ts`
 - **Prices come only from `calculateBasket`.** The client decides what to price, never the amount: `basket.ts`

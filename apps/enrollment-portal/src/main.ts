@@ -20,7 +20,6 @@ import { USE_REMOTE_FUNCTIONS } from '@sol/firebase/functions-api';
 import { appRoutes } from './app/app-routes';
 import { AppComponent } from './app/app.component';
 import { environment } from './environments/environment';
-import { provideStoreDevtools } from '@ngrx/store-devtools';
 import {
     provideFirebase,
     provideFireAuth,
@@ -49,9 +48,7 @@ bootstrapApplication(AppComponent, {
         provideZoneChangeDetection(),
         importProvidersFrom(BrowserModule),
         provideAnimations(),
-        provideStoreDevtools({
-            maxAge: 50,
-        }),
+        ...environment.devProviders,
         provideFirebase(getPortalApp, {
             authEmulatorUrl: environment.useEmulators
                 ? 'http://localhost:9099'

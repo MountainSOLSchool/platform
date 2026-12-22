@@ -53,6 +53,10 @@ export class PaymentCollectorComponent implements OnInit {
 
     readonly loading$ = this.store.select(({ token }) => !token);
 
+    hasDetails(): boolean {
+        return this.store.hasDetails();
+    }
+
     ngOnInit(): void {
         this.store.initialize({
             elementSelector: this.COLLECTOR_ELEMENT_SELECTOR,
