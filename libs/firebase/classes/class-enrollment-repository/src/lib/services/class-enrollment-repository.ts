@@ -14,6 +14,13 @@ export class ClassEnrollmentRepository {
         return id;
     }
 
+    static async markClassesSaved(enrollmentId: string): Promise<void> {
+        await this.database
+            .collection('enrollment')
+            .doc(enrollmentId)
+            .update({ areClassesSaved: true });
+    }
+
     private static get database(): Firestore {
         return DatabaseUtility.getDatabase();
     }

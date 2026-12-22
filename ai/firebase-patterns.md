@@ -172,6 +172,10 @@ The tests prove a declaration is enforced, not that it's the right one. Check th
 
 **App entry point**: `apps/functions/src/index.ts`
 
+### Scheduled Functions
+
+Use `onSchedule`, as in `libs/firebase/enrollment-functions/check-unfinished-checkouts/`. Deploying one needs `roles/cloudscheduler.admin` on the `github-deployer` account, in dev and production. The emulator never runs them: tests call `runScheduled` (`apps/functions-integration-tests/src/utils/endpoint-access.ts`).
+
 ### Path Mapping
 
 Add to `tsconfig.base.json` paths section.

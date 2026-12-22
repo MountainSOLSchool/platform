@@ -88,6 +88,21 @@ export function sendEnrollmentEmail(
     );
 }
 
+const RUN_SCHEDULED = `
+    const functions = await import(process.argv[1]);
+    await functions[process.argv[2]].run({});
+    process.exit();
+`;
+
+/** Runs a scheduled function now. The emulator never runs them. */
+export function runScheduled(name: string): void {
+    execFileSync(
+        process.execPath,
+        ['--input-type=module', '--eval', RUN_SCHEDULED, BUNDLE, name],
+        { env: bundleEnvironment(), stdio: ['ignore', 'ignore', 'inherit'] }
+    );
+}
+
 /**
  * Serves every endpoint from one process, against the running Firestore and
  * Auth emulators. The Functions emulator starts a process per function, so

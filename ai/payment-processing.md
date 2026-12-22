@@ -443,7 +443,7 @@ The new enrollment (`/enroll`, #399) pays for several children at once: one Brai
 
 - **The page makes the checkout id** and sends the same one again after any answer that leaves doubt (`mayHavePaid`), so nobody is charged twice. The server answers a finished checkout from its record.
 - **When we can't tell if a payment went through**, the family's place stays taken. The next try looks the payment up by order id first.
-- **`PAID BUT NOT ENROLLED` in the logs** means a charge could neither be saved nor cancelled. A person has to fix it in Braintree.
+- **`PAID BUT NOT ENROLLED` in the logs** means a charge could neither be saved nor cancelled. A person has to fix it in Braintree. Staff are emailed about it: see [Unfinished Checkouts](#unfinished-checkouts).
 - **Never call `braintree.refund(id)` without an amount for a shared payment**: it refunds every child. `isPaymentShared` says which are. Braintree can't refund part of a payment until it settles.
 - **`finalCost` goes down with partial refunds**; `paidAmount` and `refundedAmount` keep what was paid and given back. `splitRefunds` divides Braintree's refund totals between children.
 - **Each child is priced on their own** and the shares add up to the total (`_priceCheckout`), because refunds depend on it. Bundles count one child's classes
@@ -451,3 +451,13 @@ The new enrollment (`/enroll`, #399) pays for several children at once: one Brai
 - **Refunds after a shared discount**: `sharedDiscountIds` on an enrollment names the discounts a sibling helped to reach. Cancelling one child refunds what was paid for them, and the others keep theirs. A partial refund leaves the discount on the classes that child keeps; `minimumMetFor` in `previewPartialRevoke` is the one line that decides that. Staff can change the suggested amount
 
 **Tests**: failures around the charge in `till.spec.ts`, everything else in `apps/functions-integration-tests/src/tests/checkout.spec.ts`, and the real Braintree sandbox in `src/sandbox/`. In the emulator, nonces starting with `fake-processor-declined` or `fake-gateway-rejected-fraud` are refused.
+
+## Unfinished Checkouts
+
+`checkUnfinishedCheckouts` (`libs/firebase/enrollment-functions/check-unfinished-checkouts/`) runs every morning at 8 Eastern and emails info@mountainsol.org about checkouts that stopped partway. It repairs nothing.
+
+- **New enrollment**: a family still `paying` after 15 minutes. Its payment is found by order id.
+- **Current enrollment** (`enroll`, `enrollAddendum`): a `pending` record from the last 7 days with no result after 15 minutes, or an enrolled one whose `areClassesSaved` is still `false`, so the child may be missing from a class roster.
+- **No order id in the current enrollment, on purpose**: Braintree rejects a repeat sale only when the order id matches too, so an id per try would let a double click charge twice. The payment is matched by email, amount and time instead, and must not belong to another enrollment.
+- **One email per problem**: the `mail` document's id is made from the problem and the checkout, so a repeat isn't sent.
+- **If Braintree can't be reached**, nothing is sent for that checkout and the run fails. Google Cloud retries it up to three times, and the next morning's run looks again.
