@@ -1,0 +1,6 @@
+{
+    "name": "@sol/firebase/enrollment-functions/check-unfinished-checkouts",
+    "version": "0.0.1",
+    "dependencies": {},
+    "private": true
+}

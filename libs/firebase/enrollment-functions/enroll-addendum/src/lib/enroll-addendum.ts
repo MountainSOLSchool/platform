@@ -265,12 +265,13 @@ export const enrollAddendum = Functions.endpoint
                 await StudentRepository.update(updatedStudentDbEntry);
             }
 
-            await ClassEnrollmentRepository.create({
+            const enrolledId = await ClassEnrollmentRepository.create({
                 ...enrollmentRecord,
                 relatedId: pendingEnrollmentId,
                 studentId: student.id,
                 transactionId: transaction?.id ?? '',
                 status: 'enrolled',
+                areClassesSaved: false,
             });
 
             // Add student to NEW classes
@@ -331,6 +332,11 @@ export const enrollAddendum = Functions.endpoint
                     'Some addendum class enrollments failed after payment:',
                     failedClasses
                 );
+            } else {
+                // They're enrolled, so a failure here only means a false alert.
+                await ClassEnrollmentRepository.markClassesSaved(
+                    enrolledId
+                ).catch(console.error);
             }
 
             response.send({
