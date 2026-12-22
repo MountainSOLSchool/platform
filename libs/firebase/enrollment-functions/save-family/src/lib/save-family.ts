@@ -33,7 +33,9 @@ export const saveFamily = Functions.endpoint
         const result = await FamilyRepository.save(user.uid, studentIds, {
             changes,
             alsoUpdate: alsoUpdate ?? {},
-            shown: Array.isArray(shown) ? shown : undefined,
+            shown: Array.isArray(shown)
+                ? shown.filter((section) => typeof section === 'string')
+                : undefined,
             screen,
         });
         if ('problems' in result) {

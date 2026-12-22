@@ -635,10 +635,12 @@ export class FamilyRepository {
         );
         const now = new Date();
         const all = [
-            ...children.map((child, index) => ({
+            ...children.map((child) => ({
                 ...child,
                 isReviewDue: isReviewDue(
-                    stored.students[index],
+                    stored.students.find(({ id }) => id === child.id) ?? {
+                        id: child.id,
+                    },
                     stored.enrolled.get(child.id)?.firstAt,
                     now
                 ),
