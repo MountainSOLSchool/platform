@@ -1,0 +1,15 @@
+{
+    "name": "classes-class-pages",
+    "$schema": "../../../../node_modules/nx/schemas/project-schema.json",
+    "sourceRoot": "libs/ts/classes/class-pages/src",
+    "projectType": "library",
+    "tags": ["scope:classes"],
+    "targets": {
+        "preview": {
+            "executor": "nx:run-commands",
+            "options": {
+                "command": "npx tsx --tsconfig tsconfig.base.json libs/ts/classes/class-pages/src/sample/preview.ts"
+            }
+        }
+    }
+}

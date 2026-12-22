@@ -122,6 +122,9 @@ Payment domain types (used by both frontend and backend):
 - `payment-request.ts` - Request types (ServicePaymentRequest, DonationRequest)
 - `payment-result.ts` - PaymentResult type
 
+#### `/libs/ts/classes/class-pages/`
+Public class pages at `/our-classes`, as plain HTML that search engines can read. `respond.ts` turns an address and the published classes into a page and reads no database, so the preview, tests and a future Cloud Function share it. **Prototype: nothing serves it yet.** See its `README.md` for the preview and the steps to go live.
+
 ### Firebase Libraries (`/libs/firebase`)
 
 #### `/libs/firebase/payments/`

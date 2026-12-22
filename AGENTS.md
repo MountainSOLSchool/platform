@@ -239,6 +239,7 @@ libs/
     functions-api/            # Low-level functions client
     config/                   # Configuration
   ts/                         # Framework-agnostic TypeScript
+    classes/class-pages/      # Public class pages for search engines (prototype, not served yet)
     firebase/
       api-types/              # Shared request/response types (frontend + backend)
     payments/domain/          # Shared payment types
