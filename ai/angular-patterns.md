@@ -696,3 +696,11 @@ Always type function call responses.
 - Don't add error handling for impossible scenarios
 - Trust internal code - only validate at system boundaries
 - Three similar lines > premature abstraction
+
+## Tabs Left Open During a Release
+
+A release replaces every lazy-loaded script, so a tab opened before it can't load a page it hasn't visited. `loadAfterRelease` (`apps/enrollment-portal/src/app/load-after-release.ts`) handles that failed navigation by loading the page from the server, at most once a minute.
+
+- **Anything a family would hate to lose has to survive a reload**: keep it on the server or in storage, not only in a store.
+- **Hosting answers a missing script with `index.html`**, so don't give scripts a long cache time: a browser could keep the wrong file.
+- **Hosting rules in `firebase.json` win over app routes.** `hosting-rules.spec.ts` checks the pages that share a name with a function.

@@ -12,13 +12,14 @@ import {
 } from '@angular/core';
 import { bootstrapApplication, BrowserModule } from '@angular/platform-browser';
 import { provideAnimations } from '@angular/platform-browser/animations';
-import { provideRouter } from '@angular/router';
+import { provideRouter, withNavigationErrorHandler } from '@angular/router';
 import { provideEffects } from '@ngrx/effects';
 import { provideStore } from '@ngrx/store';
 import { authInterceptor } from '@sol/auth/interceptor';
 import { USE_REMOTE_FUNCTIONS } from '@sol/firebase/functions-api';
 import { appRoutes } from './app/app-routes';
 import { AppComponent } from './app/app.component';
+import { loadAfterRelease } from './app/load-after-release';
 import { environment } from './environments/environment';
 import {
     provideFirebase,
@@ -60,7 +61,7 @@ bootstrapApplication(AppComponent, {
         provideHttpClient(withXhr(), withInterceptors([authInterceptor])),
         provideStore(),
         provideEffects(),
-        provideRouter(appRoutes),
+        provideRouter(appRoutes, withNavigationErrorHandler(loadAfterRelease)),
         provideMarkdown(),
         { provide: USAGE_COUNT_URL, useValue: environment.usageCountUrl },
         provideAppInitializer(() => inject(UsageCountService).countPages()),
