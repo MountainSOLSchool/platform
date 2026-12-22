@@ -117,9 +117,9 @@ describe('Family', () => {
             'Wren',
         ]);
         // One of the two is the odd one out; which one is a coin toss here.
-        expect(children.flatMap(({ different }) => different)).toEqual([
-            'pickup',
-        ]);
+        expect(
+            children.flatMap(({ different }) => Object.keys(different))
+        ).toEqual(['pickup']);
         expect(await getFirestoreDoc('families', parent.uid)).toBeUndefined();
     });
 
@@ -145,8 +145,8 @@ describe('Family', () => {
 
     it("keeps a child's own pickup people until the parent includes them", async () => {
         const { children } = await get(parent);
-        const different = children.find((c) => c.different.length > 0)!.id;
-        const shares = children.find((c) => c.different.length === 0)!.id;
+        const different = children.find((c) => c.different.pickup)!.id;
+        const shares = children.find((c) => !c.different.pickup)!.id;
         const pickupOf = async (id: string) =>
             (await getFirestoreDoc('students', id))?.['code_word'];
         const pickup = { codeWord: 'heron', people: [] };
@@ -156,14 +156,21 @@ describe('Family', () => {
             children: expect.arrayContaining([
                 expect.objectContaining({
                     id: different,
-                    different: ['pickup'],
+                    different: {
+                        pickup: expect.objectContaining({
+                            codeWord: 'salamander',
+                        }),
+                    },
                 }),
             ]),
         });
         expect(await pickupOf(shares)).toBe('heron');
         expect(await pickupOf(different)).toBe('salamander');
 
-        await save(parent, { changes: { pickup }, alsoUpdate: [different] });
+        await save(parent, {
+            changes: { pickup },
+            alsoUpdate: { pickup: [different] },
+        });
         expect(await pickupOf(different)).toBe('heron');
     });
 
@@ -217,7 +224,7 @@ describe('Family', () => {
     it("refuses another family's child, and saves nothing", async () => {
         const { status } = await save(parent, {
             changes: { address },
-            alsoUpdate: ['juniper', 'theirs'],
+            alsoUpdate: { address: ['juniper', 'theirs'] },
         });
         expect(status).toBe(403);
         await new Promise((resolve) => setTimeout(resolve, 1000));

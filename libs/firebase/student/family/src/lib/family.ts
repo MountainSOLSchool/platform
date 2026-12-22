@@ -1,4 +1,9 @@
-import type { Family, FamilyChild, FamilySection } from '@sol/student/domain';
+import type {
+    AlsoUpdate,
+    Family,
+    FamilyChild,
+    FamilySection,
+} from '@sol/student/domain';
 import {
     isSameSection,
     SECTION_NAMES,
@@ -33,9 +38,7 @@ export function describeFamily(
             id: student.id,
             firstName: student.first_name ?? '',
             lastName: student.last_name ?? '',
-            different: SECTION_NAMES.filter((section) =>
-                isDifferent(section, family, student)
-            ),
+            different: differences(family, student),
         })),
     };
 }
@@ -59,6 +62,19 @@ function chooseSection<S extends FamilySection>(
 const lastReviewed = (student: StoredStudent): string =>
     student.last_reviewed_student_info_timestamp ?? '';
 
+function differences(
+    family: Partial<Family>,
+    student: StoredStudent
+): Partial<Family> {
+    const different: Partial<Family> = {};
+    for (const section of SECTION_NAMES) {
+        if (isDifferent(section, family, student)) {
+            setSection(different, section, SECTIONS[section].read(student));
+        }
+    }
+    return different;
+}
+
 /** A child with nothing filled in is missing the family's details, not different. */
 function isDifferent<S extends FamilySection>(
     section: S,
@@ -78,13 +94,13 @@ export function planStudentUpdates(
     before: Partial<Family>,
     changes: Partial<Family>,
     students: Array<StoredStudent>,
-    alsoUpdate: Array<string>
+    alsoUpdate: AlsoUpdate
 ): Array<{ id: string; fields: Partial<StoredStudent> }> {
     return students.flatMap((student) => {
         const fields = Object.assign(
             {},
             ...SECTION_NAMES.map((section) =>
-                alsoUpdate.includes(student.id) ||
+                alsoUpdate[section]?.includes(student.id) ||
                 !isDifferent(section, before, student)
                     ? writeSection(section, changes, student)
                     : {}

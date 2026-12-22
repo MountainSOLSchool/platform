@@ -478,6 +478,82 @@ export async function seedReturningStudent(uid: string): Promise<void> {
 }
 
 /**
+ * Two brothers and sisters for `uid`. They share everything except who may
+ * pick them up. Returns their ids.
+ */
+export async function seedSiblings(
+    uid: string
+): Promise<{ juniper: string; wren: string }> {
+    const contact = (name: string, relationship: string, phone: string) => ({
+        first_name: name,
+        last_name: '',
+        relationship,
+        phone,
+        email: '',
+    });
+    const child = (firstName: string, pickup: string, reviewed: string) => ({
+        first_name: firstName,
+        last_name: 'Alder',
+        birth_date: '2015-06-15T12:00:00.000Z',
+        school: 'Sample Elementary',
+        primary_first_name: 'Robin',
+        primary_last_name: 'Alder',
+        primary_email: 'robin@e2e.test',
+        primary_phone: '(304) 555-0142',
+        student_address: '12 Sample St',
+        student_city: 'Morgantown',
+        student_state: 'WV',
+        student_zip: '26505',
+        guardians: [
+            {
+                ...contact('Robin Alder', 'Mother', '(304) 555-0142'),
+                email: 'robin@e2e.test',
+                resides_with_student: true,
+            },
+        ],
+        code_word: 'heron',
+        authorized_pick_up_contacts: [
+            contact(pickup, 'Friend', '(304) 555-0117'),
+        ],
+        emergency_contacts: [
+            contact('May Alder', 'Aunt', '(304) 555-0118'),
+            contact('Ben Finch', 'Neighbor', '(304) 555-0163'),
+        ],
+        doctor: 'Dr. Sample',
+        doctor_phone: '(304) 555-0190',
+        insurance_company: 'Sample Health',
+        insurance_id: 'S-1',
+        does_not_have_insurance: false,
+        medications: [],
+        allergies: 'Bees',
+        has_life_threatening_allergies: true,
+        last_reviewed_student_info_timestamp: reviewed,
+    });
+    const ids = { juniper: `${uid}-juniper`, wren: `${uid}-wren` };
+    const now = new Date();
+    await setFirestoreDoc(
+        'students',
+        ids.juniper,
+        child('Juniper', 'Pat Rowan', now.toISOString())
+    );
+    await setFirestoreDoc(
+        'students',
+        ids.wren,
+        child('Wren', 'Grandpa Joe', new Date(0).toISOString())
+    );
+    for (const studentId of Object.values(ids)) {
+        await setFirestoreDoc('enrollment', `enrollment-${studentId}`, {
+            userId: uid,
+            studentId,
+            status: 'enrolled',
+            classes: [],
+            timestamp: new FirestoreTimestamp(new Date(0)),
+        });
+    }
+    return ids;
+}
+
+/**
  * Fixtures for the admin contact-lists page: two siblings on a listed class who
  * share a primary contact (and carry a second guardian), plus one family whose
  * only class is unlisted.

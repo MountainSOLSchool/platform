@@ -30,10 +30,13 @@ export interface Family {
 
 export type FamilySection = keyof Family;
 
+/** Children to change in a section even though theirs is different. */
+export type AlsoUpdate = Partial<Record<FamilySection, Array<string>>>;
+
 export interface FamilyChild {
     id: string;
     firstName: string;
     lastName: string;
-    /** Sections where this child's details are not the family's. */
-    different: Array<FamilySection>;
+    /** This child's own version of the sections that aren't the family's. */
+    different: Partial<Family>;
 }

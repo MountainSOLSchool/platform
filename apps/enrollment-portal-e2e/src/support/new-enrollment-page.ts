@@ -98,4 +98,33 @@ export class NewEnrollmentPage {
         ).toBeVisible();
         await expect(this.page.getByText(email)).toBeVisible();
     }
+
+    async save(): Promise<void> {
+        await this.page
+            .getByRole('button', { name: 'Save and continue' })
+            .click();
+    }
+
+    async expectScreen(title: string): Promise<void> {
+        await expect(
+            this.page.getByRole('heading', { level: 1, name: title })
+        ).toBeVisible();
+        await expect(this.page.getByText('Loading your details')).toHaveCount(
+            0
+        );
+    }
+
+    /** Boxes for one person, such as "Emergency contact 2". */
+    person(title: string): Locator {
+        return this.page.getByRole('group', { name: title });
+    }
+
+    async fillPerson(
+        title: string,
+        answers: Record<string, string>
+    ): Promise<void> {
+        for (const [label, answer] of Object.entries(answers)) {
+            await this.person(title).getByLabel(label).fill(answer);
+        }
+    }
 }

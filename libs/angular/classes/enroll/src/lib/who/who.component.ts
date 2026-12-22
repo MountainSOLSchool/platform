@@ -12,7 +12,7 @@ import { UserService } from '@sol/auth/user';
 import { describeProblem } from '../sign-in/sign-in-problem';
 import { SignInService } from '../sign-in/sign-in.service';
 
-/** Signed in. Choosing children comes next (#392, #393). */
+/** Signed in. Choosing children comes here next (#393). */
 @Component({
     changeDetection: ChangeDetectionStrategy.OnPush,
     selector: 'sol-who-step',
@@ -44,13 +44,7 @@ import { SignInService } from '../sign-in/sign-in.service';
         <button mat-button type="button" (click)="signOut()">
             Not you? Sign out
         </button>
-        <p class="notice">
-            <b>We're still building the rest.</b> Your classes are saved on this
-            device. To enroll today, use our current enrollment page.
-        </p>
-        <a mat-flat-button routerLink="/classes/enrollment"
-            >Go to current enrollment</a
-        >
+        <a mat-flat-button routerLink="/enroll/details">Continue</a>
     `,
     styleUrl: '../sign-in/sign-in.css',
 })

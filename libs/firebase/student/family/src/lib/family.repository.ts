@@ -1,6 +1,10 @@
 import { DatabaseUtility } from '@sol/firebase/database';
-import type { Family } from '@sol/student/domain';
-import { checkFamily, FamilyProblem } from './check-family';
+import {
+    AlsoUpdate,
+    checkFamily,
+    Family,
+    FamilyProblem,
+} from '@sol/student/domain';
 import { describeFamily, FamilyView, planStudentUpdates } from './family';
 import { StoredStudent } from './family-sections';
 
@@ -32,7 +36,7 @@ export class FamilyRepository {
     static async save(
         userId: string,
         studentIds: Array<string>,
-        request: { changes: unknown; alsoUpdate: Array<string> }
+        request: { changes: unknown; alsoUpdate: AlsoUpdate }
     ): Promise<SaveFamilyResult> {
         const { changes, problems } = checkFamily(request.changes);
         if (problems.length > 0) return { problems };

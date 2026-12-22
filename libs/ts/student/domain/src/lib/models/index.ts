@@ -8,6 +8,7 @@ export { type StudentSignInRecordPropertyNames } from './student-sign-in-record-
 export { type StudentRecord } from './student-record.type';
 export { type ContactDbEntry } from './contact-db-entry.type';
 export {
+    type AlsoUpdate,
     type Family,
     type FamilyChild,
     type FamilyGuardian,
