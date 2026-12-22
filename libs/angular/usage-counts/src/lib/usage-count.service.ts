@@ -73,7 +73,7 @@ export class UsageCountService {
 }
 
 /** `/classes/enrollment/addendum/:enrollmentId`, never the real id. */
-function routePattern(root: ActivatedRouteSnapshot): string {
+export function routePattern(root: ActivatedRouteSnapshot): string {
     const parts: Array<string> = [];
     for (
         let route: ActivatedRouteSnapshot | null = root;
