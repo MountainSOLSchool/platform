@@ -472,9 +472,12 @@ Every place people sign in uses `SignInFormComponent` from `@sol/auth/login`: th
 
 ### The New Enrollment (`/enroll`)
 
-Built next to the current flow and not linked from anywhere until it replaces it (epic #399).
+Built next to the older flow, and takes over from it when switched on (epic #399).
 
-- **Switched off by default.** `isOpen` in `config/newEnrollment` turns it on; until then only admins get in and everyone else is sent to the current enrollment: `new-enrollment.guard.ts`. Signing in stays open, so emailed links work and admins can get through
+- **Switched off by default.** `isOpen` in `config/newEnrollment` turns it on for everyone. `NewEnrollmentAccess` (`@sol/auth/user`) reads it, once a visit
+    - Off: only admins get into `/enroll`; everyone else is sent to the older enrollment (`new-enrollment.guard.ts`). Signing in stays open, so emailed links work and admins can get through
+    - On: every link to `/classes/enrollment` leads to `/enroll` (`olderEnrollmentGuard`). `?classic` still opens the older one, and so do its addendum pages, the only place to add extras to a class someone already has
+    - If the check fails, the older one opens
 - **One route per step**, so the back button works and each step can be opened by address: `libs/angular/classes/enroll/src/lib/enroll.routes.ts`
 - **`EnrollStore`** is provided on the route and shared by every step. Data loads through `rxResource`; failures reach the resource, so the page can offer another try: `enroll.store.ts`
 - **Prices come only from `calculateBasket`.** The client decides what to price, never the amount: `basket.ts`
@@ -486,7 +489,7 @@ Built next to the current flow and not linked from anywhere until it replaces it
 - **Two-year review**: children who are due (`isReviewDue`) get "Still correct" or "Change" on every part of the details list. `describeEveryAnswer()` makes those from the questions themselves, so a parent never confirms something they weren't shown. The short summaries (`describeChild`, `describeSection`) leave things out: don't use them for this
 - **What's left to do** before paying is worked out once, in `enroll-steps.ts`. The class picker uses it to skip steps that are already done
 - **Adding a class later** (`/enroll/add/:child`, the button in confirmation emails) chooses the child and goes to the classes. Someone signed out keeps that in mind through sign-in as `?add=` (`after-sign-in.ts`), which only ever leads to `/enroll/add`
-- **Permissions** (`permissions/`): nothing is ticked or typed for the parent, and new wording clears the ticks. `FamilyStore.signature` only counts when it covers every child who's going. Admins edit the wording at `/admin/permissions` (`libs/angular/admin/permissions`), which isn't in the menu until the new flow replaces the current one
+- **Permissions** (`permissions/`): nothing is ticked or typed for the parent, and new wording clears the ticks. `FamilyStore.signature` only counts when it covers every child who's going. Admins edit the wording at `/admin/permissions` (`libs/angular/admin/permissions`)
 - **`requestOrThrow()`** from `@sol/angular/request` lets a failed call reach the page. `callFn` and `declareFunction` drop failures, so a page waiting on them waits forever
 - **Who takes which class** is asked only when several children are going, and is saved with their progress on the server: `takersOf()` in `pay/order.ts`
 - **Paying** (`pay/`): the server prices and charges. `refusals.ts` says what went wrong, whether money moved, and what to do. See [Payment Processing](./payment-processing.md#checkout-for-several-children)

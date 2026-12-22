@@ -122,21 +122,23 @@ const SCREENS: Array<Omit<FamilyScreen, 'key' | 'check'>> = [
     {
         id: 'pickup',
         title: 'Picking up',
-        intro: 'Who else may pick up your children? You can leave this empty.',
+        intro: 'How we make sure your children go home with the right person.',
         sections: ['pickup'],
         parts: [
             text({
                 path: 'pickup.codeWord',
                 label: 'Pickup code word',
-                hint: 'Anyone picking up has to say this word.',
+                hint: 'Choose one word for all your children. Anyone picking them up has to say it.',
             }),
             {
                 type: 'list',
                 question: {
                     path: 'pickup.people',
+                    title: 'Who else may pick them up?',
+                    intro: "Tap an emergency contact or add someone else. Skip this if it's only you.",
                     fewest: 0,
                     item: 'Pickup person',
-                    add: 'Add someone else who may pick up',
+                    add: 'Add someone else',
                     each: [
                         NAME,
                         {

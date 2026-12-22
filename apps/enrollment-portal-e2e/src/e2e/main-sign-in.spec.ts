@@ -80,7 +80,7 @@ test.describe('Main sign-in page', () => {
         await createUser(email, PASSWORD);
         await page.goto('/user/login?next=https://elsewhere.test/');
         await new NewEnrollmentPage(page).signInWithPassword(email, PASSWORD);
-        await expect(page).toHaveURL(/localhost:4200\/classes\/enrollment/);
+        await expect(page).toHaveURL(/localhost:4200\/enroll\/classes/);
     });
 
     test('Google can be connected, and a password link is sent once', async ({

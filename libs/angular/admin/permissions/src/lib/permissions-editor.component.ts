@@ -18,10 +18,7 @@ import { PermissionFormComponent } from './permission-form.component';
             What parents read and sign in the new enrollment. Ask a lawyer to
             review any change.
         </p>
-        <p>
-            <b>The current enrollment page isn't affected.</b> It keeps its own
-            wording until the new enrollment replaces it.
-        </p>
+        <p>The older enrollment page keeps its own wording.</p>
         @if (wording.hasValue()) {
             @let shown = wording.value();
             @for (permission of shown.permissions; track permission.id) {
