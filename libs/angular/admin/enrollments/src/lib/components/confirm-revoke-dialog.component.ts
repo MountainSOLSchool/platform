@@ -18,6 +18,8 @@ export interface ConfirmRevokeDialogData {
     enrollmentId: string;
     studentName: string;
     finalCost: number;
+    /** Other students the same payment was for. */
+    paidWith?: string;
     classes: Array<{ id: string; semesterId: string }>;
 }
 
@@ -50,6 +52,13 @@ interface ClassSelection {
                 <strong>{{ data.studentName }}</strong
                 >:
             </p>
+            @if (data.paidWith) {
+                <p class="shared-note">
+                    One payment also covered {{ data.paidWith }}, who won't be
+                    affected. Refunding {{ data.studentName }} alone only works
+                    once about two days have passed since the payment.
+                </p>
+            }
 
             @if (loading()) {
                 <div class="loading">
@@ -183,6 +192,11 @@ interface ClassSelection {
                 border: 1px solid #ccc;
                 border-radius: 4px;
                 font-size: 14px;
+            }
+            .shared-note {
+                padding: 0.75rem;
+                background: var(--sol-surface-variant, #f5f5f5);
+                border-radius: 4px;
             }
             .revoke-note {
                 margin: 0.5rem 0 0;

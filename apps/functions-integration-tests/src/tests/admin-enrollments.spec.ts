@@ -105,6 +105,36 @@ describe('Admin Enrollments', () => {
         await clearFirestoreEmulator();
     });
 
+    it('names the other children the same payment was for', async () => {
+        const together = { checkoutId: 'c-1', transactionId: 't-1' };
+        for (const [id, studentName, overrides] of [
+            ['fern', 'Fern Alder', together],
+            ['wren', 'Wren Alder', { ...together, status: 'revoked' }],
+            ['later', 'Later Alder', { ...together, transactionId: 't-2' }],
+            ['alone', 'Alone Finch', { transactionId: 't-1' }],
+            ['free-1', 'Free One', { checkoutId: 'c-2', transactionId: '' }],
+            ['free-2', 'Free Two', { checkoutId: 'c-2', transactionId: '' }],
+        ] as const)
+            await setFirestoreDoc(
+                'enrollment',
+                id,
+                makeEnrollmentDoc(nonAdminUser.uid, {
+                    studentName,
+                    ...overrides,
+                })
+            );
+        const { data } = await callFunction<void, SemesterEnrollment[]>({
+            functionName: 'adminEnrollments',
+            idToken: adminUser.idToken,
+        });
+        const paidWith = (id: string) =>
+            findEnrollment(data, id)?.paidTogetherWith;
+        expect(paidWith('fern')).toEqual(['Wren Alder']);
+        expect(paidWith('wren')).toEqual(['Fern Alder']);
+        for (const id of ['later', 'alone', 'free-1', 'free-2'])
+            expect(paidWith(id)).toEqual([]);
+    });
+
     describe('Auth guard', () => {
         it('should reject unauthenticated requests', async () => {
             const result = await callFunction<void, SemesterEnrollment[]>({
