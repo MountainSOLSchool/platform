@@ -5,7 +5,7 @@ import type {
     PermissionVersion,
     PermissionWording,
 } from '@sol/student/domain';
-import { FIRST_WORDING } from './first-wording';
+import { ARE_SUMMARIES_APPROVED, FIRST_WORDING } from './first-wording';
 import { renderSignedCopy } from './signed-copy';
 
 /** Kept forever, with the wording itself, so later edits can't change it. */
@@ -26,6 +26,7 @@ type Transaction = FirebaseFirestore.Transaction;
  * signatures are in `signatures`. Neither is ever changed.
  */
 export class PermissionRepository {
+    /** As parents see it, and sign it. */
     static async getCurrent(
         transaction?: Transaction
     ): Promise<Array<PermissionDocument>> {
@@ -37,17 +38,17 @@ export class PermissionRepository {
                 const { docs } = await (transaction
                     ? transaction.get(latest)
                     : latest.get());
-                if (docs.length === 0) return first;
+                if (docs.length === 0) return asShown(first);
                 const { version, title, summary, text, publishedAt } =
                     docs[0].data() as PermissionDocument;
-                return {
+                return asShown({
                     id: first.id,
                     version,
                     title,
                     summary,
                     text,
                     publishedAt,
-                };
+                });
             })
         );
     }
@@ -62,7 +63,8 @@ export class PermissionRepository {
             const current = await this.getCurrent(transaction);
             if (!current.some(isSameVersion(replaces))) return undefined;
             const document: PermissionDocument = {
-                ...wording,
+                // Kept out now, so approving the others can't reveal it.
+                ...asShown(wording),
                 id: replaces.id,
                 version: replaces.version + 1,
                 publishedAt: new Date().toISOString(),
@@ -129,3 +131,6 @@ const isSameVersion =
     (a: PermissionVersion) =>
     (b: PermissionVersion): boolean =>
         a.id === b.id && a.version === b.version;
+
+const asShown = <T extends PermissionWording>(wording: T): T =>
+    ARE_SUMMARIES_APPROVED ? wording : { ...wording, summary: [] };

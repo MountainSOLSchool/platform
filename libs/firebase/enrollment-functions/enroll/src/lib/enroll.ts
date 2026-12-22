@@ -180,13 +180,14 @@ export const enroll = Functions.endpoint
                 ? StudentRepository.update(updatedStudentDbEntry)
                 : StudentRepository.create(updatedStudentDbEntry));
 
-            await ClassEnrollmentRepository.create({
+            const enrolledId = await ClassEnrollmentRepository.create({
                 ...enrollmentRecord,
                 relatedId: studentEnrollmentId,
                 studentId: studentRef.id,
                 transactionId: transaction?.id ?? '',
                 releaseSignatures,
                 status: 'enrolled',
+                areClassesSaved: false,
             });
 
             const enrollmentResults = await Promise.allSettled(
@@ -211,6 +212,11 @@ export const enroll = Functions.endpoint
                     'Some class enrollments failed after payment:',
                     failedClasses
                 );
+            } else {
+                // They're enrolled, so a failure here only means a false alert.
+                await ClassEnrollmentRepository.markClassesSaved(
+                    enrolledId
+                ).catch(console.error);
             }
 
             response.send({

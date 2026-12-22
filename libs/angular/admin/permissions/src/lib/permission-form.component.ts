@@ -65,16 +65,18 @@ type PublishState =
                         (input)="title.set($any($event.target).value)"
                     />
                 </mat-form-field>
-                <mat-form-field appearance="outline">
-                    <mat-label>Short version</mat-label>
-                    <textarea
-                        matInput
-                        rows="5"
-                        [value]="summary()"
-                        (input)="summary.set($any($event.target).value)"
-                    ></textarea>
-                    <mat-hint>One point per line</mat-hint>
-                </mat-form-field>
+                @if (canWriteSummary()) {
+                    <mat-form-field appearance="outline">
+                        <mat-label>Short version</mat-label>
+                        <textarea
+                            matInput
+                            rows="5"
+                            [value]="summary()"
+                            (input)="summary.set($any($event.target).value)"
+                        ></textarea>
+                        <mat-hint>One point per line</mat-hint>
+                    </mat-form-field>
+                }
                 <mat-form-field appearance="outline">
                     <mat-label>Full text</mat-label>
                     <textarea
@@ -144,6 +146,7 @@ export class PermissionFormComponent {
     private readonly functions = inject(FirebaseFunctionsService);
 
     readonly permission = input.required<PermissionDocument>();
+    readonly canWriteSummary = input(false);
     readonly published = output<PermissionDocument>();
 
     protected readonly title = linkedSignal(() => this.permission().title);
@@ -179,8 +182,9 @@ export class PermissionFormComponent {
             problem
                 ? {
                       status: 'error',
-                      message:
-                          'Fill in the title, 1 to 10 short points, and the full text.',
+                      message: this.canWriteSummary()
+                          ? 'Fill in the title and the full text, with 10 short points or fewer.'
+                          : 'Fill in the title and the full text.',
                   }
                 : { status: 'confirming' }
         );

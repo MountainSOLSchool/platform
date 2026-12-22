@@ -34,7 +34,7 @@ test.describe('New enrollment: signing in', () => {
         await new NewEnrollmentPage(tab).expectTotal('$100');
 
         // The first tab notices and can carry on too.
-        await page.getByRole('link', { name: 'Continue' }).click();
+        await page.getByRole('button', { name: 'Continue' }).click();
         await enroll.expectSignedInAs(email);
     });
 
@@ -80,7 +80,7 @@ test.describe('New enrollment: signing in', () => {
         await page.getByLabel('Email').fill(email);
         await page.getByRole('button', { name: 'Sign in' }).click();
         await expect(page.getByRole('alert')).toContainText('already used');
-        await page.getByRole('link', { name: 'Get a new link' }).click();
+        await page.getByRole('button', { name: 'Get a new link' }).click();
         await enroll.askForLink(email);
     });
 

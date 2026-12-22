@@ -458,6 +458,18 @@ and nothing is autosaved until the draft lookup after sign-in has finished.
 
 **Reference**: `libs/angular/classes/class-enrollment/src/lib/components/enrollment-workflow/resume-draft.ts`
 
+### Signing In
+
+Every place people sign in uses `SignInFormComponent` from `@sol/auth/login`: the main page (`/user/login`, and `/user/create`, which is the same), the current enrollment's Account step, and the new enrollment. The form signs people in; the page around it decides what's next.
+
+- **`SignInService`** is the only place that talks to Firebase Auth to sign in. `describeProblem()` turns its error codes into words
+- **Emailed links** open the page in `linkPath`, which shows `FinishSignInFormComponent`. The link can open in another tab or on another device, so where to go next has to be in the address (`next-page.ts` in `@sol/auth/user`), never in memory
+- **`next` can hold anything**, because anyone can make a link. `nextPage()` only accepts pages of ours
+- **An emailed link removes an old password** if that email was never verified, and so does Google sign-in for a Gmail address. Same account, but the password stops working. This is Firebase's protection against someone else having made the account. So never add a place that only takes a password. **The local emulator does not imitate it**
+- **Accounts created by mistake**: when a sign-in has just created an account, we ask "Is this your first time?". Saying no deletes only that brand-new account (`discardNewAccount`). Wait for `signedIn` before going on, not for a user to appear
+
+**Reference**: `libs/angular/auth/login/src/lib/sign-in/`, tested in `apps/enrollment-portal-e2e/src/e2e/main-sign-in.spec.ts`
+
 ### The New Enrollment (`/enroll`)
 
 Built next to the current flow and not linked from anywhere until it replaces it (epic #399).
@@ -467,9 +479,7 @@ Built next to the current flow and not linked from anywhere until it replaces it
 - **`EnrollStore`** is provided on the route and shared by every step. Data loads through `rxResource`; failures reach the resource, so the page can offer another try: `enroll.store.ts`
 - **Prices come only from `calculateBasket`.** The client decides what to price, never the amount: `basket.ts`
 - **Only class ids and amounts are kept on the device**: `basket-storage.ts`. The one exception is the email a sign-in link was sent to, kept until the link is used
-- **Signing in** (`sign-in/`): Google by pop-up, emailed links, and existing passwords. `SignInService` is the only place that talks to Firebase Auth; `describeProblem()` turns its error codes into words
-- **An emailed link removes an old password** if that email was never verified, and so does Google sign-in for a Gmail address. Same account and children, but the password stops working. This is Firebase's protection against someone else having made the account. **The local emulator does not imitate it**, so check it on the dev project
-- **Accounts created by mistake**: when a sign-in has just created an account, we ask "Is this your first time?". Saying no deletes only that brand-new account (`discardNewAccount`), so the parent can sign in with their usual email and connect Google to it
+- **Signing in** (`sign-in/`) is the shared form; see [Signing In](#signing-in)
 - **Details** (`details/`): questions are data (`family-screens.ts`, `child-screens.ts`, types in `screen.ts`); `answer-form.component.ts` shows any screen. `checkFamily()` and `checkChild()` from `@sol/student/domain` check answers on the page and again on the server, so the rules can't drift apart
 - **Unfinished answers** go to the server a moment after typing stops, never on the device, and are forgotten when the screen is saved. `family.store.ts` sends one request at a time, so older answers can't replace newer ones
 - **Never guess a health or permission answer.** One that was never given stays blank, and "Same as" a sibling never covers health
