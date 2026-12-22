@@ -1,4 +1,5 @@
 import { Timestamp } from 'firebase-admin/firestore';
+import type { PaymentRefusal } from '@sol/payments/domain';
 
 export type ClassEnrollmentDbo = {
     id?: string;
@@ -17,6 +18,7 @@ export type ClassEnrollmentDbo = {
     transactionId?: string;
     status: 'pending' | 'enrolled' | 'failed' | 'revoked';
     failures?: Array<string>;
+    refusal?: PaymentRefusal;
     isSignedUpForSolsticeEmails?: boolean;
     releaseSignatures?: Array<{
         name: string;

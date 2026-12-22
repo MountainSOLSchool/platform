@@ -1,5 +1,5 @@
-import { BraintreeGateway, Environment } from 'braintree';
-import { Braintree } from './braintree.utility';
+import { BraintreeGateway, Environment, Transaction } from 'braintree';
+import { Braintree, paymentRefusal } from './braintree.utility';
 
 jest.mock('braintree', () => ({
     ...jest.requireActual('braintree'),
@@ -89,5 +89,28 @@ describe('Braintree gateway selection', () => {
                 merchantId: 'prod-merchant',
             })
         );
+    });
+});
+
+describe('paymentRefusal', () => {
+    it('keeps only the reason, without blank fields', () => {
+        const transaction = {
+            id: 'refused',
+            amount: '10.00',
+            customer: { email: 'payer@test.com' },
+            status: 'gateway_rejected',
+            gatewayRejectionReason: 'duplicate',
+            processorResponseCode: '',
+            processorResponseText: '',
+        } as unknown as Transaction;
+
+        expect(paymentRefusal(transaction)).toEqual({
+            status: 'gateway_rejected',
+            gatewayRejectionReason: 'duplicate',
+        });
+    });
+
+    it('is undefined when validation failed and there is no transaction', () => {
+        expect(paymentRefusal(undefined)).toBeUndefined();
     });
 });

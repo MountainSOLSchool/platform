@@ -1,6 +1,9 @@
-import { SystemPaymentCategory } from '@sol/payments/domain';
+import {
+    type PaymentRefusal,
+    SystemPaymentCategory,
+} from '@sol/payments/domain';
 import { Functions } from '@sol/firebase/functions';
-import { Braintree } from '@sol/payments/braintree';
+import { Braintree, paymentRefusal } from '@sol/payments/braintree';
 import { DatabaseUtility } from '@sol/firebase/database';
 import { type Firestore } from 'firebase-admin/firestore';
 
@@ -13,6 +16,7 @@ export interface DonationDbo {
     timestamp: Date;
     completedAt?: Date;
     errors?: string[];
+    refusal?: PaymentRefusal;
     source?: 'donation_page_venmo';
     purpose?: string;
     categoryId: string;
@@ -125,6 +129,7 @@ export const donateVenmo = Functions.endpoint
                 await DonationRepository.update(donationId, {
                     status: 'failed',
                     errors: errorMessages,
+                    refusal: paymentRefusal(transaction),
                 });
 
                 response.status(400).send({
