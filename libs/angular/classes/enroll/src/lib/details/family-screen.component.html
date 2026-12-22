@@ -1,0 +1,261 @@
+@if (screen(); as current) {
+    <form novalidate (submit)="submit($event)">
+        <div class="page">
+            <h1 #heading tabindex="-1">{{ current.title }}</h1>
+            @if (current.intro) {
+                <p class="intro">{{ current.intro }}</p>
+            }
+
+            @if (store.loaded.isLoading()) {
+                <p role="status">Loading your details…</p>
+            } @else if (store.loaded.error()) {
+                <p class="notice" role="alert">
+                    We couldn't load your details. Check your connection and try
+                    again.
+                </p>
+                <button
+                    mat-stroked-button
+                    type="button"
+                    (click)="store.loaded.reload()"
+                >
+                    Try again
+                </button>
+            } @else {
+                @if (listedProblems().length > 0) {
+                    <div
+                        #problemSummary
+                        class="problems"
+                        role="alert"
+                        tabindex="-1"
+                    >
+                        <b>{{
+                            listedProblems().length === 1
+                                ? 'One thing to fix'
+                                : listedProblems().length + ' things to fix'
+                        }}</b>
+                        <ul>
+                            @for (
+                                problem of listedProblems();
+                                track problem.field
+                            ) {
+                                <li>
+                                    <button
+                                        type="button"
+                                        (click)="goTo(problem.field)"
+                                    >
+                                        {{ problem.text }}
+                                    </button>
+                                </li>
+                            }
+                        </ul>
+                    </div>
+                }
+
+                @for (part of current.parts; track part) {
+                    @switch (part.type) {
+                        @case ('text') {
+                            <sol-answer-field
+                                [question]="part.question"
+                                [value]="textAt(part.question.path)"
+                                [problem]="problemAt(part.question.path)"
+                                [wasTried]="wasTried()"
+                                (valueChange)="
+                                    answer(part.question.path, $event)
+                                "
+                            />
+                        }
+                        @case ('people') {
+                            @for (
+                                person of peopleIn(part.question);
+                                track $index;
+                                let index = $index
+                            ) {
+                                <fieldset class="card">
+                                    <legend>
+                                        {{ part.question.person }}
+                                        {{ index + 1 }}
+                                    </legend>
+                                    @for (
+                                        question of questionsFor(
+                                            part.question,
+                                            index
+                                        );
+                                        track question.path
+                                    ) {
+                                        <sol-answer-field
+                                            [question]="question"
+                                            [value]="textAt(question.path)"
+                                            [problem]="problemAt(question.path)"
+                                            [wasTried]="wasTried()"
+                                            (valueChange)="
+                                                answer(question.path, $event)
+                                            "
+                                        />
+                                    }
+                                    @if (
+                                        peopleIn(part.question).length >
+                                        part.question.fewest
+                                    ) {
+                                        <button
+                                            mat-button
+                                            type="button"
+                                            [attr.aria-label]="
+                                                'Remove ' +
+                                                (textAt(
+                                                    part.question.path +
+                                                        '.' +
+                                                        index +
+                                                        '.name'
+                                                ) ||
+                                                    part.question.person +
+                                                        ' ' +
+                                                        (index + 1))
+                                            "
+                                            (click)="
+                                                remove(part.question, index)
+                                            "
+                                        >
+                                            Remove
+                                        </button>
+                                    }
+                                </fieldset>
+                            }
+                            @if (pickupSuggestions().length > 0) {
+                                <div class="suggestions">
+                                    <p>May they also pick up?</p>
+                                    @for (
+                                        person of pickupSuggestions();
+                                        track person.name
+                                    ) {
+                                        <button
+                                            mat-stroked-button
+                                            type="button"
+                                            (click)="addSuggested(person)"
+                                        >
+                                            <mat-icon>add</mat-icon>
+                                            {{ person.name }}
+                                        </button>
+                                    }
+                                </div>
+                            }
+                            @if (peopleIn(part.question).length < mostPeople) {
+                                <button
+                                    mat-stroked-button
+                                    type="button"
+                                    (click)="add(part.question)"
+                                >
+                                    {{ part.question.add }}
+                                </button>
+                            }
+                        }
+                        @case ('insurance') {
+                            <fieldset>
+                                <legend>Do you have health insurance?</legend>
+                                <p class="hint">It's fine if you don't.</p>
+                                <div class="choices">
+                                    <button
+                                        type="button"
+                                        [id]="fieldId('insurance.isInsured')"
+                                        [attr.aria-pressed]="
+                                            isInsured() === true
+                                        "
+                                        (click)="
+                                            answer('insurance.isInsured', true)
+                                        "
+                                    >
+                                        Yes
+                                    </button>
+                                    <button
+                                        type="button"
+                                        [attr.aria-pressed]="
+                                            isInsured() === false
+                                        "
+                                        (click)="
+                                            answer('insurance.isInsured', false)
+                                        "
+                                    >
+                                        No
+                                    </button>
+                                </div>
+                                @if (
+                                    wasTried() &&
+                                    problemAt('insurance.isInsured')
+                                ) {
+                                    <p class="explained">Choose one</p>
+                                }
+                            </fieldset>
+                            @if (isInsured() === true) {
+                                @for (
+                                    question of insuranceQuestions;
+                                    track question.path
+                                ) {
+                                    <sol-answer-field
+                                        [question]="question"
+                                        [value]="textAt(question.path)"
+                                        [problem]="problemAt(question.path)"
+                                        [wasTried]="wasTried()"
+                                        (valueChange)="
+                                            answer(question.path, $event)
+                                        "
+                                    />
+                                }
+                            }
+                        }
+                    }
+                }
+
+                @for (
+                    difference of differences();
+                    track difference.childId + difference.section
+                ) {
+                    <fieldset class="difference">
+                        <legend>
+                            {{ difference.name }} has different
+                            {{ sectionNames[difference.section] }}
+                        </legend>
+                        <div>
+                            @for (line of difference.theirs; track $index) {
+                                <p>{{ line }}</p>
+                            }
+                        </div>
+                        <div class="choices">
+                            <button
+                                type="button"
+                                [attr.aria-pressed]="!isIncluded(difference)"
+                                (click)="include(difference, false)"
+                            >
+                                Keep {{ difference.name }}'s
+                            </button>
+                            <button
+                                type="button"
+                                [attr.aria-pressed]="isIncluded(difference)"
+                                (click)="include(difference, true)"
+                            >
+                                Use the ones above
+                            </button>
+                        </div>
+                    </fieldset>
+                }
+
+                @if (couldNotSave()) {
+                    <p class="problems" role="alert">
+                        We couldn't save this. Check your connection and try
+                        again. Your answers are still here.
+                    </p>
+                }
+            }
+        </div>
+        @if (store.loaded.hasValue()) {
+            <div class="bar">
+                <button mat-flat-button type="submit" [disabled]="isSaving()">
+                    {{ isSaving() ? 'Saving…' : 'Save and continue' }}
+                </button>
+            </div>
+        }
+    </form>
+} @else {
+    <div class="page">
+        <h1>We can't find that page</h1>
+        <a mat-flat-button routerLink="/enroll/details">Go to your details</a>
+    </div>
+}

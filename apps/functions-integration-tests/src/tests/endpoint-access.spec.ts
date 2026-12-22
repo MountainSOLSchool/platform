@@ -74,7 +74,7 @@ const PUBLIC_REQUESTS: Record<string, [data: unknown, status: number]> = {
 /** Requests that ask a signed-in endpoint for another family's records. */
 const SIGNED_IN_REQUESTS: Record<string, unknown> = {
     getEnrollmentForAddendum: { enrollmentId },
-    saveFamily: { changes: {}, alsoUpdate: [studentId] },
+    saveFamily: { changes: {}, alsoUpdate: { address: [studentId] } },
 };
 
 const requestWith = (path: string, value: unknown) =>

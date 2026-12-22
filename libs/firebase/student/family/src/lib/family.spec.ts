@@ -100,7 +100,7 @@ describe('describeFamily', () => {
                 id: 'Juniper',
                 firstName: 'Juniper',
                 lastName: 'Alder',
-                different: [],
+                different: {},
             },
         ]);
     });
@@ -117,8 +117,15 @@ describe('describeFamily', () => {
         ]);
         expect(family.address?.street).toBe('9 New Rd');
         expect(children.map(({ different }) => different)).toEqual([
-            ['address'],
-            [],
+            {
+                address: {
+                    street: '12 Sample St',
+                    city: 'Morgantown',
+                    state: 'WV',
+                    zip: '26505',
+                },
+            },
+            {},
         ]);
     });
 
@@ -132,7 +139,7 @@ describe('describeFamily', () => {
             }),
         ]);
         expect(family.address?.street).toBe('12 Sample St');
-        expect(children[1].different).toEqual(['address']);
+        expect(Object.keys(children[1].different)).toEqual(['address']);
     });
 
     it('follows a change made in the current enrollment or by staff', () => {
@@ -141,7 +148,7 @@ describe('describeFamily', () => {
             child('Juniper', { student_address: '9 New Rd' }),
         ]);
         expect(family.address?.street).toBe('9 New Rd');
-        expect(children[0].different).toEqual([]);
+        expect(children[0].different).toEqual({});
     });
 
     it('holds details entered before there are children', () => {
@@ -156,7 +163,7 @@ describe('describeFamily', () => {
             child('Juniper'),
             { id: 'Wren', guardians: [], emergency_contacts: [] },
         ]);
-        expect(children[1].different).toEqual([]);
+        expect(children[1].different).toEqual({});
     });
 });
 
@@ -175,7 +182,7 @@ describe('planStudentUpdates', () => {
             student_zip: '26554',
         };
         expect(
-            planStudentUpdates(before, { address: newAddress }, students, [])
+            planStudentUpdates(before, { address: newAddress }, students, {})
         ).toEqual([
             { id: 'Juniper', fields },
             { id: 'Wren', fields },
@@ -186,7 +193,7 @@ describe('planStudentUpdates', () => {
 
     it("leaves a child's different pickup people alone", () => {
         expect(
-            planStudentUpdates(before, { pickup }, students, []).map(
+            planStudentUpdates(before, { pickup }, students, {}).map(
                 ({ id }) => id
             )
         ).toEqual(['Juniper']);
@@ -194,14 +201,39 @@ describe('planStudentUpdates', () => {
 
     it('changes them when the parent includes that child', () => {
         expect(
-            planStudentUpdates(before, { pickup }, students, ['Wren']).map(
-                ({ id }) => id
-            )
+            planStudentUpdates(before, { pickup }, students, {
+                pickup: ['Wren'],
+            }).map(({ id }) => id)
         ).toEqual(['Juniper', 'Wren']);
     });
 
+    it('includes a child only for the section the parent chose', () => {
+        const [, wren] = planStudentUpdates(
+            before,
+            { pickup, address: newAddress },
+            [
+                students[0],
+                child('Wren', {
+                    authorized_pick_up_contacts: [contact('Grandpa')],
+                    student_address: 'With Dad',
+                }),
+            ],
+            { address: ['Wren'] }
+        );
+        expect(wren.fields).toEqual({
+            student_address: '9 New Rd',
+            student_city: 'Fairmont',
+            student_state: 'WV',
+            student_zip: '26554',
+        });
+    });
+
     it('changes nothing when nothing was sent', () => {
-        expect(planStudentUpdates(before, {}, students, ['Wren'])).toEqual([]);
+        expect(
+            planStudentUpdates(before, {}, students, {
+                pickup: ['Wren'],
+            })
+        ).toEqual([]);
     });
 });
 

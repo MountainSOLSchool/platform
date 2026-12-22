@@ -1,4 +1,4 @@
-import type { Family, FamilyPerson } from '@sol/student/domain';
+import type { Family, FamilyPerson } from '../models/family.interface';
 
 /** Where the problem is, like `guardians.0.phone`, and what to do about it. */
 export interface FamilyProblem {
@@ -12,8 +12,9 @@ const MOST_PEOPLE = 10;
 type Fields = Record<string, unknown>;
 
 /**
- * Copies the known fields out of a request, trimmed, and lists what's wrong.
- * Nothing else in the request can reach a child's record.
+ * Copies the known fields out, trimmed, and lists what's wrong. The page uses
+ * it while a parent types; the server uses it again, so nothing else in a
+ * request can reach a child's record.
  */
 export function checkFamily(changes: unknown): {
     changes: Partial<Family>;

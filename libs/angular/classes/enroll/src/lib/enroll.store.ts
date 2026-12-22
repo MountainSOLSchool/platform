@@ -9,22 +9,13 @@ import {
 } from '@angular/core';
 import { rxResource } from '@angular/core/rxjs-interop';
 import { MountainSolApiService } from '@sol/angular/firebase/api';
-import { RequestedUtility } from '@sol/angular/request';
 import {
     AdditionalInfoPanel,
     SemesterClass,
     SemesterClassGroup,
 } from '@sol/classes/domain';
 import { FirebaseFunctionsService } from '@sol/firebase/functions-api';
-import {
-    filter,
-    map,
-    Observable,
-    of,
-    switchMap,
-    throwError,
-    timer,
-} from 'rxjs';
+import { map, Observable, of, switchMap, timer } from 'rxjs';
 import {
     allClasses,
     BasketRequest,
@@ -36,6 +27,7 @@ import {
     toBasketRequest,
 } from './basket';
 import { readPicks, writePicks } from './basket-storage';
+import { requestOrThrow } from './request-or-throw';
 
 export interface OpenSemester extends SemesterCatalog {
     additionalInfoPanel?: AdditionalInfoPanel;
@@ -227,16 +219,8 @@ export class EnrollStore {
         );
     }
 
-    /** Like `callFn`, but failures reach the resource instead of hanging. */
     private request<T>(name: string, body?: unknown): Observable<T> {
-        return this.functions.call<T>(name, body).pipe(
-            filter(RequestedUtility.isComplete),
-            switchMap((response) =>
-                RequestedUtility.isLoaded(response)
-                    ? of(response)
-                    : throwError(() => new Error(`${name} failed`))
-            )
-        );
+        return requestOrThrow<T>(this.functions, name, body);
     }
 }
 

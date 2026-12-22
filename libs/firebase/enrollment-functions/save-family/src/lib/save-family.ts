@@ -14,18 +14,19 @@ export const saveFamily = Functions.endpoint
     .signedIn()
     .handle<SaveFamilyRequest>(async (request, response) => {
         const user = request.caller;
-        const { changes, alsoUpdate = [] } = request.body.data ?? {};
+        const { changes, alsoUpdate = {} } = request.body.data ?? {};
         const studentIds = await AuthUtility.getUserStudentIds(user);
-        if (
-            !Array.isArray(alsoUpdate) ||
-            !alsoUpdate.every((id) => studentIds.includes(id))
-        ) {
+        const isAllowed = Object.values(alsoUpdate ?? {}).every(
+            (ids: unknown) =>
+                Array.isArray(ids) && ids.every((id) => studentIds.includes(id))
+        );
+        if (!isAllowed) {
             response.status(403).send();
             return;
         }
         const result = await FamilyRepository.save(user.uid, studentIds, {
             changes,
-            alsoUpdate,
+            alsoUpdate: alsoUpdate ?? {},
         });
         if ('problems' in result) {
             // A 200, because callable errors don't carry details to the page.

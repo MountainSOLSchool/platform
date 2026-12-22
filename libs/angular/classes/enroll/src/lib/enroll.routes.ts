@@ -1,5 +1,6 @@
 import { Routes } from '@angular/router';
 import { provideRequests } from '@sol/angular/request';
+import { FamilyStore } from './details/family.store';
 import { EnrollStore } from './enroll.store';
 import { signedIn, signedOut } from './sign-in/sign-in.guards';
 import { EnrollShellComponent } from './shell/enroll-shell.component';
@@ -9,7 +10,7 @@ export const enrollRoutes: Routes = [
     {
         path: '',
         component: EnrollShellComponent,
-        providers: [provideRequests(), EnrollStore],
+        providers: [provideRequests(), EnrollStore, FamilyStore],
         children: [
             { path: '', redirectTo: 'classes', pathMatch: 'full' },
             {
@@ -48,6 +49,26 @@ export const enrollRoutes: Routes = [
                 canActivate: [signedIn],
                 loadComponent: () =>
                     import('./who/who.component').then((m) => m.WhoComponent),
+            },
+            {
+                path: 'details',
+                title: 'Your details | Mountain SOL',
+                data: { step: 'details' },
+                canActivate: [signedIn],
+                loadComponent: () =>
+                    import('./details/details-list.component').then(
+                        (m) => m.DetailsListComponent
+                    ),
+            },
+            {
+                path: 'details/:screen',
+                title: 'Your details | Mountain SOL',
+                data: { step: 'details' },
+                canActivate: [signedIn],
+                loadComponent: () =>
+                    import('./details/family-screen.component').then(
+                        (m) => m.FamilyScreenComponent
+                    ),
             },
         ],
     },

@@ -251,7 +251,7 @@ Always use server timestamps for consistency via `FieldValue.serverTimestamp()`.
 Details that brothers and sisters share (contact, address, guardians, pickup, emergency contacts, doctor, insurance) live in `families/{uid}` and are copied onto each child, so rosters, info sheets and reports keep reading only `students`.
 
 - **Children's records win.** The current enrollment and staff tools change them without knowing about the family. The stored family settles which version is the family's when children differ, and holds details entered before there are children.
-- **A child whose details differ keeps them** when the family is saved, unless the parent names that child in `alsoUpdate`. The difference can matter, such as who may pick them up.
+- **A child whose details differ keeps them** when the family is saved, unless the parent names that child for that section in `alsoUpdate`. The difference can matter, such as who may pick them up.
 - **Whether a guardian lives with a child** stays on the child.
 - `saveFamily` answers 200 with `problems` when something needs fixing, because callable errors can't carry details to the page.
 

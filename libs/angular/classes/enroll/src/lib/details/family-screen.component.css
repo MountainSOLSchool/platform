@@ -1,0 +1,87 @@
+fieldset {
+    min-width: 0;
+    margin: 0;
+    padding: 0;
+    border: 0;
+}
+fieldset.card,
+.difference {
+    display: flex;
+    flex-direction: column;
+    gap: 16px;
+    padding: 16px;
+}
+fieldset.card {
+    border: 1px solid var(--enroll-line);
+}
+.difference {
+    gap: 12px;
+    border-radius: 18px;
+    background: #fdf3d3;
+}
+legend {
+    float: left;
+    width: 100%;
+    margin: 0 0 6px;
+    padding: 0;
+    font-size: 17px;
+    font-weight: 700;
+}
+legend + * {
+    clear: both;
+}
+.difference legend {
+    margin: 0;
+}
+fieldset.card legend {
+    margin: 0;
+    font: 600 22px/1.2 var(--sol-font-heading);
+}
+fieldset.card button {
+    align-self: start;
+    margin-left: -12px;
+}
+.hint {
+    margin-bottom: 8px;
+    color: var(--enroll-muted);
+    font-size: 15px;
+}
+.choices {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 8px;
+}
+.choices button {
+    flex: 1 1 130px;
+    min-height: 52px;
+    padding: 8px 14px;
+    border: 1.5px solid #7c8b76;
+    border-radius: 12px;
+    background: #fff;
+    color: var(--enroll-ink);
+    font: 700 17px var(--sol-font-body);
+    cursor: pointer;
+}
+.choices button[aria-pressed='true'] {
+    border-color: var(--sol-primary);
+    background: var(--enroll-picked);
+}
+.choices button:focus-visible {
+    outline: 3px solid var(--enroll-sun);
+}
+.explained {
+    margin-top: 6px;
+    color: var(--sol-error);
+    font-weight: 700;
+}
+.suggestions {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 8px;
+}
+.suggestions p {
+    width: 100%;
+    font-size: 17px;
+    font-weight: 700;
+}
