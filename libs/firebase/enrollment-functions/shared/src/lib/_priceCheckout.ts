@@ -1,3 +1,4 @@
+import { BuyXClassTypePercentDiscount } from '@sol/classes/domain';
 import { DiscountRepository } from '@sol/classes/repository';
 import type {
     CheckoutChild,
@@ -5,7 +6,10 @@ import type {
     PriceCheckoutRequest,
     PriceCheckoutResponse,
 } from '@sol/ts/firebase/api-types';
-import { _calculateEnrollmentCost } from './_calculateEnrollmentCost';
+import {
+    _calculateEnrollmentCost,
+    type CalculateEnrollmentCostResult,
+} from './_calculateEnrollmentCost';
 
 const MOST_CHILDREN = 10;
 const MOST_CLASSES = 30;
@@ -67,9 +71,10 @@ function readChild(value: unknown): CheckoutChild | undefined {
 }
 
 /**
- * Prices each child on their own and adds them up, so bundles and multi-class
- * discounts count one child's classes, never a brother's or sister's. That
- * also keeps each child's share exact, which refunds depend on.
+ * Prices each child on their own and adds them up, so each child's share is
+ * exact, which refunds depend on. Bundles count one child's classes, because a
+ * bundle is one child taking the whole set. A multi-class discount counts the
+ * whole family's.
  */
 export async function _priceCheckout({
     children,
@@ -80,19 +85,20 @@ export async function _priceCheckout({
         ...discountCodes,
         ...(multiClass?.code ? [multiClass.code] : []),
     ]);
+    const costs: Array<CalculateEnrollmentCostResult> = [];
+    for (const child of children) {
+        const cost = await priceChild(child, codes);
+        if ('error' in cost) return { error: cost.error };
+        costs.push(cost);
+    }
+    const shared = findSharedDiscounts(costs);
     const priced: Array<CheckoutPrice> = [];
-    for (const { classes } of children) {
-        const cost = await _calculateEnrollmentCost({
-            selectedClasses: classes.map(({ id, semesterId, optionIds }) => ({
-                id,
-                semesterId,
-                additionalOptionIds: optionIds,
-            })),
-            discountCodes: codes,
-            userCostsToClassIds: Object.fromEntries(
-                classes.map(({ id, amount }) => [id, amount])
-            ),
-        });
+    for (const [index, child] of children.entries()) {
+        const minimumMetFor = shared[index];
+        const cost =
+            minimumMetFor.length > 0
+                ? await priceChild(child, codes, minimumMetFor)
+                : costs[index];
         if ('error' in cost) return { error: cost.error };
         priced.push({
             total: cents(cost.finalTotal),
@@ -100,6 +106,7 @@ export async function _priceCheckout({
             discounts: cost.discountAmounts.map(({ code, amount }) => ({
                 code,
                 amount: cents(amount),
+                ...(minimumMetFor.includes(code) && { isShared: true }),
             })),
         });
     }
@@ -107,4 +114,51 @@ export async function _priceCheckout({
         total: cents(priced.reduce((sum, { total }) => sum + total, 0)),
         children: priced,
     };
+}
+
+const priceChild = (
+    { classes }: CheckoutChild,
+    discountCodes: Array<string>,
+    minimumMetFor?: Array<string>
+) =>
+    _calculateEnrollmentCost({
+        selectedClasses: classes.map(({ id, semesterId, optionIds }) => ({
+            id,
+            semesterId,
+            additionalOptionIds: optionIds,
+        })),
+        discountCodes,
+        userCostsToClassIds: Object.fromEntries(
+            classes.map(({ id, amount }) => [id, amount])
+        ),
+        minimumMetFor,
+    });
+
+/**
+ * For each child, the multi-class discounts the family reached together. Each
+ * child's place counts, so two in the same class are two. A child with nothing
+ * eligible doesn't share in what the others reached.
+ */
+function findSharedDiscounts(
+    costs: Array<CalculateEnrollmentCostResult>
+): Array<Array<string>> {
+    const discounts = (costs[0]?.discounts ?? []).filter(
+        (discount) =>
+            discount instanceof BuyXClassTypePercentDiscount && discount.active
+    ) as Array<BuyXClassTypePercentDiscount>;
+    const counts = discounts.map((discount) =>
+        costs.map(({ classes, classGroups }) =>
+            discount.countEligible({ classes, groups: classGroups })
+        )
+    );
+    return costs.map((_, child) =>
+        discounts
+            .filter(({ minimum }, index) => {
+                const ofEach = counts[index];
+                const sharing = ofEach.filter((count) => count > 0).length;
+                const ofFamily = ofEach.reduce((sum, count) => sum + count, 0);
+                return ofEach[child] > 0 && sharing > 1 && ofFamily >= minimum;
+            })
+            .map(({ code }) => code)
+    );
 }

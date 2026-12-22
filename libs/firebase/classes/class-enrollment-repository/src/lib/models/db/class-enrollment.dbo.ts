@@ -31,6 +31,8 @@ export type ClassEnrollmentDbo = {
     checkoutId?: string;
     /** Amounts chosen on sliding scales, for pricing it again. */
     userCostsToClassIds?: Record<string, number>;
+    /** Discounts a brother's or sister's classes helped to reach. */
+    sharedDiscountIds?: Array<string>;
     /** What was paid at first. `finalCost` goes down with partial refunds. */
     paidAmount?: number;
     /** Everything given back from this enrollment. */

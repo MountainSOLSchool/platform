@@ -3,6 +3,7 @@ export * from './lib/models/semester-class-group';
 export * from './lib/models/discount/discount';
 export * from './lib/models/discount/amount';
 export * from './lib/models/discount/discount.dbo';
+export * from './lib/models/discount/buy-x-class-type-percent.discount';
 export * from './lib/models/discount/discount-evaluator';
 export * from './lib/models/discount/classes-discount.abstract';
 export * from './lib/models/discount/basket-discount.abstract';

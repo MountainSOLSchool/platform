@@ -20,7 +20,12 @@ export interface CheckoutPrice {
     total: number;
     originalTotal: number;
     /** Only codes that exist. The amount is 0 for one that doesn't apply. */
-    discounts: Array<{ code: string; amount: number }>;
+    discounts: Array<{
+        code: string;
+        amount: number;
+        /** Brothers' and sisters' classes counted toward its minimum. */
+        isShared?: boolean;
+    }>;
 }
 
 export interface PriceCheckoutResponse {

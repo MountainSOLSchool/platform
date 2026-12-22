@@ -246,6 +246,47 @@ test.describe('New enrollment: review and pay', () => {
         expect(await enrollmentsOf(uid)).toEqual([]);
     });
 
+    test('brothers and sisters in one class reach the discount together', async ({
+        page,
+    }) => {
+        await seedClass(LAND.id, {
+            name: LAND.name,
+            cost: 100,
+            class_type: SEED.bundleClassType,
+        });
+        const { enroll } = await signIn(page);
+        await pick(page, enroll, [LAND.name]);
+        const hint = page.getByText('Save 20% when you add 1 more');
+        await expect(hint).toBeVisible();
+        await page.goto('/enroll/who');
+        await enroll.expectScreen("Who's going?");
+        for (const child of ['Juniper Alder', 'Wren Alder']) {
+            await page.getByRole('checkbox', { name: child }).click();
+        }
+        for (const child of ['Juniper', 'Wren']) {
+            const isSaved = page.waitForResponse(
+                (response) => !!response.request().postData()?.includes(LAND.id)
+            );
+            await enroll.choose(LAND.name, child);
+            await isSaved;
+        }
+        await enroll.goto();
+        await expect(enroll.card(LAND.name)).toBeVisible();
+        await expect(page.getByText('1 class', { exact: true })).toBeVisible();
+        await expect(hint).toHaveCount(0);
+
+        await page.getByRole('button', { name: 'Continue' }).click();
+        await enroll.expectScreen('Permissions');
+        await enroll.signPermissions('Robin Alder');
+        await enroll.expectScreen('Review and pay');
+        await expect(receipt(page, 'Wren')).toContainText(
+            '20% off 2 or more classes in your family'
+        );
+        await expect(
+            page.getByRole('button', { name: 'Pay $160' })
+        ).toBeVisible();
+    });
+
     test('unfinished steps are pointed out in order', async ({ page }) => {
         const { enroll } = await signIn(page);
         const expectFirst = async (title: string) => {

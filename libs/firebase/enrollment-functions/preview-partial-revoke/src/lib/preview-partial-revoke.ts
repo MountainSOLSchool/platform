@@ -70,6 +70,9 @@ export const previewPartialRevoke = Functions.endpoint
                 selectedClasses: remainingWithOptions,
                 discountCodes: enrollment.discountIds,
                 userCostsToClassIds: enrollment.userCostsToClassIds ?? {},
+                // The family reached these together, so this child keeps them
+                // on whatever is left. Remove this to price the child alone.
+                minimumMetFor: enrollment.sharedDiscountIds,
             });
 
             if (!('error' in costResult)) {
