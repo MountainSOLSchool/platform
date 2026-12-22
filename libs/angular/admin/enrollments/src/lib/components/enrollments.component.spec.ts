@@ -182,6 +182,74 @@ describe('EnrollmentsComponent', () => {
         });
     });
 
+    describe('payments for several children', () => {
+        const alert = () =>
+            fixture.nativeElement.querySelector('[role=alert]')?.textContent;
+        const revokeWren = async (answer: object) => {
+            setup([
+                makeEnrollment({
+                    studentName: 'Wren Alder',
+                    paidTogetherWith: ['Fern Alder'],
+                }),
+            ]);
+            revokeEnrollment.mockReturnValue(of(answer));
+            dialogClosed = of({ classIdsToRevoke: ['a'], refundAmount: 50 });
+            await component.confirmRevoke(component.dataSource.data[0]);
+            fixture.detectChanges();
+        };
+
+        it('shows who else was paid for, only when anyone was', () => {
+            setup([makeEnrollment({ paidTogetherWith: [] })]);
+            expect(component.displayedColumns()).not.toContain('paidWith');
+            TestBed.resetTestingModule();
+            setup([
+                makeEnrollment({
+                    paidTogetherWith: ['Fern Alder', 'Jo Alder'],
+                }),
+            ]);
+            expect(rowEls()[0].nativeElement.textContent).toContain(
+                'Fern Alder, Jo Alder'
+            );
+        });
+
+        it('tells the dialog, so staff know before they try', async () => {
+            await revokeWren({ success: true });
+            expect(dialogOpen.mock.calls[0][1].data.paidWith).toBe(
+                'Fern Alder'
+            );
+            expect(alert()).toBeUndefined();
+            expect(functionsCall).toHaveBeenCalledTimes(2);
+        });
+
+        it('explains a refund that is too early', async () => {
+            await revokeWren({
+                refused: { reason: 'notSettled', isPaymentShared: true },
+            });
+            expect(alert()).toContain('also paid for Fern Alder');
+            expect(alert()).toContain('about two days');
+            expect(alert()).toContain(
+                'Nothing was refunded, and Wren Alder is still enrolled'
+            );
+            // Nothing changed, so there's nothing to load again.
+            expect(functionsCall).toHaveBeenCalledTimes(1);
+        });
+
+        it.each([
+            [
+                { reason: 'notSettled', isPaymentShared: false },
+                'revoke every class with a full refund',
+            ],
+            [
+                { reason: 'refundDeclined', details: 'Card closed' },
+                'Card closed',
+            ],
+            [{ reason: 'underWay' }, 'already revoking'],
+        ])('explains %j', async (refused, text) => {
+            await revokeWren({ refused });
+            expect(alert()).toContain(text);
+        });
+    });
+
     describe('exportToCsv', () => {
         let createObjectURL: jest.Mock;
         let revokeObjectURL: jest.Mock;
