@@ -12,7 +12,8 @@
  *   release.ts plan   --environment live-prod --sha <sha> [--allow-older]
  *   release.ts begin  --environment live-prod --sha <sha>
  *   release.ts deploy --project <id> --since <iso> --functions "a b" \
- *                     --alias prod --directory <built functions>
+ *                     --alias prod --directory <built functions> \
+ *                     --instance-budget 60
  *   release.ts verify --project <id> --since <iso> --functions "a b"
  *   release.ts finish --id <deployment> --state success|failure
  *   release.ts drift  --environment live-prod --sha <sha>
@@ -30,12 +31,16 @@ const LIBRARY_PREFIX = 'firebase-enrollment-functions-';
  */
 export const BATCH_SIZE = 15;
 
-/**
- * Every updated function starts an instance, and these count against the
- * project's Cloud Run CPU quota until the old ones are gone. Six batches about
- * a minute apart ran out of quota; 2.5 minutes apart has always worked.
- */
+/** Keeps batches clear of the Cloud Functions write quota. */
 export const BATCH_INTERVAL_MS = 150_000;
+
+/**
+ * Every updated function starts an instance with a CPU of its own, which stays
+ * for about 15 minutes. At the project's CPU limit new revisions can't start,
+ * and neither can instances for visitors, so a deploy keeps to a budget of
+ * recently started instances and waits for old ones to go.
+ */
+export const INSTANCE_LIFETIME_MS = 16 * 60_000;
 const MAX_ATTEMPTS = 4;
 
 export interface DeployRecord {
@@ -410,13 +415,32 @@ async function verify(
  */
 export async function deployInBatches(options: {
     functions: string[];
+    /** How many instances this deploy may have running at once. */
+    instanceBudget: number;
     deploy: (only: string) => void;
     findMissing: (functions: string[]) => Promise<string[]>;
     wait: (ms: number) => Promise<void>;
     now: () => number;
 }): Promise<void> {
-    const { deploy, findMissing, wait, now } = options;
+    const { instanceBudget, deploy, findMissing, wait, now } = options;
+    if (!(instanceBudget >= BATCH_SIZE)) {
+        throw new Error(`The instance budget must be at least ${BATCH_SIZE}.`);
+    }
     let lastStart: number | undefined;
+    const started: Array<{ at: number; count: number }> = [];
+
+    /** When there's room in the budget for `count` more instances. */
+    const roomAt = (count: number): number => {
+        let running = started.reduce((sum, batch) => sum + batch.count, 0);
+        let at = 0;
+        for (const batch of started) {
+            if (running + count <= instanceBudget) break;
+            running -= batch.count;
+            at = batch.at + INSTANCE_LIFETIME_MS;
+        }
+        return at;
+    };
+
     for (let i = 0; i < options.functions.length; i += BATCH_SIZE) {
         let remaining = options.functions.slice(i, i + BATCH_SIZE);
         for (let attempt = 1; remaining.length; attempt++) {
@@ -425,11 +449,25 @@ export async function deployInBatches(options: {
                     `Not published after ${MAX_ATTEMPTS} attempts: ${remaining.join(', ')}`
                 );
             }
+            while (
+                started.length &&
+                started[0].at + INSTANCE_LIFETIME_MS <= now()
+            ) {
+                started.shift();
+            }
+            const pause = roomAt(remaining.length) - now();
+            if (pause > 0) {
+                console.log(
+                    `Waiting ${Math.ceil(pause / 60_000)} min for earlier instances to stop, to stay under the CPU limit.`
+                );
+                await wait(pause);
+            }
             if (lastStart !== undefined) {
                 await wait(Math.max(0, lastStart + BATCH_INTERVAL_MS - now()));
             }
             lastStart = now();
             deploy(toOnly(remaining));
+            started.push({ at: now(), count: remaining.length });
             const missing = await findMissing(remaining);
             if (missing.length) {
                 console.log(
@@ -447,11 +485,14 @@ async function deploy(options: {
     since: string;
     directory: string;
     functions: string[];
+    instanceBudget: number;
 }): Promise<void> {
-    const { project, alias, since, directory, functions } = options;
+    const { project, alias, since, directory, functions, instanceBudget } =
+        options;
     const firebase = resolve('node_modules/.bin/firebase');
     await deployInBatches({
         functions,
+        instanceBudget,
         deploy: (only) => {
             console.log(`::group::${only}`);
             spawnSync(
@@ -537,6 +578,7 @@ async function main(): Promise<void> {
                 alias: arg('alias'),
                 since: arg('since'),
                 directory: arg('directory'),
+                instanceBudget: Number(arg('instance-budget')),
                 functions: arg('functions').split(' ').filter(Boolean),
             });
         case 'verify':

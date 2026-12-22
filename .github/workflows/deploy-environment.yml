@@ -24,6 +24,12 @@ on:
             portal_configuration:
                 required: true
                 type: string
+            instance_budget:
+                description: >-
+                    Instances a deploy may have running at once. Keep it well
+                    under the project's Cloud Run CPU limit in us-central1.
+                required: true
+                type: number
             sha:
                 required: true
                 type: string
@@ -125,10 +131,12 @@ jobs:
               env:
                   FUNCTIONS: ${{ steps.plan.outputs.functions }}
                   SINCE: ${{ steps.record.outputs.since }}
+                  INSTANCE_BUDGET: ${{ inputs.instance_budget }}
                   GCP_TOKEN: ${{ steps.auth.outputs.access_token }}
               run: |
                   npx tsx tools/release.ts deploy --project "$PROJECT" --alias "$ALIAS" \
-                    --since "$SINCE" --directory "$RUNNER_TEMP/functions" --functions "$FUNCTIONS"
+                    --since "$SINCE" --directory "$RUNNER_TEMP/functions" \
+                    --instance-budget "$INSTANCE_BUDGET" --functions "$FUNCTIONS"
 
             # A last look at all of them together, once every batch is done.
             - name: Check every function has the new code
