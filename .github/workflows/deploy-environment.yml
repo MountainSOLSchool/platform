@@ -1,0 +1,189 @@
+name: Deploy to an environment
+
+# The one way functions and the portal reach dev or prod. Called by "Deploy on
+# merge" (dev) and "Release to production" (prod).
+#
+# It publishes everything changed since the environment's last finished deploy,
+# not just the latest merge (tools/release.ts), so a cancelled or failed run
+# never loses changes. Callers must allow only one deploy per environment at a
+# time, because the range is read and recorded here.
+
+on:
+    workflow_call:
+        inputs:
+            environment:
+                description: Firebase project alias, `dev` or `prod`.
+                required: true
+                type: string
+            project:
+                required: true
+                type: string
+            workload_identity_provider:
+                required: true
+                type: string
+            portal_configuration:
+                required: true
+                type: string
+            sha:
+                required: true
+                type: string
+            build_run_id:
+                description: The "Deploy on merge" run that built the functions.
+                required: true
+                type: string
+            allow_older:
+                description: Allow replacing a newer version (a rollback).
+                required: false
+                default: false
+                type: boolean
+
+env:
+    NX_DAEMON: 'false'
+
+jobs:
+    deploy:
+        runs-on: ubuntu-latest
+        timeout-minutes: 55 # The access token lasts an hour.
+        permissions:
+            actions: read
+            contents: read
+            deployments: write
+            id-token: write
+        env:
+            GH_TOKEN: ${{ github.token }}
+            SHA: ${{ inputs.sha }}
+            ALIAS: ${{ inputs.environment }}
+            PROJECT: ${{ inputs.project }}
+        steps:
+            - uses: actions/checkout@v7
+              with:
+                  ref: ${{ inputs.sha }}
+                  fetch-depth: 0
+
+            - name: Setup Node.js
+              uses: actions/setup-node@v6
+              with:
+                  node-version: '24'
+                  cache: 'npm'
+
+            - run: npm ci
+
+            - name: Decide what to publish
+              id: plan
+              env:
+                  ALLOW_OLDER: ${{ inputs.allow_older }}
+              run: |
+                  args=(--environment "live-$ALIAS" --sha "$SHA")
+                  [ "$ALLOW_OLDER" = true ] && args+=(--allow-older)
+                  npx tsx tools/release.ts plan "${args[@]}"
+
+            - name: Build the portal
+              run: npx nx run enrollment-portal:build:${{ inputs.portal_configuration }} --outputPath="public"
+
+            # firebase.json deploys functions from ".", so the built package.json
+            # must replace the root one. A second copy keeps the repo's own
+            # tools (firebase-tools, tsx) installed here.
+            - name: Prepare a folder for the built functions
+              if: steps.plan.outputs.functions != ''
+              run: git worktree add --detach "$RUNNER_TEMP/functions" "$SHA"
+
+            - name: Download the built functions
+              if: steps.plan.outputs.functions != ''
+              uses: actions/download-artifact@v4
+              with:
+                  name: dist-functions
+                  path: ${{ runner.temp }}/functions
+                  run-id: ${{ inputs.build_run_id }}
+                  github-token: ${{ github.token }}
+
+            - name: Install the functions' dependencies
+              if: steps.plan.outputs.functions != ''
+              working-directory: ${{ runner.temp }}/functions
+              run: npm ci
+
+            # firebase deploy needs an access token: plain ADC doesn't work for
+            # deploys and gcloud's own token is rejected (#231).
+            - name: Authenticate to Google Cloud
+              id: auth
+              uses: google-github-actions/auth@v2
+              with:
+                  workload_identity_provider: ${{ inputs.workload_identity_provider }}
+                  service_account: github-deployer@${{ inputs.project }}.iam.gserviceaccount.com
+                  create_credentials_file: true
+                  token_format: 'access_token'
+
+            # From here until "Record the finished deploy", the record says
+            # in_progress. If this run dies, the next one publishes everything.
+            - name: Record that a deploy started
+              id: record
+              run: npx tsx tools/release.ts begin --environment "live-$ALIAS" --sha "$SHA"
+
+            # Batches run one at a time: concurrent deploys to one codebase race
+            # on Firebase's "deployment in progress" lock. Retries absorb
+            # transient upload errors.
+            - name: Deploy functions
+              if: steps.plan.outputs.functions != ''
+              working-directory: ${{ runner.temp }}/functions
+              env:
+                  BATCHES: ${{ steps.plan.outputs.batches }}
+                  GCP_TOKEN: ${{ steps.auth.outputs.access_token }}
+              run: |
+                  for batch in $BATCHES; do
+                    echo "::group::$batch"
+                    deployed=false
+                    for attempt in 1 2 3; do
+                      if "$GITHUB_WORKSPACE/node_modules/.bin/firebase" deploy \
+                        --only "$batch" --project "$ALIAS" --force --token "$GCP_TOKEN" < /dev/null; then
+                        deployed=true
+                        break
+                      fi
+                      echo "::warning::functions deploy to $ALIAS attempt $attempt failed"
+                      sleep 30
+                    done
+                    echo "::endgroup::"
+                    [ "$deployed" = true ] || { echo "::error::functions deploy to $ALIAS failed after 3 attempts"; exit 1; }
+                  done
+
+            # firebase-tools exits 0 when the API rejects some of the updates.
+            - name: Check every function has the new code
+              if: steps.plan.outputs.functions != ''
+              env:
+                  FUNCTIONS: ${{ steps.plan.outputs.functions }}
+                  SINCE: ${{ steps.record.outputs.since }}
+                  GCP_TOKEN: ${{ steps.auth.outputs.access_token }}
+              run: npx tsx tools/release.ts verify --project "$PROJECT" --since "$SINCE" --functions "$FUNCTIONS"
+
+            # After the functions, so a new page never calls one that isn't
+            # there yet. Redeploying an identical portal returns HTTP 400 "is
+            # the current active version", which means it is already live.
+            - name: Deploy the portal
+              env:
+                  GCP_TOKEN: ${{ steps.auth.outputs.access_token }}
+              run: |
+                  set -o pipefail
+                  out=$(mktemp)
+                  for attempt in 1 2 3; do
+                    if npx firebase deploy --only hosting:portal --project "$ALIAS" \
+                      --force --token "$GCP_TOKEN" < /dev/null 2>&1 | tee "$out"; then
+                      exit 0
+                    fi
+                    if grep -q "is the current active version" "$out"; then
+                      echo "::notice::The portal is already at this version."
+                      exit 0
+                    fi
+                    echo "::warning::portal deploy to $ALIAS attempt $attempt failed"
+                    sleep 30
+                  done
+                  echo "::error::portal deploy to $ALIAS failed after 3 attempts"
+                  exit 1
+
+            - name: Record the finished deploy
+              env:
+                  ID: ${{ steps.record.outputs.id }}
+              run: npx tsx tools/release.ts finish --id "$ID" --state success
+
+            - name: Record the failed deploy
+              if: failure() && steps.record.outputs.id != ''
+              env:
+                  ID: ${{ steps.record.outputs.id }}
+              run: npx tsx tools/release.ts finish --id "$ID" --state failure
