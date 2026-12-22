@@ -72,6 +72,9 @@ export class PermissionsComponent {
     private readonly loadedDocuments = computed(() =>
         this.documents.hasValue() ? this.documents.value() : []
     );
+    protected readonly hasSummaries = computed(() =>
+        this.loadedDocuments().some(({ summary }) => summary.length > 0)
+    );
     /** Agreeing is to these words, so new wording starts over. */
     private readonly agreed = linkedSignal<
         Array<PermissionDocument>,

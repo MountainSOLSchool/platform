@@ -3,6 +3,13 @@ import type { PermissionDocument } from '@sol/student/domain';
 const PARAGRAPH = '\n\n';
 
 /**
+ * The full text has been reviewed by an attorney. The short summaries are new
+ * and haven't been approved, so nobody sees them: not on the page, in the
+ * emailed copy, or in what's kept of a signature. Approved? Make this true.
+ */
+export const ARE_SUMMARIES_APPROVED = false as boolean;
+
+/**
  * Version 1: word for word what the current enrollment asks parents to sign
  * (FALL_2023 in older enrollment records). Never edit it, because it's also
  * what those parents signed. New wording is published by an admin.

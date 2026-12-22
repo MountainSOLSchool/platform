@@ -31,12 +31,17 @@ describe('checkWording', () => {
         expect(checkWording(wording)).toEqual({ wording, problems: [] });
     });
 
+    it("doesn't need a summary", () => {
+        const plain = { ...wording, summary: [] };
+        expect(checkWording(plain)).toEqual({ wording: plain, problems: [] });
+    });
+
     it.each([
         [{ ...wording, title: ' ' }, 'wording.title'],
         [{ ...wording, text: '' }, 'wording.text'],
-        [{ ...wording, summary: [] }, 'wording.summary'],
+        [{ ...wording, summary: Array(11).fill('Point') }, 'wording.summary'],
         [{ ...wording, summary: ['Fine', ''] }, 'summary.1'],
-        [undefined, 'wording.summary'],
+        [undefined, 'wording.text'],
     ])('refuses missing parts: %j', (typed, field) => {
         expect(
             checkWording(typed).problems.map((problem) => problem.field)

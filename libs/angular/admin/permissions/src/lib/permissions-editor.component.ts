@@ -1,11 +1,16 @@
-import { ChangeDetectionStrategy, Component, inject } from '@angular/core';
+import {
+    ChangeDetectionStrategy,
+    Component,
+    inject,
+    signal,
+} from '@angular/core';
 import { rxResource } from '@angular/core/rxjs-interop';
 import { MatButton } from '@angular/material/button';
 import { requestOrThrow } from '@sol/angular/request';
 import { FirebaseFunctionsService } from '@sol/firebase/functions-api';
 import type { PermissionDocument } from '@sol/student/domain';
 import type { GetPermissionsResponse } from '@sol/ts/firebase/api-types';
-import { map } from 'rxjs';
+import { map, tap } from 'rxjs';
 import { PermissionFormComponent } from './permission-form.component';
 
 /** The wording parents sign, one form per permission. */
@@ -17,7 +22,7 @@ import { PermissionFormComponent } from './permission-form.component';
         <h1>Permissions</h1>
         <p>
             What parents read and sign in the new enrollment. Ask a lawyer to
-            review any change, including to the short version.
+            review any change.
         </p>
         <p>
             <b>The current enrollment page isn't affected.</b> It keeps its own
@@ -27,6 +32,7 @@ import { PermissionFormComponent } from './permission-form.component';
             @for (permission of permissions.value(); track permission.id) {
                 <sol-permission-form
                     [permission]="permission"
+                    [canWriteSummary]="canWriteSummary()"
                     (published)="replace($event)"
                 />
             }
@@ -58,12 +64,19 @@ import { PermissionFormComponent } from './permission-form.component';
 export class PermissionsEditorComponent {
     private readonly functions = inject(FirebaseFunctionsService);
 
+    /** Off until the short versions are approved. */
+    protected readonly canWriteSummary = signal(false);
     protected readonly permissions = rxResource({
         stream: () =>
             requestOrThrow<GetPermissionsResponse>(
                 this.functions,
                 'getPermissions'
-            ).pipe(map(({ permissions }) => permissions)),
+            ).pipe(
+                tap(({ areSummariesApproved }) =>
+                    this.canWriteSummary.set(areSummariesApproved)
+                ),
+                map(({ permissions }) => permissions)
+            ),
     });
 
     /** Only the published one, so edits to the other aren't lost. */
