@@ -424,3 +424,24 @@ Uses same patterns via `DonationHandler` and `DonationFactory`.
 Similar pattern but stores payment method for later capture.
 
 **Reference**: See enrollment workflow components for payment storage pattern
+
+## Checkout for Several Children
+
+The new enrollment (`/enroll`, #399) pays for several children at once: one Braintree sale and one `enrollment` record per child, sharing a `checkoutId` and `transactionId`. Rosters, refunds and finance keep working per child.
+
+**Order of work** (`libs/firebase/enrollment-functions/checkout/`):
+
+1. `CheckoutRepository.begin` checks everything in one transaction and writes `families/{uid}/checkouts/{checkoutId}`. A family can have one unanswered payment at a time (`paying` in their progress).
+2. `Till.charge` charges, with the checkout id as Braintree's order id.
+3. `CheckoutRepository.complete` writes students, rosters and enrollments in one transaction. If that fails, for example because a class filled up, the charge is cancelled.
+
+**Rules to keep:**
+
+- **The page makes the checkout id** and sends the same one again after any answer that leaves doubt (`mayHavePaid`), so nobody is charged twice. The server answers a finished checkout from its record.
+- **When we can't tell if a payment went through**, the family's place stays taken. The next try looks the payment up by order id first.
+- **`PAID BUT NOT ENROLLED` in the logs** means a charge could neither be saved nor cancelled. A person has to fix it in Braintree.
+- **Never call `braintree.refund(id)` without an amount for a shared payment**: it refunds every child. `isPaymentShared` says which are. Braintree can't refund part of a payment until it settles.
+- **`finalCost` goes down with partial refunds**; `paidAmount` and `refundedAmount` keep what was paid and given back. `splitRefunds` divides Braintree's refund totals between children.
+- **Each child is priced on their own** (`_priceCheckout`), so bundles and multi-class discounts never count a sibling's classes. Counting across siblings would also need a rule for refunding one of them.
+
+**Tests**: failures around the charge in `till.spec.ts`, everything else in `apps/functions-integration-tests/src/tests/checkout.spec.ts`, and the real Braintree sandbox in `src/sandbox/`. In the emulator, nonces starting with `fake-processor-declined` are declined.

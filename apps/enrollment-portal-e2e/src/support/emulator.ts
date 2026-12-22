@@ -226,7 +226,7 @@ export async function getFirestoreDoc(
 export async function listFirestoreCollection(
     path: string
 ): Promise<Array<{ id: string; fields: Record<string, unknown> }>> {
-    const url = `${FIRESTORE_URL}/v1/projects/${EMULATOR_CONFIG.projectId}/databases/(default)/documents/${path}`;
+    const url = `${FIRESTORE_URL}/v1/projects/${EMULATOR_CONFIG.projectId}/databases/(default)/documents/${path}?pageSize=300`;
     const response = await fetch(url, {
         headers: { Authorization: 'Bearer owner' },
     });

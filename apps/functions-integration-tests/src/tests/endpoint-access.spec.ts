@@ -74,8 +74,23 @@ const PUBLIC_REQUESTS: Record<string, [data: unknown, status: number]> = {
 
 /** Requests that ask a signed-in endpoint for another family's records. */
 const SIGNED_IN_REQUESTS: Record<string, unknown> = {
+    checkout: {
+        checkoutId: 'someone-elses',
+        children: [
+            { childId: studentId, classes: [{ ...theClass, optionIds: [] }] },
+        ],
+        discountCodes: [],
+        expectedTotal: 0,
+        paymentMethod: { nonce: 'fake-valid-nonce', deviceData: '{}' },
+    },
     getEnrollmentForAddendum: { enrollmentId },
     removeChild: { childId: studentId },
+    priceCheckout: {
+        children: [
+            { childId: studentId, classes: [{ ...theClass, optionIds: [] }] },
+        ],
+        discountCodes: [],
+    },
     saveChild: { childId: studentId, changes: {} },
     saveFamilyProgress: { going: [studentId] },
     saveFamily: { changes: {}, alsoUpdate: { address: [studentId] } },
@@ -266,8 +281,10 @@ describe('Endpoint access', () => {
 
     describe('while the new enrollment is switched off', () => {
         const newEnrollment = [
+            'checkout',
             'getFamily',
             'getPermissions',
+            'priceCheckout',
             'removeChild',
             'saveChild',
             'saveFamily',
@@ -332,6 +349,7 @@ describe('Endpoint access', () => {
                 .map(({ name }) => name)
                 .sort()
         ).toEqual([
+            'checkout',
             'donate',
             'donateVenmo',
             'enroll',

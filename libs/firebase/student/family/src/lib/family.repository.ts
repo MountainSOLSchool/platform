@@ -16,6 +16,7 @@ import { FieldValue } from 'firebase-admin/firestore';
 import { isDeepStrictEqual } from 'node:util';
 import { describeLivesWith, writeChild } from './child-sections';
 import { describeFamily, planStudentUpdates } from './family';
+import { isWholeChild, isWholeFamily, newStudent } from './whole';
 import { isSameText, StoredStudent } from './family-sections';
 import {
     describeProgress,
@@ -56,6 +57,7 @@ type Transaction = FirebaseFirestore.Transaction;
 const MOST_NEW_CHILDREN = 10;
 /** More than any family has, and small enough for one document. */
 const MOST_UNFINISHED = 30;
+const MOST_CLASSES = 60;
 
 /**
  * A family belongs to one account: `families/{uid}`, with the children they've
@@ -299,6 +301,75 @@ export class FamilyRepository {
         });
     }
 
+    /** The family during a checkout. Its changes are part of `transaction`. */
+    static async open(
+        transaction: Transaction,
+        userId: string,
+        studentIds: Array<string>
+    ) {
+        const stored = await this.load(transaction, userId, studentIds);
+        const { family, children, progress } = this.describe(stored);
+        const childrenIn = (ids: Array<string>) =>
+            children.filter(({ id }) => ids.includes(id));
+        return {
+            contactEmail: family.contact?.email,
+            paying: stored.progress.paying,
+            has: (ids: Array<string>): boolean =>
+                childrenIn(ids).length === ids.length,
+            /** Every question answered, by the same rules as each screen. */
+            isComplete: (ids: Array<string>): boolean =>
+                isWholeFamily(family) &&
+                childrenIn(ids).every(({ details }) => isWholeChild(details)),
+            isSignedFor: (ids: Array<string>): boolean =>
+                ids.every((id) => progress.signature?.childIds.includes(id)),
+            startPaying: (paying: NonNullable<StoredProgress['paying']>) => {
+                transaction.set(
+                    this.progressRef(userId),
+                    { paying },
+                    { merge: true }
+                );
+            },
+            /**
+             * Gives new children a student record with the id they already
+             * have, which signatures use. Finishes the enrollment in progress,
+             * and returns everyone's name.
+             */
+            enroll: (ids: Array<string>): Record<string, string> => {
+                const going = childrenIn(ids);
+                if (going.length !== ids.length) {
+                    throw new Error('A child was removed while paying');
+                }
+                for (const { id, details } of stored.newChildren) {
+                    if (!ids.includes(id)) continue;
+                    transaction.create(this.studentRef(id), {
+                        ...newStudent(family, details),
+                        last_reviewed_student_info_timestamp:
+                            new Date().toISOString(),
+                    });
+                    transaction.delete(this.newChildRef(userId, id));
+                }
+                transaction.delete(this.progressRef(userId));
+                return Object.fromEntries(
+                    going.map(({ id, firstName, lastName }) => [
+                        id,
+                        `${firstName} ${lastName}`,
+                    ])
+                );
+            },
+        };
+    }
+
+    static stopPaying(
+        batch: FirebaseFirestore.WriteBatch,
+        userId: string
+    ): void {
+        batch.set(
+            this.progressRef(userId),
+            { paying: FieldValue.delete() },
+            { merge: true }
+        );
+    }
+
     /** Only children not enrolled yet. False when there's no such child. */
     static async removeNewChild(
         userId: string,
@@ -334,9 +405,11 @@ export class FamilyRepository {
         studentIds: Array<string>,
         {
             going,
+            taking,
             unfinished,
         }: {
             going?: unknown;
+            taking?: unknown;
             unfinished?: { screen?: unknown; answers?: unknown };
         }
     ): Promise<boolean> {
@@ -349,11 +422,25 @@ export class FamilyRepository {
         return await this.database.runTransaction(async (transaction) => {
             const stored = await this.load(transaction, userId, studentIds);
             const changes: FirebaseFirestore.DocumentData = {};
+            const childIds = [
+                ...studentIds,
+                ...stored.newChildren.map(({ id }) => id),
+            ];
+            if (taking !== undefined) {
+                const classes = Object.entries(asObject(taking));
+                if (
+                    classes.length > MOST_CLASSES ||
+                    !classes.every(
+                        ([classId, ids]) =>
+                            isScreenName(classId) &&
+                            Array.isArray(ids) &&
+                            ids.every((id) => childIds.includes(id))
+                    )
+                ) {
+                    return false;
+                }
+            }
             if (going !== undefined) {
-                const childIds = [
-                    ...studentIds,
-                    ...stored.newChildren.map(({ id }) => id),
-                ];
                 if (
                     !Array.isArray(going) ||
                     !going.every((id) => childIds.includes(id))
@@ -384,6 +471,13 @@ export class FamilyRepository {
                 transaction.set(this.progressRef(userId), changes, {
                     merge: true,
                 });
+            }
+            if (taking !== undefined) {
+                transaction.set(
+                    this.progressRef(userId),
+                    { taking },
+                    { mergeFields: ['taking'] }
+                );
             }
             return true;
         });

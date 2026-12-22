@@ -1,7 +1,10 @@
 import { ClassEnrollmentDbo } from '../models/db/class-enrollment.dbo';
 import { DatabaseUtility } from '@sol/firebase/database';
-import { type Firestore } from 'firebase-admin/firestore';
+import { FieldValue, type Firestore } from 'firebase-admin/firestore';
 import { SemesterEnrollment } from '@sol/classes/domain';
+
+/** Longer than a refund can take, in case one stopped halfway. */
+const REFUND_TAKES_MS = 2 * 60 * 1000;
 
 export class ClassEnrollmentRepository {
     static async create(enrollment: ClassEnrollmentDbo): Promise<string> {
@@ -55,26 +58,82 @@ export class ClassEnrollmentRepository {
         }));
     }
 
-    static async updateStatus(
-        enrollmentId: string,
-        status: ClassEnrollmentDbo['status']
-    ): Promise<void> {
-        await this.database
-            .collection('enrollment')
-            .doc(enrollmentId)
-            .update({ status });
+    /**
+     * Whether this call may refund it. Two at once would refund twice, since a
+     * shared payment has enough left on it to allow that.
+     */
+    static async startRefund(enrollmentId: string): Promise<boolean> {
+        const ref = this.database.collection('enrollment').doc(enrollmentId);
+        return await this.database.runTransaction(async (transaction) => {
+            const { status, refundStartedAt } = ((
+                await transaction.get(ref)
+            ).data() ?? {}) as Partial<ClassEnrollmentDbo>;
+            const isUnderWay =
+                !!refundStartedAt &&
+                Date.now() - Date.parse(refundStartedAt) < REFUND_TAKES_MS;
+            if (status !== 'enrolled' || isUnderWay) return false;
+            transaction.update(ref, {
+                refundStartedAt: new Date().toISOString(),
+            });
+            return true;
+        });
     }
 
-    static async updateEnrollmentClasses(
+    static async cancelRefund(enrollmentId: string): Promise<void> {
+        await this.database
+            .collection('enrollment')
+            .doc(enrollmentId)
+            .update({ refundStartedAt: FieldValue.delete() });
+    }
+
+    /** Whether another child's enrollment was paid for with the same payment. */
+    static async isPaymentShared({
+        checkoutId,
+        transactionId,
+    }: ClassEnrollmentDbo): Promise<boolean> {
+        if (!checkoutId || !transactionId) return false;
+        const { docs } = await this.database
+            .collection('enrollment')
+            .where('checkoutId', '==', checkoutId)
+            .get();
+        return (
+            docs.filter((doc) => doc.get('transactionId') === transactionId)
+                .length > 1
+        );
+    }
+
+    static async revoke(
         enrollmentId: string,
-        classes: Array<{ id: string; semesterId: string }>,
-        additionalOptionIdsByClassId: Record<string, Array<string>>,
-        finalCost: number
+        refundedAmount: number
     ): Promise<void> {
         await this.database
             .collection('enrollment')
             .doc(enrollmentId)
-            .update({ classes, additionalOptionIdsByClassId, finalCost });
+            .update({
+                status: 'revoked',
+                refundedAmount: FieldValue.increment(refundedAmount),
+                refundStartedAt: FieldValue.delete(),
+            });
+    }
+
+    static async revokeClasses(
+        enrollmentId: string,
+        { finalCost, paidAmount = finalCost }: ClassEnrollmentDbo,
+        refundedAmount: number,
+        remaining: Pick<ClassEnrollmentDbo, 'additionalOptionIdsByClassId'> & {
+            classes: Array<{ id: string; semesterId: string }>;
+        }
+    ): Promise<void> {
+        await this.database
+            .collection('enrollment')
+            .doc(enrollmentId)
+            .update({
+                ...remaining,
+                finalCost: Math.round((finalCost - refundedAmount) * 100) / 100,
+                paidAmount,
+                refundedAmount: FieldValue.increment(refundedAmount),
+                refundStartedAt: FieldValue.delete(),
+            });
     }
 
     /**

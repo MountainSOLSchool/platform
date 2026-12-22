@@ -102,6 +102,22 @@ export const enrollRoutes: Routes = [
                         (m) => m.PermissionsComponent
                     ),
             },
+            {
+                path: 'pay',
+                title: 'Review and pay | Mountain SOL',
+                data: { step: 'pay' },
+                canActivate: [signedIn],
+                loadComponent: () =>
+                    import('./pay/pay.component').then((m) => m.PayComponent),
+            },
+            {
+                path: 'done',
+                title: 'All done | Mountain SOL',
+                data: { step: 'pay' },
+                canActivate: [signedIn],
+                loadComponent: () =>
+                    import('./pay/done.component').then((m) => m.DoneComponent),
+            },
         ],
     },
 ];
