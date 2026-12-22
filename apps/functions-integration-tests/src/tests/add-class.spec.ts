@@ -1,3 +1,5 @@
+import { readFileSync } from 'node:fs';
+import { resolve } from 'node:path';
 import type {
     CheckoutResponse,
     GetFamilyResponse,
@@ -10,6 +12,7 @@ import {
     createTestUser,
     FirestoreTimestamp,
     listFirestoreDocs,
+    sendEnrollmentEmail,
     setFirestoreDoc,
     setUpReadyFamily,
 } from '../utils';
@@ -140,45 +143,43 @@ describe('Adding a class later', () => {
     });
 
     it('is offered in the confirmation email, only while the new enrollment is on', async () => {
-        // By enrollment: another test's email can still be on its way.
-        const emailFor = async (enrollmentId: string) => {
-            for (let attempt = 0; attempt < 40; attempt++) {
-                const email = (await listFirestoreDocs('mail'))
-                    .map(
-                        ({ data }) =>
-                            data['message'] as {
-                                messageId?: string;
-                                text: string;
-                            }
-                    )
-                    .find(({ messageId }) =>
-                        messageId?.includes(`enrollment-${enrollmentId}.`)
-                    );
-                if (email) return email.text;
-                await new Promise((done) => setTimeout(done, 500));
-            }
-            throw new Error('The confirmation never arrived');
+        const emailFor = async (id: string, record: object) => {
+            sendEnrollmentEmail(id, record);
+            // By enrollment: other tests' emails can still be on their way.
+            const email = (await listFirestoreDocs('mail'))
+                .map(
+                    ({ data }) =>
+                        data['message'] as { messageId?: string; text: string }
+                )
+                .find(({ messageId }) =>
+                    messageId?.includes(`enrollment-${id}.`)
+                );
+            return email?.text;
         };
-        const link = `http://localhost:4200/enroll/add/${fern}`;
-        const [enrollment] = await listFirestoreDocs('enrollment');
-        expect(await emailFor(enrollment.id)).toContain(link);
+        const [{ id, data }] = await listFirestoreDocs('enrollment');
+        expect(await emailFor(id, data)).toContain(
+            `http://localhost:4200/enroll/add/${fern}`
+        );
 
         await setFirestoreDoc('config', 'newEnrollment', { isOpen: false });
-        await setFirestoreDoc('enrollment', 'from-the-current-page', {
-            userId: parent.uid,
-            studentId: fern,
-            studentName: 'Fern Alder',
-            contactEmail: 'parent@test.com',
-            finalCost: 0,
-            discounts: [],
-            discountIds: [],
-            classes: [{ id: 'pond', semesterId: 'winter' }],
-            additionalOptionIdsByClassId: {},
-            status: 'enrolled',
-            timestamp: inDays(0),
-        });
-        const email = await emailFor('from-the-current-page');
-        expect(email).toContain('Fern Alder');
-        expect(email).not.toContain('/enroll/add/');
+        const later = await emailFor('while-off', data);
+        expect(later).toContain('Fern Alder');
+        expect(later).not.toContain('/enroll/add/');
     });
+
+    it.each(['.env.dev', '.env.prod'])(
+        'links to a site of ours, in %s',
+        (file) => {
+            const settings = readFileSync(
+                resolve(__dirname, '../../../..', file),
+                'utf8'
+            );
+            const valueOf = (name: string) =>
+                settings.match(new RegExp(`^${name}=(.*)$`, 'm'))?.[1] ?? '';
+            expect(valueOf('PORTAL_URL')).toMatch(/^https:/);
+            expect(valueOf('ALLOWED_ORIGINS').split(',')).toContain(
+                valueOf('PORTAL_URL')
+            );
+        }
+    );
 });
