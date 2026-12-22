@@ -9,7 +9,11 @@ import { toSignal } from '@angular/core/rxjs-interop';
 import { MatButton } from '@angular/material/button';
 import { MatIcon } from '@angular/material/icon';
 import { Router, RouterLink } from '@angular/router';
-import { describeProblem, SignInService } from '@sol/auth/login';
+import {
+    describeProblem,
+    GoogleLogoComponent,
+    SignInService,
+} from '@sol/auth/login';
 import { UserService } from '@sol/auth/user';
 import type { FamilyChild } from '@sol/student/domain';
 import { describeChild } from '../details/child-screens';
@@ -22,7 +26,13 @@ import { findUnassigned, takersOf } from '../pay/order';
 @Component({
     changeDetection: ChangeDetectionStrategy.OnPush,
     selector: 'sol-who-step',
-    imports: [DetailsLoadingComponent, MatButton, MatIcon, RouterLink],
+    imports: [
+        DetailsLoadingComponent,
+        GoogleLogoComponent,
+        MatButton,
+        MatIcon,
+        RouterLink,
+    ],
     template: `
         @if (!store.loaded.hasValue()) {
             <sol-details-loading />
@@ -137,7 +147,7 @@ import { findUnassigned, takersOf } from '../pay/order';
                             [disabled]="isWorking()"
                             (click)="connectGoogle()"
                         >
-                            Connect Google
+                            <sol-google-logo />Connect Google
                         </button>
                     }
                     <button mat-button type="button" (click)="signOut()">
