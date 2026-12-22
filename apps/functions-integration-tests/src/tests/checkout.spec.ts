@@ -240,6 +240,33 @@ describe('Checkout', () => {
             });
         });
 
+        it('a fraud rejection, saving the reason without ever sending it', async () => {
+            const request = {
+                checkoutId: newId(),
+                children: bothTakeCreek(),
+                paymentMethod: {
+                    nonce: 'fake-gateway-rejected-fraud-nonce',
+                    deviceData: '{}',
+                },
+            };
+            const answer = { refused: { reason: 'declined' } };
+            expect(await pay(request)).toEqual(answer);
+            // Answered from the saved record this time.
+            expect(await pay(request)).toEqual(answer);
+
+            const saved = await getFirestoreDoc(
+                `families/${parent.uid}/checkouts`,
+                request.checkoutId
+            );
+            expect(saved).toMatchObject({
+                answer,
+                refusal: {
+                    status: 'gateway_rejected',
+                    gatewayRejectionReason: 'fraud',
+                },
+            });
+        });
+
         it('one spot left for two children', async () => {
             await seedClass('creek', { max_student_size: 1 });
             expect(await pay({ children: bothTakeCreek() })).toEqual({

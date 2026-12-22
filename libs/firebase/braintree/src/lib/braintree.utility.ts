@@ -4,8 +4,10 @@ import {
     Environment,
     Transaction,
     TransactionRequest,
+    ValidationErrorsCollection,
 } from 'braintree';
 import { PreparedTransaction } from '@sol/payments/transactions';
+import type { PaymentRefusal } from '@sol/payments/domain';
 import { UserRecord } from 'firebase-admin/auth';
 
 export interface BraintreeTransactionStatus {
@@ -37,6 +39,46 @@ export const MONEY_IN_STATUSES: ReadonlySet<string> = new Set([
 
 const fullName = (p?: { firstName?: string; lastName?: string }) =>
     [p?.firstName, p?.lastName].filter(Boolean).join(' ').trim();
+
+/**
+ * Why a sale was refused, to save on the failed record. Gateway rejections and
+ * processor declines carry no validation errors, only the refused transaction.
+ * Undefined when validation failed, since then there is no transaction.
+ */
+export function paymentRefusal(
+    transaction: Transaction | undefined
+): PaymentRefusal | undefined {
+    if (!transaction) {
+        return undefined;
+    }
+    const {
+        status,
+        gatewayRejectionReason,
+        processorResponseCode,
+        processorResponseText,
+    } = transaction;
+    return {
+        status,
+        ...(gatewayRejectionReason ? { gatewayRejectionReason } : {}),
+        // With no code the bank was never asked, and the text is "Unavailable".
+        ...(processorResponseCode
+            ? { processorResponseCode, processorResponseText }
+            : {}),
+    };
+}
+
+type SaleResult = {
+    success: boolean;
+    transaction: Transaction;
+    errors: ValidationErrorsCollection | undefined;
+};
+
+const emulatorRefusal = (refusal: PaymentRefusal) =>
+    ({
+        success: false,
+        transaction: { id: 'emulator-mock-refused-txn', ...refusal },
+        errors: { deepErrors: () => [] },
+    }) as unknown as SaleResult;
 
 export class Braintree {
     private readonly venmoProfileId: string;
@@ -95,11 +137,28 @@ export class Braintree {
         success: true,
         transaction: { id: 'emulator-mock-txn' },
         errors: undefined,
-    } as unknown as {
-        success: boolean;
-        transaction: import('braintree').Transaction;
-        errors: import('braintree').ValidationErrorsCollection | undefined;
+    } as unknown as SaleResult;
+
+    /** Refusals for Braintree's own test nonces, by how the nonce starts. */
+    private static readonly EMULATOR_REFUSALS: Record<string, SaleResult> = {
+        'fake-gateway-rejected-fraud': emulatorRefusal({
+            status: 'gateway_rejected',
+            gatewayRejectionReason: 'fraud',
+        }),
+        'fake-processor-declined': emulatorRefusal({
+            status: 'processor_declined',
+            processorResponseCode: '2000',
+            processorResponseText: 'Do Not Honor',
+        }),
     };
+
+    private static emulatorSale(nonce: string): SaleResult {
+        const [, refusal] =
+            Object.entries(Braintree.EMULATOR_REFUSALS).find(([start]) =>
+                nonce.startsWith(start)
+            ) ?? [];
+        return refusal ?? Braintree.EMULATOR_MOCK_TRANSACTION;
+    }
 
     public async getClientToken(user: Pick<UserRecord, 'uid' | 'email'>) {
         if (this.isEmulator) {
@@ -126,14 +185,7 @@ export class Braintree {
 
     public async transact(transaction: PreparedTransaction) {
         if (this.isEmulator) {
-            // Braintree's own test nonces for declined cards.
-            if (transaction.nonce.startsWith('fake-processor-declined')) {
-                return {
-                    ...Braintree.EMULATOR_MOCK_TRANSACTION,
-                    success: false,
-                };
-            }
-            return Braintree.EMULATOR_MOCK_TRANSACTION;
+            return Braintree.emulatorSale(transaction.nonce);
         }
         return await this.gateway.transaction.sale({
             amount: transaction.amount.toFixed(2),
@@ -152,7 +204,7 @@ export class Braintree {
         transaction: Omit<PreparedTransaction, 'customer'>
     ) {
         if (this.isEmulator) {
-            return Braintree.EMULATOR_MOCK_TRANSACTION;
+            return Braintree.emulatorSale(transaction.nonce);
         }
         const transactionRequest: TransactionRequest = {
             amount: transaction.amount.toFixed(2),

@@ -284,6 +284,10 @@ The `PaymentHandler` returns structured results:
 - Success: `{ success: true, paymentId, transactionId, amount }`
 - Failure: `{ success: false, errors, message }`
 
+**Why a sale was refused**: a gateway rejection (duplicate, fraud risk) or a processor decline carries no validation errors, so `errors` is empty. The reason is on the refused transaction. `paymentRefusal()` (`libs/firebase/braintree/src/lib/braintree.utility.ts`) picks out `status`, `gatewayRejectionReason`, `processorResponseCode` and `processorResponseText`, and each endpoint saves them as `refusal` on the failed record: `payments` (`payment`, `donate`, `enrollMedic`), `donations` (`donateVenmo`), `enrollment` (`enroll`, `enrollAddendum`) and `families/{uid}/checkouts` (`checkout`, beside the `answer` it sends back). Records that failed validation have no `refusal`, because Braintree made no transaction; their messages are in `errors` (`failures` on `enrollment`).
+
+`refusal` is for staff only. Never put it in a function response: telling a payer that a sale looked like fraud helps card testers.
+
 **Common Braintree error types**:
 - "Insufficient funds"
 - "Credit card declined"
@@ -333,7 +337,7 @@ Braintree sandbox provides test Venmo accounts.
 
 | Tier | What hits Braintree | Where it runs |
 |------|---------------------|---------------|
-| Hermetic (`functions-integration-tests:test`) | Nothing: in the emulator `Braintree` returns `EMULATOR_MOCK_TRANSACTION` | Every PR (`Firebase Integration Tests`) |
+| Hermetic (`functions-integration-tests:test`) | Nothing: in the emulator `Braintree` returns `EMULATOR_MOCK_TRANSACTION`, or a refusal for nonces that start like those in `EMULATOR_REFUSALS` | Every PR (`Firebase Integration Tests`) |
 | Sandbox (`functions-integration-tests:test-sandbox`) | The real Braintree sandbox, from the emulator | Every PR with sandbox secrets (`Braintree Sandbox Integration Tests`); skipped on forks |
 | Paid enrollment e2e | The real sandbox, through the browser on deployed dev | Post-merge (`E2E_TARGET=dev`) |
 
@@ -342,7 +346,7 @@ The sandbox tier (`apps/functions-integration-tests/src/sandbox/`) calls `paymen
 - **Switch**: `BRAINTREE_SANDBOX_IN_EMULATOR=true` makes `libs/firebase/braintree/src/lib/braintree.utility.ts` use the sandbox gateway with the non-`_PROD` secrets inside the emulator. It never selects production, even when `BRAINTREE_ENV=PROD`, and it does nothing outside the emulator. Without it the emulator stays mocked.
 - **Expected values**: `EXPECTED_PURPOSE` in `src/sandbox/sandbox-env.ts` holds the `customFields.purpose` each endpoint sends: the payment's finance category id (#379), e.g. `donation`, `tuition`, `medical-class`.
 - **Amounts**: every PR shares one sandbox merchant, and Braintree rejects a repeat of a recent sale (same amount, payment method and order id) as a duplicate. Sales that should succeed use `saleAmount(base)` from `src/sandbox/sandbox-env.ts`, which varies per run; space bases $30 apart. Decline amounts stay fixed because Braintree gives them meaning.
-- **Refused sales**: a gateway rejection has no validation errors, so the endpoints return and store `errors: []`. `expectSaleAccepted` looks the refused transaction up in Braintree and prints its reason.
+- **Refused sales**: a gateway rejection has no validation errors, so the endpoints return `errors: []` and save the reason as `refusal` on the failed record (see [Backend Errors](#backend-errors)). The sandbox tier checks this with declines and a deliberate duplicate; `src/tests/payment-refusal.spec.ts` checks six endpoints against the mock, and `checkout.spec.ts` checks `checkout`. `expectSaleAccepted` looks an unexpected refusal up in Braintree and prints its reason.
 - **Venmo**: `BRAINTREE_VENMO_PROFILE_ID` (CI: `BRAINTREE_SANDBOX_VENMO_PROFILE_ID`) must be a profile of the sandbox merchant; the production profile id fails with "Venmo Profile ID does not exist".
 - **Custom fields**: every key in `customFields` must be defined as **Store and Pass Back** in the *sandbox* Control Panel (Settings → Processing → Custom Fields), separately from production. If a field is missing, the sale fails and the test says so.
 
@@ -444,4 +448,4 @@ The new enrollment (`/enroll`, #399) pays for several children at once: one Brai
 - **`finalCost` goes down with partial refunds**; `paidAmount` and `refundedAmount` keep what was paid and given back. `splitRefunds` divides Braintree's refund totals between children.
 - **Each child is priced on their own** (`_priceCheckout`), so bundles and multi-class discounts never count a sibling's classes. Counting across siblings would also need a rule for refunding one of them.
 
-**Tests**: failures around the charge in `till.spec.ts`, everything else in `apps/functions-integration-tests/src/tests/checkout.spec.ts`, and the real Braintree sandbox in `src/sandbox/`. In the emulator, nonces starting with `fake-processor-declined` are declined.
+**Tests**: failures around the charge in `till.spec.ts`, everything else in `apps/functions-integration-tests/src/tests/checkout.spec.ts`, and the real Braintree sandbox in `src/sandbox/`. In the emulator, nonces starting with `fake-processor-declined` or `fake-gateway-rejected-fraud` are refused.

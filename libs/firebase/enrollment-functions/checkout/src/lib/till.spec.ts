@@ -64,14 +64,22 @@ describe('Till', () => {
     });
 
     it('saves nothing when the card is declined, and lets them try again', async () => {
-        braintree.transact.mockResolvedValue({ success: false });
+        const refusal = {
+            status: 'gateway_rejected',
+            gatewayRejectionReason: 'fraud',
+        };
+        braintree.transact.mockResolvedValue({
+            success: false,
+            transaction: { id: 'txn', ...refusal },
+        });
         const answer = { refused: { reason: 'declined' } };
         expect(await charge()).toEqual(answer);
         expect(repository.complete).not.toHaveBeenCalled();
         expect(repository.refuse).toHaveBeenCalledWith(
             'parent',
             'checkout-1',
-            answer
+            answer,
+            refusal
         );
     });
 
