@@ -262,6 +262,9 @@
             "@sol/firebase/enrollment-functions/get-my-enrollments": [
                 "libs/firebase/enrollment-functions/get-my-enrollments/src/index.ts"
             ],
+            "@sol/firebase/enrollment-functions/send-enrollment-comment": [
+                "libs/firebase/enrollment-functions/send-enrollment-comment/src/index.ts"
+            ],
             "@sol/firebase/enrollment-functions/publish-permission": [
                 "libs/firebase/enrollment-functions/publish-permission/src/index.ts"
             ],

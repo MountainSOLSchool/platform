@@ -32,3 +32,23 @@ section {
     color: var(--enroll-muted);
     font-size: 15px;
 }
+form {
+    display: flex;
+    flex-direction: column;
+    gap: 8px;
+}
+form label {
+    font-size: 17px;
+    font-weight: 700;
+}
+form label span {
+    font-weight: 400;
+}
+form mat-form-field {
+    width: 100%;
+    --mat-form-field-outlined-container-shape: 12px;
+}
+.hint {
+    color: var(--enroll-muted);
+    font-size: 15px;
+}

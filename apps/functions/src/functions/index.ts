@@ -27,6 +27,7 @@ export { removeChild } from '@sol/firebase/enrollment-functions/remove-child';
 export { getPermissions } from '@sol/firebase/enrollment-functions/get-permissions';
 export { signPermissions } from '@sol/firebase/enrollment-functions/sign-permissions';
 export { getMyEnrollments } from '@sol/firebase/enrollment-functions/get-my-enrollments';
+export { sendEnrollmentComment } from '@sol/firebase/enrollment-functions/send-enrollment-comment';
 export { publishPermission } from '@sol/firebase/enrollment-functions/publish-permission';
 export { getNewEnrollmentStatus } from '@sol/firebase/enrollment-functions/get-new-enrollment-status';
 export { priceCheckout } from '@sol/firebase/enrollment-functions/price-checkout';

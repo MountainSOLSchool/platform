@@ -143,12 +143,15 @@ export type {
 } from './lib/checkout.types';
 
 // Family (shared details for all of a parent's children)
+export { LONGEST_ENROLLMENT_COMMENT } from './lib/family.types';
 export type {
     GetFamilyResponse,
     GetNewEnrollmentStatusResponse,
     GetPermissionsResponse,
     PublishPermissionRequest,
     PublishPermissionResponse,
+    SendEnrollmentCommentRequest,
+    SendEnrollmentCommentResponse,
     RefusedAnswers,
     RemoveChildRequest,
     SaveChildRequest,
