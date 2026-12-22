@@ -298,6 +298,21 @@ The `FirebaseFunctionsService` handles network errors.
 
 Network errors are filtered out by `ignoreAllStatesButLoaded()` operator.
 
+## App Check and Attempt Limits
+
+Endpoints that charge a card declare `.takesPayment('functionName', { emailPath })` on the builder. That does two things before the handler runs:
+
+- **App Check** proves the call came from our own site. `paymentToken` has this alone, through `.withAppCheck()`. `APP_CHECK_MODE` in `.env.dev` and `.env.prod` is `off`, `monitor` (log only) or `enforce` (401 without a valid token).
+- **Attempt limits**, per hour: 40 per network address and 12 per person (the caller, or the email at `emailPath`). Over the limit gets a 429. Counters are in `payment_attempts`, keyed by hashes. If counting fails, the payment goes through.
+
+**Code**: `app-check.utility.ts` and `payment-limit.utility.ts` in `libs/firebase/functions/src/lib/utilities/`; the browser side is `libs/ts/firebase/firebase-config/src/lib/sol-app-check.ts`.
+
+App Check starts in the browser only when `appCheckSiteKey` is set for that project in `sol-firebase-config.ts` or `sol-firebase-config.dev.ts`.
+
+**Before setting `enforce`**: watch the `app_check` log lines until real visitors arrive with `result: "valid"`. Keep dev on `monitor`, because the automated browser tests can't get a token. Some in-app browsers (Facebook, Instagram) can't either, so enforcing turns those visitors away. To undo it, set the mode back to `monitor` and deploy.
+
+Payment screens must handle a failed call, not just a loaded one, or a refused visitor waits forever. See `processDonation` in `apps/enrollment-portal/src/app/donate-full.component.ts`.
+
 ## Testing Payments
 
 ### Braintree Sandbox

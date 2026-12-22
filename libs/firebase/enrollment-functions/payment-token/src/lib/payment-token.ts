@@ -5,6 +5,7 @@ export const paymentToken = Functions.endpoint
     .publicAccess(
         'Donors and guests pay without an account; saved cards need a caller.'
     )
+    .withAppCheck('paymentToken')
     .usingSecrets(...Braintree.SECRET_NAMES)
     .usingStrings(...Braintree.STRING_NAMES)
     .handle<{

@@ -71,7 +71,7 @@ async function canManageStudent(
     );
 }
 
-function valueAt(data: unknown, path: string): unknown {
+export function valueAt(data: unknown, path: string): unknown {
     return path
         .split('.')
         .reduce<unknown>(

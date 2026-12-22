@@ -10,6 +10,7 @@ import { MedicPaymentHandler } from '@sol/firebase/payments';
 
 export const enrollMedic = Functions.endpoint
     .publicAccess('Medic classes are open to people without an account.')
+    .takesPayment('enrollMedic', { emailPath: 'studentEmail' })
     .usingSecrets(...Braintree.SECRET_NAMES)
     .usingStrings(...Braintree.STRING_NAMES)
     .handle<MedicEnrollRequest>(async (request, response, secrets, strings) => {
