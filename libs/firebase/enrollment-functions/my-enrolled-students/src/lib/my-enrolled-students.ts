@@ -6,14 +6,10 @@ import {
 import { ClassEnrollmentRepository } from '@sol/classes/enrollment/repository';
 import { SemesterEnrollment } from '@sol/classes/domain';
 
-export const myEnrolledStudents = Functions.endpoint.handle(
-    async (request, response) => {
-        const user = await AuthUtility.getUserFromRequest(request, response);
-
-        if (!user) {
-            // getUserFromRequest already sent a 403.
-            return;
-        }
+export const myEnrolledStudents = Functions.endpoint
+    .signedIn()
+    .handle(async (request, response) => {
+        const user = request.caller;
 
         const studentIds = await AuthUtility.getUserStudentIds(user);
 
@@ -82,5 +78,4 @@ export const myEnrolledStudents = Functions.endpoint.handle(
             );
 
         response.send({ students });
-    }
-);
+    });

@@ -1,4 +1,4 @@
-import { AuthUtility, Functions, Role } from '@sol/firebase/functions';
+import { Functions, Role } from '@sol/firebase/functions';
 import {
     FinanceOverrideRepository,
     PaymentCategoryRepository,
@@ -27,10 +27,7 @@ export const setTransactionCategory = Functions.endpoint
             response.status(400).send({ error: 'Unknown category.' });
             return;
         }
-        const user = await AuthUtility.getUserFromRequest(request, response);
-        if (!user) {
-            return;
-        }
+        const user = request.caller;
         await FinanceOverrideRepository.setCategory(
             id,
             categoryId,

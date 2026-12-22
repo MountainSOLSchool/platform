@@ -1,16 +1,11 @@
-import { AuthUtility, Functions } from '@sol/firebase/functions';
+import { Functions } from '@sol/firebase/functions';
 import { ClassEnrollmentRepository } from '@sol/classes/enrollment/repository';
 import { _getSemestersAvailableToEnroll } from '@sol/firebase/enrollment-functions/shared';
 
-export const getEnrollmentForAddendum = Functions.endpoint.handle<{
+export const getEnrollmentForAddendum = Functions.endpoint.signedIn().handle<{
     enrollmentId: string;
 }>(async (request, response) => {
-    const user = await AuthUtility.getUserFromRequest(request, response);
-
-    if (!user) {
-        // getUserFromRequest already sent a 403.
-        return;
-    }
+    const user = request.caller;
 
     const { enrollmentId } = request.body.data;
 

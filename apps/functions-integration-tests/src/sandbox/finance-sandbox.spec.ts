@@ -17,6 +17,7 @@ import {
     describeSandbox,
     NONCES,
     RUN_TAG,
+    saleAmount,
     sandboxGateway,
 } from './sandbox-env';
 
@@ -25,13 +26,16 @@ import {
  * recorded) show on the Finance page as "Braintree only" rows (#378).
  */
 
-// Braintree rejects a repeat of the same amount as a duplicate.
-const uniqueAmount = (base: number) =>
-    (base + (Date.now() % 97) / 100).toFixed(2);
+const BRAINTREE_ONLY_AMOUNT = saleAmount(120);
+const RECORDED_AMOUNT = saleAmount(150);
 
-async function sandboxSale(purpose: string, note: string): Promise<string> {
+async function sandboxSale(
+    amount: number,
+    purpose: string,
+    note: string
+): Promise<string> {
     const result = await sandboxGateway().transaction.sale({
-        amount: uniqueAmount(7),
+        amount: amount.toFixed(2),
         paymentMethodNonce: NONCES.card,
         customFields: { purpose, note },
         options: { submitForSettlement: true },
@@ -85,14 +89,19 @@ describeSandbox('Braintree sandbox: Finance page backfill', () => {
             userId: financeUser.uid,
         });
 
-        braintreeOnlyId = await sandboxSale('charitable_donation', RUN_TAG);
+        braintreeOnlyId = await sandboxSale(
+            BRAINTREE_ONLY_AMOUNT,
+            'charitable_donation',
+            RUN_TAG
+        );
         // Recorded by the portal, but dated outside the range searched.
         recordedElsewhereId = await sandboxSale(
+            RECORDED_AMOUNT,
             SystemPaymentCategory.Donation,
             `${RUN_TAG}-recorded`
         );
         await setFirestoreDoc('payments', `${RUN_TAG}-recorded`, {
-            amount: 7,
+            amount: RECORDED_AMOUNT,
             paymentMethod: 'card',
             paymentType: 'donation',
             status: 'completed',

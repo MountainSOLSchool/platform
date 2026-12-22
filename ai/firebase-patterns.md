@@ -136,12 +136,35 @@ Cloud Functions are located in `/libs/firebase/enrollment-functions/*/src/lib/`.
 **Key patterns**:
 
 - Use `Functions.endpoint` builder for function declaration
-- Chain `.usingSecrets()` and `.usingStrings()` for configuration (lines 66-89)
-- Add role restrictions with `.restrictedToRoles()` (lines 91-93)
-- Complete with `.handle()` method (lines 95-138)
-- Automatic CORS handling (lines 10-51, applied in handle method)
-- Secrets and strings passed as parameters to handler (lines 102-103)
+- Declare who may call it (see [Endpoint Access](#endpoint-access)); `.handle()` doesn't compile without this
+- Chain `.usingSecrets()` and `.usingStrings()` for configuration
+- Complete with `.handle()`; secrets and strings are passed to the handler
+- CORS is applied automatically
 - Return consistent response shapes with `success` boolean
+
+### Endpoint Access
+
+Every endpoint declares exactly one of these. The builder checks it before the handler runs, so handlers never send a 403 for identity or role themselves.
+
+- `.publicAccess(reason)` - anyone, signed in or not. The reason is for reviewers.
+- `.signedIn()` - any account, and anyone can make one. Only touch what belongs to `request.caller`.
+- `.restrictedToRoles(Role.Admin)` - the caller holds every listed role.
+- `.restrictedToStudentFamily('student.id')` - the family of the student whose ID is at that path in the request data, or an admin. Pass `{ allowNewStudent: true }` if the request may leave the ID out.
+
+If you see `The 'this' context of type 'FunctionBuilder<undefined>' is not assignable`, the endpoint is missing its declaration.
+
+**Access rules**: `libs/firebase/functions/src/lib/utilities/access.utility.ts`
+
+**Tests**: `apps/functions-integration-tests/src/tests/endpoint-access.spec.ts` reads the declarations out of the built bundle and tries each endpoint as someone who shouldn't get in. New endpoints are covered automatically, with two exceptions:
+
+- A new public endpoint needs a sample request in `PUBLIC_REQUESTS`. Its response is checked for private student, family and teacher data.
+- A `signedIn()` endpoint that takes a record's ID needs a request for another family's record in `SIGNED_IN_REQUESTS`.
+
+The tests prove a declaration is enforced, not that it's the right one. Check the choice in review.
+
+**Public class data**: return classes through `_toPublicClass` (`libs/firebase/enrollment-functions/shared/src/lib/_toPublicClass.ts`). It lists allowed fields, so new fields stay private by default.
+
+**Private links**: `StudentUnitLinkRepository` (`libs/firebase/student/repository/src/lib/utilities/student-unit-link.repository.ts`) is the pattern for a page families open without signing in: a random link ID, given only to the family, that isn't the record's own ID.
 
 ### Registering Functions
 
