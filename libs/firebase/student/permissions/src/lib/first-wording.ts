@@ -5,7 +5,8 @@ const PARAGRAPH = '\n\n';
 /**
  * The full text has been reviewed by an attorney. The short summaries are new
  * and haven't been approved, so nobody sees them: not on the page, in the
- * emailed copy, or in what's kept of a signature. Approved? Make this true.
+ * emailed copy, or in what's kept of a signature. Approved? Make this true and
+ * release. Signatures given before then stay as they were, without summaries.
  */
 export const ARE_SUMMARIES_APPROVED = false as boolean;
 
