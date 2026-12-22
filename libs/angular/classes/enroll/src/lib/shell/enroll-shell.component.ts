@@ -15,6 +15,7 @@ import {
     RouterLink,
     RouterOutlet,
 } from '@angular/router';
+import { MobileMenuComponent } from '@sol/header';
 import { filter, map, startWith } from 'rxjs';
 import { EnrollStore } from '../enroll.store';
 
@@ -32,7 +33,13 @@ const ADDING = ['classes', 'pay'];
 @Component({
     changeDetection: ChangeDetectionStrategy.OnPush,
     selector: 'sol-enroll-shell',
-    imports: [MatIconButton, MatIcon, RouterLink, RouterOutlet],
+    imports: [
+        MatIconButton,
+        MatIcon,
+        MobileMenuComponent,
+        RouterLink,
+        RouterOutlet,
+    ],
     template: `
         <header>
             <div class="brand">
@@ -50,6 +57,7 @@ const ADDING = ['classes', 'pay'];
                     <img src="assets/header/sol-logo.png" alt="" />
                     Mountain SOL
                 </a>
+                <sol-mobile-menu showProgramTabs showAdmin />
             </div>
             <div class="progress" aria-hidden="true">
                 @for (step of steps(); track step.id) {

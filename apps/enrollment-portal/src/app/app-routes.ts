@@ -1,4 +1,5 @@
 import { Routes } from '@angular/router';
+import { olderEnrollmentGuard } from '@sol/auth/user';
 import { HeaderComponent } from '@sol/header';
 import { adminGuard } from './admin.guard';
 import { financeGuard } from './finance.guard';
@@ -9,8 +10,8 @@ import { provideRequests } from '@sol/angular/request';
 
 export const appRoutes: Routes = [
     {
-        // The new enrollment (#399). Not linked from anywhere, and only for
-        // admins until it's switched on (see its guard).
+        // The new enrollment (#399). Only for admins until it's switched on;
+        // then links to the older one lead here too (see both guards).
         path: 'enroll',
         loadChildren: () =>
             import('@sol/classes/enroll').then((m) => m.enrollRoutes),
@@ -128,7 +129,6 @@ export const appRoutes: Routes = [
                                             ),
                                     },
                                     {
-                                        // Not in the menu until the new enrollment replaces the current one.
                                         path: 'permissions',
                                         loadComponent: () =>
                                             import('@sol/angular/admin/permissions').then(
@@ -165,6 +165,7 @@ export const appRoutes: Routes = [
                             },
                             {
                                 path: 'enrollment',
+                                canActivate: [olderEnrollmentGuard],
                                 loadChildren: () =>
                                     import('@sol/classes/enrollment').then(
                                         (m) => m.enrollmentRoutes

@@ -40,16 +40,17 @@ header {
     padding: 8px 16px 12px;
 }
 .brand {
+    --mat-icon-button-state-layer-size: 48px;
     display: flex;
     align-items: center;
     min-height: 48px;
 }
-.brand button {
+.brand > button {
     --mat-icon-button-icon-color: #fff;
-    --mat-icon-button-state-layer-size: 48px;
     margin-left: -12px;
 }
-.brand a {
+.brand > a {
+    flex: 1;
     display: flex;
     align-items: center;
     gap: 10px;

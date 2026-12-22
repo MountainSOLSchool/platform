@@ -13,6 +13,7 @@ test.describe('Header admin menu', () => {
             E2E_USERS.admin.email,
             E2E_USERS.admin.password
         );
+        await page.goto('/admin');
 
         const adminMenu = page.getByRole('button', {
             name: 'Toggle admin menu',
