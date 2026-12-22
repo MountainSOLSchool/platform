@@ -36,7 +36,13 @@ export async function seedFamily(parent: TestUser): Promise<void> {
         last_name: 'PrivateLastName',
         primary_email: 'private-family@test.com',
         birth_date: '2015-01-01',
-        completed_units: [new FirestoreRef('units/unit-1')],
+        completed_units: [
+            new FirestoreRef('units/unit-1'),
+            {
+                unit: new FirestoreRef('units/repeatable-unit'),
+                recorded_date: '2026-01-01',
+            },
+        ],
     });
     await setFirestoreDoc('teachers', 'teacher', {
         first_name: 'Robin',

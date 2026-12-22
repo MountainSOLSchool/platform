@@ -36,7 +36,7 @@ export const getStudentCompletedUnits = Functions.endpoint
             student: {
                 name: student.first_name,
                 completed_units: student.completed_units?.map(
-                    (ref: any) => ref.id
+                    (item) => ('unit' in item ? item.unit.id : item.id)
                 ),
             },
         });
