@@ -43,8 +43,19 @@ confirm it's still correct or update what's changed, then continue.
 
 ## Account help
 
-- **Forgot password** — they can reset it from the sign-in screen
-  (<Portal path="/user/login">sign-in page</Portal>); a reset email is sent.
+- **Can't sign in, or forgot their password** — on the
+  <Portal path="/user/login">sign-in page</Portal> they can enter their email and
+  choose **Email me a sign-in link**. It opens the same account, with the same
+  students. No password needed.
+- **Their old password stopped working** — this can happen after using a link or
+  Google, and nothing is lost. They can keep using a link or Google, or set a new
+  password under **Manage Account**.
+- **"Is this your first time?"** — shown when an email has no account yet. A family
+  that has enrolled before should choose **No, I've enrolled before** and use the
+  email they used last time.
+- **Signing in with Google** — works right away if it's the same email. For a
+  different one, sign in as usual first, then **Connect Google** under
+  <Portal path="/account/manage">Manage Account</Portal>.
 - **Managing their account** — email and account settings live under their
   <Portal path="/account">account</Portal>.
 - **Seeing past enrollments / students** — the
@@ -59,5 +70,6 @@ confirm it's still correct or update what's changed, then continue.
   - Addendum: account enrollments -> "Add to existing enrollment" (class-enrollment
     addendum mode); locked existing classes, only new charges.
   - Accuracy check: confirm-accuracy / medical components.
-  - Account: libs/angular/account/ (login reset, manage account, enrollments, students).
+  - Account: libs/angular/account/ (manage account, enrollments, students).
+  - Signing in: libs/angular/auth/login/ (shared by every sign-in page).
 */}

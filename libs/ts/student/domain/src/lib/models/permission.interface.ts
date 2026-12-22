@@ -8,6 +8,7 @@ export interface PermissionVersion {
 /** What a parent agrees to. The text is what counts; the summary helps. */
 export interface PermissionWording {
     title: string;
+    /** Short points shown above the text. Empty when there are none. */
     summary: Array<string>;
     /** Plain text, with a blank line between paragraphs. */
     text: string;

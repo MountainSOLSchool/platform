@@ -6,8 +6,6 @@ import { medicAdminGuard } from './medic-admin.guard';
 import { userGuard } from './user.guard';
 import { provideClassList } from '@sol/angular/classes/list';
 import { provideRequests } from '@sol/angular/request';
-import { provideEffects } from '@ngrx/effects';
-import { loginEffects } from './login.effects';
 
 export const appRoutes: Routes = [
     {
@@ -20,7 +18,7 @@ export const appRoutes: Routes = [
     {
         path: '',
         component: HeaderComponent,
-        providers: [provideEffects(loginEffects), provideRequests()],
+        providers: [provideRequests()],
         children: [
             {
                 path: 'user',

@@ -283,6 +283,7 @@ Details have to be checked every two years, by the same rule as the current enro
 
 ### Permissions and signatures
 
+- **Short summaries are off** until they're approved: only the full text has had a legal review. `ARE_SUMMARIES_APPROVED` in `first-wording.ts` turns them on. While it's false the server empties them before anything else sees them, including new wording an admin publishes
 - **Wording is versioned and never edited.** Version 1 is in code, word for word what the current enrollment shows: `first-wording.ts`. An admin publishes later ones to `permissions/{id}/versions/{version}`.
 - **A signature keeps a full copy of the wording** in `signatures`, with who signed, when, and for which children. Never update or delete one. The parent is emailed the same words in the same transaction.
 - **`families/{uid}/progress/current` says whether a signature still counts** for the enrollment in progress. It stops counting after 30 days, when the wording changes, or when a signed child's name or health details change, because signing says those are correct.

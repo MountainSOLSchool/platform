@@ -44,6 +44,7 @@ test('an enrollment is counted step by step, with nothing personal', async ({
             '/classes/enrollment',
             'enroll-classes',
             'enroll-account',
+            'portal-signed-in-password',
             'enroll-student',
             'enroll-student-info',
             'enroll-medical',

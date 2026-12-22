@@ -4,6 +4,8 @@ import { UsageCountService } from '@sol/angular/usage-counts';
 import { getAdditionalUserInfo, UserCredential } from 'firebase/auth';
 
 const EMAIL_KEY = 'sol-enroll-sign-in-email';
+/** The email of an account that was just created and not yet confirmed. */
+const NEW_ACCOUNT_KEY = 'sol-sign-in-new-account';
 
 export interface SignedIn {
     email: string;
@@ -11,7 +13,7 @@ export interface SignedIn {
     isNewAccount: boolean;
 }
 
-/** Google, emailed links and existing passwords, for the new enrollment. */
+/** Google, emailed links and existing passwords, everywhere people sign in. */
 @Injectable({ providedIn: 'root' })
 export class SignInService {
     private readonly auth = inject(FIRE_AUTH);
@@ -31,19 +33,16 @@ export class SignInService {
         );
     }
 
-    async emailLink(
-        email: string,
-        params: Record<string, string> = {}
-    ): Promise<void> {
-        const query = new URLSearchParams(params).toString();
+    /** `path` is a page of ours that shows `FinishSignInFormComponent`. */
+    async emailLink(email: string, path: string): Promise<void> {
         await this.auth.sendSignInLinkToEmail(email, {
-            url: `${this.document.location.origin}/enroll/sign-in/finish${query && `?${query}`}`,
+            url: `${this.document.location.origin}${path}`,
             handleCodeInApp: true,
         });
         // So the link doesn't have to ask again when it opens in this browser.
         // Forgotten as soon as it's used.
-        this.remember(email);
-        this.usageCounts.countEvent('enroll-link-sent');
+        this.remember(EMAIL_KEY, email);
+        this.count('link-sent');
     }
 
     isEmailLink(): boolean {
@@ -51,11 +50,19 @@ export class SignInService {
     }
 
     rememberedEmail(): string | undefined {
-        try {
-            return localStorage.getItem(EMAIL_KEY) ?? undefined;
-        } catch {
-            return undefined;
-        }
+        return this.recall(EMAIL_KEY);
+    }
+
+    /**
+     * Set until the parent says this is their first time. Every tab of this
+     * browser sees it, so carrying on in another one still asks.
+     */
+    unconfirmedNewAccount(): string | undefined {
+        return this.recall(NEW_ACCOUNT_KEY);
+    }
+
+    confirmNewAccount(): void {
+        this.forget(NEW_ACCOUNT_KEY);
     }
 
     async withEmailLink(email: string): Promise<SignedIn> {
@@ -63,13 +70,18 @@ export class SignInService {
             email,
             this.document.location.href
         );
-        this.forget();
+        this.forget(EMAIL_KEY);
         return this.finish('link', credential);
     }
 
     async connectGoogle(): Promise<void> {
         await this.auth.connectGoogle();
-        this.usageCounts.countEvent('enroll-google-connected');
+        this.count('google-connected');
+    }
+
+    /** Also gives a password to someone who has none. */
+    emailPasswordLink(email: string): Promise<void> {
+        return this.auth.sendPasswordResetEmail(email);
     }
 
     signOut(): Promise<void> {
@@ -89,28 +101,45 @@ export class SignInService {
         } else {
             await this.signOut();
         }
+        this.forget(NEW_ACCOUNT_KEY);
     }
 
     private finish(method: string, credential: UserCredential): SignedIn {
         this.latest = credential;
-        this.usageCounts.countEvent(`enroll-signed-in-${method}`);
-        return {
-            email: credential.user.email ?? '',
-            isNewAccount: !!getAdditionalUserInfo(credential)?.isNewUser,
-        };
+        this.count(`signed-in-${method}`);
+        const email = credential.user.email ?? '';
+        const isNewAccount = !!getAdditionalUserInfo(credential)?.isNewUser;
+        if (isNewAccount) this.remember(NEW_ACCOUNT_KEY, email);
+        else this.forget(NEW_ACCOUNT_KEY);
+        return { email, isNewAccount };
     }
 
-    private remember(email: string): void {
+    /** The new enrollment is counted on its own. Update this if it moves. */
+    private count(event: string): void {
+        const { pathname } = this.document.location;
+        const page = pathname.startsWith('/enroll') ? 'enroll' : 'portal';
+        this.usageCounts.countEvent(`${page}-${event}`);
+    }
+
+    private recall(key: string): string | undefined {
         try {
-            localStorage.setItem(EMAIL_KEY, email);
+            return localStorage.getItem(key) ?? undefined;
+        } catch {
+            return undefined;
+        }
+    }
+
+    private remember(key: string, email: string): void {
+        try {
+            localStorage.setItem(key, email);
         } catch {
             // The link will ask for the email instead.
         }
     }
 
-    private forget(): void {
+    private forget(key: string): void {
         try {
-            localStorage.removeItem(EMAIL_KEY);
+            localStorage.removeItem(key);
         } catch {
             // Nothing was stored.
         }

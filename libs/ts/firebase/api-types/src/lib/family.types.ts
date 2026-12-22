@@ -65,6 +65,8 @@ export interface SaveFamilyProgressRequest {
 
 export interface GetPermissionsResponse {
     permissions: Array<PermissionDocument>;
+    /** Until they're approved, summaries are empty and can't be written. */
+    areSummariesApproved: boolean;
 }
 
 export interface SignPermissionsRequest {
