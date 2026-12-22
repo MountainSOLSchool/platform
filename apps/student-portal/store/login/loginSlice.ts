@@ -1,5 +1,5 @@
 import { createSelector, createSlice } from '@reduxjs/toolkit';
-import { LoginMode, LoginViewModel } from '../../app/login/login-view-model';
+import { LoginViewModel } from '../../app/login/login-view-model';
 import { create, enforce, skipWhen, test } from 'vest';
 import { Requested, RequestState } from '@sol/react/request';
 
@@ -27,15 +27,17 @@ const getSuite = () =>
 export type State = {
     email: string;
     password: string;
-    mode: LoginMode;
     requestState: Requested<void>;
+    /** Firebase's error code for the last failed sign-in. */
+    signInErrorCode?: string;
+    passwordEmail: 'none' | 'sending' | 'sent' | 'noEmail' | 'failed';
 };
 
 const initialState: State = {
     email: '',
     password: '',
-    mode: LoginMode.SIGN_IN,
     requestState: RequestState.Empty,
+    passwordEmail: 'none',
 };
 
 export const loginSlice = createSlice({
@@ -44,12 +46,10 @@ export const loginSlice = createSlice({
     reducers: {
         setEmail: (state, action: { payload: string }) => {
             state.email = action.payload;
+            state.passwordEmail = 'none';
         },
         setPassword: (state, action: { payload: string }) => {
             state.password = action.payload;
-        },
-        setMode: (state, action: { payload: LoginMode }) => {
-            state.mode = action.payload;
         },
         setRequestState: (state, action) => {
             state.requestState = action.payload;
@@ -57,13 +57,23 @@ export const loginSlice = createSlice({
         succeeded: (state) => {
             state.requestState = undefined;
         },
-        failed: (state, error: unknown) => {
+        failed: (state, action: { payload: string | undefined }) => {
             state.requestState = RequestState.Error;
+            state.signInErrorCode = action.payload;
         },
         logIn: (state) => {
             state.requestState = RequestState.Loading;
+            state.signInErrorCode = undefined;
         },
-        sendPasswordResetEmail: (state) => state,
+        sendPasswordEmail: (state) => {
+            state.passwordEmail = state.email.trim() ? 'sending' : 'noEmail';
+        },
+        passwordEmailSent: (state) => {
+            state.passwordEmail = 'sent';
+        },
+        passwordEmailFailed: (state) => {
+            state.passwordEmail = 'failed';
+        },
     },
 });
 
@@ -84,8 +94,6 @@ export const selectIsSubmitInProgress = createSelector(
 const selectEmail = createSelector([selectState], (state) => state.email);
 
 const selectPassword = createSelector([selectState], (state) => state.password);
-
-const selectMode = createSelector([selectState], (state) => state.mode);
 
 const selectHasTriedToLogInOnce = createSelector(
     [selectRequestState],
@@ -111,19 +119,68 @@ export const selectValidationErrors = createSelector(
 
 export const selectLoginForm = createSelector(
     [selectEmail, selectPassword],
-    (email, password) => ({ email, password })
+    (email, password) => ({ email: email.trim(), password })
 );
 
-export const selectLoginViewModel = createSelector(
-    [selectMode, selectEmail, selectIsSubmitInProgress, selectValidationErrors],
-    (mode, email, isSubmitInProgress, errors): LoginViewModel => {
-        return {
-            header: '',
-            mode,
-            email,
-            isSubmitInProgress,
-            shouldShowResetSuggestion: false,
-            errors,
-        };
+const WRONG_DETAILS = [
+    'auth/invalid-credential',
+    'auth/invalid-email',
+    'auth/user-not-found',
+    'auth/wrong-password',
+];
+
+export const selectSignInProblem = createSelector(
+    [selectState, selectValidationErrors],
+    ({ requestState, signInErrorCode }, errors) => {
+        if (
+            requestState !== RequestState.Error ||
+            errors.email ||
+            errors.password
+        ) {
+            return '';
+        }
+        if (WRONG_DETAILS.includes(signInErrorCode ?? '')) {
+            return "That email and password don't match. If you've signed in to enrollment with Google or an emailed link, your old password may have stopped working. You can set a new one below.";
+        }
+        return signInErrorCode === 'auth/too-many-requests'
+            ? 'Too many tries. Wait a few minutes, or set a new password below.'
+            : "We couldn't sign you in. Check your connection and try again.";
     }
+);
+
+export const selectPasswordEmail = createSelector([selectState], (state) => ({
+    isSending: state.passwordEmail === 'sending',
+    sent:
+        state.passwordEmail === 'sent'
+            ? `If ${state.email.trim()} has an account, we've sent it a link to set a new password. Then come back here to sign in.`
+            : '',
+    problem:
+        state.passwordEmail === 'noEmail'
+            ? 'Enter your email above first.'
+            : state.passwordEmail === 'failed'
+              ? "We couldn't send that email. Check the address and try again."
+              : '',
+}));
+
+export const selectLoginViewModel = createSelector(
+    [
+        selectEmail,
+        selectIsSubmitInProgress,
+        selectSignInProblem,
+        selectPasswordEmail,
+        selectValidationErrors,
+    ],
+    (
+        email,
+        isSubmitInProgress,
+        problem,
+        passwordEmail,
+        errors
+    ): LoginViewModel => ({
+        email,
+        isSubmitInProgress,
+        problem,
+        passwordEmail,
+        errors,
+    })
 );

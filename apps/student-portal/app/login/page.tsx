@@ -1,12 +1,16 @@
 'use client';
 import LoginView from './login-view';
 import { useLoginStore } from '../../store/login/useLoginStore';
-import { submitLoginEpic } from '../../store/login/loginEpics';
+import {
+    sendPasswordEmailEpic,
+    submitLoginEpic,
+} from '../../store/login/loginEpics';
 import { useRouter } from 'next/navigation';
 import { useEpic } from '@sharakai/use-redux-observable-epic';
 
 export default function LoginWithRegisteredEpics() {
     useEpic(submitLoginEpic(useRouter()));
+    useEpic(sendPasswordEmailEpic);
 
     return <Login />;
 }
@@ -19,8 +23,7 @@ function Login() {
             viewModel={loginStore.viewModel}
             onEmailChange={(email) => loginStore.setEmail(email)}
             onPasswordChange={(password) => loginStore.setPassword(password)}
-            onModeChange={(mode) => loginStore.setMode(mode)}
-            onForgotPassword={() => loginStore.sendPasswordResetEmail()}
+            onSendPasswordEmail={() => loginStore.sendPasswordEmail()}
             onLogin={() => loginStore.login()}
         ></LoginView>
     );
