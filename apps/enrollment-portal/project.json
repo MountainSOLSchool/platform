@@ -7,14 +7,17 @@
     "tags": [],
     "targets": {
         "build": {
-            "executor": "@angular-devkit/build-angular:browser",
-            "outputs": ["{options.outputPath}"],
+            "executor": "@angular/build:application",
+            "outputs": ["{workspaceRoot}/dist/apps/enrollment-portal"],
             "defaultConfiguration": "production",
             "options": {
-                "outputPath": "dist/apps/enrollment-portal",
+                "outputPath": {
+                    "base": "dist/apps/enrollment-portal",
+                    "browser": ""
+                },
                 "index": "apps/enrollment-portal/src/index.html",
-                "main": "apps/enrollment-portal/src/main.ts",
-                "polyfills": "apps/enrollment-portal/src/polyfills.ts",
+                "browser": "apps/enrollment-portal/src/main.ts",
+                "polyfills": ["zone.js"],
                 "tsConfig": "apps/enrollment-portal/tsconfig.app.json",
                 "assets": [
                     "apps/enrollment-portal/src/favicon.ico",
@@ -35,7 +38,11 @@
                     "apps/enrollment-portal/src/styles.css",
                     "apps/enrollment-portal/src/utilities.css"
                 ],
-                "scripts": []
+                "scripts": [],
+                "allowedCommonJsDependencies": [
+                    "braintree-web",
+                    "braintree-web-drop-in"
+                ]
             },
             "configurations": {
                 "production": {
@@ -85,22 +92,16 @@
                     "outputHashing": "all"
                 },
                 "development": {
-                    "buildOptimizer": false,
                     "optimization": false,
-                    "vendorChunk": true,
                     "extractLicenses": false,
                     "sourceMap": true,
-                    "namedChunks": true,
-                    "baseHref": "/"
+                    "namedChunks": true
                 },
                 "emulator": {
-                    "buildOptimizer": false,
                     "optimization": false,
-                    "vendorChunk": true,
                     "extractLicenses": false,
                     "sourceMap": true,
                     "namedChunks": true,
-                    "baseHref": "/",
                     "fileReplacements": [
                         {
                             "replace": "apps/enrollment-portal/src/environments/environment.ts",
@@ -111,7 +112,7 @@
             }
         },
         "serve": {
-            "executor": "@angular-devkit/build-angular:dev-server",
+            "executor": "@angular/build:dev-server",
             "defaultConfiguration": "development",
             "continuous": true,
             "configurations": {
@@ -137,7 +138,7 @@
             }
         },
         "extract-i18n": {
-            "executor": "@angular-devkit/build-angular:extract-i18n",
+            "executor": "@angular/build:extract-i18n",
             "options": {
                 "buildTarget": "enrollment-portal:build"
             }
