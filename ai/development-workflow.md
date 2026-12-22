@@ -79,7 +79,7 @@ Phone Safari → Angular (4200) → Local Functions (5001) → Remote Firebase (
   - `.devcontainer/devcontainer.json` image (`javascript-node:24`)
 - npm
 - Firebase CLI: `npm install -g firebase-tools`
-- Java 25 for the Firebase emulators (firebase-tools 16 refuses anything older)
+- Java 25 for the Firebase emulators (firebase-tools 16 refuses anything older), managed with [SDKMAN](https://sdkman.io). `.sdkmanrc` pins the version: run `sdk env install` once, then `sdk env` in each new terminal. Keep its major version in step with `java-version` in `.github/workflows/build-check.yml`.
 - Git
 
 ### Initial Setup
@@ -398,7 +398,8 @@ Each deploy publishes **everything changed since that environment's last finishe
 - The last deploy is recorded as a GitHub deployment in the `live-dev` or `live-prod` environment. Don't add those by hand.
 - The record says `in_progress` until the functions, their check and the portal are all done. If a deploy doesn't finish, the next one publishes every function, because nobody can say which ones it reached.
 - The check requires each function to be `ACTIVE`, updated since the deploy started, **and** serving its newest Cloud Run revision. `firebase deploy` exits 0 when some updates are rejected, and a revision that fails to start leaves the old code serving while the Functions API still reports `ACTIVE`.
-- Functions deploy in batches of 15, at least 2.5 minutes apart, and only the ones that failed are retried. Faster than that runs out of Cloud Run's CPU quota, so publishing every function takes about 15 minutes.
+- Functions deploy in batches of 15, at least 2.5 minutes apart, and only the ones that failed are retried.
+- Every updated function starts an instance that holds a CPU for about 15 minutes. Production is limited to 88 CPUs (Google declined 200 in December 2026), so a deploy keeps to `instance_budget` and waits for earlier instances to stop. Publishing every function to production takes about 25 minutes.
 - A version older than the live one is refused, unless `allow_older` is set.
 - Firestore indexes deploy to both projects on every merge, without approval.
 
