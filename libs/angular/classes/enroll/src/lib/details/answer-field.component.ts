@@ -83,6 +83,7 @@ import type { TextQuestion } from './screen';
         }
         label {
             display: block;
+            align-self: end;
             margin-bottom: 6px;
             font-size: 17px;
             font-weight: 700;
