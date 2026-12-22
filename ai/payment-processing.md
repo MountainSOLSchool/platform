@@ -341,6 +341,8 @@ The sandbox tier (`apps/functions-integration-tests/src/sandbox/`) calls `paymen
 
 - **Switch**: `BRAINTREE_SANDBOX_IN_EMULATOR=true` makes `libs/firebase/braintree/src/lib/braintree.utility.ts` use the sandbox gateway with the non-`_PROD` secrets inside the emulator. It never selects production, even when `BRAINTREE_ENV=PROD`, and it does nothing outside the emulator. Without it the emulator stays mocked.
 - **Expected values**: `EXPECTED_PURPOSE` in `src/sandbox/sandbox-env.ts` holds the `customFields.purpose` each endpoint sends: the payment's finance category id (#379), e.g. `donation`, `tuition`, `medical-class`.
+- **Amounts**: every PR shares one sandbox merchant, and Braintree rejects a repeat of a recent sale (same amount, payment method and order id) as a duplicate. Sales that should succeed use `saleAmount(base)` from `src/sandbox/sandbox-env.ts`, which varies per run; space bases $30 apart. Decline amounts stay fixed because Braintree gives them meaning.
+- **Refused sales**: a gateway rejection has no validation errors, so the endpoints return and store `errors: []`. `expectSaleAccepted` looks the refused transaction up in Braintree and prints its reason.
 - **Venmo**: `BRAINTREE_VENMO_PROFILE_ID` (CI: `BRAINTREE_SANDBOX_VENMO_PROFILE_ID`) must be a profile of the sandbox merchant; the production profile id fails with "Venmo Profile ID does not exist".
 - **Custom fields**: every key in `customFields` must be defined as **Store and Pass Back** in the *sandbox* Control Panel (Settings → Processing → Custom Fields), separately from production. If a field is missing, the sale fails and the test says so.
 

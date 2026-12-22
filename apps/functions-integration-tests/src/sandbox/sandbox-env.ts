@@ -86,16 +86,62 @@ export function findTransaction(id: string): Promise<Transaction> {
     return sandboxGateway().transaction.find(id);
 }
 
+const REFUSED_STATUSES = ['gateway_rejected', 'processor_declined', 'failed'];
+
+/**
+ * Looks up why Braintree refused a sale. A gateway rejection (such as a
+ * duplicate) has no validation errors, so our endpoints return and store an
+ * empty `errors` list; only Braintree's own record has the reason.
+ */
+async function findRefusalReason(amount: number): Promise<string> {
+    // Braintree's search index can lag a new sale by a few seconds.
+    for (let attempt = 0; attempt < 6; attempt++) {
+        const refused = (await searchByAmount(amount)).filter((t) =>
+            REFUSED_STATUSES.includes(t.status)
+        );
+        if (refused.length > 0) {
+            return refused
+                .map((t) =>
+                    [
+                        t.status,
+                        t.gatewayRejectionReason,
+                        t.processorResponseCode,
+                        t.processorResponseText,
+                    ]
+                        .filter(Boolean)
+                        .join(' / ')
+                )
+                .join('; ');
+        }
+        await new Promise((r) => setTimeout(r, 2000));
+    }
+    return 'no refused transaction found, so the request probably failed validation';
+}
+
+function searchByAmount(amount: number): Promise<Transaction[]> {
+    return new Promise((resolve, reject) => {
+        const found: Transaction[] = [];
+        const stream = sandboxGateway().transaction.search((search) => {
+            search.amount().is(amount.toFixed(2));
+            search.createdAt().min(new Date(RUN_STARTED));
+        });
+        stream.on('data', (t: Transaction) => found.push(t));
+        stream.on('end', () => resolve(found));
+        stream.on('error', reject);
+    });
+}
+
 /**
  * Fails with an explanation when a sale was rejected because the sandbox
  * Control Panel does not define a custom field we send. Sandbox and
  * production are configured separately, so a field that works in prod can
  * still be missing here.
  */
-export function expectSaleAccepted(
+export async function expectSaleAccepted(
     response: FunctionResponse<unknown>,
-    label: string
-): void {
+    label: string,
+    amount: number
+): Promise<void> {
     if (response.status === 200) {
         const body = response.raw as { data?: { success?: boolean } };
         if (body.data?.success !== false) {
@@ -119,8 +165,7 @@ export function expectSaleAccepted(
     }
     throw new Error(
         `${label}: expected the sandbox sale to succeed, got HTTP ${response.status}: ${raw}. ` +
-            "If the body hides Braintree's reason, the failed record's `errors` field in Firestore has it; " +
-            'an undefined custom field (`purpose`/`note`) in the sandbox Control Panel is the usual cause.'
+            `Braintree's reason: ${await findRefusalReason(amount)}`
     );
 }
 
@@ -150,4 +195,20 @@ export const NONCES = {
  */
 export const DECLINE_AMOUNT = 2000;
 
-export const RUN_TAG = `sandbox-it-${Date.now().toString(36)}`;
+const RUN_STARTED = Date.now();
+
+export const RUN_TAG = `sandbox-it-${RUN_STARTED.toString(36)}`;
+
+/** Width of the range each base amount varies in; space bases this far apart. */
+const SALE_AMOUNT_SPREAD = 30;
+
+/**
+ * An amount for a sale that should succeed: `base` plus up to $29.99, picked
+ * from the same start time as RUN_TAG. Every PR shares one sandbox merchant,
+ * and Braintree rejects a repeat of a recent sale (same amount, payment method
+ * and order id) as a duplicate, so fixed amounts fail when runs overlap.
+ */
+export function saleAmount(base: number): number {
+    const extraCents = RUN_STARTED % (SALE_AMOUNT_SPREAD * 100);
+    return (base * 100 + extraCents) / 100;
+}
