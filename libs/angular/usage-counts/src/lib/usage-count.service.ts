@@ -61,9 +61,14 @@ export class UsageCountService {
     /** The other site's origin only: its full address could hold private data. */
     private referringSite(): string {
         const { referrer, location } = this.document;
-        if (!this.isFirstPage || !URL.canParse(referrer)) return '';
-        const { origin } = new URL(referrer);
-        return origin === location.origin ? '' : origin;
+        if (!this.isFirstPage || !referrer) return '';
+        try {
+            const { origin } = new URL(referrer);
+            return origin === location.origin ? '' : origin;
+        } catch {
+            // `URL.canParse` would do, but iOS before 17 doesn't have it.
+            return '';
+        }
     }
 }
 
