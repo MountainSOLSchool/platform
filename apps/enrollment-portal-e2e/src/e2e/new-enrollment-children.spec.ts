@@ -126,6 +126,35 @@ test.describe('New enrollment: children', () => {
         });
     });
 
+    test('explaining a height mistake leaves the two boxes side by side', async ({
+        page,
+    }) => {
+        const { enroll, children } = await signIn(page, { withChildren: true });
+        await page.goto(`/enroll/details/child/${children.juniper}/health`);
+        await enroll.expectScreen("Juniper's health");
+        const box = (label: string) =>
+            page.locator('mat-form-field', { has: page.getByLabel(label) });
+        const gap = async () => {
+            const feet = await box('Height, feet').boundingBox();
+            const inches = await box('Height, inches').boundingBox();
+            return Math.abs((feet?.y ?? 0) - (inches?.y ?? 999));
+        };
+
+        for (const width of [320, 390]) {
+            await page.setViewportSize({ width, height: 844 });
+            await page.getByLabel('Height, feet').fill('4');
+            await page.getByLabel('Height, inches').fill('');
+            await page.getByLabel('Weight, pounds').fill('60');
+            expect(await gap()).toBeLessThan(1);
+
+            await page.getByLabel('Height, inches').fill('50');
+            await page.getByLabel('Weight, pounds').fill('9999');
+            await page.getByLabel('Weight, pounds').blur();
+            await expect(page.locator('.explained')).toHaveCount(2);
+            expect(await gap()).toBeLessThan(1);
+        }
+    });
+
     test("every health answer reaches an enrolled child's record", async ({
         page,
     }) => {

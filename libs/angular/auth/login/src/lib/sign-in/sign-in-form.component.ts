@@ -16,6 +16,7 @@ import { MatFormField, MatLabel } from '@angular/material/form-field';
 import { MatInput } from '@angular/material/input';
 import { UserService } from '@sol/auth/user';
 import { EmailFieldComponent } from './email-field.component';
+import { GoogleLogoComponent } from './google-logo.component';
 import { NewAccountComponent } from './new-account.component';
 import { describeProblem } from './sign-in-problem';
 import { SignedIn, SignInService } from './sign-in.service';
@@ -31,6 +32,7 @@ type Screen =
     selector: 'sol-sign-in-form',
     imports: [
         EmailFieldComponent,
+        GoogleLogoComponent,
         MatButton,
         MatFormField,
         MatInput,

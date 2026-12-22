@@ -75,19 +75,37 @@ import { RouterLink } from '@angular/router';
                         enrollmentValue.additionalOptionIdsByClassId ?? {}
                     "
                 ></sol-class-summary-table>
-                @if (canAddToEnrollment()) {
+                @if (
+                    canAddToEnrollment() && isNewEnrollmentOpen() !== undefined
+                ) {
+                    @let addendum =
+                        ['/classes/enrollment/addendum', enrollmentValue.id];
                     <div style="margin-top: 1rem;">
-                        <a
-                            mat-raised-button
-                            color="primary"
-                            [routerLink]="[
-                                '/classes/enrollment/addendum',
-                                enrollmentValue.id,
-                            ]"
-                        >
-                            <mat-icon>add</mat-icon>
-                            Add to Enrollment
-                        </a>
+                        @if (isNewEnrollmentOpen()) {
+                            <a
+                                mat-raised-button
+                                color="primary"
+                                [routerLink]="[
+                                    '/enroll/add',
+                                    enrollmentValue.studentId,
+                                ]"
+                            >
+                                <mat-icon>add</mat-icon>
+                                Add a Class
+                            </a>
+                            <a mat-button [routerLink]="addendum">
+                                Add Extras to These Classes
+                            </a>
+                        } @else {
+                            <a
+                                mat-raised-button
+                                color="primary"
+                                [routerLink]="addendum"
+                            >
+                                <mat-icon>add</mat-icon>
+                                Add to Enrollment
+                            </a>
+                        }
                     </div>
                 }
             </mat-card-content>
@@ -106,6 +124,8 @@ import { RouterLink } from '@angular/router';
 export class EnrollmentComponent {
     readonly enrollment = input.required<SemesterEnrollment>();
     readonly enrollableSemesterIds = input<Array<string>>([]);
+    /** Undefined until we know, which hides the ways to add something. */
+    readonly isNewEnrollmentOpen = input<boolean>();
 
     readonly canAddToEnrollment = computed(() => {
         const enrollment = this.enrollment();

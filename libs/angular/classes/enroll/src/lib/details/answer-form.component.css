@@ -16,8 +16,13 @@ fieldset.card button {
 .row {
     display: grid;
     grid-template-columns: repeat(2, minmax(0, 1fr));
-    align-items: end;
-    gap: 12px;
+    column-gap: 12px;
+}
+/* Labels, boxes and messages each share a row, so one message moves neither box. */
+.row sol-answer-field {
+    display: grid;
+    grid-row: span 3;
+    grid-template-rows: subgrid;
 }
 .suggestions {
     display: flex;

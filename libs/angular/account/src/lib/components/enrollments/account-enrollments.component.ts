@@ -7,6 +7,7 @@ import { EnrollmentComponent } from './enrollment.component';
 import { EnrollmentSkeletonComponent } from './enrollment-skeleton.component';
 import { ClassesSemesterListService } from '@sol/angular/classes/semester-list';
 import { RequestedOperatorsUtility } from '@sol/angular/request';
+import { NewEnrollmentAccess } from '@sol/auth/user';
 import { map } from 'rxjs';
 
 @Component({
@@ -35,6 +36,7 @@ import { map } from 'rxjs';
                                 [enrollableSemesterIds]="
                                     enrollableSemesterIds() ?? []
                                 "
+                                [isNewEnrollmentOpen]="isNewEnrollmentOpen()"
                             ></sol-enrollment-view>
                         </div>
                     }
@@ -62,6 +64,11 @@ export class AccountEnrollmentsComponent {
             RequestedOperatorsUtility.ignoreAllStatesButLoaded(),
             map((semesters) => semesters.map((s) => s.id))
         )
+    );
+
+    /** Unknown at first, so the button doesn't change under someone's finger. */
+    readonly isNewEnrollmentOpen = toSignal(
+        inject(NewEnrollmentAccess).isOpen()
     );
 
     public sortEnrollments(

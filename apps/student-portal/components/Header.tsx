@@ -101,9 +101,9 @@ const Header = () => {
               ]
             : [
                   {
-                      label: 'Register / Sign In',
+                      label: 'Sign in',
                       icon: 'pi pi-sign-in',
-                      command: () => router.push('/user/create'),
+                      command: () => router.push('/login'),
                   },
               ]),
         ...(isAdmin
@@ -234,7 +234,7 @@ const Header = () => {
                                     fontSize: '14px',
                                     fontWeight: 500,
                                 }}
-                                onClick={() => router.push('/user/create')}
+                                onClick={() => router.push('/login')}
                             />
                         )}
                     </div>
@@ -251,8 +251,8 @@ const Header = () => {
                     />
                 ) : (
                     <Button
-                        onClick={() => router.push('/user/create')}
-                        label="Register / Sign In"
+                        onClick={() => router.push('/login')}
+                        label="Sign in"
                         style={{
                             background: 'transparent',
                             border: '1px solid #fff',

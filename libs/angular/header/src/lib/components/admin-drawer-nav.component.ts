@@ -115,6 +115,14 @@ import { MatDividerModule } from '@angular/material/divider';
             </a>
             <a
                 mat-list-item
+                routerLink="/admin/permissions"
+                routerLinkActive="active-link"
+            >
+                <mat-icon matListItemIcon>draw</mat-icon>
+                Permissions
+            </a>
+            <a
+                mat-list-item
                 routerLink="/calendar/classes"
                 routerLinkActive="active-link"
             >
