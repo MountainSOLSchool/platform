@@ -79,7 +79,7 @@ Phone Safari → Angular (4200) → Local Functions (5001) → Remote Firebase (
   - `.devcontainer/devcontainer.json` image (`javascript-node:24`)
 - npm
 - Firebase CLI: `npm install -g firebase-tools`
-- Java 25 for the Firebase emulators (firebase-tools 16 refuses anything older)
+- Java 25 for the Firebase emulators (firebase-tools 16 refuses anything older), managed with [SDKMAN](https://sdkman.io). `.sdkmanrc` pins the version: run `sdk env install` once, then `sdk env` in each new terminal. Keep its major version in step with `java-version` in `.github/workflows/build-check.yml`.
 - Git
 
 ### Initial Setup
