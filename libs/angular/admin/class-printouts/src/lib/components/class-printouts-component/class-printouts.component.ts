@@ -72,7 +72,8 @@ export class ClassPrintoutsComponent implements OnInit {
     );
 
     readonly classRows = rxResource({
-        params: () => this.selectedSemester(),
+        // Empty until the semester list loads; undefined makes it wait.
+        params: () => this.selectedSemester() || undefined,
         stream: ({ params: selectedSemester }) =>
             this.#classListService
                 .getClassesBySemesterIds([selectedSemester])

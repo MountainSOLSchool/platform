@@ -441,12 +441,24 @@ export async function _getCategorizedClassesOptimizedBatched(
     };
 }
 
+/** Each id becomes one step of a Firestore path, so no blanks or slashes. */
+const isSemesterIds = (data: unknown): data is Array<string> =>
+    Array.isArray(data) &&
+    data.every((id) => typeof id === 'string' && /^[^/]+$/.test(id));
+
 // TODO: This endpoint optimized by Claude but much of the functionality should be extracted to the re-usable repository utilities
 export const classesBySemester = Functions.endpoint
     .publicAccess('Families browse classes before signing in.')
-    .handle<string[]>(async (request, response) => {
+    .handle<unknown>(async (request, response) => {
+        const semesterIds = request.body?.data;
+        if (!isSemesterIds(semesterIds)) {
+            response
+                .status(400)
+                .send({ error: 'A list of semester ids is required' });
+            return;
+        }
+
         try {
-            const semesterIds: string[] = request.body.data;
             const results: Record<
                 string,
                 {
