@@ -11,6 +11,7 @@ import {
 import { MatButtonModule } from '@angular/material/button';
 import { MatIconModule } from '@angular/material/icon';
 import { MatProgressSpinnerModule } from '@angular/material/progress-spinner';
+import { shrinkPhoto } from './shrink-photo';
 
 export type ImageUploadState =
     | { status: 'idle' }
@@ -247,8 +248,8 @@ export class ImageUploadComponent {
         this.removed.emit();
     }
 
-    #handleFile(file: File) {
-        if (!this.allowedTypes().includes(file.type)) {
+    async #handleFile(chosen: File): Promise<void> {
+        if (!this.allowedTypes().includes(chosen.type)) {
             this.state.set({
                 status: 'error',
                 message: 'Please select a valid image file',
@@ -256,6 +257,7 @@ export class ImageUploadComponent {
             return;
         }
 
+        const file = await shrinkPhoto(chosen);
         if (file.size > this.maxSizeBytes()) {
             const maxMB = Math.round(this.maxSizeBytes() / (1024 * 1024));
             this.state.set({

@@ -34,10 +34,12 @@ Markdown basics: `**bold**`, `*italic*`, `- list item`, `[link text](https://…
 ## Class image
 
 Upload the picture shown on the class card. **Drag and drop** an image onto the box
-or click to browse. JPG, PNG, WebP, and GIF are supported, up to **5 MB**. After
+or click to browse. JPG, PNG, WebP, and GIF are supported. Big photos, such as ones
+straight from a phone, are made smaller for you so they load quickly for families. After
 selecting, you'll see a preview with an **✕** to remove it and pick another.
 
-> Use a clear, landscape-oriented photo — it's displayed wide on the class card.
+> Use a clear, landscape-oriented photo with the subject in the middle. It runs across
+> the top of the class card on phones, and the edges may be cropped.
 
 <Shot slug="class-form-image" caption="The class image upload area with a preview." />
 
@@ -136,7 +138,7 @@ publish?** link appears that lists exactly what to fix.
   - Required (classValidationSuite): semesterId, name, classType, startDate, endDate,
     registrationEndDate, weekday, dailyTimes, location, instructorIds(length>0).
   - Draft (live:false) saves without validation; live:true blocked while invalid.
-  - Sub-widgets: sol-markdown-editor, sol-image-upload (5MB, JPG/PNG/WebP/GIF, no crop UI),
+  - Sub-widgets: sol-markdown-editor, sol-image-upload (shrinks to 1600px JPEG, then 5MB; GIFs as they are; no crop UI),
     sol-weekday-selector, sol-time-range-selector, sol-unit-selector (paths vs age-group view).
   - Age group "": standard (paths); "mallards"/"mapaches": flat unit list.
   - Image stored in Cloud Storage (thumbnailUrl) — do not surface to readers.

@@ -36,6 +36,7 @@ export class ClassCardComponent {
     readonly class = input.required<SemesterClass>();
 
     protected readonly isOpen = signal(false);
+    protected readonly photoFailed = signal(false);
     protected readonly isPicked = computed(
         () => this.class().id in this.store.picks()
     );
