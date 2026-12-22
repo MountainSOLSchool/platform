@@ -78,3 +78,7 @@ export interface PublishPermissionRequest {
 
 export type PublishPermissionResponse =
     { published: PermissionDocument } | RefusedAnswers;
+
+export interface GetNewEnrollmentStatusResponse {
+    isOpen: boolean;
+}

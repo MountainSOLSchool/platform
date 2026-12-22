@@ -7,7 +7,7 @@ import { EMULATOR_CONFIG } from './emulator-config';
 export interface Endpoint {
     name: string;
     access?: Access;
-    protection?: { paymentLimit?: unknown };
+    protection?: { paymentLimit?: unknown; newEnrollmentOnly?: boolean };
 }
 
 const BUNDLE = resolve(__dirname, '../../../../dist/apps/functions/main.js');

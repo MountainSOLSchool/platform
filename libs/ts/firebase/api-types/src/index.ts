@@ -134,6 +134,7 @@ export {
 // Family (shared details for all of a parent's children)
 export type {
     GetFamilyResponse,
+    GetNewEnrollmentStatusResponse,
     GetPermissionsResponse,
     PublishPermissionRequest,
     PublishPermissionResponse,

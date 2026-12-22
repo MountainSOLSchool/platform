@@ -246,6 +246,12 @@ Always use server timestamps for consistency via `FieldValue.serverTimestamp()`.
 
 **Reference**: `libs/firebase/enrollment-functions/shared/src/lib/_toPublicClass.ts`, tested in `apps/functions-integration-tests/src/tests/public-class-fields.spec.ts`
 
+## The New Enrollment Switch
+
+Endpoints that only the new enrollment uses declare `.partOfNewEnrollment()`, which refuses everyone but admins until `config/newEnrollment` has `isOpen: true`. A missing setting means off. It's read on every request, so changing it needs no release. Hiding pages isn't enough: checkout (#395) must declare it too.
+
+**Reference**: `libs/firebase/functions/src/lib/utilities/new-enrollment.utility.ts`, tested in `apps/functions-integration-tests/src/tests/endpoint-access.spec.ts`
+
 ## Family Details
 
 Details that brothers and sisters share (contact, address, guardians, pickup, emergency contacts, doctor, insurance) live in `families/{uid}` and are copied onto each child, so rosters, info sheets and reports keep reading only `students`.

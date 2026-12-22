@@ -11,8 +11,8 @@ import { loginEffects } from './login.effects';
 
 export const appRoutes: Routes = [
     {
-        // The new enrollment (#399). Not linked from anywhere until it replaces
-        // /classes/enrollment.
+        // The new enrollment (#399). Not linked from anywhere, and only for
+        // admins until it's switched on (see its guard).
         path: 'enroll',
         loadChildren: () =>
             import('@sol/classes/enroll').then((m) => m.enrollRoutes),

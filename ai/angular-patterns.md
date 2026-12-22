@@ -462,6 +462,7 @@ and nothing is autosaved until the draft lookup after sign-in has finished.
 
 Built next to the current flow and not linked from anywhere until it replaces it (epic #399).
 
+- **Switched off by default.** `isOpen` in `config/newEnrollment` turns it on; until then only admins get in and everyone else is sent to the current enrollment: `new-enrollment.guard.ts`. Signing in stays open, so emailed links work and admins can get through
 - **One route per step**, so the back button works and each step can be opened by address: `libs/angular/classes/enroll/src/lib/enroll.routes.ts`
 - **`EnrollStore`** is provided on the route and shared by every step. Data loads through `rxResource`; failures reach the resource, so the page can offer another try: `enroll.store.ts`
 - **Prices come only from `calculateBasket`.** The client decides what to price, never the amount: `basket.ts`

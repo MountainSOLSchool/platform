@@ -158,6 +158,11 @@ function makeClassDoc(overrides: Record<string, unknown> = {}) {
 // ─── Public API ─────────────────────────────────────────────────────────────
 
 /** Wipe Auth + Firestore emulators. Call before each spec/run. */
+/** What `config/newEnrollment` is for: who can use /enroll. */
+export async function switchNewEnrollment(isOpen: boolean): Promise<void> {
+    await setFirestoreDoc('config', 'newEnrollment', { isOpen });
+}
+
 export async function clearAll(): Promise<void> {
     await clearAuthEmulator();
     await clearFirestoreEmulator();
@@ -193,6 +198,7 @@ export async function clearEnrollmentDrafts(): Promise<void> {
  * the no-payment ($0) path when no add-on is selected.
  */
 export async function seedBaseFixtures(): Promise<void> {
+    await switchNewEnrollment(true);
     // Active semester pointer + semester doc (needs displayName).
     await setFirestoreDoc('config', 'activeSemester', { id: SEED.semesterId });
     await setFirestoreDoc('config', 'otherSemestersAvailableToEnroll', {

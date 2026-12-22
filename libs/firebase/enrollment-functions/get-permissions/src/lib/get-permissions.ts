@@ -5,6 +5,7 @@ import type { GetPermissionsResponse } from '@sol/ts/firebase/api-types';
 /** The permissions a parent signs today, in full. */
 export const getPermissions = Functions.endpoint
     .signedIn()
+    .partOfNewEnrollment()
     .handle<void>(async (_request, response) => {
         const result: GetPermissionsResponse = {
             permissions: await PermissionRepository.getCurrent(),

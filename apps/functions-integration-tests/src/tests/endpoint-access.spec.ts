@@ -63,6 +63,7 @@ const PUBLIC_REQUESTS: Record<string, [data: unknown, status: number]> = {
     getAgeGroupUnits: [{ ageGroup: 'mallards' }, 200],
     getEnrollmentMessages: [undefined, 200],
     getMedicClasses: [undefined, 200],
+    getNewEnrollmentStatus: [undefined, 200],
     getPaymentCategories: [undefined, 200],
     getStudentCompletedUnits: [{ studentId: UNIT_LINK_ID }, 200],
     historicalSemesters: [undefined, 200],
@@ -105,6 +106,8 @@ describe('Endpoint access', () => {
         server = await serveEndpoints();
         await clearAuthEmulator();
         await clearFirestoreEmulator();
+        // Otherwise it's the switch refusing people, not who they are.
+        await setFirestoreDoc('config', 'newEnrollment', { isOpen: true });
         parent = await createTestUser('parent@test.com', 'password123');
         stranger = await createTestUser('stranger@test.com', 'password123');
         await seedFamily(parent);
@@ -260,6 +263,67 @@ describe('Endpoint access', () => {
             expectNothingPrivate(raw);
         }
     );
+
+    describe('while the new enrollment is switched off', () => {
+        const newEnrollment = [
+            'getFamily',
+            'getPermissions',
+            'removeChild',
+            'saveChild',
+            'saveFamily',
+            'saveFamilyProgress',
+            'signPermissions',
+        ];
+        const refusal = async (name: string, user: TestUser) => {
+            const { status, raw } = await callFunction({
+                functionName: name,
+                data: {},
+                idToken: user.idToken,
+            });
+            const { error } = (raw ?? {}) as { error?: { status: string } };
+            return { status, reason: error?.status };
+        };
+        const setSwitch = (setting: Record<string, unknown>) =>
+            setFirestoreDoc('config', 'newEnrollment', setting);
+
+        afterAll(() => setSwitch({ isOpen: true }));
+
+        it('covers every endpoint only the new enrollment uses', () => {
+            expect(
+                endpoints
+                    .filter(({ protection }) => protection?.newEnrollmentOnly)
+                    .map(({ name }) => name)
+                    .sort()
+            ).toEqual(newEnrollment);
+        });
+
+        it.each([
+            ['off', { isOpen: false }],
+            ['never set', {}],
+            ['set to something else', { isOpen: 'true' }],
+        ])('refuses parents when it is %s', async (_, setting) => {
+            await setSwitch(setting);
+            for (const name of newEnrollment) {
+                expect({ name, ...(await refusal(name, parent)) }).toEqual({
+                    name,
+                    status: 403,
+                    reason: 'PERMISSION_DENIED',
+                });
+            }
+        });
+
+        it('still lets admins in', async () => {
+            await setSwitch({ isOpen: false });
+            const admin = holdersOfOtherRoles['finance'];
+            expect(await statusOf('getFamily', {}, admin)).toBe(200);
+            expect(await statusOf('getPermissions', {}, admin)).toBe(200);
+        });
+
+        it('is refused no longer once it is on', async () => {
+            await setSwitch({ isOpen: true });
+            expect(await statusOf('getFamily', {}, parent)).toBe(200);
+        });
+    });
 
     it('protects every endpoint that charges a card', () => {
         expect(

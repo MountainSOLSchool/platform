@@ -8,6 +8,7 @@ import type {
 /** One signature on every permission, for the parent's own children. */
 export const signPermissions = Functions.endpoint
     .signedIn()
+    .partOfNewEnrollment()
     .handle<SignPermissionsRequest>(async (request, response) => {
         const user = request.caller;
         const { name, childIds, permissions } = request.body.data ?? {};

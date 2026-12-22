@@ -262,6 +262,9 @@
             "@sol/firebase/enrollment-functions/publish-permission": [
                 "libs/firebase/enrollment-functions/publish-permission/src/index.ts"
             ],
+            "@sol/firebase/enrollment-functions/get-new-enrollment-status": [
+                "libs/firebase/enrollment-functions/get-new-enrollment-status/src/index.ts"
+            ],
             "@sol/firebase/enrollment-functions/save-child": [
                 "libs/firebase/enrollment-functions/save-child/src/index.ts"
             ],

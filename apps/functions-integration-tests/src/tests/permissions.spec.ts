@@ -119,6 +119,7 @@ describe('Permissions', () => {
     beforeEach(async () => {
         await clearAuthEmulator();
         await clearFirestoreEmulator();
+        await setFirestoreDoc('config', 'newEnrollment', { isOpen: true });
         parent = await createTestUser('parent@test.com', 'password123');
         admin = await createTestUser(ADMIN_USER.email, ADMIN_USER.password);
         await setFirestoreDoc('admins', admin.uid, { userId: admin.uid });
