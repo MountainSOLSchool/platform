@@ -7,12 +7,16 @@ import {
 } from '@angular/core';
 import { toSignal } from '@angular/core/rxjs-interop';
 import { MatButton } from '@angular/material/button';
-import { describeProblem, SignInService } from '@sol/auth/login';
+import {
+    describeProblem,
+    GoogleLogoComponent,
+    SignInService,
+} from '@sol/auth/login';
 import { UserService } from '@sol/auth/user';
 
 @Component({
     changeDetection: ChangeDetectionStrategy.OnPush,
-    imports: [MatButton],
+    imports: [GoogleLogoComponent, MatButton],
     template: `
         <h2>Manage Account</h2>
         @if (email(); as email) {
@@ -33,7 +37,7 @@ import { UserService } from '@sol/auth/user';
                     [disabled]="isWorking()"
                     (click)="connectGoogle()"
                 >
-                    Connect Google
+                    <sol-google-logo />Connect Google
                 </button>
             }
             <h3>Password</h3>

@@ -59,12 +59,6 @@ p {
     --mat-button-outlined-label-text-color: var(--enroll-ink, #14290a);
     --mat-button-outlined-outline-color: #7c8b76;
 }
-.google svg {
-    width: 20px;
-    height: 20px;
-    margin-right: 10px;
-    vertical-align: -4px;
-}
 .or {
     display: flex;
     align-items: center;
