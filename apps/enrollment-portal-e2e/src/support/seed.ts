@@ -577,10 +577,16 @@ const ANSWERED = {
 };
 
 /** Leaves a child from `seedSiblings` with nothing left to ask. */
-export async function answerEverything(studentId: string): Promise<void> {
+export async function answerEverything(
+    studentId: string,
+    { yearsSinceReview = 0 } = {}
+): Promise<void> {
     await setFirestoreDoc('students', studentId, {
         ...(await getFirestoreDoc(`students/${studentId}`)),
         ...ANSWERED,
+        last_reviewed_student_info_timestamp: new Date(
+            Date.now() - yearsSinceReview * 366 * 86_400_000
+        ).toISOString(),
     });
 }
 

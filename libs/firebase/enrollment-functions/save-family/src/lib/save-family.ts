@@ -15,7 +15,12 @@ export const saveFamily = Functions.endpoint
     .partOfNewEnrollment()
     .handle<SaveFamilyRequest>(async (request, response) => {
         const user = request.caller;
-        const { changes, alsoUpdate = {}, screen } = request.body.data ?? {};
+        const {
+            changes,
+            alsoUpdate = {},
+            shown,
+            screen,
+        } = request.body.data ?? {};
         const studentIds = await AuthUtility.getUserStudentIds(user);
         const isAllowed = Object.values(alsoUpdate ?? {}).every(
             (ids: unknown) =>
@@ -28,6 +33,7 @@ export const saveFamily = Functions.endpoint
         const result = await FamilyRepository.save(user.uid, studentIds, {
             changes,
             alsoUpdate: alsoUpdate ?? {},
+            shown: Array.isArray(shown) ? shown : undefined,
             screen,
         });
         if ('problems' in result) {

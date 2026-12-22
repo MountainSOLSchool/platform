@@ -3,11 +3,14 @@ import type {
     FamilySignature,
     PermissionVersion,
 } from '@sol/student/domain';
+import { describeReviewed } from './review';
 
 /** Answers are kept as text: they're unchecked, so no field can be trusted. */
 export interface StoredProgress {
     going?: Array<string>;
     taking?: Record<string, Array<string>>;
+    /** When each section was saved or confirmed, by owner. See `review.ts`. */
+    reviewed?: Record<string, Record<string, string>>;
     /** A payment that hasn't been answered. Only one at a time. */
     paying?: { checkoutId: string; startedAt: string };
     unfinished?: Record<string, { answers: string; savedAt: string }>;
@@ -17,7 +20,7 @@ export interface StoredProgress {
 const DAYS_KEPT = 30;
 const LONGEST_ANSWERS = 30_000;
 
-const isOld = (time: string, now: Date): boolean =>
+export const isOld = (time: string, now: Date): boolean =>
     new Date(time).getTime() < now.getTime() - DAYS_KEPT * 24 * 60 * 60 * 1000;
 
 export const isScreenName = (screen: unknown): screen is string =>
@@ -61,6 +64,7 @@ export function describeProgress(
         ...(stored.going && {
             going: stored.going.filter((id) => childIds.includes(id)),
         }),
+        reviewed: describeReviewed(stored, now),
         taking: Object.fromEntries(
             Object.entries(stored.taking ?? {}).map(([classId, ids]) => [
                 classId,

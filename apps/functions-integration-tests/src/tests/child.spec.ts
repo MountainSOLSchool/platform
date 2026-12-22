@@ -210,7 +210,12 @@ describe('Children', () => {
         await call(parent, 'removeChild', { childId: fern.id });
         const { children, progress } = await get(parent);
         expect(children.map(({ id }) => id)).toEqual(['juniper']);
-        expect(progress).toEqual({ going: [], taking: {}, unfinished: {} });
+        expect(progress).toEqual({
+            going: [],
+            reviewed: {},
+            taking: {},
+            unfinished: {},
+        });
     });
 
     it('keeps unfinished answers until their screen is saved', async () => {
@@ -224,6 +229,7 @@ describe('Children', () => {
         });
         expect((await get(parent)).progress).toEqual({
             going: ['juniper'],
+            reviewed: {},
             taking: {},
             unfinished: { 'juniper-health': answers, home: { address: {} } },
         });
@@ -239,10 +245,12 @@ describe('Children', () => {
         await saveProgress(parent, { unfinished: { screen: 'home' } });
         expect((await get(parent)).progress).toEqual({
             going: ['juniper'],
+            reviewed: { juniper: ['health'] },
             taking: {},
             unfinished: {},
         });
         expect((await get(other)).progress).toEqual({
+            reviewed: {},
             taking: {},
             unfinished: {},
         });

@@ -109,7 +109,7 @@ export class CheckoutRepository {
                     classes: unavailable,
                 });
             }
-            if (!family.isComplete(childIds)) {
+            if (!family.isComplete(childIds) || !family.isReviewed(childIds)) {
                 return answered({ reason: 'detailsMissing' });
             }
             if (!family.isSignedFor(childIds)) {

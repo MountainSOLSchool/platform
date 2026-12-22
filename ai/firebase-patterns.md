@@ -271,6 +271,12 @@ Details that brothers and sisters share (contact, address, guardians, pickup, em
 
 **Reference**: `libs/firebase/student/family/src/lib/family.ts` (rules), `family-sections.ts` (which student fields belong to each section)
 
+### Two-year review
+
+Details have to be checked every two years, by the same rule as the current enrollment. What a parent has saved or confirmed is in `reviewed` on their progress, by section, for 30 days. Checkout refuses until the family's sections and those of each child who is due are all there, then sets `last_reviewed_student_info_timestamp`, which both enrollments read. Saving a section counts as checking it, except for sections that only changed along with another (`shown`).
+
+**Reference**: `libs/firebase/student/family/src/lib/review.ts`, tested in `apps/functions-integration-tests/src/tests/review.spec.ts`
+
 ### Permissions and signatures
 
 - **Wording is versioned and never edited.** Version 1 is in code, word for word what the current enrollment shows: `first-wording.ts`. An admin publishes later ones to `permissions/{id}/versions/{version}`.

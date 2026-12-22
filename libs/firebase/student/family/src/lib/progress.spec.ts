@@ -26,6 +26,7 @@ describe('progress', () => {
     it("gives back recent answers and only this family's children", () => {
         expect(describeProgress(stored, ['juniper'], now)).toEqual({
             going: ['juniper'],
+            reviewed: {},
             taking: { creek: ['juniper'], pond: [] },
             unfinished: { home: { address: { street: '12 S' } } },
         });
