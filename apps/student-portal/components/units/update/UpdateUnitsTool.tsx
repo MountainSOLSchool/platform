@@ -14,7 +14,7 @@ import { RepeatableUnitCompletion } from '../../../store/updateUnits/updateUnits
 
 // TODO: the styling classes are haphazardly applied here
 export function UpdateUnitsTool(props: {
-    student: string;
+    unitLinkId: string | undefined;
     isCompletedByUnitId: { [unitId: string]: boolean };
     units: {
         [unitId: string]: {
@@ -437,9 +437,10 @@ export function UpdateUnitsTool(props: {
                 <Button
                     label="View Student's Paths Tree"
                     icon="pi pi-window-maximize"
+                    disabled={!props.unitLinkId}
                     onClick={() =>
                         window.open(
-                            `/units/student/${props.student}`,
+                            `/units/student/${props.unitLinkId}`,
                             '_blank',
                             'noopener noreferrer'
                         )
