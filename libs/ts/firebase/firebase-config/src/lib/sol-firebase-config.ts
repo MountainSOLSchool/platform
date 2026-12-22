@@ -12,4 +12,4 @@ export const solFirebaseConfig: FirebaseOptions = {
 
 // The reCAPTCHA Enterprise site key App Check uses. Public, like the apiKey.
 // While it's empty App Check doesn't start and calls carry no token.
-export const appCheckSiteKey = '';
+export const appCheckSiteKey = '6LclbE0uAAAAAEnxhgBrNRmYC0bHhJZ2aiYyEN0e';
