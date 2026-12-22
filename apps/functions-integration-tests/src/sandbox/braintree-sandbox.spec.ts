@@ -18,6 +18,7 @@ import {
     NONCES,
     PAYMENT_FORM_CATEGORY,
     RUN_TAG,
+    saleAmount,
 } from './sandbox-env';
 
 /**
@@ -27,6 +28,16 @@ import {
  */
 
 const SUBMITTED = 'submitted_for_settlement';
+
+const AMOUNTS = {
+    donate: saleAmount(30),
+    donateWithoutMemo: saleAmount(60),
+    donateWithVenmo: saleAmount(90),
+    // donateVenmo refuses more than $249.
+    donateVenmo: saleAmount(210),
+    medicClass: saleAmount(300),
+    paidClass: saleAmount(330),
+};
 
 interface PaymentSuccess {
     success: true;
@@ -67,7 +78,7 @@ function servicePayment(overrides: Record<string, unknown> = {}) {
 
 function donation(overrides: Record<string, unknown> = {}) {
     return {
-        amount: 15,
+        amount: AMOUNTS.donate,
         paymentMethodNonce: NONCES.card,
         deviceData: '{}',
         paymentMethodType: 'CreditCard',
@@ -90,7 +101,7 @@ describeSandbox('Braintree sandbox: payment endpoints', () => {
                 functionName: 'payment',
                 data: request,
             });
-            expectSaleAccepted(response, 'payment');
+            await expectSaleAccepted(response, 'payment', request.amount);
 
             const { transactionId, paymentId } = response.data!;
             const txn = await findTransaction(transactionId);
@@ -141,11 +152,11 @@ describeSandbox('Braintree sandbox: payment endpoints', () => {
                 functionName: 'donate',
                 data: request,
             });
-            expectSaleAccepted(response, 'donate');
+            await expectSaleAccepted(response, 'donate', AMOUNTS.donate);
 
             const { transactionId, donationId } = response.data!;
             const txn = await findTransaction(transactionId);
-            expect(txn.amount).toBe('15.00');
+            expect(txn.amount).toBe(AMOUNTS.donate.toFixed(2));
             expect(txn.status).toBe(SUBMITTED);
             expect(txn.orderId).toBeFalsy();
             expect(txn.customFields).toEqual({
@@ -164,9 +175,16 @@ describeSandbox('Braintree sandbox: payment endpoints', () => {
         it('omits the note custom field when there is no memo', async () => {
             const response = await callFunction<unknown, DonationSuccess>({
                 functionName: 'donate',
-                data: donation({ memo: undefined, amount: 16 }),
+                data: donation({
+                    memo: undefined,
+                    amount: AMOUNTS.donateWithoutMemo,
+                }),
             });
-            expectSaleAccepted(response, 'donate without memo');
+            await expectSaleAccepted(
+                response,
+                'donate without memo',
+                AMOUNTS.donateWithoutMemo
+            );
 
             const txn = await findTransaction(response.data!.transactionId);
             expect(txn.customFields).toEqual({
@@ -180,14 +198,18 @@ describeSandbox('Braintree sandbox: payment endpoints', () => {
                 data: donation({
                     paymentMethodNonce: NONCES.venmo,
                     paymentMethodType: 'VenmoAccount',
-                    amount: 17,
+                    amount: AMOUNTS.donateWithVenmo,
                 }),
             });
-            expectSaleAccepted(response, 'donate (Venmo)');
+            await expectSaleAccepted(
+                response,
+                'donate (Venmo)',
+                AMOUNTS.donateWithVenmo
+            );
 
             const txn = await findTransaction(response.data!.transactionId);
             expect(txn.paymentInstrumentType).toBe('venmo_account');
-            expect(txn.amount).toBe('17.00');
+            expect(txn.amount).toBe(AMOUNTS.donateWithVenmo.toFixed(2));
             expect(txn.status).toBe(SUBMITTED);
         });
 
@@ -205,17 +227,21 @@ describeSandbox('Braintree sandbox: payment endpoints', () => {
             const response = await callFunction<unknown, DonationSuccess>({
                 functionName: 'donateVenmo',
                 data: {
-                    amount: 20,
+                    amount: AMOUNTS.donateVenmo,
                     paymentMethodNonce: NONCES.venmo,
                     deviceData: '{}',
                     memo,
                 },
             });
-            expectSaleAccepted(response, 'donateVenmo');
+            await expectSaleAccepted(
+                response,
+                'donateVenmo',
+                AMOUNTS.donateVenmo
+            );
 
             const { transactionId, donationId } = response.data!;
             const txn = await findTransaction(transactionId);
-            expect(txn.amount).toBe('20.00');
+            expect(txn.amount).toBe(AMOUNTS.donateVenmo.toFixed(2));
             expect(txn.status).toBe(SUBMITTED);
             expect(txn.paymentInstrumentType).toBe('venmo_account');
             expect(txn.customFields).toEqual({
@@ -270,7 +296,7 @@ describeSandbox('Braintree sandbox: payment endpoints', () => {
             await setFirestoreDoc('medic_classes', CLASS_ID, {
                 name: 'Sandbox Wilderness First Aid',
                 status: 'published',
-                cost: 175,
+                cost: AMOUNTS.medicClass,
                 enrolledCount: 0,
                 maxStudents: 20,
                 location: 'Test Field',
@@ -294,10 +320,14 @@ describeSandbox('Braintree sandbox: payment endpoints', () => {
                     paymentMethodType: 'CreditCard',
                 },
             });
-            expectSaleAccepted(response, 'enrollMedic');
+            await expectSaleAccepted(
+                response,
+                'enrollMedic',
+                AMOUNTS.medicClass
+            );
 
             const txn = await findTransaction(response.data!.transactionId);
-            expect(txn.amount).toBe('175.00');
+            expect(txn.amount).toBe(AMOUNTS.medicClass.toFixed(2));
             expect(txn.status).toBe(SUBMITTED);
             expect(txn.customFields).toEqual({
                 purpose: EXPECTED_PURPOSE.enrollMedic,
@@ -410,9 +440,9 @@ describeSandbox('Braintree sandbox: enroll (paid path)', () => {
 
     it('charges the class cost and records the transaction on the enrollment', async () => {
         const classId = `${RUN_TAG}-paid`;
-        const response = await enrollInClass(classId, 120);
-        expectSaleAccepted(response, 'enroll');
-        expect(response.data!.finalCost).toBe(120);
+        const response = await enrollInClass(classId, AMOUNTS.paidClass);
+        await expectSaleAccepted(response, 'enroll', AMOUNTS.paidClass);
+        expect(response.data!.finalCost).toBe(AMOUNTS.paidClass);
 
         const enrolled = (await enrollmentsFor(classId)).find(
             (d) => d.data['status'] === 'enrolled'
@@ -421,7 +451,7 @@ describeSandbox('Braintree sandbox: enroll (paid path)', () => {
         expect(transactionId).toBeTruthy();
 
         const txn = await findTransaction(transactionId);
-        expect(txn.amount).toBe('120.00');
+        expect(txn.amount).toBe(AMOUNTS.paidClass.toFixed(2));
         expect(txn.status).toBe(SUBMITTED);
         expect(txn.customer.email).toBe(studentForm().contactEmail);
         expect(txn.customFields).toEqual({ purpose: EXPECTED_PURPOSE.enroll });
