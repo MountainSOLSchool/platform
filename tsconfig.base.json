@@ -50,6 +50,9 @@
             ],
             "@sol/angular/dialog": ["libs/angular/dialog/src/index.ts"],
             "@sol/angular/toast": ["libs/angular/toast/src/index.ts"],
+            "@sol/angular/error-reports": [
+                "libs/angular/error-reports/src/index.ts"
+            ],
             "@sol/angular/usage-counts": [
                 "libs/angular/usage-counts/src/index.ts"
             ],
@@ -276,6 +279,9 @@
             ],
             "@sol/firebase/enrollment-functions/check-unfinished-checkouts": [
                 "libs/firebase/enrollment-functions/check-unfinished-checkouts/src/index.ts"
+            ],
+            "@sol/firebase/enrollment-functions/report-browser-error": [
+                "libs/firebase/enrollment-functions/report-browser-error/src/index.ts"
             ],
             "@sol/firebase/enrollment-functions/checkout": [
                 "libs/firebase/enrollment-functions/checkout/src/index.ts"

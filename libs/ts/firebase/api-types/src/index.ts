@@ -85,6 +85,7 @@ export type {
 export type {
     RevokeEnrollmentRequest,
     RevokeEnrollmentResponse,
+    RevokeRefusal,
     PreviewPartialRevokeRequest,
     PreviewPartialRevokeResponse,
 } from './lib/enrollment.types';
@@ -162,6 +163,7 @@ export type {
     SignPermissionsRequest,
     SignPermissionsResponse,
 } from './lib/family.types';
+export * from './lib/browser-error.types';
 
 // My enrollments (what a parent sees in their account)
 export type {

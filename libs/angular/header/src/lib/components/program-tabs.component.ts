@@ -57,13 +57,44 @@ import { filter, map } from 'rxjs';
                 background: var(--sol-primary, #006633);
                 color: #fff;
             }
+            /* Big enough to tap: 44px, inside the 3px around them. */
+            :host([variant='bar']) .program-tabs {
+                flex: 1;
+                max-width: 340px;
+                background: rgba(255, 255, 255, 0.15);
+                border-radius: 12px;
+            }
+            :host([variant='bar']) .program-tabs a {
+                display: flex;
+                flex: 1;
+                align-items: center;
+                justify-content: center;
+                min-height: 44px;
+                border-radius: 10px;
+                color: #fff;
+                font-size: 16px;
+                font-weight: 700;
+            }
+            :host([variant='bar']) .program-tabs a.active {
+                background: #fff;
+                color: var(--sol-primary, #006633);
+            }
+            :host([variant='bar']) .program-tabs a:focus-visible {
+                outline: 3px solid #f6c445;
+            }
         `,
     ],
-    template: ` <nav class="program-tabs">
-        <a routerLink="/classes/enrollment" [class.active]="isYouthActive()"
+    template: ` <nav class="program-tabs" aria-label="Programs">
+        <a
+            routerLink="/classes/enrollment"
+            [class.active]="isYouthActive()"
+            [attr.aria-current]="isYouthActive() ? 'page' : null"
             >Youth</a
         >
-        <a routerLink="/medic/sign-up" [class.active]="isMedicActive()"
+        <a
+            routerLink="/medic/sign-up"
+            [class.active]="isMedicActive()"
+            [attr.aria-current]="isMedicActive() ? 'page' : null"
             >Medic</a
         >
     </nav>`,
@@ -72,7 +103,7 @@ import { filter, map } from 'rxjs';
 export class ProgramTabsComponent {
     private readonly router = inject(Router);
 
-    readonly variant = input<'toolbar' | 'menu'>('toolbar');
+    readonly variant = input<'toolbar' | 'menu' | 'bar'>('toolbar');
 
     private readonly url = toSignal(
         this.router.events.pipe(
