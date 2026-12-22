@@ -1,16 +1,36 @@
-import { Routes } from '@angular/router';
-import { LoginComponent } from './components/login.component';
+import { inject } from '@angular/core';
+import {
+    CanActivateFn,
+    RedirectCommand,
+    Router,
+    Routes,
+} from '@angular/router';
+import { nextPage, UserService } from '@sol/auth/user';
+import { map, take } from 'rxjs';
+import { FinishLoginComponent } from './sign-in/finish-login.component';
+import { LoginComponent } from './sign-in/login.component';
+
+const goOnWhenSignedIn: CanActivateFn = ({ queryParamMap }) => {
+    const router = inject(Router);
+    return inject(UserService)
+        .isLoggedIn()
+        .pipe(
+            take(1),
+            map(
+                (isLoggedIn) =>
+                    !isLoggedIn ||
+                    new RedirectCommand(
+                        router.parseUrl(nextPage(queryParamMap))
+                    )
+            )
+        );
+};
 
 export const authRoutes: Routes = [
-    {
-        path: 'create',
+    { path: 'login/finish', component: FinishLoginComponent },
+    ...['login', 'create'].map((path) => ({
+        path,
         component: LoginComponent,
-        data: {
-            create: true,
-        },
-    },
-    {
-        path: 'login',
-        component: LoginComponent,
-    },
+        canActivate: [goOnWhenSignedIn],
+    })),
 ];

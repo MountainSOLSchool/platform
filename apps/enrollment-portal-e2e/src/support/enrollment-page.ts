@@ -11,7 +11,7 @@ import { Locator, Page, expect } from '@playwright/test';
  *   1. Class Selection   (sol-class-picker)
  *   2. Events            (sol-event-selection)        — only when remote-config
  *                         show_events_step is true; usually hidden
- *   3. Account           (sol-class-account -> sol-login)
+ *   3. Account           (sol-class-account -> sol-sign-in-form)
  *   4. Student Selection (sol-student-selection)
  *   5. Student Info      (sol-student-info)           — starts `disabled`, only
  *                         reachable via Next once prior steps complete
@@ -192,28 +192,10 @@ export class EnrollmentPage {
      * Sign in on the Account step.
      *
      * Account step renders `sol-class-account` which, when logged out, embeds
-     * `sol-login` with [isCreatingNewAccount]="false" (account.component.html:35-38),
-     * so the sign-in form is shown by default.
-     *
-     * Form fields (login.component.html:63-110):
-     *   - Email:    input#email  (mat-label "Email")
-     *   - Password: input[name="password"][type="password"] (mat-label "Password")
-     * Submit button text is "Sign In" when not creating an account
-     * (login.component.html:113-133). The button is NOT disabled by default
-     * (only disabled while isLoggingIn$ is true).
-     *
-     * After a successful sign-in, account.component.html:1-25 swaps to a
-     * "Thank you for signing in with the account <email>" confirmation card.
+     * the shared `sol-sign-in-form`, with a password.
      */
     async signIn(email: string, password: string): Promise<void> {
-        // id="email" is unique within the login form (login.component.html:70).
-        await this.page.locator('sol-login input#email').fill(email);
-        // No stable id on password; key off name within sol-login.
-        await this.page
-            .locator('sol-login input[name="password"]')
-            .fill(password);
-
-        await this.page.getByRole('button', { name: 'Sign In' }).click();
+        await this.fillPasswordForm(email, password);
 
         // Wait for the signed-in confirmation (account.component.html:20-22).
         await expect(
@@ -500,20 +482,26 @@ export class EnrollmentPage {
      * the Account step and so never shows a login form, yet the
      * getEnrollmentForAddendum function requires an authenticated owner.
      *
-     * The login form is the same `sol-login` component used in-flow
-     * (login.component.html:63-110): input#email, input[name="password"], and a
-     * "Sign In" button. After a successful sign-in the form's "Sign In" submit
-     * button is removed, so we assert it disappears as the success signal.
+     * It leaves the sign-in page once it has worked.
      */
     async loginStandalone(email: string, password: string): Promise<void> {
         await this.page.goto('/user/login', { waitUntil: 'domcontentloaded' });
-        await this.page.locator('sol-login input#email').fill(email);
-        await this.page
-            .locator('sol-login input[name="password"]')
-            .fill(password);
-        const signIn = this.page.getByRole('button', { name: 'Sign In' });
-        await signIn.click();
-        await expect(signIn).toBeHidden();
+        await this.fillPasswordForm(email, password);
+        await expect(this.page).not.toHaveURL(/\/user\//);
+    }
+
+    /** The same form on the sign-in page and the Account step. */
+    private async fillPasswordForm(
+        email: string,
+        password: string
+    ): Promise<void> {
+        const form = this.page.locator('sol-sign-in-form');
+        await form.getByRole('button', { name: 'Use my password' }).click();
+        await form.getByLabel('Email').fill(email);
+        await form.getByLabel('Password').fill(password);
+        await form
+            .getByRole('button', { name: 'Sign in', exact: true })
+            .click();
     }
 
     /**

@@ -8,7 +8,7 @@ jest.mock('@sol/angular/firebase/adapter', () => ({ FIRE_AUTH: 'FIRE_AUTH' }));
 jest.mock('firebase/auth', () => ({ getAdditionalUserInfo: jest.fn() }));
 
 /** Deleting an account can't be undone, so pin exactly when it happens. */
-describe('SignInService.discardNewAccount', () => {
+describe('SignInService, new accounts', () => {
     const remove = jest.fn();
     const signOut = jest.fn();
     const credential = { user: { email: 'a@b.test', delete: remove } };
@@ -35,7 +35,10 @@ describe('SignInService.discardNewAccount', () => {
         return TestBed.inject(SignInService);
     };
 
-    beforeEach(() => jest.clearAllMocks());
+    beforeEach(() => {
+        jest.clearAllMocks();
+        localStorage.clear();
+    });
 
     it('removes the account this sign-in just created', async () => {
         const service = setup(true);
@@ -56,5 +59,24 @@ describe('SignInService.discardNewAccount', () => {
         await setup(true).discardNewAccount();
         expect(remove).not.toHaveBeenCalled();
         expect(signOut).toHaveBeenCalledTimes(1);
+    });
+
+    it('a new account waits for an answer, in any tab', async () => {
+        const service = setup(true);
+        await service.withGoogle();
+        expect(service.unconfirmedNewAccount()).toBe('a@b.test');
+        service.confirmNewAccount();
+        expect(service.unconfirmedNewAccount()).toBeUndefined();
+        await service.withGoogle();
+        await service.discardNewAccount();
+        expect(service.unconfirmedNewAccount()).toBeUndefined();
+    });
+
+    it('signing in to an existing account leaves nothing to answer', async () => {
+        await setup(true).withGoogle();
+        TestBed.resetTestingModule();
+        const service = setup(false);
+        await service.withGoogle();
+        expect(service.unconfirmedNewAccount()).toBeUndefined();
     });
 });
