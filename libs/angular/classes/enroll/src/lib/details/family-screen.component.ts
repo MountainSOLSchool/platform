@@ -192,6 +192,7 @@ export class FamilyScreenComponent {
                 this.store.saveFamily(screen, {
                     changes: this.changesToSave(),
                     alsoUpdate: this.alsoUpdate(),
+                    shown: screen.sections,
                 }),
             () => this.store.entryAfter(screen.key)?.link ?? ['/enroll/details']
         );

@@ -16,6 +16,13 @@ import { FieldValue } from 'firebase-admin/firestore';
 import { isDeepStrictEqual } from 'node:util';
 import { describeLivesWith, writeChild } from './child-sections';
 import { describeFamily, planStudentUpdates } from './family';
+import {
+    FAMILY,
+    isReviewDue,
+    isReviewed,
+    isSectionOf,
+    markReviewed,
+} from './review';
 import { isWholeChild, isWholeFamily, newStudent } from './whole';
 import { isSameText, StoredStudent } from './family-sections';
 import {
@@ -48,6 +55,8 @@ interface Stored {
     students: Array<StoredStudent>;
     newChildren: Array<NewChild>;
     progress: StoredProgress;
+    /** By student, when it decides if a review is due. */
+    firstEnrolledAt?: Map<string, Date>;
     /** Only looked up when there's a signature to compare it with. */
     currentWording?: Array<PermissionVersion>;
 }
@@ -84,6 +93,7 @@ export class FamilyRepository {
         request: {
             changes: unknown;
             alsoUpdate: AlsoUpdate;
+            shown?: Array<string>;
             screen?: string;
         }
     ): Promise<SaveFamilyResult> {
@@ -120,7 +130,12 @@ export class FamilyRepository {
                         transaction,
                         userId,
                         stored.progress,
-                        request.screen
+                        request.screen,
+                        FAMILY,
+                        Object.keys(changes).filter(
+                            (section) =>
+                                request.shown?.includes(section) ?? true
+                        )
                     ),
                 });
             }
@@ -178,7 +193,9 @@ export class FamilyRepository {
                 transaction,
                 userId,
                 stored.progress,
-                request.screen
+                request.screen,
+                childId,
+                Object.keys(changes)
             );
             const signedFor = (view: FamilyView) => {
                 const child = view.children.find(({ id }) => id === childId);
@@ -320,6 +337,14 @@ export class FamilyRepository {
             isComplete: (ids: Array<string>): boolean =>
                 isWholeFamily(family) &&
                 childrenIn(ids).every(({ details }) => isWholeChild(details)),
+            /** The two-year review, for those who are due one. */
+            isReviewed: (ids: Array<string>): boolean =>
+                isReviewed(
+                    progress.reviewed,
+                    childrenIn(ids)
+                        .filter((child) => child.isReviewDue)
+                        .map(({ id }) => id)
+                ),
             isSignedFor: (ids: Array<string>): boolean =>
                 ids.every((id) => progress.signature?.childIds.includes(id)),
             startPaying: (paying: NonNullable<StoredProgress['paying']>) => {
@@ -347,6 +372,13 @@ export class FamilyRepository {
                             new Date().toISOString(),
                     });
                     transaction.delete(this.newChildRef(userId, id));
+                }
+                for (const { id, isReviewDue } of going) {
+                    if (!isReviewDue) continue;
+                    transaction.update(this.studentRef(id), {
+                        last_reviewed_student_info_timestamp:
+                            new Date().toISOString(),
+                    });
                 }
                 transaction.delete(this.progressRef(userId));
                 return Object.fromEntries(
@@ -406,10 +438,12 @@ export class FamilyRepository {
         {
             going,
             taking,
+            confirmed,
             unfinished,
         }: {
             going?: unknown;
             taking?: unknown;
+            confirmed?: { childId?: unknown; sections?: unknown };
             unfinished?: { screen?: unknown; answers?: unknown };
         }
     ): Promise<boolean> {
@@ -439,6 +473,24 @@ export class FamilyRepository {
                 ) {
                     return false;
                 }
+            }
+            if (confirmed !== undefined) {
+                const { childId, sections } = asObject(confirmed) as {
+                    childId?: string;
+                    sections?: unknown;
+                };
+                const owner = childId ?? FAMILY;
+                if (
+                    !(owner === FAMILY || childIds.includes(owner)) ||
+                    !Array.isArray(sections) ||
+                    !sections.every((section) => isSectionOf(owner, section))
+                ) {
+                    return false;
+                }
+                Object.assign(
+                    changes,
+                    markReviewed(owner, sections, new Date())
+                );
             }
             if (going !== undefined) {
                 if (
@@ -536,8 +588,16 @@ export class FamilyRepository {
             stored.family,
             stored.students
         );
+        const now = new Date();
         const all = [
-            ...children,
+            ...children.map((child, index) => ({
+                ...child,
+                isReviewDue: isReviewDue(
+                    stored.students[index],
+                    stored.firstEnrolledAt?.get(child.id),
+                    now
+                ),
+            })),
             ...[...stored.newChildren]
                 .sort((a, b) => a.addedAt.localeCompare(b.addedAt))
                 .map(({ id, details }): FamilyChild => {
@@ -551,6 +611,7 @@ export class FamilyRepository {
                         firstName: details.basics?.firstName ?? '',
                         lastName: details.basics?.lastName ?? '',
                         isNew: true,
+                        isReviewDue: false,
                         different: {},
                         details: { ...others, ...(livesWith && { livesWith }) },
                     };
@@ -562,7 +623,7 @@ export class FamilyRepository {
             progress: describeProgress(
                 stored.progress,
                 all.map(({ id }) => id),
-                new Date(),
+                now,
                 stored.currentWording
             ),
         };
@@ -583,7 +644,18 @@ export class FamilyRepository {
                 transaction.get(this.newChildrenRef(userId)),
             ]);
         const storedProgress = (progress.data() ?? {}) as StoredProgress;
+        const isNeverReviewed = students.some(
+            (student) =>
+                student.exists &&
+                !student.get('last_reviewed_student_info_timestamp')
+        );
         return {
+            ...(isNeverReviewed && {
+                firstEnrolledAt: await this.findFirstEnrollments(
+                    transaction,
+                    userId
+                ),
+            }),
             family: (family.data() ?? {}) as Partial<Family>,
             progress: storedProgress,
             ...(storedProgress.signature && {
@@ -599,23 +671,60 @@ export class FamilyRepository {
         };
     }
 
-    /** A saved screen has no unfinished answers left. */
+    private static async findFirstEnrollments(
+        transaction: Transaction,
+        userId: string
+    ): Promise<Map<string, Date>> {
+        const { docs } = await transaction.get(
+            this.database
+                .collection('enrollment')
+                .where('userId', '==', userId)
+                .where('status', '==', 'enrolled')
+        );
+        const first = new Map<string, Date>();
+        for (const doc of docs) {
+            const { studentId, timestamp } = doc.data();
+            const date: Date | undefined = timestamp?.toDate?.();
+            const earlier = first.get(studentId);
+            if (date && (!earlier || date < earlier)) {
+                first.set(studentId, date);
+            }
+        }
+        return first;
+    }
+
+    /**
+     * A saved screen has no unfinished answers left, and the parent has now
+     * gone through its sections.
+     */
     private static finish(
         transaction: Transaction,
         userId: string,
         progress: StoredProgress,
-        screen: string | undefined
+        screen: string | undefined,
+        owner: string,
+        sections: Array<string>
     ): StoredProgress {
-        if (!isScreenName(screen) || !progress.unfinished?.[screen]) {
-            return progress;
-        }
+        const { reviewed } = markReviewed(owner, sections, new Date());
+        const isUnfinished =
+            isScreenName(screen) && !!progress.unfinished?.[screen];
         transaction.set(
             this.progressRef(userId),
-            { unfinished: withoutScreens([screen]) },
+            {
+                reviewed,
+                ...(isUnfinished && { unfinished: withoutScreens([screen]) }),
+            },
             { merge: true }
         );
-        const { [screen]: _, ...unfinished } = progress.unfinished;
-        return { ...progress, unfinished };
+        const { [screen ?? '']: _, ...unfinished } = progress.unfinished ?? {};
+        return {
+            ...progress,
+            reviewed: {
+                ...progress.reviewed,
+                [owner]: { ...progress.reviewed?.[owner], ...reviewed[owner] },
+            },
+            unfinished,
+        };
     }
 
     private static async forget(

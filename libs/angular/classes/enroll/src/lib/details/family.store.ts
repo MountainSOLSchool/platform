@@ -37,9 +37,13 @@ export interface DetailsEntry {
     child?: FamilyChild;
     isDone: boolean;
     hasUnfinished: boolean;
+    /** On file, but the parent has to say it's still right. */
+    needsReview: boolean;
 }
 
 const PAUSE_IN_TYPING_MS = 700;
+/** The family's own sections, among those reviewed for each child. */
+const FAMILY = 'family';
 
 /** The signed-in family and their enrollment. Provided on the enroll route. */
 @Injectable()
@@ -76,12 +80,18 @@ export class FamilyStore {
     /** Children by the class they're taking. Empty until the parent says. */
     readonly taking = computed(() => this.current()?.progress.taking ?? {});
 
+    /** Someone going has details nobody has checked in two years. */
+    readonly isReviewDue = computed(() =>
+        this.going().some((child) => child.isReviewDue)
+    );
+
     readonly familyEntries = computed<Array<DetailsEntry>>(() =>
         FAMILY_SCREENS.map((screen) => ({
             screen,
             link: ['/enroll/details', screen.id],
             isDone: isDone(screen, this.family()),
             hasUnfinished: !!this.unfinished(screen.key),
+            needsReview: this.isReviewDue() && !this.isReviewed(FAMILY, screen),
         }))
     );
     readonly childEntries = computed(() =>
@@ -93,6 +103,8 @@ export class FamilyStore {
                 link: ['/enroll/details/child', child.id, screen.id],
                 isDone: isDone(screen, child.details),
                 hasUnfinished: !!this.unfinished(screen.key),
+                needsReview:
+                    child.isReviewDue && !this.isReviewed(child.id, screen),
             })),
         }))
     );
@@ -156,11 +168,13 @@ export class FamilyStore {
         );
     }
 
-    /** The entry to go to after this one, if any still needs something. */
+    /** The entry to fill in after this one. Reviewing happens in the list. */
     entryAfter(key: string): DetailsEntry | undefined {
         const entries = this.entries();
         const position = entries.findIndex(({ screen }) => screen.key === key);
-        return entries.slice(position + 1).find(needsWork);
+        return entries
+            .slice(position + 1)
+            .find((entry) => needsWork(entry) && !isOnlyReview(entry));
     }
 
     /** The problems the server found, if any. Throws when it can't be reached. */
@@ -189,6 +203,31 @@ export class FamilyStore {
         if ('problems' in response) return response.problems;
         this.loaded.set(response);
         return [];
+    }
+
+    /** The parent has read what's on file and says it's still right. */
+    async confirm({ screen, child }: DetailsEntry): Promise<void> {
+        const { sections } = screen;
+        await this.sendProgress({
+            confirmed: { ...(child && { childId: child.id }), sections },
+        });
+        const owner = child?.id ?? FAMILY;
+        this.loaded.update(
+            (current) =>
+                current && {
+                    ...current,
+                    progress: {
+                        ...current.progress,
+                        reviewed: {
+                            ...current.progress.reviewed,
+                            [owner]: [
+                                ...(current.progress.reviewed[owner] ?? []),
+                                ...sections,
+                            ],
+                        },
+                    },
+                }
+        );
     }
 
     async chooseGoing(childIds: Array<string>): Promise<void> {
@@ -225,6 +264,11 @@ export class FamilyStore {
                     ),
                 }
         );
+    }
+
+    private isReviewed(owner: string, { sections }: Screen): boolean {
+        const reviewed = this.current()?.progress.reviewed[owner] ?? [];
+        return sections.every((section) => reviewed.includes(section));
     }
 
     private async save(
@@ -314,5 +358,15 @@ export class FamilyStore {
     }
 }
 
-const needsWork = ({ isDone, hasUnfinished }: DetailsEntry): boolean =>
-    !isDone || hasUnfinished;
+const needsWork = ({
+    isDone,
+    hasUnfinished,
+    needsReview,
+}: DetailsEntry): boolean => !isDone || hasUnfinished || needsReview;
+
+/** Nothing to fill in: only a yes or a change. */
+export const isOnlyReview = ({
+    isDone,
+    hasUnfinished,
+    needsReview,
+}: DetailsEntry): boolean => needsReview && isDone && !hasUnfinished;

@@ -40,6 +40,8 @@ export function describeFamily(
             firstName: student.first_name ?? '',
             lastName: student.last_name ?? '',
             isNew: false,
+            // Depends on the date, so `FamilyRepository` works it out.
+            isReviewDue: false,
             different: differences(family, student),
             details: readChild(student, family.guardians),
         })),

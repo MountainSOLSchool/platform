@@ -220,7 +220,11 @@ describe('Family', () => {
                 doctor: { name: 'Dr. New', phone: '304-555-0101' },
             },
             children: [],
-            progress: { taking: {}, unfinished: {} },
+            progress: {
+                reviewed: { family: ['address', 'doctor'] },
+                taking: {},
+                unfinished: {},
+            },
         });
     });
 

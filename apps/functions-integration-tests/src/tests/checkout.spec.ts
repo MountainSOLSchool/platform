@@ -176,7 +176,11 @@ describe('Checkout', () => {
                 { id: wren, isNew: false },
             ])
         );
-        expect(data!.progress).toEqual({ taking: {}, unfinished: {} });
+        expect(data!.progress).toEqual({
+            reviewed: {},
+            taking: {},
+            unfinished: {},
+        });
         expect(
             await listFirestoreDocs(`families/${parent.uid}/children`)
         ).toEqual([]);

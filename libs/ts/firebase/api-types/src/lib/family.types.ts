@@ -31,6 +31,8 @@ export interface SaveFamilyRequest {
      * family's. Without this they keep their own.
      */
     alsoUpdate?: AlsoUpdate;
+    /** Sections the parent was shown, when others change along with them. */
+    shown?: Array<string>;
     /** The screen these came from: forgets its unfinished answers. */
     screen?: string;
 }
@@ -55,6 +57,8 @@ export interface SaveFamilyProgressRequest {
     going?: Array<string>;
     /** Which children take which class. Replaces what was saved. */
     taking?: Record<string, Array<string>>;
+    /** Sections the parent says are still right. The family's without a child. */
+    confirmed?: { childId?: string; sections: Array<string> };
     /** Leave out the answers to forget them. */
     unfinished?: { screen: string; answers?: unknown };
 }
