@@ -1,4 +1,8 @@
 import { Functions } from '@sol/firebase/functions';
+import {
+    _toPublicClass,
+    _toPublicGroup,
+} from '@sol/firebase/enrollment-functions/shared';
 import { SemesterClass, SemesterClassGroup } from '@sol/classes/domain';
 import { DatabaseUtility } from '@sol/firebase/database';
 import { ClassDbo, SemesterClassGroupDbo } from '@sol/classes/repository';
@@ -464,8 +468,8 @@ export const classesBySemester = Functions.endpoint.handle<string[]>(
 
             allResults.forEach(({ semesterId, classesNotInGroups, groups }) => {
                 results[semesterId] = {
-                    classes: classesNotInGroups,
-                    groups,
+                    classes: classesNotInGroups.map(_toPublicClass),
+                    groups: groups.map(_toPublicGroup),
                 };
             });
 

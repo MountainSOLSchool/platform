@@ -40,6 +40,24 @@ export class AuthUtility {
         }
     }
 
+    /**
+     * For answers that are public but say more to an admin. Unlike the
+     * `validate` methods, this never sends a response.
+     */
+    public static async isRequestFromAdmin(
+        req: Pick<Request, 'headers'>
+    ): Promise<boolean> {
+        const [, idToken] =
+            req.headers.authorization?.match(/^Bearer (.+)$/) ?? [];
+        if (!idToken) return false;
+        try {
+            const { uid } = await getAuth().verifyIdToken(idToken);
+            return await AuthUtility.isAdmin(uid);
+        } catch {
+            return false;
+        }
+    }
+
     private static async isAdmin(userId: string): Promise<boolean> {
         const db = DatabaseUtility.getDatabase();
         const admin = await DatabaseUtility.fetchFirstMatchingDocument(
