@@ -85,6 +85,7 @@ export type {
 export type {
     RevokeEnrollmentRequest,
     RevokeEnrollmentResponse,
+    RevokeRefusal,
     PreviewPartialRevokeRequest,
     PreviewPartialRevokeResponse,
 } from './lib/enrollment.types';

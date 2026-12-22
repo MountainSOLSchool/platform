@@ -600,7 +600,9 @@ describeSandbox('Braintree sandbox: one checkout for several children', () => {
         expect(sale.customFields).toEqual({ purpose: EXPECTED_PURPOSE.enroll });
 
         // Before it settles, the only choice Braintree gives is all or nothing.
-        expect((await revoke(ofWren.id)).status).toBe(400);
+        expect((await revoke(ofWren.id)).data).toEqual({
+            refused: { reason: 'notSettled', isPaymentShared: true },
+        });
         expect((await findTransaction(transactionId)).status).toBe(SUBMITTED);
         expect((await enrollmentOf(wren))['status']).toBe('enrolled');
 
