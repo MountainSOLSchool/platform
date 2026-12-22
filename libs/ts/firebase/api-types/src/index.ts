@@ -159,3 +159,11 @@ export type {
     SignPermissionsRequest,
     SignPermissionsResponse,
 } from './lib/family.types';
+
+// My enrollments (what a parent sees in their account)
+export type {
+    EnrolledChild,
+    EnrolledClass,
+    FamilyPayment,
+    MyEnrollmentsResponse,
+} from './lib/my-enrollments.types';
