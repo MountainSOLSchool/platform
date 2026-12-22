@@ -127,6 +127,22 @@ test.describe('New enrollment: adding a class later', () => {
         await friend.close();
     });
 
+    test("when the choice can't be saved, it never adds for an earlier child", async ({
+        page,
+    }) => {
+        const { enroll, children } = await enrollOnce(page);
+        await page.goto('/enroll/who');
+        await enroll.expectScreen("Who's going?");
+        const isSaved = page.waitForResponse(/saveFamilyProgress/);
+        await page.getByRole('checkbox', { name: 'Wren Alder' }).click();
+        await isSaved;
+
+        await page.route(/saveFamilyProgress/, (route) => route.abort());
+        await page.goto(`/enroll/add/${children.juniper}`);
+        await enroll.expectScreen("Who's going?");
+        await expect(page.getByText('Adding a class for')).toHaveCount(0);
+    });
+
     test('several children: the parent chooses, and a new child still needs a signature', async ({
         page,
     }) => {

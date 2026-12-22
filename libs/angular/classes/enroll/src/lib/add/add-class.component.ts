@@ -39,13 +39,8 @@ export class AddClassComponent {
             : children.length === 1
               ? children[0]
               : undefined;
-        try {
-            if (child) await this.store.chooseGoing([child.id]);
-        } catch {
-            // They can still choose on the next page.
-        }
-        // Another account's child, or several to choose from.
-        const isReady = !!child && this.store.hasChosenGoing();
+        // Another account's child, or several to choose from, isn't ready.
+        const isReady = !!child && (await this.choose(child.id));
         if (isReady) this.enroll.startAdding();
         await this.router.navigate(
             [isReady ? '/enroll/classes' : '/enroll/who'],
@@ -53,5 +48,15 @@ export class AddClassComponent {
                 replaceUrl: true,
             }
         );
+    }
+
+    /** When it can't be saved, an earlier choice of child still stands. */
+    private async choose(childId: string): Promise<boolean> {
+        try {
+            await this.store.chooseGoing([childId]);
+            return true;
+        } catch {
+            return false;
+        }
     }
 }

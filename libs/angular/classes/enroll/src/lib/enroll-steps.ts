@@ -26,15 +26,17 @@ export class EnrollSteps {
         () =>
             !!this.family.signature() ||
             (this.order().length > 0 &&
-                this.order().every(
-                    ({ classes }, index) =>
+                this.order().every(({ childId, classes }) => {
+                    const child = this.family
+                        .going()
+                        .find(({ id }) => id === childId);
+                    return (
                         classes.length > 0 &&
                         classes.every(({ semesterId }) =>
-                            this.family
-                                .going()
-                                [index].signedSemesterIds.includes(semesterId)
+                            child?.signedSemesterIds.includes(semesterId)
                         )
-                ))
+                    );
+                }))
     );
 
     /** The first thing that has to happen on an earlier step, if any. */

@@ -357,6 +357,10 @@ describe('Checkout', () => {
         it.each([
             ['no way to pay', { paymentMethod: undefined }],
             ['no children', { children: [] }],
+            [
+                'a child with no classes',
+                { children: [{ childId: 'anyone', classes: [] }] },
+            ],
             ['the same child twice', { twice: true }],
             ['an amount below the scale', { amount: 1 }],
             ['an odd class id', { classId: '../students/x' }],
