@@ -10,6 +10,8 @@ module.exports = {
     transform: {
         '^.+\\.[tj]s$': 'ts-jest',
     },
+    // ES modules that the functions load.
+    transformIgnorePatterns: ['node_modules/(?!(marked|jose)/)'],
     moduleFileExtensions: ['ts', 'js', 'html'],
     coverageDirectory: '../../coverage/apps/functions',
 };

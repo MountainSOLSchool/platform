@@ -394,6 +394,14 @@ Functions use environment-specific configuration loaded at runtime.
 
 **Pattern**: Call `getSecrets()` and `getStrings()` inside function handlers, not at module level
 
+### Instance Limit and Memory
+
+Every function runs on one instance at most, with 512 MiB of memory, which answers up to 80 requests at once. That is plenty for our traffic, and it keeps releases inside the project's Cloud Run CPU quota.
+
+- **Where**: `apps/functions/src/global-options.ts`
+- **Order matters**: `apps/functions/src/main.ts` imports it first, because a function takes its options when it is defined. Set later, they are silently ignored. `apps/functions/src/main.spec.ts` checks every deployed function.
+- **Exceptions**: a function's own options win. List the function as an exception in the spec, and say why it needs more.
+
 ### CORS and Security
 
 Cloud Functions v2 automatically handles CORS for callable functions (using `onCall`).
