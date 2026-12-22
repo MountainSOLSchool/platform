@@ -446,6 +446,8 @@ The new enrollment (`/enroll`, #399) pays for several children at once: one Brai
 - **`PAID BUT NOT ENROLLED` in the logs** means a charge could neither be saved nor cancelled. A person has to fix it in Braintree.
 - **Never call `braintree.refund(id)` without an amount for a shared payment**: it refunds every child. `isPaymentShared` says which are. Braintree can't refund part of a payment until it settles.
 - **`finalCost` goes down with partial refunds**; `paidAmount` and `refundedAmount` keep what was paid and given back. `splitRefunds` divides Braintree's refund totals between children.
-- **Each child is priced on their own** (`_priceCheckout`), so bundles and multi-class discounts never count a sibling's classes. Counting across siblings would also need a rule for refunding one of them.
+- **Each child is priced on their own** and the shares add up to the total (`_priceCheckout`), because refunds depend on it. Bundles count one child's classes
+- **A multi-class discount counts the whole family's classes** in one checkout: each child's place counts, so two children in one class are two. A child with nothing eligible doesn't share in it. Classes added later, and the current enrollment, count on their own
+- **Refunds after a shared discount**: `sharedDiscountIds` on an enrollment names the discounts a sibling helped to reach. Cancelling one child refunds what was paid for them, and the others keep theirs. A partial refund leaves the discount on the classes that child keeps; `minimumMetFor` in `previewPartialRevoke` is the one line that decides that. Staff can change the suggested amount
 
 **Tests**: failures around the charge in `till.spec.ts`, everything else in `apps/functions-integration-tests/src/tests/checkout.spec.ts`, and the real Braintree sandbox in `src/sandbox/`. In the emulator, nonces starting with `fake-processor-declined` or `fake-gateway-rejected-fraud` are refused.

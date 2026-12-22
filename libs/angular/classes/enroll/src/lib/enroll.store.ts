@@ -20,7 +20,6 @@ import {
     allClasses,
     BasketRequest,
     ClassPick,
-    countTowardDiscount,
     keepAvailable,
     Picks,
     SemesterCatalog,
@@ -83,30 +82,17 @@ export class EnrollStore {
         allClasses(this.semesters()).filter(({ id }) => id in this.picks())
     );
 
-    /** How close the picks are to the multi-class discount, if one is active. */
-    readonly discountProgress = computed(() => {
+    /** The active multi-class discount, if there is one. */
+    readonly multiClassDiscount = computed(() => {
         const discount = this.discountResource.hasValue()
             ? this.discountResource.value()
             : undefined;
-        if (!discount || discount.minimum < 1) return undefined;
-        const count = countTowardDiscount(
-            this.picks(),
-            this.semesters(),
-            discount
-        );
-        return {
-            ...discount,
-            count,
-            remaining: Math.max(0, discount.minimum - count),
-        };
+        return discount && discount.minimum >= 1 ? discount : undefined;
     });
 
     private readonly basketRequest = computed(() => {
-        const discount = this.discountProgress();
-        return toBasketRequest(
-            this.picks(),
-            discount?.remaining === 0 ? [discount.code] : []
-        );
+        const discount = this.multiClassDiscount();
+        return toBasketRequest(this.picks(), discount ? [discount.code] : []);
     });
 
     private readonly costsResource = rxResource({

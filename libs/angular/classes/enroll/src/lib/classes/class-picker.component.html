@@ -129,12 +129,13 @@
 
 @if (store.pickCount() > 0) {
     <div class="bar">
-        @if (store.discountProgress(); as discount) {
+        @if (steps.discountProgress(); as discount) {
             @if (discount.count > 0 && discount.remaining > 0) {
                 <p class="nudge">
                     Save {{ discount.percent }}% when you add
                     {{ discount.remaining }} more:
-                    {{ discount.classTypes.join(' or ') }}
+                    {{ discount.classTypes.join(' or ') }}. Brothers and sisters
+                    count together.
                 </p>
             }
         }

@@ -177,6 +177,9 @@ export class CheckoutRepository {
                     contactEmail,
                     finalCost: child.total,
                     discountIds: applied.map(({ code }) => code),
+                    sharedDiscountIds: applied
+                        .filter(({ isShared }) => isShared)
+                        .map(({ code }) => code),
                     discounts: applied.map(({ code, amount }) => ({
                         description: code,
                         amount,

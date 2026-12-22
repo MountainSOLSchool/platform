@@ -488,21 +488,8 @@ describe('Checkout', () => {
             });
         });
 
-        it("counts each child's own classes toward the multi-class discount", async () => {
-            const { total, children } = await price([
-                taking(fern, ['creek', 'pond']),
-                taking(wren, ['pond']),
-            ]);
-            expect(children[0]).toEqual({
-                total: 162,
-                originalTotal: 180,
-                discounts: [{ code: 'TWOPLUS', amount: 18 }],
-            });
-            expect(children[1].total).toBe(80);
-            expect(total).toBe(242);
-        });
-
         it('adds up to the cent', async () => {
+            await setFirestoreDoc('discounts', 'multi', { active: false });
             const { total, children } = await price(bothTakeCreek(), ['THIRD']);
             expect(children.map((child) => child.total)).toEqual([
                 66.67, 66.67,
@@ -571,6 +558,174 @@ describe('Checkout', () => {
                 expect.stringContaining('students/someone'),
                 expect.stringContaining(`students/${wren}`),
             ]);
+        });
+    });
+
+    describe('a multi-class discount for the whole family', () => {
+        const shared = (amount: number) => [
+            { code: 'FAMILY', amount, isShared: true },
+        ];
+        const setMinimum = (minimum: number, percent = 10) =>
+            setFirestoreDoc('discounts', 'multi', {
+                code: 'FAMILY',
+                type: 'buy-x-class-type-percent',
+                active: true,
+                percent,
+                minimum,
+                classTypes: ['Standard'],
+            });
+        const price = async (children: Array<CheckoutChild>) =>
+            (
+                await call<PriceCheckoutResponse>(parent, 'priceCheckout', {
+                    children,
+                    discountCodes: [],
+                })
+            ).data!;
+        const bothTakeBoth = () => [
+            taking(fern, ['creek', 'pond']),
+            taking(wren, ['creek', 'pond']),
+        ];
+
+        it('counts two children in two classes as four', async () => {
+            await setMinimum(4);
+            const { total, children } = await price(bothTakeBoth());
+            expect(children).toEqual([
+                { total: 162, originalTotal: 180, discounts: shared(18) },
+                { total: 162, originalTotal: 180, discounts: shared(18) },
+            ]);
+            expect(total).toBe(324);
+
+            await setMinimum(5);
+            expect((await price(bothTakeBoth())).total).toBe(360);
+        });
+
+        it('counts two children in the same class as two', async () => {
+            await setMinimum(2);
+            expect((await price(bothTakeCreek())).total).toBe(180);
+            expect((await price([taking(fern, ['creek'])])).total).toBe(100);
+        });
+
+        it('still counts for one child alone, as before', async () => {
+            await setMinimum(2);
+            expect(await price([taking(fern, ['creek', 'pond'])])).toEqual({
+                total: 162,
+                children: [
+                    {
+                        total: 162,
+                        originalTotal: 180,
+                        discounts: [{ code: 'FAMILY', amount: 18 }],
+                    },
+                ],
+            });
+        });
+
+        it("isn't shared by a child with nothing eligible", async () => {
+            await setMinimum(2);
+            await seedClass('camp', { cost: 50, class_type: 'Camp' });
+            const { children } = await price([
+                taking(fern, ['creek', 'pond']),
+                taking(wren, ['camp']),
+            ]);
+            expect(children.map(({ total }) => total)).toEqual([162, 50]);
+            expect(children[0].discounts[0]).not.toHaveProperty('isShared');
+        });
+
+        it('leaves bundles to one child taking the whole set', async () => {
+            await setMinimum(3);
+            await setFirestoreDoc(`semesters/${SEMESTER}/groups`, 'day', {
+                name: 'Full day',
+                cost: 150,
+                classIds: ['creek', 'pond'],
+                classes: ['creek', 'pond'].map(
+                    (id) => new FirestoreRef(`${CLASSES}/${id}`)
+                ),
+            });
+            // Half each is no bundle, and only two places.
+            const halves = await price([
+                taking(fern, ['creek']),
+                taking(wren, ['pond']),
+            ]);
+            expect(halves.total).toBe(180);
+            // Its classes count, and its price is discounted.
+            const { children } = await price([
+                taking(fern, ['creek', 'pond']),
+                taking(wren, ['pond']),
+            ]);
+            expect(children.map(({ total }) => total)).toEqual([135, 72]);
+        });
+
+        it('keeps shares exact when the percent is awkward', async () => {
+            await setMinimum(2, 33.333);
+            await seedClass('creek', { cost: 33.35 });
+            const children = bothTakeCreek();
+            const { total, children: shares } = await price(children);
+            expect(shares.map((share) => share.total)).toEqual([22.23, 22.23]);
+            expect(total).toBe(44.46);
+            expect(await pay({ children, expectedTotal: 44.46 })).toMatchObject(
+                { enrolled: { total: 44.46 } }
+            );
+            expect((await enrollments()).map((e) => e['finalCost'])).toEqual([
+                22.23, 22.23,
+            ]);
+        });
+
+        describe('when some of it is cancelled', () => {
+            const idOf = async (childId: string) =>
+                (await enrollments()).find((e) => e['studentId'] === childId)!
+                    .id;
+            const preview = async (childId: string, classId: string) =>
+                (
+                    await call<{
+                        recalculatedCost: number;
+                        suggestedRefund: number;
+                    }>(admin, 'previewPartialRevoke', {
+                        enrollmentId: await idOf(childId),
+                        classIdsToRevoke: [classId],
+                    })
+                ).data;
+
+            beforeEach(async () => {
+                await setMinimum(4);
+                expect(
+                    await pay({ children: bothTakeBoth(), expectedTotal: 324 })
+                ).toHaveProperty('enrolled');
+            });
+
+            it('refunds what was paid for that child, and the others keep theirs', async () => {
+                const { data } = await call<{ refundAmount: number }>(
+                    admin,
+                    'revokeEnrollment',
+                    { enrollmentId: await idOf(wren) }
+                );
+                expect(data?.refundAmount).toBe(162);
+                expect(
+                    (await enrollments()).find((e) => e['studentId'] === fern)
+                ).toMatchObject({ status: 'enrolled', finalCost: 162 });
+            });
+
+            it('suggests the discounted price of one class, and keeps the discount on the rest', async () => {
+                expect(await preview(fern, 'pond')).toMatchObject({
+                    recalculatedCost: 90,
+                    suggestedRefund: 72,
+                });
+            });
+        });
+
+        it('prices the rest alone when one child reached it alone, as before', async () => {
+            await setMinimum(2);
+            await pay({
+                children: [taking(fern, ['creek', 'pond'])],
+                expectedTotal: 162,
+            });
+            const [{ id }] = await enrollments();
+            const { data } = await call(admin, 'previewPartialRevoke', {
+                enrollmentId: id,
+                classIdsToRevoke: ['pond'],
+            });
+            expect(data).toMatchObject({
+                recalculatedCost: 100,
+                suggestedRefund: 62,
+            });
         });
     });
 

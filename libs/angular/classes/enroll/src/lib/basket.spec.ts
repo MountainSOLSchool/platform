@@ -128,6 +128,23 @@ it('counts only picked classes of the discounted types', () => {
     ).toBe(1);
 });
 
+it('counts a class once for each child in it', () => {
+    const discount = {
+        classTypes: ['Workshop'],
+        minimum: 3,
+        percent: 10,
+        code: 'X',
+    };
+    expect(
+        countTowardDiscount(
+            { a: pick, c: pick },
+            catalog([aClass(), aClass({ id: 'c' })]),
+            discount,
+            (id) => (id === 'a' ? 2 : 1)
+        )
+    ).toBe(3);
+});
+
 it('sends a chosen amount only for classes that have one', () => {
     expect(
         toBasketRequest(

@@ -89,7 +89,7 @@ describe('describePrice', () => {
                 originalTotal: 155,
                 total: 130,
                 discounts: [
-                    { code: 'MULTI', amount: 15 },
+                    { code: 'MULTI', amount: 15, isShared: true },
                     { code: 'FRIEND', amount: 10 },
                     { code: 'UNUSED', amount: 0 },
                 ],
@@ -107,7 +107,10 @@ describe('describePrice', () => {
             { label: 'Pond Life', detail: '', amount: 80 },
             { label: 'Early', amount: 5 },
             { label: 'Full day', amount: -30 },
-            { label: '10% off 2 or more classes', amount: -15 },
+            {
+                label: '10% off 2 or more classes in your family',
+                amount: -15,
+            },
             { label: 'Code FRIEND', amount: -10 },
         ]);
         expect(lines.reduce((sum, { amount }) => sum + amount, 0)).toBe(130);
