@@ -437,6 +437,8 @@ Modelled on Everything Morgantown. Both workflows use `CLAUDE_CODE_OAUTH_TOKEN` 
 
 `.github/workflows/claude-review.yml` reviews every non-draft PR opened from this repo, including PRs opened by `claude[bot]`. PRs from forks are skipped, because the repo is public and forks get no secrets; those get a human review. A new push cancels the older run.
 
+It's a required check on `main`, along with `Build` and `Firebase Integration Tests`. A skipped review (draft or fork) counts as passed. The daily security-autofix workflow starts the review itself and won't merge its PR without a pass. A PR that changes `claude-review.yml` can't pass its own review, because the Claude action only runs the version that's on `main`; an admin has to merge it.
+
 It reads the standards from the base branch (so a PR cannot relax its own review): `AGENTS.md` and `ai/angular-patterns.md`, `ai/firebase-patterns.md`, `ai/codebase-structure.md`, `ai/payment-processing.md`, plus correctness and security. When `apps/docs` changes, it also checks the Admin Guide is plain language for non-technical admins with no internals.
 
 Claude writes `PASS` or `BLOCK` to `review-verdict.txt`, which the `Enforce the verdict` step reads, and posts or updates one PR comment marked `<!-- claude-review -->`. The check fails only on blockers:
