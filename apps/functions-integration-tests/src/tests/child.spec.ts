@@ -242,6 +242,22 @@ describe('Children', () => {
         expect((await get(other)).progress).toEqual({ unfinished: {} });
     });
 
+    it('keeps only so many unfinished screens, but always the ones it has', async () => {
+        const keep = async (screen: string) =>
+            (
+                await saveProgress(parent, {
+                    unfinished: { screen, answers: { typed: screen } },
+                })
+            ).status;
+        for (let i = 0; i < 30; i++) {
+            expect(await keep(`screen-${i}`)).toBe(200);
+        }
+        expect(await keep('one-more')).toBe(400);
+        expect(await keep('screen-3')).toBe(200);
+        await saveProgress(parent, { unfinished: { screen: 'screen-0' } });
+        expect(await keep('one-more')).toBe(200);
+    });
+
     it('explains mistakes and saves nothing', async () => {
         const { data } = await saveChild(parent, {
             childId: 'juniper',

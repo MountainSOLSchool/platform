@@ -1,3 +1,5 @@
+import type { MedicationAuthorization } from './student-db-entry.type';
+
 export interface StudentForm {
     id: string | undefined;
     firstName: string;
@@ -54,6 +56,6 @@ export interface StudentForm {
         dosage: string;
         doctor: string;
     }>;
-    authorizedToAdministerMedication: boolean;
+    authorizedToAdministerMedication: MedicationAuthorization;
     medicalNotes: string | undefined;
 }

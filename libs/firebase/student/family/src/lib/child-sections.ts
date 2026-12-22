@@ -15,19 +15,12 @@ import {
 
 type Guardians = Family['guardians'];
 
-/**
- * What the current enrollment writes. It's typed as a boolean, but these words
- * are what's on file, and what that page needs back.
- */
-type StoredAuthorization = boolean | 'Yes' | 'No' | undefined;
-
 /** A child's record as the parent sees it. Blank answers are left out. */
 export function readChild(
     student: StoredStudent,
     familyGuardians: Guardians | undefined
 ): ChildAnswers {
-    const authorization =
-        student.authorized_to_administer_meds as StoredAuthorization;
+    const authorization = student.authorized_to_administer_meds;
     return withoutBlanks({
         basics: {
             firstName: student.first_name,
@@ -120,9 +113,9 @@ export function writeChild(
             has_life_threatening_allergies: health.hasLifeThreateningAllergy,
             allergies: health.allergies,
             medications: health.medications,
-            authorized_to_administer_meds: (health.mayGiveMedication
+            authorized_to_administer_meds: health.mayGiveMedication
                 ? 'Yes'
-                : 'No') as unknown as boolean,
+                : 'No',
             heightFeet: health.heightFeet,
             heightInches: health.heightInches,
             weightPounds: health.weightPounds,

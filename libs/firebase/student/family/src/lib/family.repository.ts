@@ -47,6 +47,8 @@ interface Stored {
 type Transaction = FirebaseFirestore.Transaction;
 
 const MOST_NEW_CHILDREN = 10;
+/** More than any family has, and small enough for one document. */
+const MOST_UNFINISHED = 30;
 
 /**
  * A family belongs to one account: `families/{uid}`, with the children they've
@@ -214,39 +216,53 @@ export class FamilyRepository {
             unfinished?: { screen?: unknown; answers?: unknown };
         }
     ): Promise<boolean> {
-        const changes: FirebaseFirestore.DocumentData = {};
-        if (going !== undefined) {
-            const { docs } = await this.newChildrenRef(userId).get();
-            const childIds = [...studentIds, ...docs.map(({ id }) => id)];
-            if (
-                !Array.isArray(going) ||
-                !going.every((id) => childIds.includes(id))
-            ) {
-                return false;
-            }
-            changes['going'] = Array.from(new Set(going));
+        const { screen, answers } = unfinished ?? {};
+        const isForgetting = answers === undefined || answers === null;
+        const packed = isForgetting ? undefined : packAnswers(answers);
+        if (unfinished && !(isScreenName(screen) && (isForgetting || packed))) {
+            return false;
         }
-        if (unfinished !== undefined) {
-            const { screen, answers } = unfinished ?? {};
-            if (!isScreenName(screen)) return false;
-            const packed = packAnswers(answers);
-            if (answers !== undefined && answers !== null && !packed) {
-                return false;
+        return await this.database.runTransaction(async (transaction) => {
+            const stored = await this.load(transaction, userId, studentIds);
+            const changes: FirebaseFirestore.DocumentData = {};
+            if (going !== undefined) {
+                const childIds = [
+                    ...studentIds,
+                    ...stored.newChildren.map(({ id }) => id),
+                ];
+                if (
+                    !Array.isArray(going) ||
+                    !going.every((id) => childIds.includes(id))
+                ) {
+                    return false;
+                }
+                changes['going'] = Array.from(new Set(going));
             }
-            changes['unfinished'] =
-                answers === undefined || answers === null
-                    ? withoutScreens([screen])
-                    : {
+            if (isScreenName(screen)) {
+                const kept = stored.progress.unfinished ?? {};
+                if (
+                    packed &&
+                    !(screen in kept) &&
+                    Object.keys(kept).length >= MOST_UNFINISHED
+                ) {
+                    return false;
+                }
+                changes['unfinished'] = packed
+                    ? {
                           [screen]: {
                               answers: packed,
                               savedAt: new Date().toISOString(),
                           },
-                      };
-        }
-        if (Object.keys(changes).length > 0) {
-            await this.progressRef(userId).set(changes, { merge: true });
-        }
-        return true;
+                      }
+                    : withoutScreens([screen]);
+            }
+            if (Object.keys(changes).length > 0) {
+                transaction.set(this.progressRef(userId), changes, {
+                    merge: true,
+                });
+            }
+            return true;
+        });
     }
 
     /** Adding a child who's already here selects them instead. */

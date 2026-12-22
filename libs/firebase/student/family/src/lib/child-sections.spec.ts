@@ -1,4 +1,7 @@
-import type { ChildDetails } from '@sol/student/domain';
+import type {
+    ChildDetails,
+    MedicationAuthorization,
+} from '@sol/student/domain';
 import {
     describeLivesWith,
     readChild,
@@ -60,11 +63,11 @@ describe("a child's record", () => {
     });
 
     it('reads medication permission as the current enrollment saves it', () => {
-        const read = (value: unknown) =>
+        const read = (value: MedicationAuthorization | undefined) =>
             readChild(
                 {
                     ...blank,
-                    authorized_to_administer_meds: value as boolean,
+                    authorized_to_administer_meds: value,
                 },
                 undefined
             ).health?.mayGiveMedication;
@@ -72,7 +75,7 @@ describe("a child's record", () => {
         expect(read('No')).toBe(false);
         expect(read(true)).toBe(true);
         expect(read(false)).toBe(false);
-        expect(read('')).toBeUndefined();
+        expect(read(undefined)).toBeUndefined();
         expect(writeChild({ health }, blank, undefined)).toMatchObject({
             authorized_to_administer_meds: 'Yes',
         });
