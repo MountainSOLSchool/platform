@@ -1,3 +1,4 @@
+import type { AlsoUpdate } from '@sol/student/domain';
 import type {
     GetFamilyResponse,
     SaveFamilyRequest,
@@ -233,6 +234,19 @@ describe('Family', () => {
                 student_address: '12 Sample St',
             });
         }
+        expect(await getFirestoreDoc('families', parent.uid)).toBeUndefined();
+    });
+
+    it.each([
+        ['a string', 'juniper'],
+        ['nothing', null],
+        ['a list with nothing in it', [null]],
+    ])('refuses %s where a list of children belongs', async (_, ids) => {
+        const { status } = await save(parent, {
+            changes: { address },
+            alsoUpdate: { address: ids } as unknown as AlsoUpdate,
+        });
+        expect(status).toBe(403);
         expect(await getFirestoreDoc('families', parent.uid)).toBeUndefined();
     });
 

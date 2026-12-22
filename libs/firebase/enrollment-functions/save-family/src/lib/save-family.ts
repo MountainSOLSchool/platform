@@ -19,8 +19,11 @@ export const saveFamily = Functions.endpoint.handle<SaveFamilyRequest>(
         }
         const { changes, alsoUpdate = {} } = request.body.data ?? {};
         const studentIds = await AuthUtility.getUserStudentIds(user);
-        const named = Object.values(alsoUpdate ?? {}).flat();
-        if (!named.every((id) => studentIds.includes(id))) {
+        const isAllowed = Object.values(alsoUpdate ?? {}).every(
+            (ids: unknown) =>
+                Array.isArray(ids) && ids.every((id) => studentIds.includes(id))
+        );
+        if (!isAllowed) {
             response.status(403).send();
             return;
         }
