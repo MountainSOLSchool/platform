@@ -7,7 +7,6 @@ import {
     signal,
 } from '@angular/core';
 import { MatButton } from '@angular/material/button';
-import { Router } from '@angular/router';
 import { describeProblem } from './sign-in-problem';
 import { SignInService } from './sign-in.service';
 
@@ -27,7 +26,7 @@ import { SignInService } from './sign-in.service';
         @if (problem(); as message) {
             <p class="problem" role="alert">{{ message }}</p>
         }
-        <button mat-flat-button type="button" (click)="isNew()">
+        <button mat-flat-button type="button" (click)="confirmed.emit()">
             Yes, I'm new
         </button>
         <button
@@ -45,18 +44,14 @@ import { SignInService } from './sign-in.service';
 })
 export class NewAccountComponent {
     private readonly signIn = inject(SignInService);
-    private readonly router = inject(Router);
 
     readonly email = input.required<string>();
+    readonly confirmed = output();
     /** The account is gone; time to sign in with the other email. */
     readonly discarded = output();
 
     protected readonly isWorking = signal(false);
     protected readonly problem = signal<string | undefined>(undefined);
-
-    protected isNew(): void {
-        this.router.navigate(['/enroll/who'], { replaceUrl: true });
-    }
 
     protected async hasAnother(): Promise<void> {
         this.isWorking.set(true);

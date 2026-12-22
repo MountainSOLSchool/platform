@@ -11,7 +11,7 @@ export interface SignedIn {
     isNewAccount: boolean;
 }
 
-/** Google, emailed links and existing passwords, for the new enrollment. */
+/** Google, emailed links and existing passwords, everywhere people sign in. */
 @Injectable({ providedIn: 'root' })
 export class SignInService {
     private readonly auth = inject(FIRE_AUTH);
@@ -31,19 +31,16 @@ export class SignInService {
         );
     }
 
-    async emailLink(
-        email: string,
-        params: Record<string, string> = {}
-    ): Promise<void> {
-        const query = new URLSearchParams(params).toString();
+    /** `path` is a page of ours that shows `FinishSignInFormComponent`. */
+    async emailLink(email: string, path: string): Promise<void> {
         await this.auth.sendSignInLinkToEmail(email, {
-            url: `${this.document.location.origin}/enroll/sign-in/finish${query && `?${query}`}`,
+            url: `${this.document.location.origin}${path}`,
             handleCodeInApp: true,
         });
         // So the link doesn't have to ask again when it opens in this browser.
         // Forgotten as soon as it's used.
         this.remember(email);
-        this.usageCounts.countEvent('enroll-link-sent');
+        this.count('link-sent');
     }
 
     isEmailLink(): boolean {
@@ -69,7 +66,12 @@ export class SignInService {
 
     async connectGoogle(): Promise<void> {
         await this.auth.connectGoogle();
-        this.usageCounts.countEvent('enroll-google-connected');
+        this.count('google-connected');
+    }
+
+    /** Also gives a password to someone who has none. */
+    emailPasswordLink(email: string): Promise<void> {
+        return this.auth.sendPasswordResetEmail(email);
     }
 
     signOut(): Promise<void> {
@@ -93,11 +95,18 @@ export class SignInService {
 
     private finish(method: string, credential: UserCredential): SignedIn {
         this.latest = credential;
-        this.usageCounts.countEvent(`enroll-signed-in-${method}`);
+        this.count(`signed-in-${method}`);
         return {
             email: credential.user.email ?? '',
             isNewAccount: !!getAdditionalUserInfo(credential)?.isNewUser,
         };
+    }
+
+    /** The new enrollment is counted on its own. */
+    private count(event: string): void {
+        const { pathname } = this.document.location;
+        const page = pathname.startsWith('/enroll') ? 'enroll' : 'portal';
+        this.usageCounts.countEvent(`${page}-${event}`);
     }
 
     private remember(email: string): void {

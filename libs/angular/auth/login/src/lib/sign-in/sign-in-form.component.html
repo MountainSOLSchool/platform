@@ -1,15 +1,21 @@
 @if (newAccountEmail(); as created) {
-    <sol-new-account [email]="created" (discarded)="startAgain()" />
+    <sol-new-account
+        [email]="created"
+        (confirmed)="signedIn.emit()"
+        (discarded)="startAgain()"
+    />
 } @else if (screen().name === 'link sent') {
     @if (isSignedIn()) {
         <h1>You're signed in</h1>
         <p>You opened the link in another tab. You can carry on here too.</p>
-        <a mat-flat-button routerLink="/enroll/who" replaceUrl>Continue</a>
+        <button mat-flat-button type="button" (click)="signedIn.emit()">
+            Continue
+        </button>
     } @else {
         <h1>Check your email</h1>
         <p>
             We sent a link to <b>{{ email() }}</b
-            >. Open it on this device to come right back with your classes.
+            >. {{ linkHint() }}
         </p>
         <p class="muted">
             It can take a minute. If you don't see it, look in your spam folder.
@@ -33,7 +39,7 @@
         </button>
     }
 } @else {
-    <h1>Save your place</h1>
+    <h1>{{ title() }}</h1>
     @if (isReturning()) {
         <p class="notice">
             <b>Welcome back.</b> Sign in with the email you used before, and
@@ -95,7 +101,11 @@
         </button>
     </form>
     <button mat-button type="button" (click)="togglePassword()">
-        {{ usePassword() ? 'Email me a link instead' : 'Use my password' }}
+        {{
+            usePassword()
+                ? 'Forgot it? Email me a link instead'
+                : 'Use my password'
+        }}
     </button>
     @if (!usePassword()) {
         <p class="muted">
