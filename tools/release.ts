@@ -11,12 +11,15 @@
  *
  *   release.ts plan   --environment live-prod --sha <sha> [--allow-older]
  *   release.ts begin  --environment live-prod --sha <sha>
+ *   release.ts deploy --project <id> --since <iso> --functions "a b" \
+ *                     --alias prod --directory <built functions>
  *   release.ts verify --project <id> --since <iso> --functions "a b"
  *   release.ts finish --id <deployment> --state success|failure
  *   release.ts drift  --environment live-prod --sha <sha>
  */
 import { execFileSync, spawnSync } from 'node:child_process';
 import { appendFileSync, readFileSync } from 'node:fs';
+import { resolve } from 'node:path';
 
 const FUNCTIONS_INDEX = 'apps/functions/src/functions/index.ts';
 const LIBRARY_PREFIX = 'firebase-enrollment-functions-';
@@ -26,6 +29,14 @@ const LIBRARY_PREFIX = 'firebase-enrollment-functions-';
  * throttle. The API answers 409 and firebase-tools still exits 0.
  */
 export const BATCH_SIZE = 15;
+
+/**
+ * Every updated function starts an instance, and these count against the
+ * project's Cloud Run CPU quota until the old ones are gone. Six batches about
+ * a minute apart ran out of quota; 2.5 minutes apart has always worked.
+ */
+export const BATCH_INTERVAL_MS = 150_000;
+const MAX_ATTEMPTS = 4;
 
 export interface DeployRecord {
     sha: string;
@@ -114,23 +125,32 @@ export function selectFunctions(options: {
     return exported.filter((name) => affected.has(name) || !known.has(name));
 }
 
-export function toBatches(names: string[], size = BATCH_SIZE): string[] {
-    const batches: string[] = [];
-    for (let i = 0; i < names.length; i += size) {
-        batches.push(
-            names
-                .slice(i, i + size)
-                .map((name) => `functions:${name}`)
-                .join(',')
-        );
-    }
-    return batches;
-}
+const toOnly = (names: string[]) =>
+    names.map((name) => `functions:${name}`).join(',');
 
 export interface LiveFunction {
     name: string;
     state: string;
     updateTime: string;
+    /** Whether Cloud Run sends visitors to the newest revision. */
+    servesNewest: boolean;
+}
+
+export interface RunService {
+    name: string;
+    latestReadyRevision?: string;
+    latestCreatedRevision?: string;
+}
+
+/**
+ * When a new revision fails to start, Cloud Run keeps the old one serving. The
+ * Functions API still reports ACTIVE and names the new revision.
+ */
+export function servesNewest(service: RunService | undefined): boolean {
+    return (
+        !!service?.latestCreatedRevision &&
+        service.latestCreatedRevision === service.latestReadyRevision
+    );
 }
 
 /** The runner's clock and Google's may differ a little. */
@@ -138,9 +158,10 @@ const CLOCK_SKEW_MS = 60_000;
 
 /**
  * ACTIVE alone is not proof: a function whose update was rejected stays ACTIVE
- * on its old code. It must also have been updated since the deploy started.
- * That holds even when its code is unchanged: firebase-tools skips unchanged
- * functions, but never ones named in `--only`, as every batch does.
+ * on its old code, and so does one whose new revision could not start. It must
+ * also have been updated since the deploy started, and serve that revision.
+ * The first holds even when its code is unchanged: firebase-tools skips
+ * unchanged functions, but never ones named in `--only`, as every batch does.
  */
 export function findUnpublished(
     expected: string[],
@@ -154,6 +175,7 @@ export function findUnpublished(
         if (!fn) return [`${name} (missing)`];
         if (fn.state !== 'ACTIVE') return [`${name} (${fn.state})`];
         if (new Date(fn.updateTime) < earliest) return [`${name} (old code)`];
+        if (!fn.servesNewest) return [`${name} (new code did not start)`];
         return [];
     });
 }
@@ -272,7 +294,6 @@ function plan(environment: string, sha: string, allowOlder: boolean): void {
                 : undefined,
     });
     output('functions', functions.join(' '));
-    output('batches', toBatches(functions).join(' '));
     summarize(
         `**${environment}**: publishing ${functions.length} function(s) and the portal at ${sha.slice(0, 8)}, ` +
             (scope.kind === 'since'
@@ -300,30 +321,164 @@ function begin(environment: string, sha: string): void {
     output('since', new Date().toISOString());
 }
 
+async function getAll<T>(url: string, field: string): Promise<T[]> {
+    const items: T[] = [];
+    let pageToken = '';
+    do {
+        const response = await fetch(
+            `${url}?pageSize=500&pageToken=${pageToken}`,
+            {
+                headers: {
+                    Authorization: `Bearer ${process.env['GCP_TOKEN']}`,
+                },
+            }
+        );
+        if (!response.ok) {
+            throw new Error(`Could not read ${url}: HTTP ${response.status}`);
+        }
+        const body = (await response.json()) as Record<string, unknown>;
+        items.push(...((body[field] as T[] | undefined) ?? []));
+        pageToken = (body['nextPageToken'] as string | undefined) ?? '';
+    } while (pageToken);
+    return items;
+}
+
+async function readLive(project: string): Promise<LiveFunction[]> {
+    const functions = await getAll<{
+        name: string;
+        state: string;
+        updateTime: string;
+        serviceConfig?: { service?: string };
+    }>(
+        `https://cloudfunctions.googleapis.com/v2/projects/${project}/locations/-/functions`,
+        'functions'
+    );
+    const locations = new Set(
+        functions.flatMap(
+            ({ serviceConfig }) => serviceConfig?.service?.split('/')[3] ?? []
+        )
+    );
+    const services = new Map(
+        (
+            await Promise.all(
+                [...locations].map((location) =>
+                    getAll<RunService>(
+                        `https://run.googleapis.com/v2/projects/${project}/locations/${location}/services`,
+                        'services'
+                    )
+                )
+            )
+        )
+            .flat()
+            .map((service) => [idOf(service.name), service])
+    );
+    return functions.map((fn) => ({
+        name: idOf(fn.name),
+        state: fn.state,
+        updateTime: fn.updateTime,
+        servesNewest: servesNewest(
+            services.get(idOf(fn.serviceConfig?.service ?? ''))
+        ),
+    }));
+}
+
+const idOf = (path: string) => path.split('/').pop() ?? path;
+
 async function verify(
     project: string,
     since: string,
     functions: string[]
 ): Promise<void> {
-    const response = await fetch(
-        `https://cloudfunctions.googleapis.com/v2/projects/${project}/locations/-/functions?pageSize=1000`,
-        { headers: { Authorization: `Bearer ${process.env['GCP_TOKEN']}` } }
+    const unpublished = findUnpublished(
+        functions,
+        await readLive(project),
+        new Date(since)
     );
-    if (!response.ok) {
-        throw new Error(`Could not list functions: HTTP ${response.status}`);
-    }
-    const body = (await response.json()) as { functions?: LiveFunction[] };
-    const live = (body.functions ?? []).map((fn) => ({
-        ...fn,
-        name: fn.name.split('/').pop() ?? fn.name,
-    }));
-    const unpublished = findUnpublished(functions, live, new Date(since));
     if (unpublished.length) {
         throw new Error(
             `Not published to ${project}: ${unpublished.join(', ')}. The next deploy will publish every function.`
         );
     }
     console.log(`All ${functions.length} function(s) have the new code.`);
+}
+
+/**
+ * Deploys in batches and retries only the functions that didn't make it:
+ * redeploying a whole batch uses more of the quota it ran out of. The live
+ * functions decide what made it, not firebase-tools' exit code, which is 0 when
+ * the API rejects an update.
+ */
+export async function deployInBatches(options: {
+    functions: string[];
+    deploy: (only: string) => void;
+    findMissing: (functions: string[]) => Promise<string[]>;
+    wait: (ms: number) => Promise<void>;
+    now: () => number;
+}): Promise<void> {
+    const { deploy, findMissing, wait, now } = options;
+    let lastStart: number | undefined;
+    for (let i = 0; i < options.functions.length; i += BATCH_SIZE) {
+        let remaining = options.functions.slice(i, i + BATCH_SIZE);
+        for (let attempt = 1; remaining.length; attempt++) {
+            if (attempt > MAX_ATTEMPTS) {
+                throw new Error(
+                    `Not published after ${MAX_ATTEMPTS} attempts: ${remaining.join(', ')}`
+                );
+            }
+            if (lastStart !== undefined) {
+                await wait(Math.max(0, lastStart + BATCH_INTERVAL_MS - now()));
+            }
+            lastStart = now();
+            deploy(toOnly(remaining));
+            const missing = await findMissing(remaining);
+            if (missing.length) {
+                console.log(
+                    `::warning::Attempt ${attempt}: ${missing.length} of ${remaining.length} function(s) still have old code: ${missing.join(', ')}`
+                );
+            }
+            remaining = missing;
+        }
+    }
+}
+
+async function deploy(options: {
+    project: string;
+    alias: string;
+    since: string;
+    directory: string;
+    functions: string[];
+}): Promise<void> {
+    const { project, alias, since, directory, functions } = options;
+    const firebase = resolve('node_modules/.bin/firebase');
+    await deployInBatches({
+        functions,
+        deploy: (only) => {
+            console.log(`::group::${only}`);
+            spawnSync(
+                firebase,
+                [
+                    'deploy',
+                    '--only',
+                    only,
+                    '--project',
+                    alias,
+                    '--force',
+                    '--token',
+                    process.env['GCP_TOKEN'] ?? '',
+                ],
+                { cwd: directory, stdio: ['ignore', 'inherit', 'inherit'] }
+            );
+            console.log('::endgroup::');
+        },
+        findMissing: async (batch) => {
+            const live = await readLive(project);
+            return batch.filter(
+                (name) => findUnpublished([name], live, new Date(since)).length
+            );
+        },
+        wait: (ms) => new Promise((done) => setTimeout(done, ms)),
+        now: Date.now,
+    });
 }
 
 function drift(environment: string, sha: string): void {
@@ -376,6 +531,14 @@ async function main(): Promise<void> {
             );
         case 'begin':
             return begin(arg('environment'), arg('sha'));
+        case 'deploy':
+            return deploy({
+                project: arg('project'),
+                alias: arg('alias'),
+                since: arg('since'),
+                directory: arg('directory'),
+                functions: arg('functions').split(' ').filter(Boolean),
+            });
         case 'verify':
             return verify(
                 arg('project'),
@@ -388,7 +551,7 @@ async function main(): Promise<void> {
             return drift(arg('environment'), arg('sha'));
         default:
             throw new Error(
-                'Usage: release.ts plan|begin|verify|finish|drift [options]'
+                'Usage: release.ts plan|begin|deploy|verify|finish|drift [options]'
             );
     }
 }

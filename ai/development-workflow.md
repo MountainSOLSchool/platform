@@ -396,7 +396,8 @@ Each deploy publishes **everything changed since that environment's last finishe
 
 - The last deploy is recorded as a GitHub deployment in the `live-dev` or `live-prod` environment. Don't add those by hand.
 - The record says `in_progress` until the functions, their check and the portal are all done. If a deploy doesn't finish, the next one publishes every function, because nobody can say which ones it reached.
-- The check requires each function to be `ACTIVE` **and** updated since the deploy started. `firebase deploy` exits 0 when some updates are rejected, and those functions stay `ACTIVE` on their old code.
+- The check requires each function to be `ACTIVE`, updated since the deploy started, **and** serving its newest Cloud Run revision. `firebase deploy` exits 0 when some updates are rejected, and a revision that fails to start leaves the old code serving while the Functions API still reports `ACTIVE`.
+- Functions deploy in batches of 15, at least 2.5 minutes apart, and only the ones that failed are retried. Faster than that runs out of Cloud Run's CPU quota, so publishing every function takes about 15 minutes.
 - A version older than the live one is refused, unless `allow_older` is set.
 - Firestore indexes deploy to both projects on every merge, without approval.
 
