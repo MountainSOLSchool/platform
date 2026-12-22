@@ -17,6 +17,7 @@ import {
     describeGrades,
     describePrice,
 } from '../describe-class';
+import { FamilyStore } from '../details/family.store';
 import { EnrollStore } from '../enroll.store';
 import { ClassExtrasComponent } from './class-extras.component';
 
@@ -30,6 +31,7 @@ import { ClassExtrasComponent } from './class-extras.component';
 })
 export class ClassCardComponent {
     protected readonly store = inject(EnrollStore);
+    private readonly family = inject(FamilyStore);
 
     readonly class = input.required<SemesterClass>();
 
@@ -38,6 +40,18 @@ export class ClassCardComponent {
         () => this.class().id in this.store.picks()
     );
     protected readonly canPick = computed(() => canPick(this.class()));
+    /** Everyone going who's already in it. Offered while anyone isn't. */
+    protected readonly alreadyIn = computed(() => {
+        const going = this.family.going();
+        const names = going
+            .filter(({ enrolledClassIds }) =>
+                enrolledClassIds.includes(this.class().id)
+            )
+            .map(({ firstName }) => firstName);
+        return names.length > 0 && names.length === going.length
+            ? `${new Intl.ListFormat('en-US').format(names)} ${names.length === 1 ? 'is' : 'are'} in this`
+            : undefined;
+    });
     protected readonly when = computed(() =>
         [describeDays(this.class().weekday), this.class().dailyTimes]
             .filter(Boolean)

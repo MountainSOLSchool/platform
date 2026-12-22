@@ -2,8 +2,9 @@ import { Routes } from '@angular/router';
 import { provideRequests } from '@sol/angular/request';
 import { FamilyStore } from './details/family.store';
 import { newEnrollmentGuard } from './new-enrollment.guard';
+import { EnrollSteps } from './enroll-steps';
 import { EnrollStore } from './enroll.store';
-import { signedIn, signedOut } from './sign-in/sign-in.guards';
+import { signedIn, signedInToAdd, signedOut } from './sign-in/sign-in.guards';
 import { EnrollShellComponent } from './shell/enroll-shell.component';
 
 /** Every step has its own address, so the browser's back button works. */
@@ -12,7 +13,7 @@ export const enrollRoutes: Routes = [
         path: '',
         component: EnrollShellComponent,
         canActivateChild: [newEnrollmentGuard],
-        providers: [provideRequests(), EnrollStore, FamilyStore],
+        providers: [provideRequests(), EnrollStore, FamilyStore, EnrollSteps],
         children: [
             { path: '', redirectTo: 'classes', pathMatch: 'full' },
             {
@@ -44,6 +45,17 @@ export const enrollRoutes: Routes = [
                         (m) => m.FinishSignInComponent
                     ),
             },
+            ...['add', 'add/:child'].map((path) => ({
+                // Where the button in confirmation emails goes.
+                path,
+                title: 'Add a class | Mountain SOL',
+                data: { step: 'classes' },
+                canActivate: [signedInToAdd],
+                loadComponent: () =>
+                    import('./add/add-class.component').then(
+                        (m) => m.AddClassComponent
+                    ),
+            })),
             {
                 path: 'who',
                 title: "Who's going | Mountain SOL",

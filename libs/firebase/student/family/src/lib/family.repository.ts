@@ -15,6 +15,11 @@ import { PermissionRepository } from '@sol/student/permissions';
 import { FieldValue } from 'firebase-admin/firestore';
 import { isDeepStrictEqual } from 'node:util';
 import { describeLivesWith, writeChild } from './child-sections';
+import {
+    type EarlierSignature,
+    fingerprintOf,
+    semestersStillSigned,
+} from './earlier-signature';
 import { describeFamily, planStudentUpdates } from './family';
 import {
     FAMILY,
@@ -50,13 +55,20 @@ interface NewChild {
     addedAt: string;
 }
 
+interface Enrolled {
+    firstAt?: Date;
+    classIds: Array<string>;
+}
+
 interface Stored {
     family: Partial<Family>;
     students: Array<StoredStudent>;
     newChildren: Array<NewChild>;
     progress: StoredProgress;
-    /** By student, when it decides if a review is due. */
-    firstEnrolledAt?: Map<string, Date>;
+    /** By student. */
+    enrolled: Map<string, Enrolled>;
+    /** By child. */
+    signed: Map<string, EarlierSignature>;
     /** Only looked up when there's a signature to compare it with. */
     currentWording?: Array<PermissionVersion>;
 }
@@ -345,8 +357,16 @@ export class FamilyRepository {
                         .filter((child) => child.isReviewDue)
                         .map(({ id }) => id)
                 ),
-            isSignedFor: (ids: Array<string>): boolean =>
-                ids.every((id) => progress.signature?.childIds.includes(id)),
+            /** Signed now, or earlier for every one of these semesters. */
+            isSignedFor: (childId: string, semesterIds: Array<string>) => {
+                const [child] = childrenIn([childId]);
+                return (
+                    !!progress.signature?.childIds.includes(childId) ||
+                    semesterIds.every((id) =>
+                        child?.signedSemesterIds.includes(id)
+                    )
+                );
+            },
             startPaying: (paying: NonNullable<StoredProgress['paying']>) => {
                 transaction.set(
                     this.progressRef(userId),
@@ -359,7 +379,10 @@ export class FamilyRepository {
              * have, which signatures use. Finishes the enrollment in progress,
              * and returns everyone's name.
              */
-            enroll: (ids: Array<string>): Record<string, string> => {
+            enroll: (
+                semestersByChild: Record<string, Array<string>>
+            ): Record<string, string> => {
+                const ids = Object.keys(semestersByChild);
                 const going = childrenIn(ids);
                 if (going.length !== ids.length) {
                     throw new Error('A child was removed while paying');
@@ -379,6 +402,28 @@ export class FamilyRepository {
                         last_reviewed_student_info_timestamp:
                             new Date().toISOString(),
                     });
+                }
+                const { signature } = stored.progress;
+                for (const { id, details, signedSemesterIds } of going) {
+                    // Reusing an earlier one leaves it as it is.
+                    if (
+                        !signature ||
+                        !progress.signature?.childIds.includes(id)
+                    ) {
+                        continue;
+                    }
+                    const earlier: EarlierSignature = {
+                        signedAt: signature.signedAt,
+                        permissions: signature.permissions,
+                        fingerprint: fingerprintOf(details),
+                        semesterIds: [
+                            ...new Set([
+                                ...signedSemesterIds,
+                                ...semestersByChild[id],
+                            ]),
+                        ],
+                    };
+                    transaction.set(this.signedRef(userId).doc(id), earlier);
                 }
                 transaction.delete(this.progressRef(userId));
                 return Object.fromEntries(
@@ -594,8 +639,14 @@ export class FamilyRepository {
                 ...child,
                 isReviewDue: isReviewDue(
                     stored.students[index],
-                    stored.firstEnrolledAt?.get(child.id),
+                    stored.enrolled.get(child.id)?.firstAt,
                     now
+                ),
+                enrolledClassIds: stored.enrolled.get(child.id)?.classIds ?? [],
+                signedSemesterIds: semestersStillSigned(
+                    stored.signed.get(child.id),
+                    child.details,
+                    stored.currentWording ?? []
                 ),
             })),
             ...[...stored.newChildren]
@@ -612,6 +663,8 @@ export class FamilyRepository {
                         lastName: details.basics?.lastName ?? '',
                         isNew: true,
                         isReviewDue: false,
+                        enrolledClassIds: [],
+                        signedSemesterIds: [],
                         different: {},
                         details: { ...others, ...(livesWith && { livesWith }) },
                     };
@@ -634,31 +687,39 @@ export class FamilyRepository {
         userId: string,
         studentIds: Array<string>
     ): Promise<Stored> {
-        const [[family, progress, ...students], newChildren] =
-            await Promise.all([
-                transaction.getAll(
-                    this.familyRef(userId),
-                    this.progressRef(userId),
-                    ...studentIds.map((id) => this.studentRef(id))
-                ),
-                transaction.get(this.newChildrenRef(userId)),
-            ]);
+        const [
+            [family, progress, ...students],
+            newChildren,
+            signatures,
+            enrollments,
+        ] = await Promise.all([
+            transaction.getAll(
+                this.familyRef(userId),
+                this.progressRef(userId),
+                ...studentIds.map((id) => this.studentRef(id))
+            ),
+            transaction.get(this.newChildrenRef(userId)),
+            transaction.get(this.signedRef(userId)),
+            transaction.get(
+                this.database
+                    .collection('enrollment')
+                    .where('userId', '==', userId)
+                    .where('status', '==', 'enrolled')
+            ),
+        ]);
         const storedProgress = (progress.data() ?? {}) as StoredProgress;
-        const isNeverReviewed = students.some(
-            (student) =>
-                student.exists &&
-                !student.get('last_reviewed_student_info_timestamp')
+        const signed = new Map(
+            signatures.docs.map((doc) => [
+                doc.id,
+                doc.data() as EarlierSignature,
+            ])
         );
         return {
-            ...(isNeverReviewed && {
-                firstEnrolledAt: await this.findFirstEnrollments(
-                    transaction,
-                    userId
-                ),
-            }),
+            signed,
+            enrolled: describeEnrollments(enrollments.docs),
             family: (family.data() ?? {}) as Partial<Family>,
             progress: storedProgress,
-            ...(storedProgress.signature && {
+            ...((storedProgress.signature || signed.size > 0) && {
                 currentWording:
                     await PermissionRepository.getCurrent(transaction),
             }),
@@ -669,28 +730,6 @@ export class FamilyRepository {
                 (child) => ({ ...child.data(), id: child.id }) as NewChild
             ),
         };
-    }
-
-    private static async findFirstEnrollments(
-        transaction: Transaction,
-        userId: string
-    ): Promise<Map<string, Date>> {
-        const { docs } = await transaction.get(
-            this.database
-                .collection('enrollment')
-                .where('userId', '==', userId)
-                .where('status', '==', 'enrolled')
-        );
-        const first = new Map<string, Date>();
-        for (const doc of docs) {
-            const { studentId, timestamp } = doc.data();
-            const date: Date | undefined = timestamp?.toDate?.();
-            const earlier = first.get(studentId);
-            if (date && (!earlier || date < earlier)) {
-                first.set(studentId, date);
-            }
-        }
-        return first;
     }
 
     /**
@@ -753,6 +792,10 @@ export class FamilyRepository {
         return this.familyRef(userId).collection('progress').doc('current');
     }
 
+    private static signedRef(userId: string) {
+        return this.familyRef(userId).collection('signed');
+    }
+
     private static studentRef(id: string) {
         return this.database.collection('students').doc(id);
     }
@@ -770,3 +813,24 @@ const asObject = (value: unknown): object =>
 
 const asList = (value: unknown): Array<unknown> =>
     Array.isArray(value) ? value : [];
+
+function describeEnrollments(
+    docs: Array<FirebaseFirestore.QueryDocumentSnapshot>
+): Map<string, Enrolled> {
+    const enrolled = new Map<string, Enrolled>();
+    for (const doc of docs) {
+        const { studentId, timestamp, classes = [] } = doc.data();
+        const at: Date | undefined = timestamp?.toDate?.();
+        const { firstAt, classIds } = enrolled.get(studentId) ?? {
+            classIds: [],
+        };
+        enrolled.set(studentId, {
+            firstAt: at && (!firstAt || at < firstAt) ? at : firstAt,
+            classIds: [
+                ...classIds,
+                ...classes.map(({ id }: { id: string }) => id),
+            ],
+        });
+    }
+    return enrolled;
+}

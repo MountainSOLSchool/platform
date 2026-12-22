@@ -28,12 +28,8 @@ import { money } from '../describe-class';
 import { DetailsLoadingComponent } from '../details/details-loading.component';
 import { FamilyStore } from '../details/family.store';
 import { EnrollStore } from '../enroll.store';
-import {
-    describePrice,
-    findUnassigned,
-    signedMoney,
-    toCheckoutChildren,
-} from './order';
+import { EnrollSteps } from '../enroll-steps';
+import { describePrice, signedMoney } from './order';
 import { Explanation, explainRefusal, mayHavePaid } from './refusals';
 
 /** One page to check everything, and one payment for every child. */
@@ -58,56 +54,13 @@ export class PayComponent {
     private readonly router = inject(Router);
     protected readonly store = inject(FamilyStore);
     protected readonly enroll = inject(EnrollStore);
+    private readonly steps = inject(EnrollSteps);
 
     protected readonly money = money;
     protected readonly signedMoney = signedMoney;
 
-    private readonly children = computed(() =>
-        toCheckoutChildren(
-            this.enroll.picks(),
-            this.store.going(),
-            this.store.taking()
-        )
-    );
-    /** What has to happen on an earlier step first. */
-    protected readonly before = computed<Explanation | undefined>(() => {
-        if (this.enroll.pickCount() === 0) {
-            return {
-                title: 'Pick a class first',
-                text: "There's nothing to pay for yet.",
-                link: { path: '/enroll/classes', label: 'Pick classes' },
-            };
-        }
-        const [unassigned] = findUnassigned(
-            this.enroll.pickedClasses(),
-            this.store.going(),
-            this.store.taking()
-        );
-        if (this.store.going().length === 0 || unassigned) {
-            return {
-                title: "Choose who's going",
-                text: unassigned ? `${unassigned}.` : 'Nobody is chosen yet.',
-                link: { path: '/enroll/who', label: "Choose who's going" },
-            };
-        }
-        if (this.store.nextEntry()) {
-            return {
-                title: 'Finish your details first',
-                text: 'We need them before anyone can come to class.',
-                link: { path: '/enroll/details', label: 'Go to your details' },
-            };
-        }
-        return this.store.signature()
-            ? undefined
-            : {
-                  title: 'Sign the permissions first',
-                  text: 'It takes a minute, and covers everyone going.',
-                  link: {
-                      path: '/enroll/permissions',
-                      label: 'Go to permissions',
-                  },
-              };
-    });
+    private readonly children = this.steps.order;
+    protected readonly before = this.steps.before;
 
     private readonly order = computed<PriceCheckoutRequest | undefined>(
         () =>

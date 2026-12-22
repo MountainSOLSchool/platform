@@ -109,7 +109,10 @@ export class CheckoutRepository {
             if (!family.isComplete(childIds) || !family.isReviewed(childIds)) {
                 return answered({ reason: 'detailsMissing' });
             }
-            if (!family.isSignedFor(childIds)) {
+            const isSigned = children.every((child) =>
+                family.isSignedFor(child.childId, semestersOf(child))
+            );
+            if (!isSigned) {
                 return answered({ reason: 'notSigned' });
             }
             if (price.total !== expectedTotal) {
@@ -153,7 +156,11 @@ export class CheckoutRepository {
                 throw new ClassesUnavailableError(unavailable);
             }
 
-            const names = family.enroll(children.map(({ childId }) => childId));
+            const names = family.enroll(
+                Object.fromEntries(
+                    children.map((child) => [child.childId, semestersOf(child)])
+                )
+            );
             rosters.addEveryone();
             const timestamp = new Date();
             for (const child of children) {
@@ -238,3 +245,9 @@ export class CheckoutRepository {
         return DatabaseUtility.getDatabase();
     }
 }
+
+const semestersOf = ({
+    classes,
+}: Pick<PlannedChild, 'classes'>): Array<string> => [
+    ...new Set(classes.map(({ semesterId }) => semesterId)),
+];

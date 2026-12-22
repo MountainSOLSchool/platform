@@ -282,7 +282,8 @@ Details have to be checked every two years, by the same rule as the current enro
 - **Wording is versioned and never edited.** Version 1 is in code, word for word what the current enrollment shows: `first-wording.ts`. An admin publishes later ones to `permissions/{id}/versions/{version}`.
 - **A signature keeps a full copy of the wording** in `signatures`, with who signed, when, and for which children. Never update or delete one. The parent is emailed the same words in the same transaction.
 - **`families/{uid}/progress/current` says whether a signature still counts** for the enrollment in progress. It stops counting after 30 days, when the wording changes, or when a signed child's name or health details change, because signing says those are correct.
-- **Checkout checks `progress.signature` covers every child**, and keeps a new child's id when making their student record, because signatures are found by child id.
+- **A signature covers a semester.** Checkout keeps what a child was signed for in `families/{uid}/signed/{childId}`, so adding a class to the same semester needs no new one. It stops counting when the wording changes, or the child's name or health details do, which `fingerprintOf()` notices: `earlier-signature.ts`
+- **Checkout checks every child is signed for**, now or earlier. It keeps a new child's id when making their student record, because signatures are found by child id.
 - **The info sheet shows the newest medical release** from `signatures` or from an enrollment's `releaseSignatures`. Addendums have no signature, so never read only the latest enrollment.
 
 **Reference**: `libs/firebase/student/permissions/src/lib/permission.repository.ts`, tested in `apps/functions-integration-tests/src/tests/permissions.spec.ts`
@@ -292,6 +293,8 @@ Details have to be checked every two years, by the same rule as the current enro
 The codebase uses a Firebase extension (Firestore-triggered email) via a `mail` collection.
 
 ### Sending Transactional Emails
+
+Links in emails start with `PORTAL_URL` (`.env.dev`, `.env.prod`). Never put a link in an email that signs someone in to more than its reader should see: confirmations get forwarded, and an account shows health details.
 
 Emails are sent by writing to the `mail` collection. The `PaymentHandler` does this automatically.
 

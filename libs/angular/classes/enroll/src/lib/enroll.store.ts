@@ -56,6 +56,9 @@ export class EnrollStore {
     readonly picks = this.picksState.asReadonly();
     readonly pickCount = computed(() => Object.keys(this.picks()).length);
 
+    /** Only picking and paying, for a family we already know. */
+    private readonly isAddingState = signal(false);
+    readonly isAdding = this.isAddingState.asReadonly();
     private readonly enrolledState = signal<Enrolled | undefined>(undefined);
     readonly enrolled = this.enrolledState.asReadonly();
 
@@ -165,10 +168,15 @@ export class EnrollStore {
         );
     }
 
+    startAdding(): void {
+        this.isAddingState.set(true);
+    }
+
     /** Empties the basket: these classes are theirs now. */
     finish(enrolled: Enrolled): void {
         this.enrolledState.set(enrolled);
         this.picksState.set({});
+        this.isAddingState.set(false);
     }
 
     setAmount(classId: string, amount: number): void {

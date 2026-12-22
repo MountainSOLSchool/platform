@@ -44,6 +44,12 @@ export interface FamilyChild {
     isNew: boolean;
     /** Nobody has checked these details in two years. */
     isReviewDue: boolean;
+    enrolledClassIds: Array<string>;
+    /**
+     * Semesters whose signed permissions still count, so adding a class needs
+     * no new signature.
+     */
+    signedSemesterIds: Array<string>;
     /** This child's own version of the sections that aren't the family's. */
     different: Partial<Family>;
     details: ChildAnswers;

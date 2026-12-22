@@ -48,6 +48,8 @@ const child: FamilyChild = {
     lastName: 'Alder',
     isNew: false,
     isReviewDue: true,
+    enrolledClassIds: [],
+    signedSemesterIds: [],
     different: {},
     details: {
         basics: {

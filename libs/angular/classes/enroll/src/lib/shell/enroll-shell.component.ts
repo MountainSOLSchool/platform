@@ -16,6 +16,7 @@ import {
     RouterOutlet,
 } from '@angular/router';
 import { filter, map, startWith } from 'rxjs';
+import { EnrollStore } from '../enroll.store';
 
 const STEPS = [
     { id: 'classes', label: 'Classes' },
@@ -24,6 +25,8 @@ const STEPS = [
     { id: 'permissions', label: 'Permissions' },
     { id: 'pay', label: 'Pay' },
 ];
+
+const ADDING = ['classes', 'pay'];
 
 /** The page around every step: brand, progress and a way back. */
 @Component({
@@ -49,13 +52,13 @@ const STEPS = [
                 </a>
             </div>
             <div class="progress" aria-hidden="true">
-                @for (step of steps; track step.id) {
+                @for (step of steps(); track step.id) {
                     <span [class.reached]="$index <= stepIndex()"></span>
                 }
             </div>
             <p>
-                Step {{ stepIndex() + 1 }} of {{ steps.length }}:
-                {{ steps[stepIndex()].label }}
+                Step {{ stepIndex() + 1 }} of {{ steps().length }}:
+                {{ steps()[stepIndex()].label }}
             </p>
         </header>
         <main>
@@ -69,7 +72,7 @@ export class EnrollShellComponent {
     private readonly route = inject(ActivatedRoute);
     private readonly router = inject(Router);
 
-    protected readonly steps = STEPS;
+    private readonly enroll = inject(EnrollStore);
 
     private readonly step = toSignal(
         this.router.events.pipe(
@@ -78,10 +81,18 @@ export class EnrollShellComponent {
             map(() => this.route.snapshot.firstChild?.data['step'])
         )
     );
+    /** Adding a class is two steps, unless something else needs doing. */
+    protected readonly steps = computed(() => {
+        const short = STEPS.filter(({ id }) => ADDING.includes(id));
+        return this.enroll.isAdding() &&
+            short.some(({ id }) => id === this.step())
+            ? short
+            : STEPS;
+    });
     protected readonly stepIndex = computed(() =>
         Math.max(
             0,
-            STEPS.findIndex(({ id }) => id === this.step())
+            this.steps().findIndex(({ id }) => id === this.step())
         )
     );
 
