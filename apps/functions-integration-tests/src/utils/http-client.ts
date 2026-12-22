@@ -4,6 +4,8 @@ interface CallFunctionOptions<T> {
     functionName: string;
     data?: T;
     idToken?: string;
+    /** The visitor's network address, as Google's front end would report it. */
+    address?: string;
     /** Where to call it, if not the Functions emulator. */
     baseUrl?: string;
 }
@@ -29,6 +31,10 @@ export async function callFunction<RequestData = void, ResponseData = unknown>(
 
     if (options.idToken) {
         headers['Authorization'] = `Bearer ${options.idToken}`;
+    }
+
+    if (options.address) {
+        headers['X-Forwarded-For'] = options.address;
     }
 
     const response = await fetch(url, {

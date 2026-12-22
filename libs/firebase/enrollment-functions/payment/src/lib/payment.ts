@@ -5,6 +5,7 @@ import { ServicePaymentHandler } from '@sol/firebase/payments';
 
 export const payment = Functions.endpoint
     .publicAccess('Anyone may pay an invoice without an account.')
+    .takesPayment('payment', { emailPath: 'payerEmail' })
     .usingSecrets(...Braintree.SECRET_NAMES)
     .usingStrings(...Braintree.STRING_NAMES)
     .handle<ServicePaymentRequest>(

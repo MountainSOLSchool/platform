@@ -11,7 +11,8 @@ import { FormsModule } from '@angular/forms';
 import { FirebaseFunctionsService } from '@sol/firebase/functions-api';
 import { PaymentCollectorComponent } from '@sol/payments/braintree-client';
 import { UserService } from '@sol/auth/user';
-import { RequestedOperatorsUtility } from '@sol/angular/request';
+import { RequestedUtility } from '@sol/angular/request';
+import { filter } from 'rxjs';
 import * as browserDetection from '@braintree/browser-detection';
 import { toSignal } from '@angular/core/rxjs-interop';
 
@@ -633,9 +634,15 @@ export class DonateFullComponent {
                 referralSource: this.referralSource() || undefined,
                 memo: this.memo().trim() || undefined,
             })
-            .pipe(RequestedOperatorsUtility.ignoreAllStatesButLoaded())
+            .pipe(filter((result) => RequestedUtility.isComplete(result)))
             .subscribe((result) => {
-                if (result.success) {
+                if (RequestedUtility.isError(result)) {
+                    this.donationResult.set({
+                        status: 'error',
+                        message:
+                            "We couldn't confirm your donation. Please wait a few minutes, and check your email for a receipt before trying again.",
+                    });
+                } else if (result.success) {
                     this.donationResult.set({
                         status: 'success',
                         transactionId: result.transactionId,

@@ -15,6 +15,7 @@ import {
 
 export const enroll = Functions.endpoint
     .restrictedToStudentFamily('student.id', { allowNewStudent: true })
+    .takesPayment('enroll')
     .usingSecrets(...Braintree.SECRET_NAMES)
     .usingStrings(...Braintree.STRING_NAMES)
     .handle<{

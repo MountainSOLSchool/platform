@@ -1,4 +1,6 @@
-import { decideAccess, type Access } from './access.utility';
+import { decideAccess, valueAt, type Access } from './access.utility';
+import { passesAppCheck } from './app-check.utility';
+import { visitorAddress, withinPaymentLimits } from './payment-limit.utility';
 import type { Caller, Role } from './auth.utility';
 import {
     defineSecret,
@@ -37,7 +39,7 @@ const corsMiddleware = (
         );
         res.setHeader(
             'Access-Control-Allow-Headers',
-            'Authorization,Content-Type'
+            'Authorization,Content-Type,X-Firebase-AppCheck'
         );
 
         if (req.method === 'OPTIONS') {
@@ -54,6 +56,11 @@ const corsMiddleware = (
         });
     }
 };
+
+interface Protection {
+    appCheck?: string;
+    paymentLimit?: { endpoint: string; emailPath?: string };
+}
 
 type EndpointRequest<RequestData, QueryData, DeclaredAccess> = Omit<
     Request,
@@ -74,14 +81,20 @@ class FunctionBuilder<DeclaredAccess extends Access | undefined> {
     constructor(
         private readonly secrets: Record<string, SecretParam>,
         private readonly strings: Record<string, StringParam>,
-        private readonly access: DeclaredAccess
+        private readonly access: DeclaredAccess,
+        private readonly protection: Protection = {}
     ) {}
 
     usingSecrets(...secretNames: Array<string>) {
         const secrets = Object.fromEntries(
             secretNames.map((name) => [name, defineSecret(name)])
         );
-        return new FunctionBuilder(secrets, this.strings, this.access);
+        return new FunctionBuilder(
+            secrets,
+            this.strings,
+            this.access,
+            this.protection
+        );
     }
 
     usingStrings(...stringNames: Array<string>) {
@@ -89,7 +102,12 @@ class FunctionBuilder<DeclaredAccess extends Access | undefined> {
             ['ALLOWED_ORIGINS', ALLOWED_ORIGINS],
             ...stringNames.map((name) => [name, defineString(name)]),
         ]);
-        return new FunctionBuilder(this.secrets, strings, this.access);
+        return new FunctionBuilder(
+            this.secrets,
+            strings,
+            this.access,
+            this.protection
+        );
     }
 
     /** Anyone may call it, signed in or not. Say why that's safe. */
@@ -129,8 +147,32 @@ class FunctionBuilder<DeclaredAccess extends Access | undefined> {
         return new FunctionBuilder<NewAccess>(
             this.secrets,
             this.strings,
-            access
+            access,
+            this.protection
         );
+    }
+
+    /**
+     * Requires the call to come from our own site (see `app-check.utility.ts`
+     * for how strictly). `endpoint` is the function's name, for the logs.
+     */
+    withAppCheck(endpoint: string) {
+        return new FunctionBuilder(this.secrets, this.strings, this.access, {
+            ...this.protection,
+            appCheck: endpoint,
+        });
+    }
+
+    /**
+     * For endpoints that charge a card: App Check, plus a limit on attempts per
+     * network address and per person. A person is the caller when signed in,
+     * otherwise the email at `emailPath` in the request data.
+     */
+    takesPayment(endpoint: string, { emailPath }: { emailPath?: string } = {}) {
+        return new FunctionBuilder(this.secrets, this.strings, this.access, {
+            appCheck: endpoint,
+            paymentLimit: { endpoint, emailPath },
+        });
     }
 
     handle<RequestData, QueryData extends ParsedQs = ParsedQs>(
@@ -142,16 +184,39 @@ class FunctionBuilder<DeclaredAccess extends Access | undefined> {
             strings: Record<string, string>
         ) => void | Promise<void>
     ) {
-        const { access, secrets, strings } = this;
+        const { access, secrets, strings, protection } = this;
 
         const endpoint = onRequest(
             { secrets: Object.values(secrets) },
             (request, response) =>
                 corsMiddleware(request, response, async () => {
                     try {
+                        const { appCheck, paymentLimit } = protection;
+                        if (
+                            appCheck &&
+                            !(await passesAppCheck(request, appCheck))
+                        ) {
+                            refuse(response, 401, 'UNAUTHENTICATED');
+                            return;
+                        }
                         const decision = await decideAccess(access, request);
                         if (!decision.granted) {
                             response.status(403).send('Unauthorized');
+                            return;
+                        }
+                        if (
+                            paymentLimit &&
+                            !(await withinPaymentLimits(paymentLimit.endpoint, {
+                                address: visitorAddress(request),
+                                person:
+                                    decision.caller?.uid ??
+                                    valueAt(
+                                        request.body?.data,
+                                        paymentLimit.emailPath ?? ''
+                                    ),
+                            }))
+                        ) {
+                            refuse(response, 429, 'RESOURCE_EXHAUSTED');
                             return;
                         }
                         await handler(
@@ -179,9 +244,18 @@ class FunctionBuilder<DeclaredAccess extends Access | undefined> {
                 })
         );
         // The access tests read this to find out what each endpoint promises.
-        return Object.assign(endpoint, { access: access as Access });
+        return Object.assign(endpoint, {
+            access: access as Access,
+            protection,
+        });
     }
 }
+
+/** Refuses in the shape the Firebase client SDK understands. */
+const refuse = (response: express.Response, code: number, status: string) =>
+    response.status(code).json({
+        error: { status, message: 'This request could not be accepted.' },
+    });
 
 const valuesOf = (params: Record<string, SecretParam | StringParam>) =>
     Object.fromEntries(
