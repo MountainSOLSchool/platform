@@ -46,10 +46,6 @@
                     "function": "paymentToken"
                 },
                 {
-                    "source": "/enroll",
-                    "function": "enroll"
-                },
-                {
                     "source": "/roles",
                     "function": "roles"
                 },

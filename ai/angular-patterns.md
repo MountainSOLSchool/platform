@@ -475,6 +475,8 @@ Built next to the current flow and not linked from anywhere until it replaces it
 - **Never guess a health or permission answer.** One that was never given stays blank, and "Same as" a sibling never covers health
 - **Permissions** (`permissions/`): nothing is ticked or typed for the parent, and new wording clears the ticks. `FamilyStore.signature` only counts when it covers every child who's going. Admins edit the wording at `/admin/permissions` (`libs/angular/admin/permissions`), which isn't in the menu until the new flow replaces the current one
 - **`requestOrThrow()`** from `@sol/angular/request` lets a failed call reach the page. `callFn` and `declareFunction` drop failures, so a page waiting on them waits forever
+- **Who takes which class** is asked only when several children are going, and is saved with their progress on the server: `takersOf()` in `pay/order.ts`
+- **Paying** (`pay/`): the server prices and charges. `refusals.ts` says what went wrong, whether money moved, and what to do. See [Payment Processing](./payment-processing.md#checkout-for-several-children)
 - **When a child's details differ**, show the child's version and ask, defaulting to keeping it. The choice is per section (`alsoUpdate`)
 - **Sizes are in px** because the app's root font size is 14px. Text fields need at least 16px or iPhones zoom in. Shared colors and Material sizes are set once on the shell: `shell/enroll-shell.component.css`
 - **Browser tests** use `NewEnrollmentPage` and run at 320, 390 and 1280px: `apps/enrollment-portal-e2e/src/e2e/new-enrollment-classes.spec.ts`

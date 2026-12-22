@@ -9,6 +9,7 @@ import {
 const now = new Date('2026-12-21T12:00:00.000Z');
 const stored = {
     going: ['juniper', 'gone'],
+    taking: { creek: ['juniper', 'gone'], pond: ['gone'] },
     unfinished: {
         home: {
             answers: '{"address":{"street":"12 S"}}',
@@ -25,6 +26,7 @@ describe('progress', () => {
     it("gives back recent answers and only this family's children", () => {
         expect(describeProgress(stored, ['juniper'], now)).toEqual({
             going: ['juniper'],
+            taking: { creek: ['juniper'], pond: [] },
             unfinished: { home: { address: { street: '12 S' } } },
         });
         expect(expiredScreens(stored, now)).toEqual(['juniper-health']);

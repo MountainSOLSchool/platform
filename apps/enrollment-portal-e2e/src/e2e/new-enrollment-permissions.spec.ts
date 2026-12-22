@@ -7,38 +7,19 @@ import {
     setFirestoreDoc,
 } from '../support/emulator';
 import { NewEnrollmentPage } from '../support/new-enrollment-page';
-import { createUser, seedSiblings } from '../support/seed';
+import { answerEverything, createUser, seedSiblings } from '../support/seed';
 import { E2E_USERS } from '../support/test-users';
 
 const PASSWORD = 'E2eTester!1';
 const MEDICAL = 'Medical Release and Permission to Treat';
 const LIABILITY = 'Release of Liability and Hold Harmless';
 
-/** Everything `seedSiblings` leaves for the parent to answer. */
-const ANSWERED = {
-    pronouns: 'she/her',
-    tshirt_size: 'M',
-    heightFeet: 4,
-    heightInches: 0,
-    weightPounds: 61,
-    authorized_to_administer_meds: 'No',
-    medical_notes: '',
-    ok_sunscreen: true,
-    ok_natural_bugspray: true,
-    ok_deet_bugspray: false,
-    ok_to_photograph: false,
-    ok_use_name_photographs: false,
-};
-
 /** Signed in, with every question about Juniper answered. */
 async function readyToSign(page: Page) {
     const email = `sign-${crypto.randomUUID()}@e2e.mountainsol.test`;
     const { uid } = await createUser(email, PASSWORD);
     const children = await seedSiblings(uid);
-    await setFirestoreDoc('students', children.juniper, {
-        ...(await getFirestoreDoc(`students/${children.juniper}`)),
-        ...ANSWERED,
-    });
+    await answerEverything(children.juniper);
     const enroll = new NewEnrollmentPage(page);
     await enroll.goToSignIn();
     await enroll.signInWithPassword(email, PASSWORD);
@@ -63,12 +44,8 @@ const signaturesBy = async (uid: string) =>
         ({ fields }) => fields['userId'] === uid
     );
 
-async function signEverything(page: Page) {
-    await agree(page, MEDICAL).click();
-    await agree(page, LIABILITY).click();
-    await page.getByLabel('Sign once by typing').fill('Robin Alder');
-    await sign(page);
-}
+const signEverything = (page: Page) =>
+    new NewEnrollmentPage(page).signPermissions('Robin Alder');
 
 test.describe('New enrollment: permissions', () => {
     test.use({ viewport: { width: 390, height: 844 }, hasTouch: true });
@@ -103,8 +80,9 @@ test.describe('New enrollment: permissions', () => {
         );
 
         await signEverything(page);
-        const title = page.getByRole('heading', { name: 'Permissions signed' });
-        await expect(title).toBeFocused();
+        await enroll.expectScreen('Review and pay');
+        await page.goBack();
+        await enroll.expectScreen('Permissions signed');
         await expect(page.getByText(/Signed by Robin Alder on/)).toContainText(
             'for Juniper.'
         );
@@ -183,7 +161,7 @@ test.describe('New enrollment: permissions', () => {
         await page.goto('/enroll/permissions');
         await enroll.expectScreen('Permissions');
         await signEverything(page);
-        await enroll.expectScreen('Permissions signed');
+        await enroll.expectScreen('Review and pay');
 
         await page.goto(`/enroll/details/child/${children.juniper}/health`);
         await enroll.expectScreen("Juniper's health");
@@ -195,7 +173,7 @@ test.describe('New enrollment: permissions', () => {
         await page.getByRole('link', { name: 'Next: permissions' }).click();
         await expect(agree(page, MEDICAL)).not.toBeChecked();
         await signEverything(page);
-        await enroll.expectScreen('Permissions signed');
+        await enroll.expectScreen('Review and pay');
         expect(await signaturesBy(uid)).toHaveLength(2);
     });
 
@@ -224,7 +202,7 @@ test.describe('New enrollment: permissions', () => {
         await agree(page, 'Newer medical release').click();
         await agree(page, LIABILITY).click();
         await sign(page);
-        await enroll.expectScreen('Permissions signed');
+        await enroll.expectScreen('Review and pay');
         expect((await signaturesBy(uid))[0].fields).toMatchObject({
             documents: [
                 { version: 2, text: 'Entirely new wording.' },
@@ -247,7 +225,7 @@ test.describe('New enrollment: permissions', () => {
         await expect(agree(page, MEDICAL)).toBeChecked();
         await page.unroute(/signPermissions/);
         await sign(page);
-        await enroll.expectScreen('Permissions signed');
+        await enroll.expectScreen('Review and pay');
         expect(await signaturesBy(uid)).toHaveLength(1);
     });
 
@@ -266,6 +244,8 @@ test.describe('New enrollment: permissions', () => {
             await expect(page.getByRole('alert')).toBeVisible();
             await enroll.expectFits('Permissions');
             await signEverything(page);
+            await enroll.expectScreen('Review and pay');
+            await page.goto('/enroll/permissions');
             await enroll.expectScreen('Permissions signed');
             await enroll.expectFits('Permissions signed');
         });

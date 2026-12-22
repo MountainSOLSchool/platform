@@ -12,7 +12,7 @@ import {
 import { rxResource } from '@angular/core/rxjs-interop';
 import { MatButton } from '@angular/material/button';
 import { MatIcon } from '@angular/material/icon';
-import { RouterLink } from '@angular/router';
+import { Router, RouterLink } from '@angular/router';
 import { UsageCountService } from '@sol/angular/usage-counts';
 import { FirebaseFunctionsService } from '@sol/firebase/functions-api';
 import {
@@ -54,6 +54,7 @@ const NAME_QUESTION: TextQuestion = {
 export class PermissionsComponent {
     private readonly functions = inject(FirebaseFunctionsService);
     private readonly usageCounts = inject(UsageCountService);
+    private readonly router = inject(Router);
     protected readonly store = inject(FamilyStore);
 
     protected readonly nameQuestion = NAME_QUESTION;
@@ -183,8 +184,10 @@ export class PermissionsComponent {
         } else if (problems.length > 0) {
             // The page has checked already, so a refusal is unexpected.
             throw new Error('Refused by the server');
+        } else {
+            await this.router.navigate(['/enroll/pay']);
+            return;
         }
-        // Either way it's a new page to read from the top.
         window.scrollTo({ top: 0, behavior: 'instant' });
         setTimeout(() => this.heading()?.nativeElement.focus());
     }

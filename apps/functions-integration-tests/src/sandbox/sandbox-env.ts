@@ -86,6 +86,24 @@ export function findTransaction(id: string): Promise<Transaction> {
     return sandboxGateway().transaction.find(id);
 }
 
+/** Braintree's search can take a few seconds to list a new sale. */
+export async function waitUntilFound(orderId: string): Promise<void> {
+    for (let attempt = 0; attempt < 15; attempt++) {
+        const found = await new Promise<boolean>((resolve, reject) => {
+            let isFound = false;
+            const stream = sandboxGateway().transaction.search((search) => {
+                search.orderId().is(orderId);
+            });
+            stream.on('data', () => (isFound = true));
+            stream.on('end', () => resolve(isFound));
+            stream.on('error', reject);
+        });
+        if (found) return;
+        await new Promise((r) => setTimeout(r, 2000));
+    }
+    throw new Error(`Braintree never listed the sale for ${orderId}`);
+}
+
 const REFUSED_STATUSES = ['gateway_rejected', 'processor_declined', 'failed'];
 
 /**

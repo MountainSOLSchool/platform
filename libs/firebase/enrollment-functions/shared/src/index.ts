@@ -11,3 +11,4 @@ export type {
     CalculateEnrollmentCostInput,
     CalculateEnrollmentCostResult,
 } from './lib/_calculateEnrollmentCost';
+export { _priceCheckout, _readCheckout } from './lib/_priceCheckout';

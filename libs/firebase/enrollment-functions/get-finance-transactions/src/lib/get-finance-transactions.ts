@@ -2,6 +2,7 @@ import { Functions, Role } from '@sol/firebase/functions';
 import { DatabaseUtility } from '@sol/firebase/database';
 import {
     Braintree,
+    MONEY_IN_STATUSES,
     type BraintreeSale,
     type BraintreeTransactionStatus,
 } from '@sol/payments/braintree';
@@ -18,25 +19,20 @@ import type {
 } from '@sol/ts/firebase/api-types';
 import { NOT_IN_BRAINTREE } from '@sol/ts/firebase/api-types';
 import type { DocumentData, Timestamp } from 'firebase-admin/firestore';
+import { splitRefunds } from './split-refunds';
 
 const MAX_RANGE_DAYS = 400;
 
 type Row = Omit<
     FinanceTransaction,
     'categoryName' | 'categoryOverridden' | 'braintreeStatus' | 'refundedAmount'
->;
+> & {
+    /** What we gave back ourselves; Braintree only knows the whole payment. */
+    recordedRefund?: number;
+};
 
 const toIso = (value: unknown): string =>
     (value as Timestamp | undefined)?.toDate?.().toISOString() ?? '';
-
-/** Braintree statuses that mean money came in (or is on its way). */
-const MONEY_IN_STATUSES = new Set([
-    'authorized',
-    'submitted_for_settlement',
-    'settlement_pending',
-    'settling',
-    'settled',
-]);
 
 /** Coarse `purpose` values Braintree sales carried before categories existed. */
 const LEGACY_PURPOSES: Record<string, string> = {
@@ -99,7 +95,7 @@ function fromVenmoDonation(id: string, d: DocumentData): Row | undefined {
 function fromEnrollment(id: string, d: DocumentData): Row | undefined {
     const paid =
         (d['status'] === 'enrolled' || d['status'] === 'revoked') &&
-        Number(d['finalCost']) > 0 &&
+        Number(d['paidAmount'] ?? d['finalCost']) > 0 &&
         !!d['transactionId'];
     if (!paid) {
         return undefined;
@@ -112,7 +108,10 @@ function fromEnrollment(id: string, d: DocumentData): Row | undefined {
                 ? 'Class enrollment (add-on)'
                 : 'Class enrollment',
         date: toIso(d['timestamp']),
-        amount: Number(d['finalCost']),
+        // `finalCost` goes down with partial refunds, which are also counted
+        // as refunds.
+        amount: Number(d['paidAmount'] ?? d['finalCost']),
+        recordedRefund: d['refundedAmount'],
         categoryId: SystemPaymentCategory.Tuition,
         method: 'unknown',
         status: d['status'],
@@ -293,8 +292,9 @@ export const getFinanceTransactions = Functions.endpoint
             const byId = new Map<string, PaymentCategory>(
                 categories.map((c) => [c.id, c])
             );
+            const refunds = splitRefunds(rows, statuses);
             const transactions: FinanceTransaction[] = rows
-                .map((row) => {
+                .map(({ recordedRefund: _, ...row }) => {
                     const override = overrides.get(row.id);
                     const categoryId = override ?? row.categoryId;
                     const bt = statuses.get(row.transactionId);
@@ -318,7 +318,7 @@ export const getFinanceTransactions = Functions.endpoint
                             contacts.get(studentIdByRow.get(row.id) ?? '') ||
                             '',
                         payerEmail: row.payerEmail || bt?.payerEmail || '',
-                        refundedAmount: bt?.refundedAmount ?? 0,
+                        refundedAmount: refunds.get(row.id) ?? 0,
                         method:
                             row.method === 'unknown' && bt
                                 ? bt.method

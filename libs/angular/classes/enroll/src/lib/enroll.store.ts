@@ -39,6 +39,13 @@ export interface BasketCosts {
     originalTotal: number;
 }
 
+/** What was just paid for, to show once. */
+export interface Enrolled {
+    total: number;
+    email: string;
+    children: Array<{ firstName: string; classes: Array<SemesterClass> }>;
+}
+
 /** State shared by every step of the new enrollment. Provided on its route. */
 @Injectable()
 export class EnrollStore {
@@ -48,6 +55,9 @@ export class EnrollStore {
     private readonly picksState = signal<Picks>(readPicks());
     readonly picks = this.picksState.asReadonly();
     readonly pickCount = computed(() => Object.keys(this.picks()).length);
+
+    private readonly enrolledState = signal<Enrolled | undefined>(undefined);
+    readonly enrolled = this.enrolledState.asReadonly();
 
     readonly catalog = rxResource({ stream: () => this.loadCatalog() });
     readonly messages = rxResource({
@@ -153,6 +163,12 @@ export class EnrollStore {
                 Object.entries(picks).filter(([id]) => !ids.includes(id))
             )
         );
+    }
+
+    /** Empties the basket: these classes are theirs now. */
+    finish(enrolled: Enrolled): void {
+        this.enrolledState.set(enrolled);
+        this.picksState.set({});
     }
 
     setAmount(classId: string, amount: number): void {

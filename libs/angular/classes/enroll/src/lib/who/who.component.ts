@@ -14,6 +14,8 @@ import type { FamilyChild } from '@sol/student/domain';
 import { describeChild } from '../details/child-screens';
 import { DetailsLoadingComponent } from '../details/details-loading.component';
 import { FamilyStore } from '../details/family.store';
+import { EnrollStore } from '../enroll.store';
+import { findUnassigned, takersOf } from '../pay/order';
 import { describeProblem } from '../sign-in/sign-in-problem';
 import { SignInService } from '../sign-in/sign-in.service';
 
@@ -102,6 +104,27 @@ import { SignInService } from '../sign-in/sign-in.service';
                         >Add another child</a
                     >
                 }
+                @if (asksWhoTakesWhat()) {
+                    <h2>Who is in each class?</h2>
+                    @for (class of enroll.pickedClasses(); track class.id) {
+                        <fieldset>
+                            <legend>{{ class.title }}</legend>
+                            <div class="choices">
+                                @for (child of store.going(); track child.id) {
+                                    <button
+                                        type="button"
+                                        [attr.aria-pressed]="
+                                            isTaking(child, class.id)
+                                        "
+                                        (click)="toggleTaking(child, class.id)"
+                                    >
+                                        {{ child.firstName }}
+                                    </button>
+                                }
+                            </div>
+                        </fieldset>
+                    }
+                }
                 <div class="account">
                     <p>Signed in as {{ user()?.email }}.</p>
                     @if (isConnected()) {
@@ -136,10 +159,15 @@ import { SignInService } from '../sign-in/sign-in.service';
             </div>
         }
     `,
-    styleUrls: ['../details/details.css', './who.component.css'],
+    styleUrls: [
+        '../details/details.css',
+        '../details/fields.css',
+        './who.component.css',
+    ],
 })
 export class WhoComponent {
     protected readonly store = inject(FamilyStore);
+    protected readonly enroll = inject(EnrollStore);
     private readonly signIn = inject(SignInService);
     private readonly router = inject(Router);
 
@@ -177,6 +205,41 @@ export class WhoComponent {
         );
     }
 
+    /** With one child, every class is theirs. */
+    protected readonly asksWhoTakesWhat = computed(
+        () =>
+            this.store.going().length > 1 &&
+            this.enroll.pickedClasses().length > 0
+    );
+
+    protected isTaking(child: FamilyChild, classId: string): boolean {
+        return takersOf(
+            classId,
+            this.store.going(),
+            this.store.taking()
+        ).includes(child);
+    }
+
+    protected async toggleTaking(
+        child: FamilyChild,
+        classId: string
+    ): Promise<void> {
+        const taking = this.store.taking();
+        const ids = taking[classId] ?? [];
+        // Only classes still picked, so the list can't keep growing.
+        const picked = this.enroll.pickedClasses().map(({ id }) => id);
+        await this.attempt(() =>
+            this.store.chooseTaking({
+                ...Object.fromEntries(
+                    Object.entries(taking).filter(([id]) => picked.includes(id))
+                ),
+                [classId]: ids.includes(child.id)
+                    ? ids.filter((id) => id !== child.id)
+                    : [...ids, child.id],
+            })
+        );
+    }
+
     protected async remove({ id }: FamilyChild): Promise<void> {
         this.isWorking.set(true);
         await this.attempt(() => this.store.removeChild(id));
@@ -187,6 +250,17 @@ export class WhoComponent {
     protected async goOn(): Promise<void> {
         if (this.store.going().length === 0) {
             this.problem.set('Choose at least one child to continue.');
+            return;
+        }
+        const [unassigned] = this.asksWhoTakesWhat()
+            ? findUnassigned(
+                  this.enroll.pickedClasses(),
+                  this.store.going(),
+                  this.store.taking()
+              )
+            : [];
+        if (unassigned) {
+            this.problem.set(`${unassigned} to continue.`);
             return;
         }
         await this.router.navigate(['/enroll/details']);

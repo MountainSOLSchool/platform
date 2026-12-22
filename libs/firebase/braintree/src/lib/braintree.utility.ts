@@ -28,6 +28,15 @@ export interface BraintreeSale extends BraintreeTransactionStatus {
     orderId: string;
 }
 
+/** Braintree statuses that mean money came in (or is on its way). */
+export const MONEY_IN_STATUSES: ReadonlySet<string> = new Set([
+    'authorized',
+    'submitted_for_settlement',
+    'settlement_pending',
+    'settling',
+    'settled',
+]);
+
 const fullName = (p?: { firstName?: string; lastName?: string }) =>
     [p?.firstName, p?.lastName].filter(Boolean).join(' ').trim();
 
@@ -128,13 +137,13 @@ export class Braintree {
         errors: undefined,
     } as unknown as SaleResult;
 
-    /** Braintree's own test nonces, which the mocked emulator refuses. */
+    /** Refusals for Braintree's own test nonces, by how the nonce starts. */
     private static readonly EMULATOR_REFUSALS: Record<string, SaleResult> = {
-        'fake-gateway-rejected-fraud-nonce': emulatorRefusal({
+        'fake-gateway-rejected-fraud': emulatorRefusal({
             status: 'gateway_rejected',
             gatewayRejectionReason: 'fraud',
         }),
-        'fake-processor-declined-visa-nonce': emulatorRefusal({
+        'fake-processor-declined': emulatorRefusal({
             status: 'processor_declined',
             processorResponseCode: '2000',
             processorResponseText: 'Do Not Honor',
@@ -142,10 +151,11 @@ export class Braintree {
     };
 
     private static emulatorSale(nonce: string): SaleResult {
-        return (
-            Braintree.EMULATOR_REFUSALS[nonce] ??
-            Braintree.EMULATOR_MOCK_TRANSACTION
-        );
+        const [, refusal] =
+            Object.entries(Braintree.EMULATOR_REFUSALS).find(([start]) =>
+                nonce.startsWith(start)
+            ) ?? [];
+        return refusal ?? Braintree.EMULATOR_MOCK_TRANSACTION;
     }
 
     public async getClientToken(user: Pick<UserRecord, 'uid' | 'email'>) {
@@ -226,6 +236,20 @@ export class Braintree {
             return voidResult;
         }
         return await this.gateway.transaction.refund(transactionId);
+    }
+
+    /** A payment that went through, by the order id it was made with. */
+    public async findSaleByOrderId(
+        orderId: string
+    ): Promise<{ id: string } | undefined> {
+        if (this.isEmulator) {
+            return undefined;
+        }
+        const sales = await this.search((search) => {
+            search.orderId().is(orderId);
+            search.type().is('sale');
+        });
+        return sales.find(({ status }) => MONEY_IN_STATUSES.has(status));
     }
 
     /**

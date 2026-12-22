@@ -7,6 +7,9 @@ import type {
 /** Answers are kept as text: they're unchecked, so no field can be trusted. */
 export interface StoredProgress {
     going?: Array<string>;
+    taking?: Record<string, Array<string>>;
+    /** A payment that hasn't been answered. Only one at a time. */
+    paying?: { checkoutId: string; startedAt: string };
     unfinished?: Record<string, { answers: string; savedAt: string }>;
     signature?: FamilySignature & { permissions: Array<PermissionVersion> };
 }
@@ -58,6 +61,12 @@ export function describeProgress(
         ...(stored.going && {
             going: stored.going.filter((id) => childIds.includes(id)),
         }),
+        taking: Object.fromEntries(
+            Object.entries(stored.taking ?? {}).map(([classId, ids]) => [
+                classId,
+                ids.filter((id) => childIds.includes(id)),
+            ])
+        ),
         unfinished: Object.fromEntries(
             Object.entries(stored.unfinished ?? {})
                 .filter(([screen]) => !expired.includes(screen))

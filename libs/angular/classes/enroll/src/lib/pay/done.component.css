@@ -1,0 +1,34 @@
+section {
+    display: flex;
+    flex-direction: column;
+    gap: 8px;
+}
+.scores {
+    display: grid;
+    grid-template-columns: repeat(7, minmax(0, 1fr));
+    gap: 6px;
+    margin-top: 12px;
+}
+.scores button {
+    min-height: 48px;
+    padding: 0;
+    border: 1.5px solid #7c8b76;
+    border-radius: 12px;
+    background: #fff;
+    color: var(--enroll-ink);
+    font: 700 17px var(--sol-font-body);
+    cursor: pointer;
+}
+.scores [aria-pressed='true'] {
+    border-color: var(--sol-primary);
+    background: var(--enroll-picked);
+}
+.scores button:focus-visible {
+    outline: 3px solid var(--enroll-sun);
+}
+.ends {
+    display: flex;
+    justify-content: space-between;
+    color: var(--enroll-muted);
+    font-size: 15px;
+}

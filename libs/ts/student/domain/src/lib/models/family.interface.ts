@@ -51,6 +51,8 @@ export interface FamilyChild {
 export interface FamilyProgress {
     /** The children being enrolled. Nothing until the parent has chosen. */
     going?: Array<string>;
+    /** Children by the class they're taking, once the parent has said. */
+    taking: Record<string, Array<string>>;
     /** Typed but not saved yet, by screen. Unchecked. */
     unfinished: Record<string, unknown>;
     /** Gone once something that was signed for has changed. */

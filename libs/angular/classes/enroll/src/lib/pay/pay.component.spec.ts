@@ -1,0 +1,175 @@
+import {
+    ChangeDetectionStrategy,
+    Component,
+    input,
+    output,
+    signal,
+} from '@angular/core';
+import { TestBed } from '@angular/core/testing';
+import { provideRouter, Router } from '@angular/router';
+import { UsageCountService } from '@sol/angular/usage-counts';
+import type { SemesterClass } from '@sol/classes/domain';
+import { FirebaseFunctionsService } from '@sol/firebase/functions-api';
+import { PaymentCollectorComponent } from '@sol/payments/braintree-client';
+import type {
+    CheckoutRequest,
+    CheckoutResponse,
+} from '@sol/ts/firebase/api-types';
+import { of } from 'rxjs';
+import { FamilyStore } from '../details/family.store';
+import { EnrollStore } from '../enroll.store';
+import { PayComponent } from './pay.component';
+
+jest.mock('@sol/payments/braintree-client', () => ({
+    PaymentCollectorComponent: class {},
+}));
+
+const CARD = { nonce: 'nonce', deviceData: '{}' };
+
+/** Stands in for Braintree's form, which needs Braintree's servers. */
+@Component({
+    changeDetection: ChangeDetectionStrategy.OnPush,
+    selector: 'sol-payment-collector',
+    template: `<button (click)="paymentMethod.emit(card)">Fill card</button>`,
+})
+class CardFormComponent {
+    readonly randomValueThatResetsPaymentCollector = input<string>();
+    readonly paymentMethod = output<typeof CARD>();
+    protected readonly card = CARD;
+}
+
+const creek = { id: 'creek', title: 'Creek Walk', cost: 100 } as SemesterClass;
+const resource = <T>(value: T) => ({
+    value: () => value,
+    hasValue: () => true,
+    error: () => undefined,
+    reload: jest.fn(),
+});
+
+/** Paying with a card, which the browser tests can't do without Braintree. */
+describe('PayComponent', () => {
+    let answers: Array<CheckoutResponse>;
+    let sent: Array<CheckoutRequest>;
+    const finish = jest.fn();
+
+    const setUp = async () => {
+        await TestBed.configureTestingModule({
+            imports: [PayComponent],
+            providers: [
+                provideRouter([]),
+                {
+                    provide: UsageCountService,
+                    useValue: { countEvent: jest.fn() },
+                },
+                {
+                    provide: FirebaseFunctionsService,
+                    useValue: {
+                        call: (name: string, body: CheckoutRequest) => {
+                            if (name === 'checkout') {
+                                sent.push(body);
+                                return of(answers.shift());
+                            }
+                            return of({
+                                total: 100,
+                                children: [
+                                    {
+                                        total: 100,
+                                        originalTotal: 100,
+                                        discounts: [],
+                                    },
+                                ],
+                            });
+                        },
+                    },
+                },
+                {
+                    provide: FamilyStore,
+                    useValue: {
+                        loaded: resource({}),
+                        going: signal([{ id: 'fern', firstName: 'Fern' }]),
+                        taking: signal({}),
+                        nextEntry: signal(undefined),
+                        signature: signal({ name: 'Robin Alder' }),
+                    },
+                },
+                {
+                    provide: EnrollStore,
+                    useValue: {
+                        catalog: resource([]),
+                        picks: signal({
+                            creek: { semesterId: 's', optionIds: [] },
+                        }),
+                        pickCount: signal(1),
+                        pickedClasses: signal([creek]),
+                        semesters: signal([]),
+                        discountProgress: signal(undefined),
+                        finish,
+                    },
+                },
+            ],
+        })
+            .overrideComponent(PayComponent, {
+                remove: { imports: [PaymentCollectorComponent] },
+                add: { imports: [CardFormComponent] },
+            })
+            .compileComponents();
+        const fixture = TestBed.createComponent(PayComponent);
+        const navigate = jest
+            .spyOn(TestBed.inject(Router), 'navigate')
+            .mockResolvedValue(true);
+        await fixture.whenStable();
+        const page: HTMLElement = fixture.nativeElement;
+        const click = async (text: string) => {
+            fixture.detectChanges();
+            [...page.querySelectorAll('button')]
+                .find((button) => button.textContent?.includes(text))!
+                .click();
+            await fixture.whenStable();
+            fixture.detectChanges();
+        };
+        return { page, click, navigate };
+    };
+
+    beforeEach(() => {
+        window.scrollTo = jest.fn();
+        finish.mockClear();
+        sent = [];
+        answers = [{ enrolled: { total: 100, email: 'robin@test.com' } }];
+    });
+
+    it('sends the card with the total that was shown', async () => {
+        const { click, navigate } = await setUp();
+        await click('Fill card');
+        await click('Pay $100');
+        expect(sent).toEqual([
+            expect.objectContaining({
+                expectedTotal: 100,
+                paymentMethod: CARD,
+            }),
+        ]);
+        expect(finish).toHaveBeenCalled();
+        expect(navigate).toHaveBeenCalledWith(['/enroll/done'], {
+            replaceUrl: true,
+        });
+    });
+
+    it.each([
+        ['declined' as const, 'as a new payment', false],
+        ['unsure' as const, 'as the same payment, never a second one', true],
+        ['inProgress' as const, 'as the same payment', true],
+    ])('after %s, tries again %s', async (reason, _, isSame) => {
+        answers.unshift({ refused: { reason } });
+        const { page, click } = await setUp();
+        await click('Fill card');
+        await click('Pay $100');
+        expect(page.querySelector('[role=alert]')).not.toBeNull();
+
+        // The first card details are used up.
+        await click('Pay $100');
+        expect(sent).toHaveLength(1);
+        await click('Fill card');
+        await click('Pay $100');
+        expect(sent).toHaveLength(2);
+        expect(sent[0].checkoutId === sent[1].checkoutId).toBe(isSame);
+    });
+});

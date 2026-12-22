@@ -8,6 +8,7 @@ import {
     listFirestoreDocs,
     setFirestoreDoc,
     studentForm,
+    setUpReadyFamily,
 } from '../utils';
 import type { TestUser } from '../utils';
 import {
@@ -20,6 +21,8 @@ import {
     PAYMENT_FORM_CATEGORY,
     RUN_TAG,
     saleAmount,
+    sandboxGateway,
+    waitUntilFound,
 } from './sandbox-env';
 
 /**
@@ -38,7 +41,10 @@ const AMOUNTS = {
     donateVenmo: saleAmount(210),
     medicClass: saleAmount(300),
     paidClass: saleAmount(330),
-    duplicate: saleAmount(360),
+    duplicate: saleAmount(480),
+    checkoutFirstChild: saleAmount(360),
+    checkoutSecondChild: saleAmount(390),
+    lostCheckout: saleAmount(450),
 };
 
 interface PaymentSuccess {
@@ -512,6 +518,153 @@ function processorDecline(amount: number) {
         processorResponseText: expect.any(String),
     };
 }
+
+describeSandbox('Braintree sandbox: one checkout for several children', () => {
+    const SEMESTER_ID = `${RUN_TAG}-checkout`;
+    let parent: TestUser;
+    let admin: TestUser;
+    let fern: string;
+    let wren: string;
+
+    const inDays = (days: number) =>
+        new FirestoreTimestamp(new Date(Date.now() + days * 86_400_000));
+    const seedClass = (id: string, cost: number) =>
+        setFirestoreDoc(`semesters/${SEMESTER_ID}/classes`, id, {
+            name: id,
+            live: true,
+            cost,
+            class_type: 'Standard',
+            max_student_size: 10,
+            students: [],
+            instructors: [],
+            start: inDays(10),
+            end: inDays(40),
+            registration_end_date: inDays(9),
+        });
+    const taking = (childId: string, id: string) => ({
+        childId,
+        classes: [{ id, semesterId: SEMESTER_ID, optionIds: [] }],
+    });
+    const enrollmentOf = async (childId: string) => {
+        const found = (await listFirestoreDocs('enrollment')).find(
+            ({ data }) => data['studentId'] === childId
+        );
+        return { id: found?.id ?? '', ...found?.data } as {
+            id: string;
+            [field: string]: unknown;
+        };
+    };
+    const revoke = (enrollmentId: string) =>
+        callFunction<unknown, unknown>({
+            functionName: 'revokeEnrollment',
+            idToken: admin.idToken,
+            data: { enrollmentId },
+        });
+
+    beforeEach(async () => {
+        await clearAuthEmulator();
+        await clearFirestoreEmulator();
+        await setFirestoreDoc('config', 'newEnrollment', { isOpen: true });
+        parent = await createTestUser('checkout@test.com', 'testpassword123');
+        admin = await createTestUser('admin@test.com', 'testpassword123');
+        await setFirestoreDoc('admins', admin.uid, { userId: admin.uid });
+        [fern, wren] = await setUpReadyFamily(parent, ['Fern', 'Wren']);
+    });
+
+    it('charges once for both, and refunds one without touching the other', async () => {
+        const first = AMOUNTS.checkoutFirstChild;
+        const second = AMOUNTS.checkoutSecondChild;
+        const total = Math.round((first + second) * 100) / 100;
+        const checkoutId = `${RUN_TAG}-both`;
+        await seedClass('first', first);
+        await seedClass('second', second);
+        const response = await callFunction<unknown, unknown>({
+            functionName: 'checkout',
+            idToken: parent.idToken,
+            data: {
+                checkoutId,
+                children: [taking(fern, 'first'), taking(wren, 'second')],
+                discountCodes: [],
+                expectedTotal: total,
+                paymentMethod: { nonce: NONCES.card, deviceData: '{}' },
+            },
+        });
+        expect(response.data).toMatchObject({ enrolled: { total } });
+
+        const ofWren = await enrollmentOf(wren);
+        const transactionId = String(ofWren['transactionId']);
+        expect((await enrollmentOf(fern))['transactionId']).toBe(transactionId);
+        const sale = await findTransaction(transactionId);
+        expect(sale.amount).toBe(total.toFixed(2));
+        expect(sale.orderId).toBe(checkoutId);
+        expect(sale.customFields).toEqual({ purpose: EXPECTED_PURPOSE.enroll });
+
+        // Before it settles, the only choice Braintree gives is all or nothing.
+        expect((await revoke(ofWren.id)).status).toBe(400);
+        expect((await findTransaction(transactionId)).status).toBe(SUBMITTED);
+        expect((await enrollmentOf(wren))['status']).toBe('enrolled');
+
+        await sandboxGateway().testing.settle(transactionId);
+        expect((await revoke(ofWren.id)).status).toBe(200);
+        const settled = await findTransaction(transactionId);
+        const refunds = await Promise.all(
+            (settled.refundIds ?? []).map(findTransaction)
+        );
+        expect(refunds.map(({ amount }) => amount)).toEqual([
+            second.toFixed(2),
+        ]);
+        expect((await enrollmentOf(fern))['status']).toBe('enrolled');
+    });
+
+    it('finds a payment whose answer was lost, instead of charging again', async () => {
+        const total = AMOUNTS.lostCheckout;
+        const checkoutId = `${RUN_TAG}-lost`;
+        await seedClass('lost', total);
+        const { transaction } = await sandboxGateway().transaction.sale({
+            amount: total.toFixed(2),
+            paymentMethodNonce: NONCES.card,
+            orderId: checkoutId,
+            options: { submitForSettlement: true },
+        });
+        await waitUntilFound(checkoutId);
+        const startedAt = new Date(Date.now() - 600_000).toISOString();
+        const family = `families/${parent.uid}`;
+        await setFirestoreDoc(`${family}/checkouts`, checkoutId, {
+            startedAt,
+            total,
+            email: 'checkout@test.com',
+            contactEmail: 'robin@test.com',
+            children: [
+                {
+                    ...taking(fern, 'lost'),
+                    total,
+                    originalTotal: total,
+                    discounts: [],
+                },
+            ],
+        });
+        await setFirestoreDoc(`${family}/progress`, 'current', {
+            ...(await getFirestoreDoc(`${family}/progress`, 'current')),
+            paying: { checkoutId, startedAt },
+        });
+
+        const response = await callFunction<unknown, unknown>({
+            functionName: 'checkout',
+            idToken: parent.idToken,
+            data: {
+                checkoutId,
+                children: [taking(fern, 'lost')],
+                discountCodes: [],
+                expectedTotal: total,
+                paymentMethod: { nonce: NONCES.card, deviceData: '{}' },
+            },
+        });
+        expect(response.data).toMatchObject({ enrolled: { total } });
+        expect((await enrollmentOf(fern))['transactionId']).toBe(
+            transaction.id
+        );
+    });
+});
 
 async function expectDeclinedPayment(
     functionName: 'payment' | 'donate',
