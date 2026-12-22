@@ -48,6 +48,7 @@ export class DonationRepository {
 
 export const donateVenmo = Functions.endpoint
     .publicAccess('Anyone may donate without an account.')
+    .takesPayment('donateVenmo')
     .usingSecrets(...Braintree.SECRET_NAMES)
     .usingStrings(...Braintree.STRING_NAMES)
     .handle<{

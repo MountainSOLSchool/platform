@@ -127,6 +127,7 @@ describe('Endpoint access', () => {
         functionName: string;
         data?: unknown;
         idToken?: string;
+        address?: string;
     }) => callEndpoint<unknown>({ ...request, baseUrl: server.url });
 
     const statusOf = async (name: string, data: unknown, user?: TestUser) =>
@@ -251,6 +252,35 @@ describe('Endpoint access', () => {
             expectNothingPrivate(raw);
         }
     );
+
+    it('protects every endpoint that charges a card', () => {
+        expect(
+            endpoints
+                .filter(({ protection }) => protection?.paymentLimit)
+                .map(({ name }) => name)
+                .sort()
+        ).toEqual([
+            'donate',
+            'donateVenmo',
+            'enroll',
+            'enrollAddendum',
+            'enrollMedic',
+            'payment',
+        ]);
+    });
+
+    it('refuses one address after 40 payment attempts in an hour', async () => {
+        const attempt = async (address: string) =>
+            (await callFunction({ functionName: 'donate', data: {}, address }))
+                .status;
+        const statuses = [];
+        for (let i = 0; i < 41; i++) {
+            statuses.push(await attempt('203.0.113.9'));
+        }
+        expect(new Set(statuses.slice(0, 40))).toEqual(new Set([400]));
+        expect(statuses[40]).toBe(429);
+        expect(await attempt('203.0.113.10')).toBe(400);
+    });
 
     it.each(table(withAccess('public')))(
         '%s is public and shows nothing private',

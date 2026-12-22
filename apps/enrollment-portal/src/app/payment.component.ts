@@ -12,7 +12,8 @@ import { FirebaseFunctionsService } from '@sol/firebase/functions-api';
 import { MountainSolApiService } from '@sol/angular/firebase/api';
 import { PaymentCollectorComponent } from '@sol/payments/braintree-client';
 import { UserService } from '@sol/auth/user';
-import { RequestedOperatorsUtility } from '@sol/angular/request';
+import { RequestedUtility } from '@sol/angular/request';
+import { filter } from 'rxjs';
 import { toSignal } from '@angular/core/rxjs-interop';
 import * as browserDetection from '@braintree/browser-detection';
 
@@ -713,9 +714,15 @@ export class PaymentComponent {
                 purpose: this.purpose(),
                 categoryId: this.categoryId(),
             })
-            .pipe(RequestedOperatorsUtility.ignoreAllStatesButLoaded())
+            .pipe(filter((result) => RequestedUtility.isComplete(result)))
             .subscribe((result) => {
-                if (result.success) {
+                if (RequestedUtility.isError(result)) {
+                    this.paymentResult.set({
+                        status: 'error',
+                        message:
+                            "We couldn't confirm your payment. Please wait a few minutes, and check your email for a receipt before trying again.",
+                    });
+                } else if (result.success) {
                     this.paymentResult.set({
                         status: 'success',
                         transactionId: result.transactionId,

@@ -29,11 +29,20 @@ import {
 } from '@sol/angular/firebase/adapter';
 import { USAGE_COUNT_URL, UsageCountService } from '@sol/angular/usage-counts';
 import { provideMarkdown } from 'ngx-markdown';
-import { getSolApp } from '@sol/ts/firebase/firebase-config';
+import { getSolApp, startAppCheck } from '@sol/ts/firebase/firebase-config';
 
 if (environment.production) {
     enableProdMode();
 }
+
+const getPortalApp = () => {
+    const app = getSolApp();
+    // Only deployed functions check for tokens.
+    if (environment.production) {
+        startAppCheck(app);
+    }
+    return app;
+};
 
 bootstrapApplication(AppComponent, {
     providers: [
@@ -43,7 +52,7 @@ bootstrapApplication(AppComponent, {
         provideStoreDevtools({
             maxAge: 50,
         }),
-        provideFirebase(getSolApp, {
+        provideFirebase(getPortalApp, {
             authEmulatorUrl: environment.useEmulators
                 ? 'http://localhost:9099'
                 : undefined,
