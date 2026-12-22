@@ -125,6 +125,7 @@ export class FirebaseFunctions {
     static async getCompletedUnitIds(studentId: string): Promise<{
         regularUnitIds: Array<string>;
         repeatableCompletions: RepeatableUnitCompletion[];
+        unitLinkId: string | undefined;
     }> {
         const getCompletedUnitsFn = httpsCallable<
             { studentId: string },
@@ -135,6 +136,7 @@ export class FirebaseFunctions {
                     recordedDate?: string;
                     appliedToPath?: string;
                 }>;
+                unitLinkId?: string;
             }
         >(this.functions, 'getCompletedUnits');
 
@@ -159,6 +161,7 @@ export class FirebaseFunctions {
         return {
             regularUnitIds,
             repeatableCompletions,
+            unitLinkId: result.data.unitLinkId,
         };
     }
 

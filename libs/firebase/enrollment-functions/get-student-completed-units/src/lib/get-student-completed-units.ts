@@ -6,8 +6,8 @@ import { Functions } from '@sol/firebase/functions';
 
 /**
  * Public: families open and share this page without signing in. `studentId` is
- * the last part of the page's address: a private link ID, or a student ID in
- * links shared before private links existed.
+ * the last part of the page's address, which is a private link ID. A student's
+ * real ID opens nothing.
  */
 export const getStudentCompletedUnits = Functions.endpoint.handle<{
     studentId: string;
@@ -19,9 +19,10 @@ export const getStudentCompletedUnits = Functions.endpoint.handle<{
         return;
     }
 
-    const student = await StudentRepository.get(
-        (await StudentUnitLinkRepository.getStudentId(linkId)) ?? linkId
-    );
+    const studentId = await StudentUnitLinkRepository.getStudentId(linkId);
+    const student = studentId
+        ? await StudentRepository.get(studentId)
+        : undefined;
 
     if (!student?.first_name) {
         response.status(404).send();
