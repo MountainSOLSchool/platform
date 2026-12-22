@@ -7,7 +7,7 @@ import {
 } from '@angular/core';
 import { toSignal } from '@angular/core/rxjs-interop';
 import { ReactiveFormsModule, FormControl, Validators } from '@angular/forms';
-import { map } from 'rxjs';
+import { filter, map } from 'rxjs';
 import { MatButtonModule } from '@angular/material/button';
 import { MatCardModule } from '@angular/material/card';
 import { MatFormFieldModule } from '@angular/material/form-field';
@@ -16,6 +16,7 @@ import { MatStepperModule } from '@angular/material/stepper';
 import { MatProgressSpinnerModule } from '@angular/material/progress-spinner';
 import { MatIconModule } from '@angular/material/icon';
 import { PaymentCollectorComponent } from '@sol/payments/braintree-client';
+import { RequestedUtility } from '@sol/angular/request';
 import { MountainSolApiService } from '@sol/angular/firebase/api';
 import { CurrencyPipe } from '@angular/common';
 
@@ -33,7 +34,7 @@ interface MedicClassOption {
 
 type SignUpState =
     | { status: 'loading' }
-    | { status: 'selecting' ; classes: MedicClassOption[] }
+    | { status: 'selecting'; classes: MedicClassOption[] }
     | { status: 'form'; selectedClass: MedicClassOption }
     | { status: 'submitting'; selectedClass: MedicClassOption }
     | { status: 'confirmed'; transactionId: string; className: string }
@@ -55,30 +56,115 @@ type SignUpState =
         PaymentCollectorComponent,
         CurrencyPipe,
     ],
-    styles: [`
-        :host { display: block; max-width: 1100px; margin: 0 auto; }
-        .class-list { display: flex; flex-direction: column; gap: 1rem; }
-        .class-card { cursor: pointer; transition: box-shadow 0.2s; }
-        .class-card:hover { box-shadow: 0 4px 12px rgba(0,0,0,0.15); }
-        .class-card.selected { border: 2px solid var(--sol-primary, #006633); }
-        .class-card.full { opacity: 0.6; cursor: not-allowed; }
-        .class-info { display: flex; justify-content: space-between; align-items: center; }
-        .class-cost { font-size: 1.25rem; font-weight: 600; color: var(--sol-primary, #006633); }
-        .spots-left { font-size: 0.875rem; color: var(--sol-on-surface-variant, #666); }
-        .form-fields { display: flex; flex-direction: column; gap: 1rem; margin-bottom: 1.5rem; }
-        .form-fields mat-form-field { width: 100%; }
-        .actions { display: flex; gap: 1rem; margin-top: 1rem; }
-        .confirmation { text-align: center; padding: 2rem; }
-        .confirmation mat-icon { font-size: 64px; width: 64px; height: 64px; color: var(--sol-primary, #006633); }
-        .spinner-container { display: flex; justify-content: center; padding: 3rem; }
-        .class-details, .summary-details { display: flex; flex-direction: column; gap: 0.25rem; margin: 0.5rem 0; font-size: 0.875rem; color: var(--sol-on-surface-variant, #666); }
-        .class-details mat-icon, .summary-details mat-icon { font-size: 16px; vertical-align: middle; margin-right: 4px; }
-        .selected-class-summary { background: var(--sol-surface-variant, #f5f5f5); padding: 1rem; border-radius: 8px; margin-bottom: 1.5rem; }
-        .empty-state { text-align: center; padding: 3rem 1rem; }
-        .empty-state mat-icon { font-size: 64px; width: 64px; height: 64px; color: var(--sol-on-surface-variant, #666); margin-bottom: 1rem; }
-        .empty-state p { color: var(--sol-on-surface-variant, #666); }
-        h2 { margin-top: 0; }
-    `],
+    styles: [
+        `
+            :host {
+                display: block;
+                max-width: 1100px;
+                margin: 0 auto;
+            }
+            .class-list {
+                display: flex;
+                flex-direction: column;
+                gap: 1rem;
+            }
+            .class-card {
+                cursor: pointer;
+                transition: box-shadow 0.2s;
+            }
+            .class-card:hover {
+                box-shadow: 0 4px 12px rgba(0, 0, 0, 0.15);
+            }
+            .class-card.selected {
+                border: 2px solid var(--sol-primary, #006633);
+            }
+            .class-card.full {
+                opacity: 0.6;
+                cursor: not-allowed;
+            }
+            .class-info {
+                display: flex;
+                justify-content: space-between;
+                align-items: center;
+            }
+            .class-cost {
+                font-size: 1.25rem;
+                font-weight: 600;
+                color: var(--sol-primary, #006633);
+            }
+            .spots-left {
+                font-size: 0.875rem;
+                color: var(--sol-on-surface-variant, #666);
+            }
+            .form-fields {
+                display: flex;
+                flex-direction: column;
+                gap: 1rem;
+                margin-bottom: 1.5rem;
+            }
+            .form-fields mat-form-field {
+                width: 100%;
+            }
+            .actions {
+                display: flex;
+                gap: 1rem;
+                margin-top: 1rem;
+            }
+            .confirmation {
+                text-align: center;
+                padding: 2rem;
+            }
+            .confirmation mat-icon {
+                font-size: 64px;
+                width: 64px;
+                height: 64px;
+                color: var(--sol-primary, #006633);
+            }
+            .spinner-container {
+                display: flex;
+                justify-content: center;
+                padding: 3rem;
+            }
+            .class-details,
+            .summary-details {
+                display: flex;
+                flex-direction: column;
+                gap: 0.25rem;
+                margin: 0.5rem 0;
+                font-size: 0.875rem;
+                color: var(--sol-on-surface-variant, #666);
+            }
+            .class-details mat-icon,
+            .summary-details mat-icon {
+                font-size: 16px;
+                vertical-align: middle;
+                margin-right: 4px;
+            }
+            .selected-class-summary {
+                background: var(--sol-surface-variant, #f5f5f5);
+                padding: 1rem;
+                border-radius: 8px;
+                margin-bottom: 1.5rem;
+            }
+            .empty-state {
+                text-align: center;
+                padding: 3rem 1rem;
+            }
+            .empty-state mat-icon {
+                font-size: 64px;
+                width: 64px;
+                height: 64px;
+                color: var(--sol-on-surface-variant, #666);
+                margin-bottom: 1rem;
+            }
+            .empty-state p {
+                color: var(--sol-on-surface-variant, #666);
+            }
+            h2 {
+                margin-top: 0;
+            }
+        `,
+    ],
     template: `
         <h2>Mountain SOL Medic Class Registration</h2>
 
@@ -96,7 +182,10 @@ type SignUpState =
                         <mat-card
                             [class.class-card]="true"
                             [class.full]="cls.enrolledCount >= cls.maxStudents"
-                            (click)="cls.enrolledCount < cls.maxStudents && selectClass(cls)"
+                            (click)="
+                                cls.enrolledCount < cls.maxStudents &&
+                                    selectClass(cls)
+                            "
                             appearance="outlined"
                         >
                             <mat-card-header>
@@ -107,20 +196,41 @@ type SignUpState =
                                 @if (cls.date || cls.time || cls.location) {
                                     <div class="class-details">
                                         @if (cls.date) {
-                                            <span><mat-icon inline>calendar_today</mat-icon> {{ cls.date }}@if (cls.time) {, {{ cls.time }}}</span>
+                                            <span
+                                                ><mat-icon inline
+                                                    >calendar_today</mat-icon
+                                                >
+                                                {{ cls.date }}
+                                                @if (cls.time) {
+                                                    , {{ cls.time }}
+                                                }
+                                            </span>
                                         }
                                         @if (cls.location) {
-                                            <span><mat-icon inline>location_on</mat-icon> {{ cls.location }}</span>
+                                            <span
+                                                ><mat-icon inline
+                                                    >location_on</mat-icon
+                                                >
+                                                {{ cls.location }}</span
+                                            >
                                         }
                                     </div>
                                 }
                                 <div class="class-info">
-                                    <span class="class-cost">{{ cls.cost | currency }}</span>
+                                    <span class="class-cost">{{
+                                        cls.cost | currency
+                                    }}</span>
                                     <span class="spots-left">
-                                        @if (cls.enrolledCount >= cls.maxStudents) {
+                                        @if (
+                                            cls.enrolledCount >= cls.maxStudents
+                                        ) {
                                             Class Full
                                         } @else {
-                                            {{ cls.maxStudents - cls.enrolledCount }} spots remaining
+                                            {{
+                                                cls.maxStudents -
+                                                    cls.enrolledCount
+                                            }}
+                                            spots remaining
                                         }
                                     </span>
                                 </div>
@@ -130,7 +240,10 @@ type SignUpState =
                         <div class="empty-state">
                             <mat-icon>event_busy</mat-icon>
                             <h3>No Classes Available</h3>
-                            <p>There are no classes open for registration at this time. Please check back soon!</p>
+                            <p>
+                                There are no classes open for registration at
+                                this time. Please check back soon!
+                            </p>
                         </div>
                     }
                 </div>
@@ -139,14 +252,26 @@ type SignUpState =
             @case ('form') {
                 @if (formClass(); as cls) {
                     <div class="selected-class-summary">
-                        <strong>{{ cls.name }}</strong> - {{ cls.cost | currency }}
+                        <strong>{{ cls.name }}</strong> -
+                        {{ cls.cost | currency }}
                         @if (cls.date || cls.time || cls.location) {
                             <div class="summary-details">
                                 @if (cls.date) {
-                                    <span><mat-icon inline>calendar_today</mat-icon> {{ cls.date }}@if (cls.time) {, {{ cls.time }}}</span>
+                                    <span
+                                        ><mat-icon inline
+                                            >calendar_today</mat-icon
+                                        >
+                                        {{ cls.date }}
+                                        @if (cls.time) {
+                                            , {{ cls.time }}
+                                        }
+                                    </span>
                                 }
                                 @if (cls.location) {
-                                    <span><mat-icon inline>location_on</mat-icon> {{ cls.location }}</span>
+                                    <span
+                                        ><mat-icon inline>location_on</mat-icon>
+                                        {{ cls.location }}</span
+                                    >
                                 }
                             </div>
                         }
@@ -162,7 +287,11 @@ type SignUpState =
                     </mat-form-field>
                     <mat-form-field>
                         <mat-label>Email</mat-label>
-                        <input matInput type="email" [formControl]="emailControl" />
+                        <input
+                            matInput
+                            type="email"
+                            [formControl]="emailControl"
+                        />
                         @if (emailControl.hasError('required')) {
                             <mat-error>Email is required</mat-error>
                         }
@@ -180,7 +309,9 @@ type SignUpState =
                 ></sol-payment-collector>
 
                 <div class="actions">
-                    <button mat-stroked-button (click)="backToSelection()">Back</button>
+                    <button mat-stroked-button (click)="backToSelection()">
+                        Back
+                    </button>
                     <button
                         mat-flat-button
                         color="primary"
@@ -196,25 +327,44 @@ type SignUpState =
                 <div class="spinner-container">
                     <mat-spinner diameter="48"></mat-spinner>
                 </div>
-                <p style="text-align: center;">Processing your registration...</p>
+                <p style="text-align: center;">
+                    Processing your registration...
+                </p>
             }
 
             @case ('confirmed') {
                 <div class="confirmation">
                     <mat-icon>check_circle</mat-icon>
                     <h2>Registration Confirmed!</h2>
-                    <p>You have been registered for <strong>{{ confirmedClassName() }}</strong>.</p>
+                    <p>
+                        You have been registered for
+                        <strong>{{ confirmedClassName() }}</strong
+                        >.
+                    </p>
                     <p>Transaction ID: {{ confirmedTransactionId() }}</p>
-                    <p>A confirmation email has been sent to your email address.</p>
-                    <button mat-flat-button color="primary" (click)="reset()">Register for Another Class</button>
+                    <p>
+                        A confirmation email has been sent to your email
+                        address.
+                    </p>
+                    <button mat-flat-button color="primary" (click)="reset()">
+                        Register for Another Class
+                    </button>
                 </div>
             }
 
             @case ('error') {
                 <mat-card appearance="outlined">
                     <mat-card-content>
-                        <p style="color: var(--sol-error, red);">{{ errorMessage() }}</p>
-                        <button mat-flat-button color="primary" (click)="retryFromError()">Try Again</button>
+                        <p style="color: var(--sol-error, red);">
+                            {{ errorMessage() }}
+                        </p>
+                        <button
+                            mat-flat-button
+                            color="primary"
+                            (click)="retryFromError()"
+                        >
+                            Try Again
+                        </button>
                     </mat-card-content>
                 </mat-card>
             }
@@ -253,17 +403,29 @@ export class MedicSignUpComponent {
         return s.status === 'error' ? s.message : '';
     });
 
-    readonly nameControl = new FormControl('', { nonNullable: true, validators: [Validators.required] });
-    readonly emailControl = new FormControl('', { nonNullable: true, validators: [Validators.required, Validators.email] });
+    readonly nameControl = new FormControl('', {
+        nonNullable: true,
+        validators: [Validators.required],
+    });
+    readonly emailControl = new FormControl('', {
+        nonNullable: true,
+        validators: [Validators.required, Validators.email],
+    });
 
-    readonly #paymentMethod = signal<{ nonce: string; deviceData: string; type: string } | null>(null);
+    readonly #paymentMethod = signal<{
+        nonce: string;
+        deviceData: string;
+        type: string;
+    } | null>(null);
 
     readonly #nameValid = toSignal(
         this.nameControl.statusChanges.pipe(map(() => this.nameControl.valid)),
         { initialValue: this.nameControl.valid }
     );
     readonly #emailValid = toSignal(
-        this.emailControl.statusChanges.pipe(map(() => this.emailControl.valid)),
+        this.emailControl.statusChanges.pipe(
+            map(() => this.emailControl.valid)
+        ),
         { initialValue: this.emailControl.valid }
     );
 
@@ -308,7 +470,11 @@ export class MedicSignUpComponent {
     ): void {
         this.#paymentMethod.set(
             event
-                ? { nonce: event.nonce, deviceData: event.deviceData, type: event.type }
+                ? {
+                      nonce: event.nonce,
+                      deviceData: event.deviceData,
+                      type: event.type,
+                  }
                 : null
         );
     }
@@ -318,39 +484,55 @@ export class MedicSignUpComponent {
         const pm = this.#paymentMethod();
         if (s.status !== 'form' || !pm) return;
 
-        this.state.set({ status: 'submitting', selectedClass: s.selectedClass });
+        this.state.set({
+            status: 'submitting',
+            selectedClass: s.selectedClass,
+        });
 
-        this.#api.enrollMedic({
-            classId: s.selectedClass.id,
-            studentName: this.nameControl.value,
-            studentEmail: this.emailControl.value,
-            paymentMethodNonce: pm.nonce,
-            deviceData: pm.deviceData,
-            paymentMethodType: pm.type,
-        }).subscribe({
-            next: (res) => {
-                if (res.success) {
-                    this.state.set({
-                        status: 'confirmed',
-                        transactionId: res.transactionId ?? '',
-                        className: s.selectedClass.name,
-                    });
-                } else {
+        this.#api
+            .enrollMedic({
+                classId: s.selectedClass.id,
+                studentName: this.nameControl.value,
+                studentEmail: this.emailControl.value,
+                paymentMethodNonce: pm.nonce,
+                deviceData: pm.deviceData,
+                paymentMethodType: pm.type,
+            })
+            .pipe(filter((res) => RequestedUtility.isComplete(res)))
+            .subscribe({
+                next: (res) => {
+                    if (RequestedUtility.isError(res)) {
+                        this.state.set({
+                            status: 'error',
+                            message:
+                                "We couldn't confirm your registration. Please wait a few minutes, and check your email for a receipt before trying again.",
+                            selectedClass: s.selectedClass,
+                        });
+                    } else if (res.success) {
+                        this.state.set({
+                            status: 'confirmed',
+                            transactionId: res.transactionId ?? '',
+                            className: s.selectedClass.name,
+                        });
+                    } else {
+                        this.state.set({
+                            status: 'error',
+                            message:
+                                res.error ??
+                                'Registration failed. Please try again.',
+                            selectedClass: s.selectedClass,
+                        });
+                    }
+                },
+                error: () => {
                     this.state.set({
                         status: 'error',
-                        message: res.error ?? 'Registration failed. Please try again.',
+                        message:
+                            'An unexpected error occurred. Please try again.',
                         selectedClass: s.selectedClass,
                     });
-                }
-            },
-            error: () => {
-                this.state.set({
-                    status: 'error',
-                    message: 'An unexpected error occurred. Please try again.',
-                    selectedClass: s.selectedClass,
-                });
-            },
-        });
+                },
+            });
     }
 
     retryFromError(): void {

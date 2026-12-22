@@ -1,5 +1,8 @@
 import { Injectable, inject } from '@angular/core';
-import { declareFunction } from '@sol/angular/request';
+import {
+    declareFunction,
+    declareFunctionWithState,
+} from '@sol/angular/request';
 import { FirebaseFunctionsService } from '@sol/firebase/functions-api';
 import type {
     AdditionalOptionInput,
@@ -279,7 +282,7 @@ export class MountainSolApiService {
         GetMedicClassesAdminResponse
     >(this.#functions, 'getMedicClassesAdmin');
 
-    readonly enrollMedic = declareFunction<
+    readonly enrollMedic = declareFunctionWithState<
         MedicEnrollRequest,
         MedicEnrollResponse
     >(this.#functions, 'enrollMedic');
