@@ -192,7 +192,14 @@ The project uses Prettier with configuration in `.prettierrc`.
 
 ### Pre-commit Hooks
 
-Husky 9 and lint-staged 17 run on commit. `npm install` runs the `prepare` script (`is-ci || husky || true`), which points git's `core.hooksPath` at `.husky/_`. The hook (`.husky/pre-commit`) runs lint-staged with the rules in `lint-staged.config.js`: typecheck and `nx format:write` plus `nx affected:lint` on staged files under `apps/`, `libs/` and `tools/`.
+Husky 9 and lint-staged 17 run on commit. `npm install` runs the `prepare` script (`is-ci || husky || true`), which points git's `core.hooksPath` at `.husky/_`. The hook (`.husky/pre-commit`) runs lint-staged with the rules in `lint-staged.config.js`: `npm run typecheck`, and `nx format:write` plus `nx affected:lint` on staged files under `apps/`, `libs/` and `tools/`.
+
+### Type Checking
+
+`npm run typecheck` checks the whole repo in one pass, in seconds: code, tests, tools and Angular templates (`tsconfig.typecheck.json`). It runs on commit and in the **Build** PR check.
+
+- **Not covered**: the student portal, `libs/react` and the docs site. Next.js type-checks its apps when it builds them.
+- **Template errors show up last**: Angular skips templates while other type errors remain.
 
 ## Usage Counts
 
