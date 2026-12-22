@@ -1,5 +1,6 @@
 import type { ClassEnrollmentDbo } from '@sol/classes/enrollment/repository';
 import { DatabaseUtility } from '@sol/firebase/database';
+import type { PaymentRefusal } from '@sol/payments/domain';
 import { FamilyRepository } from '@sol/student/family';
 import type {
     CheckoutPrice,
@@ -38,6 +39,8 @@ interface StoredCheckout {
     transactionId?: string;
     /** Missing while it's being paid. */
     answer?: CheckoutResponse;
+    /** Why Braintree refused it. For staff; `answer` is what's sent back. */
+    refusal?: PaymentRefusal;
 }
 
 type Start =
@@ -221,10 +224,14 @@ export class CheckoutRepository {
     static async refuse(
         uid: string,
         checkoutId: string,
-        answer: CheckoutResponse
+        answer: CheckoutResponse,
+        refusal?: PaymentRefusal
     ): Promise<void> {
         const batch = this.database.batch();
-        batch.update(this.checkoutRef(uid, checkoutId), { answer });
+        batch.update(this.checkoutRef(uid, checkoutId), {
+            answer,
+            ...(refusal && { refusal }),
+        });
         FamilyRepository.stopPaying(batch, uid);
         await batch.commit();
     }

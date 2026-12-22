@@ -108,8 +108,9 @@ const REFUSED_STATUSES = ['gateway_rejected', 'processor_declined', 'failed'];
 
 /**
  * Looks up why Braintree refused a sale. A gateway rejection (such as a
- * duplicate) has no validation errors, so our endpoints return and store an
- * empty `errors` list; only Braintree's own record has the reason.
+ * duplicate) has no validation errors, so our endpoints return an empty
+ * `errors` list. The failed record's `refusal` has the reason too, but where
+ * that record is differs by endpoint, so this asks Braintree.
  */
 async function findRefusalReason(amount: number): Promise<string> {
     // Braintree's search index can lag a new sale by a few seconds.

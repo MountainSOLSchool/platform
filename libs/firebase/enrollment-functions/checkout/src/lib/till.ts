@@ -1,6 +1,9 @@
 import type { Caller } from '@sol/firebase/functions';
-import type { Braintree } from '@sol/payments/braintree';
-import { SystemPaymentCategory } from '@sol/payments/domain';
+import { type Braintree, paymentRefusal } from '@sol/payments/braintree';
+import {
+    type PaymentRefusal,
+    SystemPaymentCategory,
+} from '@sol/payments/domain';
 import type {
     CheckoutRefusal,
     CheckoutResponse,
@@ -46,7 +49,11 @@ export class Till {
             return refused({ reason: 'unsure' });
         }
         if (!result.success) {
-            return await this.refuse(checkoutId, { reason: 'declined' });
+            return await this.refuse(
+                checkoutId,
+                { reason: 'declined' },
+                paymentRefusal(result.transaction)
+            );
         }
         return await this.save(checkoutId, result.transaction.id);
     }
@@ -110,10 +117,17 @@ export class Till {
 
     private async refuse(
         checkoutId: string,
-        refusal: CheckoutRefusal
+        refusal: CheckoutRefusal,
+        /** For staff, so it's saved beside the answer and never in it. */
+        paymentRefusal?: PaymentRefusal
     ): Promise<CheckoutResponse> {
         const answer = refused(refusal);
-        await CheckoutRepository.refuse(this.user.uid, checkoutId, answer);
+        await CheckoutRepository.refuse(
+            this.user.uid,
+            checkoutId,
+            answer,
+            paymentRefusal
+        );
         return answer;
     }
 }

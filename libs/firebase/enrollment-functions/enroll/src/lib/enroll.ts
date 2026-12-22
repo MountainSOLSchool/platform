@@ -1,6 +1,6 @@
 import { SystemPaymentCategory } from '@sol/payments/domain';
 import { Functions } from '@sol/firebase/functions';
-import { Braintree } from '@sol/payments/braintree';
+import { Braintree, paymentRefusal } from '@sol/payments/braintree';
 import { StudentForm } from '@sol/student/domain';
 import { ClassEnrollmentRepository } from '@sol/classes/enrollment/repository';
 import { Transaction, ValidationErrorsCollection } from 'braintree';
@@ -224,6 +224,7 @@ export const enroll = Functions.endpoint
                 ...enrollmentRecord,
                 relatedId: studentEnrollmentId,
                 failures: errors?.deepErrors().map((e) => e.message) ?? [],
+                refusal: paymentRefusal(transaction),
                 releaseSignatures,
                 status: 'failed',
             });
