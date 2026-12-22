@@ -2,6 +2,9 @@ import { AuthUtility, Functions } from '@sol/firebase/functions';
 import { Braintree } from '@sol/payments/braintree';
 
 export const paymentToken = Functions.endpoint
+    .publicAccess(
+        'Donors and guests pay without an account; saved cards need a caller.'
+    )
     .usingSecrets(...Braintree.SECRET_NAMES)
     .usingStrings(...Braintree.STRING_NAMES)
     .handle<{
@@ -17,9 +20,9 @@ export const paymentToken = Functions.endpoint
             return;
         }
 
-        const user = await AuthUtility.getUserFromRequest(request, response);
+        const user = await AuthUtility.getCaller(request);
         if (!user) {
-            // getUserFromRequest already sent a 403.
+            response.status(403).send();
             return;
         }
 

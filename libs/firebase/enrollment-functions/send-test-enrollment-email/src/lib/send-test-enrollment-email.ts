@@ -1,4 +1,4 @@
-import { AuthUtility, Functions, Role } from '@sol/firebase/functions';
+import { Functions, Role } from '@sol/firebase/functions';
 import { DatabaseUtility } from '@sol/firebase/database';
 import {
     previewEnrollmentEmail,
@@ -20,13 +20,7 @@ export const sendTestEnrollmentEmail = Functions.endpoint
             return;
         }
 
-        const callingUser = await AuthUtility.getUserFromRequest(
-            request,
-            response
-        );
-        if (!callingUser) {
-            return;
-        }
+        const callingUser = request.caller;
         const sentTo = callingUser.email;
         if (!sentTo) {
             response
