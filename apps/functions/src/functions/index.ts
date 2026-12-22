@@ -95,3 +95,4 @@ export { getEnrollmentMessagesAdmin } from '@sol/firebase/enrollment-functions/g
 export { updateEnrollmentMessages } from '@sol/firebase/enrollment-functions/update-enrollment-messages';
 export { revokeEnrollment } from '@sol/firebase/enrollment-functions/revoke-enrollment';
 export { previewPartialRevoke } from '@sol/firebase/enrollment-functions/preview-partial-revoke';
+export { reportBrowserError } from '@sol/firebase/enrollment-functions/report-browser-error';

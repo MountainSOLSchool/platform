@@ -712,3 +712,21 @@ A release replaces every lazy-loaded script, so a tab opened before it can't loa
 - **Anything a family would hate to lose has to survive a reload**: keep it on the server or in storage, not only in a store.
 - **Hosting answers a missing script with `index.html`**, so don't give scripts a long cache time: a browser could keep the wrong file.
 - **Hosting rules in `firebase.json` win over app routes.** `hosting-rules.spec.ts` checks the pages that share a name with a function.
+
+## Browser Error Reports
+
+When a page breaks in someone's browser, `ErrorReportService` (`libs/angular/error-reports/`) tells the `reportBrowserError` function, which emails david@mountainsol.org. On in dev and production; dev has no email service, so there it only logs.
+
+- **What's reported**: errors Angular or the browser catches (`PortalErrorHandler`), and function calls that broke. Refusals like "class is full" aren't.
+- **What's sent**: the cleaned message, the route pattern (`/enroll/child/:childId`), and places in our scripts. The function adds the browser's name.
+- **Keep it private**: `cleanErrorMessage` (`libs/ts/firebase/api-types/src/lib/browser-error.types.ts`) takes out quoted text, addresses, emails, numbers and ids, in the browser and again on the server. It can't recognize a name on its own, so **never put what someone typed in an `Error` message**.
+- **Limits**: five reports per visit, one email a day per problem, ten emails a day in all, because anyone can call it. Every report is in the function's logs.
+- **Not reported**: scripts missing after a release (`loadAfterRelease` handles those), browser extensions, and anything while offline.
+
+## Older Phones
+
+Families keep phones for years, so the portal supports iOS and Safari 15.4 and later. Angular itself supports only the newest versions.
+
+- **Syntax is converted by the build** for the browsers in `apps/enrollment-portal/.browserslistrc`. Keep the old iOS entry when Angular's defaults change.
+- **Missing features are not.** Before using a recent browser feature, in TypeScript or CSS, check that iOS 15.4 has it, or do without it. `URL.canParse` and `light-dark()` had both slipped in.
+- **Anything older gets a message** built into `index.html`, because it can't read the site's scripts. If the oldest version changes, change that check too.

@@ -2,7 +2,7 @@ import { ComponentFixture, TestBed } from '@angular/core/testing';
 import { By } from '@angular/platform-browser';
 import { NoopAnimationsModule } from '@angular/platform-browser/animations';
 import { Dialog } from '@angular/cdk/dialog';
-import { of } from 'rxjs';
+import { Observable, of } from 'rxjs';
 import { FirebaseFunctionsService } from '@sol/firebase/functions-api';
 import { MountainSolApiService } from '@sol/angular/firebase/api';
 import { SemesterEnrollment } from '@sol/classes/domain';
@@ -31,7 +31,7 @@ describe('EnrollmentsComponent', () => {
     let fixture: ComponentFixture<EnrollmentsComponent>;
     let functionsCall: jest.Mock;
     let dialogOpen: jest.Mock;
-    let dialogClosed: ReturnType<typeof of>;
+    let dialogClosed: Observable<unknown>;
     let revokeEnrollment: jest.Mock;
 
     function setup(enrollments: Array<SemesterEnrollment>) {
