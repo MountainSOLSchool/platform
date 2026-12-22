@@ -144,10 +144,8 @@ async function studentsById(
 }
 
 /**
- * Every student ever, without the `school >= ''` filter the general-purpose
- * student repository uses — a range filter silently excludes documents that
- * lack the field, which is tolerable for an info-sheet table and wrong for a
- * mailing audience.
+ * Every student ever. Deliberately unfiltered: a range filter silently excludes
+ * documents that lack the field, which is wrong for a mailing audience.
  */
 async function allStudents(
     includeAllGuardians: boolean
