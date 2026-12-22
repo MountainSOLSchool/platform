@@ -92,7 +92,10 @@ describe('Student data in public responses', () => {
             const { status, data } = await open(await getLink());
             expect(status).toBe(200);
             expect(data).toEqual({
-                student: { name: 'Juniper', completed_units: ['unit-1'] },
+                student: {
+                    name: 'Juniper',
+                    completed_units: ['unit-1', 'repeatable-unit'],
+                },
             });
         });
 
