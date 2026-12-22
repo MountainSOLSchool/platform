@@ -60,8 +60,10 @@ export function paymentRefusal(
     return {
         status,
         ...(gatewayRejectionReason ? { gatewayRejectionReason } : {}),
-        ...(processorResponseCode ? { processorResponseCode } : {}),
-        ...(processorResponseText ? { processorResponseText } : {}),
+        // With no code the bank was never asked, and the text is "Unavailable".
+        ...(processorResponseCode
+            ? { processorResponseCode, processorResponseText }
+            : {}),
     };
 }
 

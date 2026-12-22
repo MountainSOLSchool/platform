@@ -93,7 +93,7 @@ describe('Braintree gateway selection', () => {
 });
 
 describe('paymentRefusal', () => {
-    it('keeps only the reason, without blank fields', () => {
+    it('keeps only the reason, without the bank fields when it was never asked', () => {
         const transaction = {
             id: 'refused',
             amount: '10.00',
@@ -101,7 +101,7 @@ describe('paymentRefusal', () => {
             status: 'gateway_rejected',
             gatewayRejectionReason: 'duplicate',
             processorResponseCode: '',
-            processorResponseText: '',
+            processorResponseText: 'Unavailable',
         } as unknown as Transaction;
 
         expect(paymentRefusal(transaction)).toEqual({
