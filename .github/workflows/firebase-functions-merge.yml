@@ -85,6 +85,7 @@ jobs:
             project: mountain-sol-platform-dev
             workload_identity_provider: projects/1062901014652/locations/global/workloadIdentityPools/github-pool/providers/github-provider
             portal_configuration: dev
+            instance_budget: 160 # The limit is 200.
             sha: ${{ github.sha }}
             build_run_id: ${{ github.run_id }}
             # Trying out a branch may put dev behind main for a while.
