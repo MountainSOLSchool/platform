@@ -111,10 +111,10 @@ export function describePrice(
             : []),
         ...price.discounts
             .filter(({ amount }) => amount > 0)
-            .map(({ code, amount }) => ({
+            .map(({ code, amount, isShared }) => ({
                 label:
                     code === multiClass?.code
-                        ? `${multiClass.percent}% off ${multiClass.minimum} or more classes`
+                        ? `${multiClass.percent}% off ${multiClass.minimum} or more classes${isShared ? ' in your family' : ''}`
                         : `Code ${code}`,
                 amount: -amount,
             })),

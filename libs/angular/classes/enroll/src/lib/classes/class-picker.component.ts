@@ -47,7 +47,7 @@ const SEARCH_FROM = 9;
 export class ClassPickerComponent {
     protected readonly store = inject(EnrollStore);
     protected readonly family = inject(FamilyStore);
-    private readonly steps = inject(EnrollSteps);
+    protected readonly steps = inject(EnrollSteps);
     private readonly router = inject(Router);
 
     protected readonly describeGrade = describeGrade;

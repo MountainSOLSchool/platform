@@ -21,6 +21,23 @@ export class BuyXClassTypePercentDiscount extends ClassesDiscount {
     classTypes!: Array<string>;
     minimum!: number;
 
+    countEligible({
+        classes,
+        groups,
+    }: {
+        classes: Array<SemesterClass>;
+        groups: Array<SemesterClassGroup>;
+    }): number {
+        return [...classes, ...groups.flatMap((group) => group.classes)].filter(
+            (c) => this.classTypes.includes(c.classType)
+        ).length;
+    }
+
+    /** For when the minimum was reached together with someone else's classes. */
+    withMinimumMet(): BuyXClassTypePercentDiscount {
+        return new BuyXClassTypePercentDiscount({ ...this, minimum: 0 });
+    }
+
     apply({
         classes,
         groups,
@@ -29,9 +46,7 @@ export class BuyXClassTypePercentDiscount extends ClassesDiscount {
         groups: Array<SemesterClassGroup>;
     }) {
         const hasMinimum =
-            [...classes, ...groups.flatMap((group) => group.classes)].filter(
-                (c) => this.classTypes.includes(c.classType)
-            ).length >= this.minimum;
+            this.countEligible({ classes, groups }) >= this.minimum;
         if (hasMinimum) {
             const updatedClasses = classes.map((c) => {
                 return {

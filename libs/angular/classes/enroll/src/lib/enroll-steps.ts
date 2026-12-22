@@ -1,7 +1,8 @@
 import { computed, inject, Injectable } from '@angular/core';
 import { FamilyStore } from './details/family.store';
 import { EnrollStore } from './enroll.store';
-import { findUnassigned, toCheckoutChildren } from './pay/order';
+import { countTowardDiscount } from './basket';
+import { findUnassigned, takersOf, toCheckoutChildren } from './pay/order';
 import type { Explanation } from './pay/refusals';
 
 /** What's left to do before paying. Provided on the enroll route. */
@@ -17,6 +18,29 @@ export class EnrollSteps {
             this.family.taking()
         )
     );
+
+    /** How close the family is to the multi-class discount, if one is active. */
+    readonly discountProgress = computed(() => {
+        const discount = this.enroll.multiClassDiscount();
+        if (!discount) return undefined;
+        const count = countTowardDiscount(
+            this.enroll.picks(),
+            this.enroll.semesters(),
+            discount,
+            // Someone will be in it, even if they haven't said who yet.
+            (classId) =>
+                Math.max(
+                    1,
+                    takersOf(classId, this.family.going(), this.family.taking())
+                        .length
+                )
+        );
+        return {
+            ...discount,
+            count,
+            remaining: Math.max(0, discount.minimum - count),
+        };
+    });
 
     /**
      * Signed during this enrollment, or earlier for the same semesters. The
