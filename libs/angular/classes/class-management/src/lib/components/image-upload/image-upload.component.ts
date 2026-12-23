@@ -11,6 +11,7 @@ import {
 import { MatButtonModule } from '@angular/material/button';
 import { MatIconModule } from '@angular/material/icon';
 import { MatProgressSpinnerModule } from '@angular/material/progress-spinner';
+import { shrinkPhoto } from './shrink-photo';
 
 export type ImageUploadState =
     | { status: 'idle' }
@@ -187,7 +188,7 @@ export class ImageUploadComponent {
         'Drag & drop an image or click to browse'
     );
     readonly supportedFormatsText = input<string>(
-        'Supports JPG, PNG, WebP, GIF'
+        'Supports JPG, PNG, WebP, GIF, HEIC'
     );
     readonly uploadingText = input<string>('Uploading image...');
     readonly maxSizeBytes = input<number>(5 * 1024 * 1024); // 5MB default
@@ -196,6 +197,9 @@ export class ImageUploadComponent {
         'image/png',
         'image/webp',
         'image/gif',
+        // From an iPhone. Safari can read these; other browsers may not.
+        'image/heic',
+        'image/heif',
     ]);
 
     readonly fileSelected = output<File>();
@@ -247,11 +251,21 @@ export class ImageUploadComponent {
         this.removed.emit();
     }
 
-    #handleFile(file: File) {
-        if (!this.allowedTypes().includes(file.type)) {
+    async #handleFile(chosen: File): Promise<void> {
+        if (!this.allowedTypes().includes(chosen.type)) {
             this.state.set({
                 status: 'error',
                 message: 'Please select a valid image file',
+            });
+            return;
+        }
+
+        const file = await shrinkPhoto(chosen).catch(() => undefined);
+        if (!file) {
+            this.state.set({
+                status: 'error',
+                message:
+                    "We couldn't read this photo. Save it as a JPEG and try that one.",
             });
             return;
         }

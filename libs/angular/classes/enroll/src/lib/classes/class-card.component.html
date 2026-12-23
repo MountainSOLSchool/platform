@@ -1,18 +1,28 @@
 @let info = class();
-<h3>{{ info.title }}</h3>
-<p>{{ when() }}</p>
-<p class="muted">{{ dates() }}</p>
-<p class="muted">
-    @for (fact of facts(); track fact) {
-        <span>{{ fact }}</span>
+<div class="top">
+    @if (info.thumbnailUrl && !photoFailed()) {
+        <img
+            [src]="info.thumbnailUrl"
+            alt=""
+            loading="lazy"
+            decoding="async"
+            (error)="photoFailed.set(true)"
+        />
     }
-</p>
+    <div>
+        <h3>{{ info.title }}</h3>
+        <p>{{ when() }}</p>
+        <p class="muted">{{ dates() }}</p>
+        <p class="muted">
+            @for (fact of facts(); track fact) {
+                <span>{{ fact }}</span>
+            }
+        </p>
+    </div>
+</div>
 
 @if (isOpen()) {
     <div class="details" [id]="'details-' + info.id">
-        @if (info.thumbnailUrl) {
-            <img [src]="info.thumbnailUrl" alt="" loading="lazy" />
-        }
         <markdown [data]="info.description" />
         <p><b>Where:</b> {{ info.location }}</p>
         @if (instructors()) {
