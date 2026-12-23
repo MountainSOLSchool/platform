@@ -45,6 +45,15 @@ export const allClasses = (
 export const canPick = (aClass: SemesterClass): boolean =>
     !aClass.pausedForEnrollment && !aClass.forInformationOnly;
 
+/** The class a link such as /enroll/classes?add=… asks for, if it's on offer. */
+export const findLinked = (
+    classId: string | null,
+    catalog: Array<SemesterCatalog>
+): SemesterClass | undefined =>
+    allClasses(catalog).find(
+        (aClass) => aClass.id === classId && canPick(aClass)
+    );
+
 /**
  * Drop whatever is no longer on offer: classes that closed or filled up,
  * options that were removed, and amounts outside a changed sliding scale.
