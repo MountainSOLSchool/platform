@@ -101,11 +101,6 @@
                 "defaultConfiguration": "production"
             }
         ],
-        "@nx/angular:ng-packagr-lite": {
-            "cache": true,
-            "dependsOn": ["^build"],
-            "inputs": ["production", "^production"]
-        },
         "@nx/js:tsc": {
             "cache": true,
             "dependsOn": ["^build"],
@@ -197,7 +192,6 @@
                 "libs/angular/firebase/api/**/*",
                 "libs/angular/form/validity/**/*",
                 "libs/angular/header/**/*",
-                "libs/angular/paths/**/*",
                 "libs/angular/request/**/*",
                 "libs/angular/skeleton/**/*",
                 "libs/angular/toast/**/*",
@@ -216,7 +210,6 @@
                 "libs/firebase/student/permissions/**/*",
                 "libs/firebase/student/reports/**/*",
                 "libs/firebase/student/repository/**/*",
-                "libs/react/auth/**/*",
                 "libs/react/request/**/*",
                 "libs/ts/classes/class-pages/**/*",
                 "libs/ts/classes/classes-domain/**/*",
@@ -226,7 +219,6 @@
                 "libs/ts/payments/domain/**/*",
                 "libs/ts/record/domain/**/*",
                 "libs/ts/student/domain/**/*",
-                "libs/ts/student/import/**/*",
                 "libs/ts/table/domain/**/*",
                 "libs/ts/table/html/**/*",
                 "libs/ts/transactions/**/*"

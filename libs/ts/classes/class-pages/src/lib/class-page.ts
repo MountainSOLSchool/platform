@@ -1,8 +1,8 @@
 import {
     describeDates,
-    describeDays,
     describeGrades,
     describePrice,
+    describeWhen,
     money,
     SemesterClass,
 } from '@sol/classes/domain';
@@ -13,9 +13,6 @@ import { EMAIL, layout, LOGO } from './layout';
 import { classPath, enrollPath, LISTING_PATH, ORIGIN } from './links';
 import { PublishedSemester } from './published-semester';
 import { classEvent, jsonLd } from './structured-data';
-
-export const describeWhen = ({ weekday, dailyTimes }: SemesterClass): string =>
-    [describeDays(weekday), dailyTimes].filter(Boolean).join(', ');
 
 export const photoOf = ({ thumbnailUrl }: SemesterClass): string | undefined =>
     thumbnailUrl?.startsWith('https://') ? thumbnailUrl : undefined;
