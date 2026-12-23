@@ -72,6 +72,14 @@ function decode(part: string): string | undefined {
     }
 }
 
+/** The semester an address is about; none for the listing and the sitemap. */
+export function semesterIdIn(path: string): string | undefined {
+    if (path === SITEMAP_PATH || !path.startsWith(`${LISTING_PATH}/`)) {
+        return undefined;
+    }
+    return decode(path.slice(LISTING_PATH.length + 1).split('/')[0]);
+}
+
 /**
  * Answers any address under /our-classes. Nothing here reads a database, so
  * the preview, the tests and a Cloud Function all get the same pages.

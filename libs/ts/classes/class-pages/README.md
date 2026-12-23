@@ -2,7 +2,7 @@
 
 Public pages for Mountain SOL's classes, made for search engines and shared links: `/our-classes` lists each semester on offer, and every published class has its own page with an Enroll button. They are plain HTML and work without JavaScript.
 
-**Prototype: nothing serves these pages yet.** See them with made-up classes:
+The `classPages` Cloud Function (`libs/firebase/enrollment-functions/class-pages`) serves them at https://enrollment.mountainsol.org/our-classes. To see them with made-up classes:
 
 ```bash
 npx nx run classes-class-pages:preview   # http://localhost:4310/our-classes
@@ -23,12 +23,10 @@ npx nx run classes-class-pages:preview   # http://localhost:4310/our-classes
 
 Teachers, enrolled counts and units are never printed; a test checks.
 
-## To go live
+## Serving them
 
-Not before the new enrollment is open to families.
-
-1. Add a `classPages` Cloud Function in its own library: load the semesters through `_toPublicClass`, call `respond`, send the result. Use plain `onRequest`, because `Functions.endpoint` refuses visitors without an `Origin` header. Load past semesters too, or pages of finished classes become 404s.
-2. In `firebase.json`, send `/our-classes` and `/our-classes/**` to it, before the `**` rewrite. Add a `Cache-Control` header rule for those paths and check the response on dev: the portal's `no-store` rule for `/**` may otherwise win, and then every visit runs the function.
-3. Add a `robots.txt` to the portal that names `/our-classes/sitemap.xml`. Today that address returns the portal's own page.
-4. Link to the pages from www.mountainsol.org, and submit the sitemap in Google Search Console.
-5. Check a real class in Google's Rich Results Test.
+- `classPages` loads the classes, calls `respond` and sends the result. It's a plain `onRequest`, because `Functions.endpoint` refuses visitors without an `Origin` header.
+- `firebase.json` sends `/our-classes` and everything under it to the function. Its `Cache-Control` rule for those addresses must stay after the portal's `no-store` rule for `/**`, or every visit would run the function.
+- Hosting keeps each page for 10 minutes, so an edited class can take that long to change.
+- The portal's `robots.txt` names the sitemap.
+- When a class changes shape, check a real page in Google's Rich Results Test.

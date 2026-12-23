@@ -258,6 +258,8 @@ Always use server timestamps for consistency via `FieldValue.serverTimestamp()`.
 
 `availableEnrollmentClasses`, `classesBySemester`, `classes` and `classGroups` answer anyone. They must pass every class through `_toPublicClass()` / `_toPublicGroup()`, which list the allowed fields one by one. Never add anything that identifies a student. `classes` also includes `studentIds` when an admin asks, for recording completed units in the student portal.
 
+`classPages` serves web pages, so it's a plain `onRequest`: `Functions.endpoint` refuses visitors without an `Origin`. It declares its `access` by hand for the access tests, and Hosting caches its answers (the `/our-classes` rules in `firebase.json`). Reference: `libs/firebase/enrollment-functions/class-pages/src/lib/class-pages.ts`.
+
 **Reference**: `libs/firebase/enrollment-functions/shared/src/lib/_toPublicClass.ts`, tested in `apps/functions-integration-tests/src/tests/public-class-fields.spec.ts`
 
 ## The New Enrollment Switch

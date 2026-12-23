@@ -331,6 +331,9 @@
             "@sol/firebase/enrollment-functions/class-roster": [
                 "libs/firebase/enrollment-functions/class-roster/src/index.ts"
             ],
+            "@sol/firebase/enrollment-functions/class-pages": [
+                "libs/firebase/enrollment-functions/class-pages/src/index.ts"
+            ],
             "@sol/firebase/enrollment-functions/contact-audiences": [
                 "libs/firebase/enrollment-functions/contact-audiences/src/index.ts"
             ],
