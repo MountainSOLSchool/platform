@@ -333,6 +333,10 @@ Any future expiration date and any CVV work in sandbox.
 
 Braintree sandbox provides test Venmo accounts.
 
+On a computer, Venmo signs in through a pop-up, which Braintree only prepares when
+`paymentMethodUsage` is set. Without it the page is covered by an overlay that can't be
+closed. Phones use the Venmo app and leave it unset.
+
 ### Integration test tiers
 
 | Tier | What hits Braintree | Where it runs |
