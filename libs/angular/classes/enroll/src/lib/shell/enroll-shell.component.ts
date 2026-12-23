@@ -63,18 +63,20 @@ const ADDING = ['classes', 'pay'];
                     [showProgramTabs]="!isChoosingProgram()"
                 />
             </div>
-            @if (isChoosingProgram()) {
-                <sol-program-tabs variant="bar" />
-            }
             <div class="progress" aria-hidden="true">
                 @for (step of steps(); track step.id) {
                     <span [class.reached]="$index <= stepIndex()"></span>
                 }
             </div>
-            <p>
-                Step {{ stepIndex() + 1 }} of {{ steps().length }}:
-                {{ steps()[stepIndex()].label }}
-            </p>
+            <div class="step">
+                <p>
+                    Step {{ stepIndex() + 1 }} of {{ steps().length }}:
+                    {{ steps()[stepIndex()].label }}
+                </p>
+                @if (isChoosingProgram()) {
+                    <sol-program-tabs variant="link" />
+                }
+            </div>
         </header>
         <main>
             <router-outlet />

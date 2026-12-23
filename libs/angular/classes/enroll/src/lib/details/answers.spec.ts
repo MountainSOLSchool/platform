@@ -1,5 +1,6 @@
 import type { Family } from '@sol/student/domain';
 import {
+    type Answers,
     addItem,
     describeSection,
     findProblems,
@@ -47,7 +48,7 @@ const screen = (id: string) => findScreen(id)!;
 const pickupPeople = screen('pickup').parts.flatMap((part) =>
     part.type === 'list' ? [part.question] : []
 )[0];
-const fields = (id: string, answers: object) =>
+const fields = (id: string, answers: Answers) =>
     findProblems(screen(id), answers).map(({ field }) => field);
 
 describe('answers', () => {

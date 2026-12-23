@@ -69,6 +69,7 @@ const PUBLIC_REQUESTS: Record<string, [data: unknown, status: number]> = {
     historicalSemesters: [undefined, 200],
     payment: [{}, 400],
     paymentToken: [{ anonymous: true }, 200],
+    reportBrowserError: [{ message: 'Broken', page: '/', places: [] }, 200],
     semestersAvailableToEnroll: [undefined, 200],
 };
 

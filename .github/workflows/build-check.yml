@@ -22,6 +22,8 @@ jobs:
                   node-version: '24'
                   cache: 'npm'
             - run: npm ci
+            # Here and not in its own job: only some jobs are required to merge.
+            - run: npm run typecheck
             - run: npx nx run enrollment-portal:build:production
             - run: npx nx run student-portal:build:production
             - run: npx nx run functions:build

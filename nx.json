@@ -213,6 +213,7 @@
                 "libs/angular/request/**/*",
                 "libs/angular/skeleton/**/*",
                 "libs/angular/toast/**/*",
+                "libs/angular/error-reports/**/*",
                 "libs/angular/usage-counts/**/*",
                 "libs/firebase/braintree/**/*",
                 "libs/firebase/classes/class-enrollment-repository/**/*",

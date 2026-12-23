@@ -1,4 +1,5 @@
 import { HttpClient } from '@angular/common/http';
+import { ErrorReportService } from '@sol/angular/error-reports';
 import { inject, Injectable, InjectionToken } from '@angular/core';
 import {
     Requested,
@@ -22,6 +23,7 @@ export const USE_REMOTE_FUNCTIONS = new InjectionToken<boolean>(
 export class FirebaseFunctionsService {
     private readonly fns = inject(FIRE_FUNCTIONS);
     private readonly http = inject(HttpClient);
+    private readonly errorReports = inject(ErrorReportService);
     private readonly useRemoteFunctions = inject(USE_REMOTE_FUNCTIONS);
 
     public call<T>(
@@ -33,7 +35,10 @@ export class FirebaseFunctionsService {
             const fn = this.fns.httpsCallable(resourcePath);
             return from(fn(request)).pipe(
                 map(({ data }) => data as T),
-                catchError(() => of(RequestState.Error)),
+                catchError((error: unknown) => {
+                    this.errorReports.reportFailedCall(resourcePath, error);
+                    return of(RequestState.Error);
+                }),
                 startWith(RequestState.Loading)
             );
         } else {
