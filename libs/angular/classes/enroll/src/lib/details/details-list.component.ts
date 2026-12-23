@@ -46,6 +46,15 @@ import { DetailsEntry, FamilyStore, isOnlyReview } from './family.store';
                         device.
                     </p>
                 }
+                @if (names(); as names) {
+                    <p>
+                        For <b>{{ names }}</b
+                        >.
+                        <a class="else" routerLink="/enroll/who"
+                            >Someone else?</a
+                        >
+                    </p>
+                }
                 @if (couldNotSave()) {
                     <p class="problems" role="alert">
                         We couldn't save that. Check your connection and try
@@ -67,6 +76,16 @@ import { DetailsEntry, FamilyStore, isOnlyReview } from './family.store';
                             context: { $implicit: group.entries }
                         "
                     />
+                }
+                @if (store.going().length > 0) {
+                    <div class="who">
+                        <a mat-stroked-button routerLink="/enroll/who/add"
+                            >Add another child</a
+                        >
+                        <a mat-button routerLink="/enroll/who"
+                            >Change who's going</a
+                        >
+                    </div>
                 }
                 @if (!store.nextEntry() && store.going().length > 0) {
                     <p class="notice">
@@ -233,6 +252,20 @@ import { DetailsEntry, FamilyStore, isOnlyReview } from './family.store';
             justify-self: start;
             margin-left: -12px;
         }
+        .else {
+            display: inline-flex;
+            align-items: center;
+            min-height: 44px;
+            margin: -11px 0;
+            color: var(--sol-primary);
+            font-weight: 700;
+        }
+        .who {
+            display: flex;
+            flex-wrap: wrap;
+            align-items: center;
+            gap: 8px 12px;
+        }
         .review {
             grid-template-columns: minmax(0, 1fr);
             gap: 14px;
@@ -297,6 +330,11 @@ export class DetailsListComponent {
         window.scrollTo({ top: 0, behavior: 'instant' });
     }
 
+    protected readonly names = computed(() =>
+        new Intl.ListFormat('en-US').format(
+            this.store.going().map(({ firstName }) => firstName)
+        )
+    );
     protected readonly isOnlyReview = isOnlyReview;
     protected readonly couldNotSave = signal(false);
     protected readonly confirming = signal<string | undefined>(undefined);
