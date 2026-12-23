@@ -2,7 +2,12 @@ import { MatProgressSpinnerModule } from '@angular/material/progress-spinner';
 import { MatButtonModule } from '@angular/material/button';
 import { MatIconModule } from '@angular/material/icon';
 import { DIALOG_DATA, DialogRef } from '@angular/cdk/dialog';
-import { ChangeDetectionStrategy, Component, inject } from '@angular/core';
+import {
+    ChangeDetectionStrategy,
+    Component,
+    computed,
+    inject,
+} from '@angular/core';
 import { StudentInfoService } from '../services/student-info.service';
 import { DomSanitizer } from '@angular/platform-browser';
 import { rxResource } from '@angular/core/rxjs-interop';
@@ -11,60 +16,65 @@ import { rxResource } from '@angular/core/rxjs-interop';
     standalone: true,
     changeDetection: ChangeDetectionStrategy.OnPush,
     imports: [MatButtonModule, MatIconModule, MatProgressSpinnerModule],
-    template: `<div class="flex flex-col m-4">
-        @let infoSheetValue = infoSheet.value();
-        @if (infoSheetValue) {
-            <div class="relative w-full">
-                <div class="flex justify-between items-center mb-2">
-                    <div class="flex gap-2">
-                        <button mat-raised-button (click)="print()">
-                            <mat-icon>print</mat-icon>
-                            Print
-                        </button>
-                    </div>
-                </div>
-                <iframe
-                    class="w-full border rounded-lg"
-                    style="height: 80vh"
-                    [src]="
-                        sanitize.bypassSecurityTrustResourceUrl(
-                            createBlobUrl(infoSheetValue.html)
-                        )
-                    "
-                    frameborder="0"
-                ></iframe>
-            </div>
+    template: `
+        @if (sheetUrl(); as url) {
+            <button mat-stroked-button type="button" (click)="print()">
+                <mat-icon>print</mat-icon>
+                Print
+            </button>
+            <iframe title="Info sheet" [src]="url"></iframe>
         } @else {
-            <div class="flex-1 flex justify-content-center items-center">
-                <mat-progress-spinner
-                    mode="indeterminate"
-                    diameter="50"
-                ></mat-progress-spinner>
-            </div>
+            <mat-progress-spinner mode="indeterminate" diameter="50" />
         }
-    </div>`,
+    `,
+    styles: `
+        :host {
+            display: flex;
+            flex-direction: column;
+            align-items: flex-start;
+            gap: 12px;
+            height: 100%;
+            box-sizing: border-box;
+        }
+        iframe {
+            flex: 1;
+            width: 100%;
+            min-height: 60vh;
+            border: 1px solid #d5dfd0;
+            border-radius: 12px;
+        }
+        mat-progress-spinner {
+            margin: auto;
+        }
+    `,
 })
 export class StudentInfoDisplayComponent {
     readonly #data = inject<{
         studentId: string;
-        studentName: string;
+        title: string;
     }>(DIALOG_DATA);
 
     readonly #studentInfoService = inject(StudentInfoService);
     readonly #dialogRef = inject(DialogRef);
     readonly sanitize = inject(DomSanitizer);
 
-    readonly studentName = this.#data.studentName;
-
     readonly infoSheet = rxResource({
         stream: () =>
             this.#studentInfoService.getStudentInfoSheet(this.#data.studentId),
     });
 
-    createBlobUrl(html: string): string {
-        const blob = new Blob([html], { type: 'text/html' });
-        return URL.createObjectURL(blob);
-    }
+    /** Made once, or the frame would load again whenever anything changed. */
+    protected readonly sheetUrl = computed(() => {
+        const sheet = this.infoSheet.value();
+        return (
+            sheet &&
+            this.sanitize.bypassSecurityTrustResourceUrl(
+                URL.createObjectURL(
+                    new Blob([sheet.html], { type: 'text/html' })
+                )
+            )
+        );
+    });
 
     print() {
         const infoSheetValue = this.infoSheet.value();

@@ -56,6 +56,16 @@ class StudentInfoSheetFactory {
                 .replace(/'/g, '&#39;');
         };
 
+        /** Opens the phone app, from inside the frame it's shown in. */
+        const phoneLink = (phone: string): string => {
+            const digits = (phone ?? '').replace(/[^\d+]/g, '');
+            return digits.length >= 7
+                ? `<a href="tel:${digits}" target="_top">${escapeHtml(phone)}</a>`
+                : escapeHtml(phone);
+        };
+        const emailLink = (email: string): string =>
+            `<a href="mailto:${encodeURIComponent(email)}" target="_top">${escapeHtml(email)}</a>`;
+
         const photographyStatus = student.ok_to_photograph
             ? (student.ok_use_name_photographs ? 'Yes' : 'Yes (no name)')
             : 'No';
@@ -144,6 +154,21 @@ class StudentInfoSheetFactory {
             display: grid;
             grid-template-columns: 1fr 1fr;
             gap: 24px;
+        }
+        
+        /* Read on a phone in the field as often as it's printed. */
+        @media screen and (max-width: 600px) {
+            .container { padding: 16px; }
+            .two-column { grid-template-columns: 1fr; gap: 0; }
+            .contact-item, .info-row, .medication-item, .permission-item,
+            .medication-details, .lives-with { font-size: 16px !important; }
+            .contact-info a { display: inline-block; padding: 8px 0; }
+            .signature-line { flex-wrap: wrap; }
+        }
+
+        a { color: #006633; }
+        @media print {
+            a { color: inherit; text-decoration: none; }
         }
         
         .section {
@@ -369,8 +394,8 @@ class StudentInfoSheetFactory {
                                 <span class="contact-relationship">(${escapeHtml(guardian.relationship)})</span>
                                 ${guardian.resides_with_student ? '<span class="lives-with"> ✓ Lives with student</span>' : ''}
                             </div>
-                            <div class="contact-info">📱 ${escapeHtml(guardian.phone)}</div>
-                            ${guardian.email ? `<div class="contact-info">✉️ ${escapeHtml(guardian.email)}</div>` : ''}
+                            <div class="contact-info">📱 ${phoneLink(guardian.phone)}</div>
+                            ${guardian.email ? `<div class="contact-info">✉️ ${emailLink(guardian.email)}</div>` : ''}
                         </div>
                     `).join('') || '<p>No guardians listed</p>'}
                 </div>
@@ -384,7 +409,7 @@ class StudentInfoSheetFactory {
                                 <span class="contact-name">${escapeHtml(`${contact.first_name}`)}</span>
                                 <span class="contact-relationship">(${escapeHtml(contact.relationship)})</span>
                             </div>
-                            <div class="contact-info">📱 ${escapeHtml(contact.phone)}</div>
+                            <div class="contact-info">📱 ${phoneLink(contact.phone)}</div>
                         </div>
                     `).join('') || '<p>No emergency contacts listed</p>'}
                 </div>
@@ -400,7 +425,7 @@ class StudentInfoSheetFactory {
                         <div class="contact-item">
                             <span class="contact-name">${escapeHtml(`${person.first_name} ${person.last_name}`)}</span>
                             <span class="contact-relationship">(${escapeHtml(person.relationship)})</span>
-                            <span class="contact-info"> - ${escapeHtml(person.phone)}</span>
+                            <span class="contact-info"> - ${phoneLink(person.phone)}</span>
                         </div>
                     `).join('') || '<p>The only authorized pickup contacts are the emergency contacts</p>'}
                 </div>
@@ -418,7 +443,7 @@ class StudentInfoSheetFactory {
                     <div class="info-row">
                         <span class="info-label">Doctor:</span> 
                         ${escapeHtml(student.doctor || 'Not specified')} 
-                        ${student.doctor_phone ? `- ${escapeHtml(student.doctor_phone)}` : ''}
+                        ${student.doctor_phone ? `- ${phoneLink(student.doctor_phone)}` : ''}
                     </div>
                     <div class="info-row">
                         <span class="info-label">Insurance:</span> 
@@ -467,7 +492,7 @@ class StudentInfoSheetFactory {
                         ${escapeHtml(student.student_state || '')} 
                         ${escapeHtml(student.student_zip || '')}
                     </div>
-                    ${student.student_phone ? `<div class="info-row">📱 ${escapeHtml(student.student_phone)}</div>` : ''}
+                    ${student.student_phone ? `<div class="info-row">📱 ${phoneLink(student.student_phone)}</div>` : ''}
                     ${student.student_email ? `<div class="info-row">✉️ ${escapeHtml(student.student_email)}</div>` : ''}
                 </div>
 
