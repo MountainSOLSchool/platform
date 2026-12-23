@@ -122,11 +122,28 @@
                     "function": "donate"
                 },
                 {
+                    "source": "/.well-known/apple-developer-merchantid-domain-association",
+                    "destination": "/assets/apple-pay/domain-association"
+                },
+                {
+                    "source": "/our-classes{,/**}",
+                    "function": "classPages"
+                },
+                {
                     "source": "**",
                     "destination": "/index.html"
                 }
             ],
             "headers": [
+                {
+                    "source": "/.well-known/apple-developer-merchantid-domain-association",
+                    "headers": [
+                        {
+                            "key": "Content-Type",
+                            "value": "application/octet-stream"
+                        }
+                    ]
+                },
                 {
                     "source": "/index.html",
                     "headers": [
@@ -142,6 +159,15 @@
                         {
                             "key": "Cache-Control",
                             "value": "no-cache, no-store, must-revalidate"
+                        }
+                    ]
+                },
+                {
+                    "source": "/our-classes{,/**}",
+                    "headers": [
+                        {
+                            "key": "Cache-Control",
+                            "value": "public, max-age=300, s-maxage=600"
                         }
                     ]
                 },

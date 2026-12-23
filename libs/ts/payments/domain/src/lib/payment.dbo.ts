@@ -1,6 +1,20 @@
 export type PaymentType = 'donation' | 'service_payment';
 export type PaymentStatus = 'pending' | 'completed' | 'failed' | 'refunded';
-export type PaymentMethod = 'venmo' | 'card';
+export type PaymentMethod = 'venmo' | 'card' | 'apple_pay' | 'google_pay';
+
+/** From the type Braintree gives the browser. Google Pay is still "Android". */
+export function toPaymentMethod(braintreeType?: string): PaymentMethod {
+    switch (braintreeType) {
+        case 'VenmoAccount':
+            return 'venmo';
+        case 'ApplePayCard':
+            return 'apple_pay';
+        case 'AndroidPayCard':
+            return 'google_pay';
+        default:
+            return 'card';
+    }
+}
 
 /**
  * Why Braintree or the bank refused a sale. For staff only: fraud reasons must

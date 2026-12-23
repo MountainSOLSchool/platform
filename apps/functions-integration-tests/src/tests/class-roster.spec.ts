@@ -87,6 +87,14 @@ describe('classRoster (structured roster for admin report)', () => {
                     email: 'parent@test.com',
                 },
             ],
+            emergency_contacts: [
+                {
+                    first_name: 'May Alder',
+                    last_name: '',
+                    relationship: 'Aunt',
+                    phone: '(304) 555-0118',
+                },
+            ],
             authorized_pick_up_contacts: [
                 {
                     first_name: 'Aunt',
@@ -157,6 +165,14 @@ describe('classRoster (structured roster for admin report)', () => {
             },
         ]);
         expect(s.authorizedPickUp[0].name).toBe('Aunt Jo');
+        expect(s.emergencyContacts).toEqual([
+            {
+                name: 'May Alder',
+                relationship: 'Aunt',
+                phone: '(304) 555-0118',
+                email: '',
+            },
+        ]);
     });
 
     it('rejects non-admin callers', async () => {

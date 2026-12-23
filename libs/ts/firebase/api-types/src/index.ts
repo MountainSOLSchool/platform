@@ -143,6 +143,17 @@ export type {
     PriceCheckoutResponse,
 } from './lib/checkout.types';
 
+// Checks (paying by check)
+export type {
+    CheckAnswer,
+    CheckDue,
+    CheckInstructions,
+    CheckRequest,
+    FamilyCheck,
+    GetChecksResponse,
+    MarkCheckReceivedRequest,
+} from './lib/check.types';
+
 // Family (shared details for all of a parent's children)
 export { LONGEST_ENROLLMENT_COMMENT } from './lib/family.types';
 export type {
@@ -163,3 +174,12 @@ export type {
     SignPermissionsRequest,
     SignPermissionsResponse,
 } from './lib/family.types';
+export * from './lib/browser-error.types';
+
+// My enrollments (what a parent sees in their account)
+export type {
+    EnrolledChild,
+    EnrolledClass,
+    FamilyPayment,
+    MyEnrollmentsResponse,
+} from './lib/my-enrollments.types';

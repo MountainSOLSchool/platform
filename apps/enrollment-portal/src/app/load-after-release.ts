@@ -7,6 +7,11 @@ const SCRIPT_MISSING =
 const LAST_LOAD = 'sol-loaded-after-release';
 const ONCE_PER_MS = 60_000;
 
+let isLoading = false;
+
+/** Then the failed page is being dealt with, and isn't worth reporting. */
+export const isLoadingAfterRelease = () => isLoading;
+
 /**
  * A release replaces every script, so a tab opened before it can't get the
  * ones it hasn't needed yet, and links in it do nothing. Loading the page
@@ -21,6 +26,7 @@ export function loadAfterRelease({ error, url }: NavigationError): void {
     const lastLoad = Number(readLastLoad(defaultView));
     if (Date.now() - lastLoad < ONCE_PER_MS) return;
     if (!saveLastLoad(defaultView)) return;
+    isLoading = true;
     location.assign(url);
 }
 

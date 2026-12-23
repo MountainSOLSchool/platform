@@ -75,6 +75,19 @@ To add a new payment type (e.g., event registration):
 5. Create Cloud Function in `libs/firebase/enrollment-functions/[name]/`
 6. Export from `apps/functions/src/functions/index.ts`
 
+## Paying by Check
+
+Hidden on purpose: a family needs a code of the discount type `pay-by-check`, which takes nothing off (`PayByCheckDiscount`). `_priceCheckout` answers with `check` (who to pay, where, due date) when such a code is active and staff have saved `config/checkInstructions`. Only `/enroll` supports it.
+
+- **Stored on the enrollments**, as `check` (`class-enrollment.dbo.ts`). There is no separate record: one check is every enrollment with the same `checkoutId`, and its amount is the sum of their `finalCost`. Nothing has been paid until there's a `check.received`. `transactionId` stays empty.
+- **The server decides.** The page sends `isByCheck` only so a card never turns into a check, or the other way around; a mismatch is refused as `priceChanged`.
+- **Changes go through `CheckRepository`** (`libs/firebase/classes/class-enrollment-repository/`), in transactions that also refuse while an enrollment is being cancelled.
+- **Finance** counts received checks only, on the day received (`fromCheck` in `get-finance-transactions.ts`).
+- **Cancelling** never calls Braintree. Before the check arrives they owe less, and no `paidAmount` or `refundedAmount` is written. After, the refund staff gave is recorded. The request says whether the page showed the check as received, and is refused if that changed.
+- **Staff page**: `/admin/checks` (`libs/angular/admin/checks/`), calling the `checks` router (`libs/firebase/enrollment-functions/checks/`).
+
+**Tests**: `apps/functions-integration-tests/src/tests/checks.spec.ts`
+
 ## Frontend Integration
 
 ### Payment Collector Component
@@ -106,6 +119,21 @@ Wait for user state before rendering to ensure correct initialization.
 
 Set `[anonymous]="true"` on the payment collector component.
 
+### Apple Pay and Google Pay
+
+`WalletButtonComponent` (`libs/angular/braintree-client/src/lib/components/wallet-button/`) shows Apple Pay, or Google Pay where there's no Apple Pay, above the collector. It uses the `braintree-web` components, not Drop-in: Drop-in tells Apple a payment succeeded before we charge it.
+
+- **Approving the sheet pays.** `[charge]` is a function that charges the total the sheet showed and says if it worked. Apple's sheet waits for it. On a refusal the sheet closes and the page explains, as for a card.
+- **Never charge anything but the total passed to `charge`.** The page can change while the sheet is open. `checkout` compares it as `expectedTotal`, and `enrollMedic` as `expectedCost`.
+- **`charge` runs inside the page's own payment code**, so in `/enroll` the checkout id is kept after an unclear answer.
+- **What shows it**: Braintree's own settings, sent with the token. With a wallet off in the control panel there's no button. Live Google Pay also needs `googlePayMerchantId` in `sol-firebase-config.ts`.
+- **Apple checks the domain** at `/.well-known/apple-developer-merchantid-domain-association`, which `firebase.json` serves from the portal's assets. Each domain must be added in Braintree, not in Apple's developer portal.
+- **Paying by check** hides it, and `PayComponent` refuses a sheet that was already open.
+- Wallet cards aren't saved. The pages get an anonymous token for them.
+- Google Pay cards are called `AndroidPayCard` and `android_pay_card` by Braintree.
+
+**Drop-in is going away.** Braintree may stop processing its payments from September 1, 2027 (its docs say October 1). Cards, saved cards and Venmo still use it and must move to `braintree-web` before then: #466.
+
 ### Capturing Payment Data
 
 **Handler example**: `apps/enrollment-portal/src/app/payment.component.ts:485-493`
@@ -114,6 +142,8 @@ The `type` field indicates payment method:
 - `'CreditCard'` - Credit/debit card
 - `'VenmoAccount'` - Venmo
 - `'PayPalAccount'` - PayPal
+- `'ApplePayCard'` - Apple Pay
+- `'AndroidPayCard'` - Google Pay
 
 **Type captured from Braintree**: `libs/angular/braintree-client/src/lib/components/payment-collector/payment-collector.store.ts:67`
 
@@ -332,6 +362,10 @@ Any future expiration date and any CVV work in sandbox.
 ### Test Venmo
 
 Braintree sandbox provides test Venmo accounts.
+
+On a computer, Venmo signs in through a pop-up, which Braintree only prepares when
+`paymentMethodUsage` is set. Without it the page is covered by an overlay that can't be
+closed. Phones use the Venmo app and leave it unset.
 
 ### Integration test tiers
 

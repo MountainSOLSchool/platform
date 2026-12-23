@@ -118,16 +118,27 @@
                             mat-button
                             type="button"
                             [attr.aria-label]="'Remove code ' + code.code"
-                            (click)="removeCode(code.code)"
+                            (click)="enroll.removeCode(code.code)"
                         >
                             Remove
                         </button>
                     </p>
                 }
             }
-            @if ((total() ?? 0) > 0) {
+            @if (check(); as check) {
+                <section class="card" aria-labelledby="by-check">
+                    <h2 id="by-check">Pay by check</h2>
+                    <sol-check-due [check]="check" [amount]="total() ?? 0" />
+                    <p>You're enrolled right away. We'll email you this too.</p>
+                </section>
+            } @else if ((total() ?? 0) > 0) {
                 <section aria-labelledby="pay-with">
                     <h2 id="pay-with">Pay with</h2>
+                    <sol-wallet-button
+                        [total]="total()"
+                        [charge]="payWithWallet"
+                        [disabled]="isPaying()"
+                    />
                     <sol-payment-collector
                         [randomValueThatResetsPaymentCollector]="
                             attempt().toString()
@@ -161,11 +172,13 @@
                 {{
                     isPaying()
                         ? 'Working on it. Please wait…'
-                        : total() === 0
-                          ? 'Enroll'
-                          : total() === undefined
-                            ? 'Pay'
-                            : 'Pay ' + money(total() ?? 0)
+                        : check()
+                          ? 'Enroll and send a check'
+                          : total() === 0
+                            ? 'Enroll'
+                            : total() === undefined
+                              ? 'Pay'
+                              : 'Pay ' + money(total() ?? 0)
                 }}
             </button>
         }

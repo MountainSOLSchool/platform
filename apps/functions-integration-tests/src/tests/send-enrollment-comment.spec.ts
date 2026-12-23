@@ -44,7 +44,7 @@ describe('sendEnrollmentComment', () => {
         expect(others).toEqual([]);
         expect(mail['to']).toContain('info@mountainsol.org');
         const message = mail['message'] as Record<string, string>;
-        expect(message['replyTo']).toBe('robin@test.com');
+        expect(mail['replyTo']).toBe('robin@test.com');
         expect(message['text']).toContain('2 out of 7');
         expect(message['text']).toContain('<b>Slow</b> link\nand  a long form');
         expect(message['text']).toContain('robin@test.com');

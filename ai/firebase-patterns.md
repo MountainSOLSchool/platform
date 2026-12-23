@@ -142,6 +142,16 @@ Cloud Functions are located in `/libs/firebase/enrollment-functions/*/src/lib/`.
 - CORS is applied automatically
 - Return consistent response shapes with `success` boolean
 
+### Grouping Endpoints
+
+Every deployed function makes releases slower, so endpoints that belong together can share one. `Functions.router` puts them behind one address: `discounts/getDiscount` is the route `getDiscount` of the function `discounts` (`libs/firebase/enrollment-functions/discounts/`).
+
+- **Each route is a normal endpoint** made with `Functions.endpoint`, and still checks access, App Check and limits itself. One without access doesn't compile. The access tests cover every route.
+- **Callers use the longer name**: `declareFunction(this.#functions, 'discounts/getDiscount')`. Nothing else changes.
+- **Shared by all routes**: memory, time limit and secrets. Keep an endpoint on its own if it needs different ones, or if it takes payments.
+- **Moving existing endpoints**: export the old functions too for one release, since open tabs still call them. Removing the export doesn't delete a function; that's done by hand, with David's OK.
+- **This is a trial.** The staff Checks page uses one too (`checks`). Others can stay as they are until it has proven itself.
+
 ### Endpoint Access
 
 Every endpoint declares exactly one of these. The builder checks it before the handler runs, so handlers never send a 403 for identity or role themselves.
@@ -248,6 +258,8 @@ Always use server timestamps for consistency via `FieldValue.serverTimestamp()`.
 
 `availableEnrollmentClasses`, `classesBySemester`, `classes` and `classGroups` answer anyone. They must pass every class through `_toPublicClass()` / `_toPublicGroup()`, which list the allowed fields one by one. Never add anything that identifies a student. `classes` also includes `studentIds` when an admin asks, for recording completed units in the student portal.
 
+`classPages` serves web pages, so it's a plain `onRequest`: `Functions.endpoint` refuses visitors without an `Origin`. It declares its `access` by hand for the access tests, and Hosting caches its pages. `firebase.json` header rules replace a function's headers on 200s only (the emulator does it on every answer), so `/our-classes` has its own rule after the `no-store` one, and errors keep the function's `no-store`. Reference: `libs/firebase/enrollment-functions/class-pages/src/lib/class-pages.ts`.
+
 **Reference**: `libs/firebase/enrollment-functions/shared/src/lib/_toPublicClass.ts`, tested in `apps/functions-integration-tests/src/tests/public-class-fields.spec.ts`
 
 ## The New Enrollment Switch
@@ -312,6 +324,8 @@ Emails are sent by writing to the `mail` collection. The `PaymentHandler` does t
 - `message.from` - Sender (must be verified in SendGrid/Firebase)
 - `message.html` - HTML version
 - `message.text` - Plain text version
+
+**Limiting how often someone can send one**: number the documents per person and day and use `create()`, so the emails are their own counter. See `emailStaff` in `libs/firebase/enrollment-functions/send-enrollment-comment/src/lib/send-enrollment-comment.ts`.
 
 ### Email Strategy Pattern
 

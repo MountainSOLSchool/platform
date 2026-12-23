@@ -8,7 +8,7 @@ import {
 } from '@angular/core';
 
 import { FormsModule } from '@angular/forms';
-import { Router, ActivatedRoute } from '@angular/router';
+import { Router, ActivatedRoute, RouterLink } from '@angular/router';
 import { toSignal, rxResource } from '@angular/core/rxjs-interop';
 import { map, pipe, filter, tap, switchMap, catchError, of } from 'rxjs';
 import { rxMethod } from '@ngrx/signals/rxjs-interop';
@@ -39,6 +39,7 @@ const DISCOUNT_TYPES: { value: DiscountType; label: string }[] = [
     { value: 'classes-percent', label: 'Percentage Off Specific Classes' },
     { value: 'free-classes', label: 'Free Classes' },
     { value: 'buy-x-class-type-percent', label: 'Buy X Class Type, Get % Off' },
+    { value: 'pay-by-check', label: 'Pay by Check' },
 ];
 
 @Component({
@@ -56,6 +57,7 @@ const DISCOUNT_TYPES: { value: DiscountType; label: string }[] = [
         MatProgressSpinnerModule,
         MatDatepickerModule,
         MatNativeDateModule,
+        RouterLink,
     ],
     template: `
         <div class="page-container">
@@ -110,6 +112,15 @@ const DISCOUNT_TYPES: { value: DiscountType; label: string }[] = [
                         </div>
 
                         <div class="type-fields">
+                            @if (type() === 'pay-by-check') {
+                                <p>
+                                    Takes nothing off. Families who type this
+                                    code can pay by check in the new enrollment,
+                                    and what they owe shows on the
+                                    <a routerLink="/admin/checks">Checks</a>
+                                    page.
+                                </p>
+                            }
                             @if (showAmount()) {
                                 <mat-form-field appearance="outline">
                                     <mat-label>Amount ($)</mat-label>

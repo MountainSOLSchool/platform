@@ -1,3 +1,5 @@
+import type { PaymentMethod } from '@sol/payments/domain';
+
 export const baseEmailStyles = `
     body { font-family: Arial, sans-serif; line-height: 1.6; color: #333; max-width: 600px; margin: 0 auto; }
     .header { background: linear-gradient(135deg, #667eea 0%, #764ba2 100%); color: white; padding: 30px 20px; text-align: center; }
@@ -20,9 +22,15 @@ export function formatDate(date: Date = new Date()): string {
     });
 }
 
-export function formatPaymentMethod(method: 'venmo' | 'card'): string {
-    return method === 'venmo' ? 'Venmo' : 'Credit Card';
-}
+const PAYMENT_METHOD_NAMES: Record<PaymentMethod, string> = {
+    card: 'Credit Card',
+    venmo: 'Venmo',
+    apple_pay: 'Apple Pay',
+    google_pay: 'Google Pay',
+};
+
+export const formatPaymentMethod = (method: PaymentMethod): string =>
+    PAYMENT_METHOD_NAMES[method];
 
 export function escapeHtml(value: string): string {
     return value

@@ -161,7 +161,8 @@ describe('StudentInfoTableViewComponent', () => {
             firstButton.nativeElement.click();
             expect(spy).toHaveBeenCalledTimes(1);
             expect(spy).toHaveBeenCalledWith(
-                expect.objectContaining({ id: 'a', firstName: 'Ada' })
+                // Hopper comes before Lovelace.
+                expect.objectContaining({ firstName: 'Grace' })
             );
         });
 

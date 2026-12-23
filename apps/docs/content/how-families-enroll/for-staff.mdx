@@ -1,0 +1,95 @@
+---
+title: Emails, signatures & refunds
+---
+
+# Emails, signatures & refunds
+
+What happens behind an enrollment, and what you may need to do.
+
+## Emails families get
+
+| Email | When |
+| --- | --- |
+| **Your signed permissions for …** | Right after signing. It has the exact text they agreed to. |
+| **Class confirmation for …** | After paying, one for each child, with that child's receipt and an **Add a class** button. On a sliding scale, the receipt shows the amount the parent chose. For a [check](/enrollment-discounts/checks), it says what's due instead. |
+| **A reminder about your check** | Only when you click **Send reminder** on the Checks page. |
+
+You choose what else the confirmation says under
+[Confirmation email](/semester-setup/email-content).
+
+The **Add a class** button is safe to forward: it never signs anyone in.
+
+## Emails staff get
+
+If an enrollment stops partway, **info@mountainsol.org** gets an email the next
+morning. It names the family and says what to do.
+
+| Subject | What to do |
+| --- | --- |
+| **Action needed: a family paid but may not be enrolled** | Look for the child under [Enrollments](/enrollment-discounts). If they aren't there, contact **david@mountainsol.org** about enrolling them or refunding the payment. |
+| **Action needed: an enrolled child may be missing from a class** | Compare the enrollment with the [class rosters](/students-rosters/reports). If the child is missing, contact **david@mountainsol.org**. |
+| **An enrollment stopped before it was finished** | They weren't charged. Check whether they enrolled on another try. If not, they may want help. |
+
+### Comments from parents
+
+After enrolling, parents can rate how easy it was from 1 to 7. If they choose 4 or
+lower, they can also write what made it hard. That arrives at
+**info@mountainsol.org** as **A parent said what made enrolling hard**, with their
+score. Replying writes back to the parent.
+
+## Several children, one payment
+
+A family pays once, but **each child has their own enrollment**. So on the
+[Enrollments](/enrollment-discounts) screen you'll see one row per child, with
+that child's share of the total. The **Paid With** column names the other children
+the same payment was for. Rosters and info sheets work as they always have.
+
+### The multi-class discount
+
+Classes for brothers and sisters **count together** when they enroll at the same
+time. With *10% off 2 or more classes*, two children in one class each both get
+10% off. A child with no qualifying class doesn't share in it. Classes added later
+count on their own.
+
+### Refunding one child
+
+**Revoke & Refund** works on one child at a time. The suggested amount is what was
+paid for them, and the other children keep their enrollment and their discount.
+You can change the amount before confirming. To cancel the whole family, do each
+child.
+
+> **Wait about two days after the payment.** Until then, part of a payment can't be
+> refunded. If you try sooner, a red message says it's too soon, that nothing was
+> refunded, and that the child is still enrolled. Try again once two days have
+> passed.
+
+## Changing the permissions
+
+Open **Permissions** from the admin menu to edit the medical and liability
+releases. Ask a lawyer to review any change first.
+
+1. Edit the **Title** or the **Full text**. Leave a blank line between paragraphs.
+2. Click **Publish new version**, then **Yes, publish**.
+
+- Parents who are partway through enrolling have to read and sign the new version.
+- Anyone who already signed keeps the wording they signed.
+- Publishing can't be undone, only replaced by another version.
+
+The older enrollment pages keep their own wording.
+
+## What you control on the enrollment pages
+
+| What parents see | Where you change it |
+| --- | --- |
+| Classes, prices, sliding scale and add-ons | [Creating & editing a class](/class-management/creating-a-class) |
+| Which semesters are open | [Semesters](/semester-setup) |
+| Banners above the classes | [Enrollment messages](/semester-setup/enrollment-messages) |
+| The box about the semester | [Info panel](/semester-setup/info-panel) |
+| Discounts | [Discounts](/enrollment-discounts/discounts) |
+
+{/*
+  Doc-maintainer notes (not shown to readers):
+  - Staff emails: check-unfinished-checkouts/src/lib/alert-staff.ts (daily, 8am Eastern).
+  - Shared discount and refunds: _priceCheckout.ts, preview-partial-revoke.ts (#433).
+  - Permissions: /admin/permissions (libs/angular/admin/permissions).
+*/}
