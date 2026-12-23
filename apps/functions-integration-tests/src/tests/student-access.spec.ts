@@ -9,6 +9,7 @@ import {
     setFirestoreDoc,
 } from '../utils';
 import type { TestUser } from '../utils';
+import type { GetFamilyResponse } from '@sol/ts/firebase/api-types';
 
 const SEMESTER_ID = 'student-access-semester';
 const CLASS_ID = 'student-access-class';
@@ -85,6 +86,7 @@ describe('Access to a student', () => {
             studentId: STUDENT_ID,
             status: 'enrolled',
             classes: [],
+            finalCost: 10,
             timestamp: daysFromNow(-1),
         });
         await setFirestoreDoc('enrollment', 'strangers-enrollment', {
@@ -147,6 +149,94 @@ describe('Access to a student', () => {
             ).toBeUndefined();
         }
     );
+
+    describe('after staff cancel the enrollment', () => {
+        let admin: TestUser;
+
+        const canSee = async ({ idToken }: TestUser) => {
+            const { status } = await callFunction({
+                functionName: 'getMyStudent',
+                data: { studentId: STUDENT_ID },
+                idToken,
+            });
+            const { data } = await callFunction<void, GetFamilyResponse>({
+                functionName: 'getFamily',
+                idToken,
+            });
+            const isListed = data!.children.some(({ id }) => id === STUDENT_ID);
+            expect(status).toBe(isListed ? 200 : 403);
+            return isListed;
+        };
+        const cancel = async (enrollmentId: string, choice: object = {}) => {
+            const { status } = await callFunction({
+                functionName: 'revokeEnrollment',
+                data: { enrollmentId, ...choice },
+                idToken: admin.idToken,
+            });
+            expect(status).toBe(200);
+        };
+        const alsoEnroll = (id: string, { uid }: TestUser, fields = {}) =>
+            setFirestoreDoc('enrollment', id, {
+                userId: uid,
+                studentId: STUDENT_ID,
+                status: 'enrolled',
+                classes: [],
+                finalCost: 10,
+                timestamp: daysFromNow(-400),
+                ...fields,
+            });
+
+        beforeEach(async () => {
+            await setFirestoreDoc('config', 'newEnrollment', { isOpen: true });
+            admin = await createTestUser('admin@test.com', 'password123');
+            await setFirestoreDoc('admins', admin.uid, { userId: admin.uid });
+            expect(await canSee(parent)).toBe(true);
+        });
+
+        it('the family keeps the child, and a stranger still sees nothing', async () => {
+            await cancel('parents-enrollment');
+            expect(await canSee(parent)).toBe(true);
+            expect(await canSee(stranger)).toBe(false);
+        });
+
+        it('an account loses the child when staff say so', async () => {
+            await cancel('parents-enrollment', { removesAccess: true });
+            expect(await canSee(parent)).toBe(false);
+        });
+
+        it('that covers its other enrollments of the child, before and after', async () => {
+            await alsoEnroll('older', parent);
+            await cancel('parents-enrollment', { removesAccess: true });
+            expect(await canSee(parent)).toBe(false);
+            await cancel('older');
+            expect(await canSee(parent)).toBe(false);
+        });
+
+        it('and leaves another account of the family alone', async () => {
+            await alsoEnroll('by-the-other-parent', stranger);
+            await cancel('parents-enrollment', { removesAccess: true });
+            expect(await canSee(parent)).toBe(false);
+            expect(await canSee(stranger)).toBe(true);
+        });
+
+        it('one cancelled before staff had the choice gives no access', async () => {
+            await alsoEnroll('parents-enrollment', parent, {
+                status: 'revoked',
+            });
+            expect(await canSee(parent)).toBe(false);
+        });
+
+        it.each(['pending', 'failed'])(
+            'one that is %s gives no access either',
+            async (status) => {
+                await alsoEnroll('strangers-try', stranger, {
+                    status,
+                    childAccess: 'kept',
+                });
+                expect(await canSee(stranger)).toBe(false);
+            }
+        );
+    });
 
     it('still lets the family enroll and update their own student', async () => {
         const { status } = await callFunction({

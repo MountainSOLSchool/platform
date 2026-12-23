@@ -48,7 +48,12 @@ In the **Revoke Enrollment** dialog:
 3. **Adjust if needed.** The refund amount is an editable field — you can change it
    before confirming (useful when the refund should differ from the automatic
    amount).
-4. Click **Revoke & Refund** to process, or **Cancel** to back out. The button is
+4. **Decide who keeps the child.** When you cancel every class, a tick box offers to
+   **also remove this account's access** to the child. Leave it off for an ordinary
+   cancellation. Turn it on if the account shouldn't see the child's details, such as
+   when the wrong person enrolled them. It covers everything that account enrolled the
+   child in. To give access back, contact **david@mountainsol.org**.
+5. Click **Revoke & Refund** to process, or **Cancel** to back out. The button is
    disabled until at least one class is selected and the amount has finished
    calculating.
 
@@ -70,7 +75,7 @@ Close it with **Dismiss**.
   - Route: /admin/enrollments. Component: EnrollmentsComponent.
   - Revoke dialog: per-class checkboxes; previewPartialRevoke gives suggested refund;
     refundAmount editable; full vs partial messaging; revokeEnrollment(enrollmentId,
-    classIdsToRevoke, refundAmount).
+    classIdsToRevoke, refundAmount, removesAccess). Access: AuthUtility.getUserStudentIds.
   - Error copy mentions Braintree/unsettled txns — softened here to "verify / contact david".
   - Source: libs/angular/admin/enrollments/.
 */}
