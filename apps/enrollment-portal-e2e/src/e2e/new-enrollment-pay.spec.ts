@@ -320,6 +320,14 @@ test.describe('New enrollment: review and pay', () => {
             expect.objectContaining({ finalCost: 100, transactionId: '' }),
         ]);
 
+        await page.getByRole('link', { name: 'See my enrollments' }).click();
+        const payment = page.locator('sol-family-payment').first();
+        await expect(payment).toContainText('$200');
+        await expect(payment).toContainText('Check due');
+        await payment.locator('summary').click();
+        await expect(payment).toContainText("haven't received your check yet");
+        await expect(payment).not.toContainText('Paid by check');
+
         const office = await browser.newContext({
             viewport: { width: 390, height: 844 },
         });
@@ -355,6 +363,10 @@ test.describe('New enrollment: review and pay', () => {
             `Recorded by ${E2E_USERS.admin.email}`
         );
         await office.close();
+        await page.reload();
+        await payment.locator('summary').click();
+        await expect(payment).toContainText('Paid by check, received');
+        await expect(payment).not.toContainText('Check due');
     });
 
     test('brothers and sisters in one class reach the discount together', async ({
