@@ -12,7 +12,6 @@ import {
     provideBrowserGlobalErrorListeners,
 } from '@angular/core';
 import { bootstrapApplication, BrowserModule } from '@angular/platform-browser';
-import { provideAnimations } from '@angular/platform-browser/animations';
 import { provideRouter, withNavigationErrorHandler } from '@angular/router';
 import { provideEffects } from '@ngrx/effects';
 import { provideStore } from '@ngrx/store';
@@ -50,7 +49,6 @@ const getPortalApp = () => {
 bootstrapApplication(AppComponent, {
     providers: [
         importProvidersFrom(BrowserModule),
-        provideAnimations(),
         ...environment.devProviders,
         // Errors outside Angular reach the error handler too.
         provideBrowserGlobalErrorListeners(),

@@ -340,9 +340,10 @@ test.describe('New enrollment: review and pay', () => {
             .getByRole('navigation', { name: 'Staff' })
             .getByRole('button', { name: 'Menu' })
             .click();
+        // The dashboard has the same link, behind the menu.
         await staff
+            .locator('sol-admin-drawer-nav')
             .getByRole('link', { name: 'Checks', exact: true })
-            .last()
             .click();
         await expect(staff).toHaveURL(/\/admin\/checks$/);
         const card = staff
