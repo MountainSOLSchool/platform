@@ -65,3 +65,17 @@ dd {
     gap: 0.75rem;
     margin-top: 0.5rem;
 }
+/* HeaderComponent's staff bar, and its side menu on wide screens. */
+@media (max-width: 619.98px) {
+    .save-bar {
+        bottom: 61px;
+    }
+    sol-give-backs {
+        padding-bottom: 9rem;
+    }
+}
+@media (min-width: 1100px) {
+    .save-bar {
+        left: 260px;
+    }
+}

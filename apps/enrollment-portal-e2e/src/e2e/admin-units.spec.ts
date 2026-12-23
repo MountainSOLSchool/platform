@@ -5,7 +5,7 @@ import {
     setFirestoreDoc,
 } from '../support/emulator';
 import { EnrollmentPage } from '../support/enrollment-page';
-import { SEED, seedClass } from '../support/seed';
+import { seedClass } from '../support/seed';
 import { E2E_USERS } from '../support/test-users';
 
 const STUDENT = { id: 'e2e-units-student', name: 'Wren Unitson' };
@@ -98,7 +98,14 @@ test.describe('Student units', () => {
             page.getByLabel('Student', { exact: true })
         ).toBeDisabled();
         await expect(page.getByText('1 change to save')).toBeVisible();
-        await page.setViewportSize({ width: 375, height: 400 });
+        // The save bar leaves the menus alone, whichever one there is.
+        const lastLink = page.locator('sol-admin-drawer-nav a').last();
+        await lastLink.click({ trial: true });
+        await page.setViewportSize({ width: 375, height: 500 });
+        await page
+            .locator('sol-staff-bar')
+            .getByRole('button', { name: 'Menu' })
+            .click({ trial: true });
         await page.getByRole('heading', { level: 1 }).scrollIntoViewIfNeeded();
         await expect(
             page.getByRole('button', { name: 'Save', exact: true })
