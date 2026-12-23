@@ -7,7 +7,7 @@ import {
     signal,
     viewChild,
 } from '@angular/core';
-import { rxResource } from '@angular/core/rxjs-interop';
+import { rxResource, toObservable } from '@angular/core/rxjs-interop';
 import { MatButton } from '@angular/material/button';
 import { MatFormField, MatLabel } from '@angular/material/form-field';
 import { MatInput } from '@angular/material/input';
@@ -23,7 +23,7 @@ import type {
     PriceCheckoutRequest,
     PriceCheckoutResponse,
 } from '@sol/ts/firebase/api-types';
-import { firstValueFrom } from 'rxjs';
+import { filter, firstValueFrom, of, timeout } from 'rxjs';
 import { money } from '../describe-class';
 import { DetailsLoadingComponent } from '../details/details-loading.component';
 import { FamilyStore } from '../details/family.store';
@@ -31,6 +31,10 @@ import { EnrollStore } from '../enroll.store';
 import { EnrollSteps } from '../enroll-steps';
 import { describePrice, signedMoney } from './order';
 import { Explanation, explainRefusal, mayHavePaid } from './refusals';
+
+const LONGEST_CARD_WAIT_MS = 15_000;
+/** Braintree takes this long to notice a tap on a saved card. */
+const SAVED_CARD_TAP_MS = 500;
 
 /** One page to check everything, and one payment for every child. */
 @Component({
@@ -67,7 +71,7 @@ export class PayComponent {
             this.enroll.catalog.hasValue() && !this.before()
                 ? {
                       children: this.children(),
-                      discountCodes: this.codes(),
+                      discountCodes: this.enroll.codes(),
                   }
                 : undefined,
         // Compared by content, so the same order isn't priced again.
@@ -109,11 +113,10 @@ export class PayComponent {
         });
     });
 
-    protected readonly isAddingCode = signal(false);
-    protected readonly codes = signal<Array<string>>([]);
+    protected readonly isAddingCode = signal(this.enroll.codes().length > 0);
     protected readonly codeNotes = computed(() => {
         const price = this.price.hasValue() ? this.price.value() : undefined;
-        return this.codes().map((code) => {
+        return this.enroll.codes().map((code) => {
             const found = (price?.children ?? []).flatMap(({ discounts }) =>
                 discounts.filter((discount) => discount.code === code)
             );
@@ -132,6 +135,8 @@ export class PayComponent {
 
     protected readonly paymentMethod =
         signal<CheckoutRequest['paymentMethod']>(undefined);
+    private readonly paymentMethodChanges = toObservable(this.paymentMethod);
+    private readonly collector = viewChild(PaymentCollectorComponent);
     /** Payment details can be used once, so a new try starts them over. */
     protected readonly attempt = signal(0);
     protected readonly isPaying = signal(false);
@@ -148,25 +153,21 @@ export class PayComponent {
     protected addCode(event: Event, box: HTMLInputElement): void {
         event.preventDefault();
         const code = box.value.trim().toUpperCase();
-        if (code && !this.codes().includes(code)) {
-            this.codes.update((codes) => [...codes, code]);
-        }
+        if (code) this.enroll.addCode(code);
         box.value = '';
     }
 
-    protected removeCode(code: string): void {
-        this.codes.update((codes) => codes.filter((other) => other !== code));
-    }
-
     protected async pay(): Promise<void> {
+        if (this.isPaying()) return;
+        if (!this.paymentMethod()) await this.waitForCard();
         const order = this.order();
         const total = this.total();
-        if (this.isPaying() || !order || total === undefined) return;
+        if (!order || total === undefined) return;
         const paymentMethod = total > 0 ? this.paymentMethod() : undefined;
         if (total > 0 && !paymentMethod) {
             this.explain({
                 title: 'Choose how to pay',
-                text: 'Fill in a card, or pick another way to pay, above the button.',
+                text: 'Under "Pay with", tap your card if it\'s shown, or fill in a new one.',
             });
             return;
         }
@@ -192,6 +193,26 @@ export class PayComponent {
         } else {
             this.refused(answer.refused);
         }
+    }
+
+    /** Tapping Pay right after the last digit is quicker than Braintree. */
+    private async waitForCard(): Promise<void> {
+        const collector = this.collector();
+        if (!collector) return;
+        this.problem.set(undefined);
+        this.isPaying.set(true);
+        await firstValueFrom(
+            this.paymentMethodChanges.pipe(
+                filter(Boolean),
+                timeout({
+                    first: collector.hasDetails()
+                        ? LONGEST_CARD_WAIT_MS
+                        : SAVED_CARD_TAP_MS,
+                    with: () => of(null),
+                })
+            )
+        );
+        this.isPaying.set(false);
     }
 
     private async finish(enrolled: {

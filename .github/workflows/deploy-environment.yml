@@ -84,7 +84,9 @@ jobs:
                   npx tsx tools/release.ts plan "${args[@]}"
 
             - name: Build the portal
-              run: npx nx run enrollment-portal:build:${{ inputs.portal_configuration }} --outputPath="public"
+              run: |
+                  npx nx run enrollment-portal:build:${{ inputs.portal_configuration }}
+                  mv dist/apps/enrollment-portal public
 
             # firebase.json deploys functions from ".", so the built package.json
             # must replace the root one. A second copy keeps the repo's own

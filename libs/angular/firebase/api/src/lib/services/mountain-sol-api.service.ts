@@ -305,7 +305,7 @@ export class MountainSolApiService {
 
     readonly getDiscounts = declareFunction<void, GetDiscountsResponse>(
         this.#functions,
-        'getDiscounts'
+        'discounts/getDiscounts'
     );
 
     readonly getPaymentCategories = declareFunction<
@@ -331,22 +331,22 @@ export class MountainSolApiService {
     readonly getDiscount = declareFunction<
         GetDiscountRequest,
         GetDiscountResponse
-    >(this.#functions, 'getDiscount');
+    >(this.#functions, 'discounts/getDiscount');
 
     readonly createDiscount = declareFunction<
         CreateDiscountRequest,
         CreateDiscountResponse
-    >(this.#functions, 'createDiscount');
+    >(this.#functions, 'discounts/createDiscount');
 
     readonly updateDiscount = declareFunction<
         UpdateDiscountRequest,
         UpdateDiscountResponse
-    >(this.#functions, 'updateDiscount');
+    >(this.#functions, 'discounts/updateDiscount');
 
     readonly deleteDiscount = declareFunction<
         DeleteDiscountRequest,
         DeleteDiscountResponse
-    >(this.#functions, 'deleteDiscount');
+    >(this.#functions, 'discounts/deleteDiscount');
 
     readonly getActiveMultiClassDiscount = declareFunction<
         void,

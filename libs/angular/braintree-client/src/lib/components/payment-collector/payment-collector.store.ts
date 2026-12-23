@@ -19,6 +19,13 @@ import {
 import { dataCollector, client } from 'braintree-web';
 import { PaymentService } from '../../services/payment.service';
 
+/** As Braintree decides it: an iPad says it's a Mac, but one with touch. */
+const isComputer = () => {
+    const { userAgent } = navigator;
+    const isIpad = /mac/i.test(userAgent) && 'ontouchend' in document;
+    return !/android|iphone|ipad|ipod/i.test(userAgent) && !isIpad;
+};
+
 @Injectable()
 export class PaymentCollectorStore extends ComponentStore<{
     deviceData: string | undefined;
@@ -161,8 +168,13 @@ export class PaymentCollectorStore extends ComponentStore<{
                                     allowNewBrowserTab: false,
                                     allowDesktopWebLogin: true,
                                     mobileWebFallBack: true,
-                                    allowDesktop: true,
                                     allowWebviews: true,
+                                    // Without it, Braintree covers the page on
+                                    // a computer and then never opens Venmo.
+                                    // Phones pay in the app and don't need it.
+                                    ...(isComputer() && {
+                                        paymentMethodUsage: 'single_use',
+                                    }),
                                 };
 
                                 dropInOptions.venmo = venmoConfig;
@@ -253,6 +265,11 @@ export class PaymentCollectorStore extends ComponentStore<{
             tap(() => this.get().dropInInstance?.clearSelectedPaymentMethod())
         );
     });
+
+    /** Filled in, though Braintree may still be turning it into a payment. */
+    hasDetails(): boolean {
+        return !!this.get().dropInInstance?.isPaymentMethodRequestable();
+    }
 
     selectPaymentMethod(): Observable<
         | {

@@ -552,8 +552,10 @@ export async function seedSiblings(
         await setFirestoreDoc('enrollment', `enrollment-${studentId}`, {
             userId: uid,
             studentId,
+            studentName: 'Earlier Enrollment',
             status: 'enrolled',
             classes: [],
+            discounts: [],
             timestamp: new FirestoreTimestamp(new Date(0)),
         });
     }

@@ -137,15 +137,7 @@
                 },
                 "defaultConfiguration": "development"
             }
-        ],
-        "@angular-devkit/build-angular:browser": {
-            "options": {
-                "allowedCommonJsDependencies": [
-                    "braintree-web",
-                    "braintree-web-drop-in"
-                ]
-            }
-        }
+        ]
     },
     "namedInputs": {
         "default": ["{projectRoot}/**/*", "sharedGlobals"],
@@ -221,6 +213,7 @@
                 "libs/angular/request/**/*",
                 "libs/angular/skeleton/**/*",
                 "libs/angular/toast/**/*",
+                "libs/angular/error-reports/**/*",
                 "libs/angular/usage-counts/**/*",
                 "libs/firebase/braintree/**/*",
                 "libs/firebase/classes/class-enrollment-repository/**/*",

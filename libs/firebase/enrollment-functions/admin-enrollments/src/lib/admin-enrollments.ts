@@ -16,10 +16,27 @@ export const adminEnrollments = Functions.endpoint
             classNames: classRefsOf(enrollment).map(
                 ({ id }) => classNamesById.get(id) ?? id
             ),
+            paidTogetherWith: sharingPaymentWith(enrollment, enrollments).map(
+                ({ studentName }) => studentName
+            ),
         }));
 
         response.send(enriched);
     });
+
+/** The same rule as `ClassEnrollmentRepository.isPaymentShared`. */
+const sharingPaymentWith = (
+    { id, checkoutId, transactionId }: SemesterEnrollment,
+    enrollments: Array<SemesterEnrollment>
+) =>
+    checkoutId && transactionId
+        ? enrollments.filter(
+              (other) =>
+                  other.id !== id &&
+                  other.checkoutId === checkoutId &&
+                  other.transactionId === transactionId
+          )
+        : [];
 
 function classRefsOf(
     enrollment: SemesterEnrollment

@@ -17,6 +17,7 @@ import {
     FirestoreTimestamp,
     getFirestoreDoc,
     listFirestoreDocs,
+    sendEnrollmentEmail,
     setFirestoreDoc,
     setUpReadyFamily,
 } from '../utils';
@@ -527,6 +528,21 @@ describe('Checkout', () => {
             expect(await pay({ children, expectedTotal: 65 })).toHaveProperty(
                 'enrolled'
             );
+            const [{ id, data }] = await listFirestoreDocs('enrollment');
+            sendEnrollmentEmail(id, data);
+            const receipt = (await listFirestoreDocs('mail'))
+                .map(
+                    ({ data }) =>
+                        data['message'] as { messageId?: string; text: string }
+                )
+                .find(({ messageId }) =>
+                    messageId?.includes(`enrollment-${id}.`)
+                )?.text;
+            expect(receipt).toContain('Base registration: $60.00');
+            expect(receipt).toContain('+ Early: +$5.00');
+            expect(receipt).toContain('Total: $65.00');
+            expect(receipt).not.toContain('Other Adjustments');
+
             const slide = await getFirestoreDoc(CLASSES, 'slide');
             expect(slide?.['additional_options']).toMatchObject([
                 {

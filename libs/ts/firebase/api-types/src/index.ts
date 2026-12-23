@@ -85,6 +85,7 @@ export type {
 export type {
     RevokeEnrollmentRequest,
     RevokeEnrollmentResponse,
+    RevokeRefusal,
     PreviewPartialRevokeRequest,
     PreviewPartialRevokeResponse,
 } from './lib/enrollment.types';
@@ -143,12 +144,15 @@ export type {
 } from './lib/checkout.types';
 
 // Family (shared details for all of a parent's children)
+export { LONGEST_ENROLLMENT_COMMENT } from './lib/family.types';
 export type {
     GetFamilyResponse,
     GetNewEnrollmentStatusResponse,
     GetPermissionsResponse,
     PublishPermissionRequest,
     PublishPermissionResponse,
+    SendEnrollmentCommentRequest,
+    SendEnrollmentCommentResponse,
     RefusedAnswers,
     RemoveChildRequest,
     SaveChildRequest,
@@ -159,3 +163,4 @@ export type {
     SignPermissionsRequest,
     SignPermissionsResponse,
 } from './lib/family.types';
+export * from './lib/browser-error.types';

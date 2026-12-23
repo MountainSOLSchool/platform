@@ -5,6 +5,7 @@ import { Semester } from '@sol/firebase/classes/semester';
 import type {
     RevokeEnrollmentRequest,
     RevokeEnrollmentResponse,
+    RevokeRefusal,
 } from '@sol/ts/firebase/api-types';
 
 export const revokeEnrollment = Functions.endpoint
@@ -15,6 +16,11 @@ export const revokeEnrollment = Functions.endpoint
         async (request, response, secrets, strings) => {
             const { enrollmentId, classIdsToRevoke, refundAmount } =
                 request.body.data;
+            // A 200, because callable errors don't carry details to the page.
+            const refuse = (refused: RevokeRefusal) => {
+                const answer: RevokeEnrollmentResponse = { refused };
+                response.send(answer);
+            };
 
             if (!enrollmentId) {
                 response
@@ -63,9 +69,7 @@ export const revokeEnrollment = Functions.endpoint
             }
 
             if (!(await ClassEnrollmentRepository.startRefund(enrollmentId))) {
-                response.status(409).send({
-                    error: 'This enrollment is already being revoked. Reload the page to see the result.',
-                });
+                refuse({ reason: 'underWay' });
                 return;
             }
 
@@ -99,13 +103,17 @@ export const revokeEnrollment = Functions.endpoint
                     const isSettlementIssue = details.some((d) =>
                         d.toLowerCase().includes('settled')
                     );
-                    response.status(400).send({
-                        error: !isSettlementIssue
-                            ? 'Refund failed: ' + details.join('; ')
-                            : isShared
-                              ? 'This payment also paid for another child, so part of it can only be refunded once it settles, usually within two days. Please try again then.'
-                              : 'Transaction has not settled yet. Partial refunds require a settled transaction. Please try again later or use a full revocation (void).',
-                    });
+                    refuse(
+                        isSettlementIssue
+                            ? {
+                                  reason: 'notSettled',
+                                  isPaymentShared: isShared,
+                              }
+                            : {
+                                  reason: 'refundDeclined',
+                                  details: details.join('; '),
+                              }
+                    );
                     return;
                 }
 

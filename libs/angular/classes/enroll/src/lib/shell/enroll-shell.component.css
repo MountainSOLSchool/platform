@@ -64,6 +64,9 @@ header {
     height: 36px;
     border-radius: 7px;
 }
+sol-program-tabs {
+    margin: 4px 0 14px;
+}
 .progress {
     display: flex;
     gap: 5px;
