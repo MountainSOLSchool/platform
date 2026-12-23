@@ -145,7 +145,7 @@ export const revokeEnrollment = Functions.endpoint
                 await ClassEnrollmentRepository.revoke(
                     enrollmentId,
                     refunded ? effectiveRefundAmount : 0,
-                    removesAccess ? 'removed' : 'kept'
+                    removesAccess === true ? 'removed' : 'kept'
                 );
             } else {
                 const remainingClasses = allClasses.filter(

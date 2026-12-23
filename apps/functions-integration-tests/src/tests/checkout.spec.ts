@@ -550,6 +550,28 @@ describe('Checkout', () => {
                     students: [expect.stringContaining(`students/${fern}`)],
                 },
             ]);
+
+            // A price typed into the database as text can't stop the email.
+            await seedClass('slide', {
+                additional_options: [
+                    {
+                        id: 'early',
+                        description: 'Early',
+                        cost: '5',
+                        students: [],
+                    },
+                ],
+            });
+            sendEnrollmentEmail('price-as-text', data);
+            const texts = (await listFirestoreDocs('mail')).map(
+                ({ data }) =>
+                    data['message'] as { messageId?: string; text: string }
+            );
+            expect(
+                texts.find(({ messageId }) =>
+                    messageId?.includes('enrollment-price-as-text.')
+                )?.text
+            ).toContain('+ Early: +$5.00');
         });
 
         it('puts options kept in their own collection on the roster too', async () => {
