@@ -154,7 +154,7 @@
                     ]
                 },
                 {
-                    "source": "!/our-classes{,/**}",
+                    "source": "/**",
                     "headers": [
                         {
                             "key": "Cache-Control",
@@ -163,11 +163,11 @@
                     ]
                 },
                 {
-                    "source": "/enroll{,/**}",
+                    "source": "/our-classes{,/**}",
                     "headers": [
                         {
                             "key": "Cache-Control",
-                            "value": "no-cache, no-store, must-revalidate"
+                            "value": "public, max-age=300, s-maxage=600"
                         }
                     ]
                 },

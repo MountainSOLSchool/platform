@@ -21,6 +21,7 @@ Each row is one enrollment:
 | **Classes** | The classes in the enrollment |
 | **Final Cost** | Total paid after any discounts |
 | **Paid With** | Other children the same payment was for. Only shown when there are any. |
+| **Check** | For families [paying by check](/enrollment-discounts/checks): when it's due, or when it was received. Only shown when there are any. |
 | **Status** | **Enrolled**, or **Revoked** (shown in red) |
 | **Discount columns** | If discounts were applied, each one's name and amount |
 
@@ -57,6 +58,15 @@ In the **Revoke Enrollment** dialog:
    disabled until at least one class is selected and the amount has finished
    calculating.
 
+### Enrollments paid by check
+
+Braintree can't refund a check, so the dialog says what to expect:
+
+- **Not received yet:** there's nothing to refund. The family owes less, or nothing
+  if you select every class. Brothers and sisters still owe their share.
+- **Already received:** return the money yourself. The amount you enter is only
+  recorded, here and on the Finance page.
+
 ### If a refund fails
 
 A red message at the top says what happened:
@@ -66,6 +76,7 @@ A red message at the top says what happened:
 | **It's too soon to refund** | Nothing was refunded. Part of a payment can only be refunded about two days after it was made. Try again then. |
 | **Braintree didn't accept the refund** | Nothing was refunded. The message gives the reason. If it isn't clear, contact **david@mountainsol.org**. |
 | **Someone is already revoking this enrollment** | Reload the page in a minute to see the result. |
+| **Someone just changed whether this check was received** | Nothing was revoked. Reload the page, then try again. |
 | **Revocation failed. The refund may not have been processed** | We can't tell if it went through, so don't simply retry: you could refund twice. Contact **david@mountainsol.org** first. |
 
 Close it with **Dismiss**.
@@ -75,7 +86,7 @@ Close it with **Dismiss**.
   - Route: /admin/enrollments. Component: EnrollmentsComponent.
   - Revoke dialog: per-class checkboxes; previewPartialRevoke gives suggested refund;
     refundAmount editable; full vs partial messaging; revokeEnrollment(enrollmentId,
-    classIdsToRevoke, refundAmount, removesAccess). Access: AuthUtility.getUserStudentIds.
+    classIdsToRevoke, refundAmount, removesAccess).
   - Error copy mentions Braintree/unsettled txns — softened here to "verify / contact david".
   - Source: libs/angular/admin/enrollments/.
 */}

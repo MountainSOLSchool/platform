@@ -1,3 +1,5 @@
+import type { CheckDue } from './check.types';
+
 /** What one child is taking. */
 export interface CheckoutChild {
     childId: string;
@@ -32,6 +34,8 @@ export interface PriceCheckoutResponse {
     total: number;
     /** In the order they were asked about. */
     children: Array<CheckoutPrice>;
+    /** Set when a code lets them pay this by check. */
+    check?: CheckDue & { code: string };
 }
 
 export interface CheckoutRequest extends PriceCheckoutRequest {
@@ -41,7 +45,9 @@ export interface CheckoutRequest extends PriceCheckoutRequest {
      */
     checkoutId: string;
     expectedTotal: number;
-    /** Not needed when there's nothing to pay. */
+    /** They were shown a check to send. The server decides if they may. */
+    isByCheck?: boolean;
+    /** Not needed when there's nothing to pay, or it's by check. */
     paymentMethod?: { nonce: string; deviceData: string };
 }
 
@@ -63,5 +69,5 @@ export type CheckoutRefusal =
     | { reason: 'unsure' };
 
 export type CheckoutResponse =
-    | { enrolled: { total: number; email: string } }
+    | { enrolled: { total: number; email: string; check?: CheckDue } }
     | { refused: CheckoutRefusal };

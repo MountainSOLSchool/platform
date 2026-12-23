@@ -18,6 +18,7 @@ The list links to each admin area. Here's what each one is, and where to read mo
 | --- | --- |
 | **Manage Classes** | Create, edit, copy, and bundle classes — see [Class Management](/class-management) |
 | **Enrollments** | View, revoke, and refund enrollments — see [Enrollment & Discounts](/enrollment-discounts) |
+| **Checks** | Who owes a check, and marking them received — see [Paying by check](/enrollment-discounts/checks) |
 | **Manage Discounts** | Create and manage discount codes — see [Enrollment & Discounts](/enrollment-discounts) |
 | **Student Info Sheets** | Look up student details, allergies, and health notes — see [Students & Rosters](/students-rosters) |
 | **Class Forms and Contacts** | Per-class rosters, printable forms, and email lists — see [Students & Rosters](/students-rosters) |
@@ -29,6 +30,16 @@ The list links to each admin area. Here's what each one is, and where to read mo
 
 > The **Medic program** has its own separate dashboard and isn't listed here —
 > see [Medic Admin](/medic).
+
+## Getting around
+
+- **On a phone**, the bar at the bottom of every staff page has **Classes**
+  (rosters and forms), **Students** (info sheets) and **Enrollments**. **Menu**
+  opens everything else.
+- **On a computer**, the full menu stays open at the side. In a narrow window, open
+  it with the menu button at the top.
+- From your account or the enrollment pages, tap **Staff** at the top on a phone.
+  In the new enrollment, choose **Admin Dashboard** in the account menu.
 
 ## The enrollment chart
 
@@ -54,7 +65,7 @@ first.
   - Source: apps/enrollment-portal/src/app/dashboard-component/
     (dashboard.component.ts + .html).
   - Quick-nav links: /admin/report (Class Forms and Contacts), /admin/students,
-    /admin/t-shirts, /admin/enrollments, /calendar/classes, /admin/classes/management,
+    /admin/t-shirts, /admin/enrollments, /admin/checks, /calendar/classes, /admin/classes/management,
     /admin/discounts, /admin/messages, /admin/finance, /admin/payment-categories.
   - Chart: radar of enrolledCount per class from the `classes` function for the
     selected semester; selector = getEnrollableSemesters(), defaults to first.

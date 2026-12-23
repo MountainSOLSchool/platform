@@ -78,13 +78,13 @@ describe('how long browsers keep a page', () => {
         expect(cachingOf(page)).toBe('no-cache, no-store, must-revalidate');
     });
 
-    // A rule here would replace the function's own header, errors included.
+    // Hosting's rules apply to 200s only, so errors keep the function's header.
     it.each([
         '/our-classes',
         '/our-classes/sitemap.xml',
         '/our-classes/winter2027/id/creek-walk',
-    ])('leaves %s to the function', (page) => {
-        expect(cachingOf(page)).toBeUndefined();
+    ])('keeps %s for ten minutes', (page) => {
+        expect(cachingOf(page)).toBe('public, max-age=300, s-maxage=600');
     });
 
     it('keeps scripts for an hour', () => {

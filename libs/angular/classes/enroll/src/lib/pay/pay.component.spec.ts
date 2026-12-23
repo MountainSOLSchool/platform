@@ -18,6 +18,7 @@ import {
 import type {
     CheckoutRequest,
     CheckoutResponse,
+    PriceCheckoutResponse,
 } from '@sol/ts/firebase/api-types';
 import { of } from 'rxjs';
 import { FamilyStore } from '../details/family.store';
@@ -67,12 +68,17 @@ class CardFormComponent {
 class WalletComponent {
     static isPaid: boolean | undefined;
     static sheetTotal: number | undefined;
+    static sheet: WalletComponent;
     readonly total = input<number>();
     readonly charge =
         input.required<(payment: object, total: number) => Promise<boolean>>();
     readonly disabled = input<boolean>();
 
-    protected async approve() {
+    constructor() {
+        WalletComponent.sheet = this;
+    }
+
+    async approve() {
         WalletComponent.isPaid = await this.charge()(
             { ...CARD, type: 'ApplePayCard' },
             WalletComponent.sheetTotal ?? this.total()!
@@ -92,6 +98,8 @@ const resource = <T>(value: T) => ({
 describe('PayComponent', () => {
     let answers: Array<CheckoutResponse>;
     let sent: Array<CheckoutRequest>;
+    let check: PriceCheckoutResponse['check'];
+    const codes = signal<Array<string>>([]);
     const finish = jest.fn();
 
     const setUp = async () => {
@@ -114,6 +122,7 @@ describe('PayComponent', () => {
                             }
                             return of({
                                 total: 100,
+                                check,
                                 children: [
                                     {
                                         total: 100,
@@ -150,7 +159,7 @@ describe('PayComponent', () => {
                             creek: { semesterId: 's', optionIds: [] },
                         }),
                         pickCount: signal(1),
-                        codes: signal([]),
+                        codes,
                         pickedClasses: signal([creek]),
                         semesters: signal([]),
                         multiClassDiscount: signal(undefined),
@@ -171,6 +180,7 @@ describe('PayComponent', () => {
             .spyOn(TestBed.inject(Router), 'navigate')
             .mockResolvedValue(true);
         await fixture.whenStable();
+        fixture.detectChanges();
         const page: HTMLElement = fixture.nativeElement;
         const tap = (text: string) => {
             fixture.detectChanges();
@@ -195,6 +205,8 @@ describe('PayComponent', () => {
         WalletComponent.isPaid = undefined;
         WalletComponent.sheetTotal = undefined;
         sent = [];
+        check = undefined;
+        codes.set([]);
         answers = [{ enrolled: { total: 100, email: 'robin@test.com' } }];
     });
 
@@ -259,6 +271,45 @@ describe('PayComponent', () => {
             expect.objectContaining({ paymentMethod: CARD }),
         ]);
         expect(finish).toHaveBeenCalled();
+    });
+
+    it('sends no card, and says so, when they pay by check', async () => {
+        check = {
+            code: 'MAILIT',
+            payTo: 'Sample School',
+            mailTo: 'PO Box 1',
+            dueOn: '2027-01-05',
+        };
+        const { page, click } = await setUp();
+        expect(page.querySelector('sol-payment-collector')).toBeNull();
+        expect(page.querySelector('sol-wallet-button')).toBeNull();
+        expect(page.textContent).toContain('Tuesday, January 5');
+        await click('Enroll and send a check');
+        expect(sent).toEqual([
+            expect.objectContaining({ expectedTotal: 100, isByCheck: true }),
+        ]);
+        expect(sent[0]).not.toHaveProperty('paymentMethod');
+        expect(finish).toHaveBeenCalled();
+    });
+
+    it('never charges a wallet once they can pay by check', async () => {
+        const { page, click } = await setUp();
+        check = {
+            code: 'MAILIT',
+            payTo: 'Sample School',
+            mailTo: 'PO Box 1',
+            dueOn: '2027-01-05',
+        };
+        codes.set(['MAILIT']);
+        await click('I have a discount code');
+        expect(page.querySelector('sol-wallet-button')).toBeNull();
+        // The sheet was already open.
+        await WalletComponent.sheet.approve();
+        expect(WalletComponent.isPaid).toBe(false);
+        expect(sent).toEqual([]);
+        await click('Enroll and send a check');
+        expect(sent).toEqual([expect.objectContaining({ isByCheck: true })]);
+        expect(sent[0]).not.toHaveProperty('paymentMethod');
     });
 
     it.each([
