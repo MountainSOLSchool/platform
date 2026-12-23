@@ -252,7 +252,7 @@ const DISCOUNT_TYPE_LABELS: Record<string, string> = {
                 font-size: 64px;
                 width: 64px;
                 height: 64px;
-                color: #ccc;
+                color: var(--sol-on-surface-variant);
             }
             .empty-state h2 {
                 font-size: 1.17em;
