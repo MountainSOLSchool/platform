@@ -38,7 +38,7 @@ import { MatIconModule } from '@angular/material/icon';
         } @else {
             <ng-content></ng-content>
         }`,
-    changeDetection: ChangeDetectionStrategy.Eager,
+    changeDetection: ChangeDetectionStrategy.OnPush,
     imports: [MatCardModule, MatButtonModule, MatIconModule],
 })
 export class AcknowledgeOutOfDateComponent {

@@ -37,6 +37,9 @@ test.describe('New enrollment: picking classes', () => {
         await expect(page).toHaveURL(/\/enroll\/classes$/);
 
         await enroll.remove(SEED.paidClassName);
+        await expect(
+            page.getByRole('button', { name: 'Continue' })
+        ).toHaveCount(0);
         await page.reload();
         await expect(enroll.cards().first()).toBeVisible();
         await expect(

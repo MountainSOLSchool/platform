@@ -85,7 +85,7 @@ export type ImageUploadState =
             }
         </div>
     `,
-    changeDetection: ChangeDetectionStrategy.Eager,
+    changeDetection: ChangeDetectionStrategy.OnPush,
     styles: [
         `
             .image-upload-container {

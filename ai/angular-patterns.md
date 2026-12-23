@@ -422,6 +422,10 @@ Keep validation simple and declarative.
 
 **Example**: `apps/enrollment-portal/src/app/donate-full.component.ts:556-568` (`canDonate`)
 
+### No zone.js
+
+The portal runs without `zone.js`: Angular redraws when a signal changes, an event in a template fires, or an `async` pipe emits, and at no other time. A plain field that's changed later, in a promise, timer or subscription, never shows. Keep anything a template shows in a signal. Unit tests run the same way (`setupZonelessTestEnv`), so `whenStable()` doesn't wait for a component's own promises.
+
 ### Template-Driven Inputs Feeding `computed()`
 
 `computed()` only tracks signals. If a `computed` reads a plain field that `[(ngModel)]` writes, it evaluates once and never recomputes. A common symptom is a Save button that stays disabled forever. Store form values in signals and bind them with `[ngModel]="x()" (ngModelChange)="x.set($event)"`. For checkbox lists, keep the selection in a `signal<Set<string>>`, bind each box with `[checked]`/`(change)`, and update it immutably. A `type="number"` input emits `null` when it's cleared, so type that signal `number | null`.

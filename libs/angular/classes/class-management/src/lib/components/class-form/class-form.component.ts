@@ -864,7 +864,7 @@ const WEEKDAY_OPTIONS = [
             </mat-card>
         </div>
     `,
-    changeDetection: ChangeDetectionStrategy.Eager,
+    changeDetection: ChangeDetectionStrategy.OnPush,
     styles: [
         `
             .form-container {

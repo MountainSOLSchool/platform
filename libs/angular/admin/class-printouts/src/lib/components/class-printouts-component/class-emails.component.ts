@@ -7,7 +7,7 @@ import { SolToastService } from '@sol/angular/toast';
 @Component({
     standalone: true,
     imports: [MatButtonModule, MatIconModule],
-    changeDetection: ChangeDetectionStrategy.Eager,
+    changeDetection: ChangeDetectionStrategy.OnPush,
     template: `
         <div style="min-width: min(400px, 80vw)">
             <div class="mt-2">
