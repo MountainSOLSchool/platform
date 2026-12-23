@@ -422,6 +422,12 @@ Keep validation simple and declarative.
 
 **Example**: `apps/enrollment-portal/src/app/donate-full.component.ts:556-568` (`canDonate`)
 
+### Template-Driven Inputs Feeding `computed()`
+
+`computed()` only tracks signals. If a `computed` reads a plain field that `[(ngModel)]` writes, it evaluates once and never recomputes. A common symptom is a Save button that stays disabled forever. Store form values in signals and bind them with `[ngModel]="x()" (ngModelChange)="x.set($event)"`. For checkbox lists, keep the selection in a `signal<Set<string>>`, bind each box with `[checked]`/`(change)`, and update it immutably. A `type="number"` input emits `null` when it's cleared, so type that signal `number | null`.
+
+**Example**: `libs/angular/classes/class-management/src/lib/components/class-group-list/class-group-form-dialog.component.ts` (spec alongside covers `canSave` turning true)
+
 ### Template Accessibility (lint-enforced)
 
 `nx.configs['flat/angular-template']` enables the `@angular-eslint/template/*` a11y rules (label-has-associated-control, click-events-have-key-events, interactive-supports-focus, elements-content, …), and `nx lint` fails on them. Fix the markup rather than disabling:

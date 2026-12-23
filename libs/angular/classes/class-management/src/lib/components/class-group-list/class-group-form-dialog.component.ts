@@ -1,10 +1,9 @@
 import {
+    ChangeDetectionStrategy,
     Component,
+    computed,
     inject,
     signal,
-    computed,
-    OnInit,
-    ChangeDetectionStrategy,
 } from '@angular/core';
 
 import { FormsModule } from '@angular/forms';
@@ -20,13 +19,6 @@ import { MatCheckboxModule } from '@angular/material/checkbox';
 import { MatIconModule } from '@angular/material/icon';
 
 import { MountainSolApiService } from '@sol/angular/firebase/api';
-
-interface AvailableClass {
-    id: string;
-    name: string;
-    cost: number;
-    selected: boolean;
-}
 
 export interface ClassGroupFormDialogData {
     semesterId: string;
@@ -61,7 +53,8 @@ export type ClassGroupFormDialogResult = 'saved';
                 <mat-label>Group Name</mat-label>
                 <input
                     matInput
-                    [(ngModel)]="groupName"
+                    [ngModel]="groupName()"
+                    (ngModelChange)="groupName.set($event)"
                     placeholder="e.g. Morning + Afternoon Full Day"
                     [disabled]="saving()"
                 />
@@ -73,7 +66,8 @@ export type ClassGroupFormDialogResult = 'saved';
                 <input
                     matInput
                     type="number"
-                    [(ngModel)]="groupCost"
+                    [ngModel]="groupCost()"
+                    (ngModelChange)="groupCost.set($event)"
                     [disabled]="saving()"
                     min="0"
                     step="1"
@@ -92,7 +86,8 @@ export type ClassGroupFormDialogResult = 'saved';
                     @for (cls of availableClasses; track cls.id) {
                         <div class="class-option">
                             <mat-checkbox
-                                [(ngModel)]="cls.selected"
+                                [checked]="selectedIds().has(cls.id)"
+                                (change)="toggleClass(cls.id, $event.checked)"
                                 [disabled]="saving()"
                             >
                                 <span class="class-name">{{ cls.name }}</span>
@@ -141,7 +136,7 @@ export type ClassGroupFormDialogResult = 'saved';
             </div>
         </div>
     `,
-    changeDetection: ChangeDetectionStrategy.Eager,
+    changeDetection: ChangeDetectionStrategy.OnPush,
     styles: [
         `
             .dialog-container {
@@ -236,37 +231,46 @@ export type ClassGroupFormDialogResult = 'saved';
         `,
     ],
 })
-export class ClassGroupFormDialogComponent implements OnInit {
+export class ClassGroupFormDialogComponent {
     readonly #dialogRef = inject(DialogRef<ClassGroupFormDialogResult>);
     readonly #api = inject(MountainSolApiService);
     readonly data = inject<ClassGroupFormDialogData>(DIALOG_DATA);
 
-    groupName = '';
-    groupCost = 0;
-    availableClasses: AvailableClass[] = [];
-    isEditing = false;
+    readonly availableClasses = this.data.classes;
+    readonly isEditing = !!this.data.existingGroup;
+
+    readonly groupName = signal(this.data.existingGroup?.name ?? '');
+    // A cleared number input emits null through ngModel
+    readonly groupCost = signal<number | null>(
+        this.data.existingGroup?.cost ?? 0
+    );
+    readonly selectedIds = signal(
+        new Set(this.data.existingGroup?.classIds ?? [])
+    );
 
     readonly saving = signal(false);
     readonly error = signal<string | null>(null);
 
     readonly selectedClasses = computed(() =>
-        this.availableClasses.filter((c) => c.selected)
+        this.availableClasses.filter((c) => this.selectedIds().has(c.id))
     );
 
     readonly canSave = computed(() => {
-        const selected = this.availableClasses.filter((c) => c.selected);
+        const cost = this.groupCost();
         return (
-            this.groupName.trim().length > 0 &&
-            this.groupCost >= 0 &&
-            selected.length >= 2
+            this.groupName().trim().length > 0 &&
+            cost !== null &&
+            cost >= 0 &&
+            this.selectedClasses().length >= 2
         );
     });
 
     readonly savingsDisplay = computed(() => {
-        const selected = this.availableClasses.filter((c) => c.selected);
-        if (selected.length < 2 || this.groupCost <= 0) return null;
+        const selected = this.selectedClasses();
+        const cost = this.groupCost();
+        if (selected.length < 2 || cost === null || cost <= 0) return null;
         const individualTotal = selected.reduce((sum, c) => sum + c.cost, 0);
-        const savings = individualTotal - this.groupCost;
+        const savings = individualTotal - cost;
         if (savings <= 0) return null;
         return `$${savings} savings vs. individual prices ($${individualTotal})`;
     });
@@ -336,18 +340,13 @@ export class ClassGroupFormDialogComponent implements OnInit {
         )
     );
 
-    ngOnInit() {
-        const existing = this.data.existingGroup;
-        if (existing) {
-            this.isEditing = true;
-            this.groupName = existing.name;
-            this.groupCost = existing.cost;
-        }
-
-        this.availableClasses = this.data.classes.map((cls) => ({
-            ...cls,
-            selected: existing?.classIds.includes(cls.id) ?? false,
-        }));
+    toggleClass(id: string, checked: boolean) {
+        this.selectedIds.update((ids) => {
+            const next = new Set(ids);
+            if (checked) next.add(id);
+            else next.delete(id);
+            return next;
+        });
     }
 
     close() {
@@ -355,18 +354,15 @@ export class ClassGroupFormDialogComponent implements OnInit {
     }
 
     save() {
-        if (!this.canSave()) return;
-
-        const selectedIds = this.availableClasses
-            .filter((c) => c.selected)
-            .map((c) => c.id);
+        const cost = this.groupCost();
+        if (!this.canSave() || cost === null) return;
 
         this.#performSave({
             semesterId: this.data.semesterId,
             groupId: this.data.existingGroup?.id,
-            name: this.groupName.trim(),
-            cost: this.groupCost,
-            classIds: selectedIds,
+            name: this.groupName().trim(),
+            cost,
+            classIds: this.selectedClasses().map((c) => c.id),
         });
     }
 }
