@@ -145,6 +145,9 @@
             "@sol/firebase/enrollment-functions/delete-semester-email-attachment": [
                 "libs/firebase/enrollment-functions/delete-semester-email-attachment/src/index.ts"
             ],
+            "@sol/firebase/enrollment-functions/send-queued-mail": [
+                "libs/firebase/enrollment-functions/send-queued-mail/src/index.ts"
+            ],
             "@sol/firebase/enrollment-functions/send-test-enrollment-email": [
                 "libs/firebase/enrollment-functions/send-test-enrollment-email/src/index.ts"
             ],

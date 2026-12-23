@@ -164,6 +164,7 @@ jobs:
                   BRAINTREE_PRIVATE_KEY_PROD=fake_private_key_prod
                   BRAINTREE_VENMO_PROFILE_ID=fake_venmo_profile_id
                   BRAINTREE_VENMO_PROFILE_ID_PROD=fake_venmo_profile_id_prod
+                  SMTP_LOGIN={}
                   EOF
             # Use the `emulator` alias (-> mountain-sol-platform), NOT the
             # literal project id: firebase-tools treats a literal id as an
@@ -230,6 +231,7 @@ jobs:
                     echo "BRAINTREE_PUBLIC_KEY_PROD=unused"
                     echo "BRAINTREE_PRIVATE_KEY_PROD=unused"
                     echo "BRAINTREE_VENMO_PROFILE_ID_PROD=unused"
+                    echo "SMTP_LOGIN={}"
                   } > .secret.local
             - name: Run Braintree sandbox tier with emulators
               if: steps.creds.outputs.present == 'true'
@@ -271,6 +273,7 @@ jobs:
                   BRAINTREE_PRIVATE_KEY_PROD=fake_private_key_prod
                   BRAINTREE_VENMO_PROFILE_ID=fake_venmo_profile_id
                   BRAINTREE_VENMO_PROFILE_ID_PROD=fake_venmo_profile_id_prod
+                  SMTP_LOGIN={}
                   EOF
             # emulators:exec exports FIRESTORE_EMULATOR_HOST / FIREBASE_AUTH_EMULATOR_HOST
             # to the wrapped command, so global-setup seeds the right ports. The

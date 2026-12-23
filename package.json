@@ -117,6 +117,7 @@
         "nextra": "^4.6.1",
         "nextra-theme-docs": "^4.6.1",
         "ngx-markdown": "^22.1.1",
+        "nodemailer": "^11.1.0",
         "primeicons": "^7.0.0",
         "primereact": "^10.9.2",
         "react": "^19.3.1",
