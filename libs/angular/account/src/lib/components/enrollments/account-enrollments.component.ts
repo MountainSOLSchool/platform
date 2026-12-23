@@ -1,81 +1,87 @@
 import { ChangeDetectionStrategy, Component, inject } from '@angular/core';
-
-import { SemesterEnrollment } from '@sol/classes/domain';
 import { rxResource, toSignal } from '@angular/core/rxjs-interop';
-import { AccountEnrollmentsApiService } from '../../services/account-enrollments-api.service';
-import { EnrollmentComponent } from './enrollment.component';
-import { EnrollmentSkeletonComponent } from './enrollment-skeleton.component';
-import { ClassesSemesterListService } from '@sol/angular/classes/semester-list';
-import { RequestedOperatorsUtility } from '@sol/angular/request';
+import { MatButton } from '@angular/material/button';
+import { RouterLink } from '@angular/router';
+import { requestOrThrow } from '@sol/angular/request';
 import { NewEnrollmentAccess } from '@sol/auth/user';
-import { map } from 'rxjs';
+import { FirebaseFunctionsService } from '@sol/firebase/functions-api';
+import type { MyEnrollmentsResponse } from '@sol/ts/firebase/api-types';
+import { AccountLoadingComponent } from '../loading.component';
+import { ChildClassesComponent } from './child-classes.component';
+import { FamilyPaymentComponent } from './family-payment.component';
 
+/** Who's in what comes first; what was paid is there when it's needed. */
 @Component({
-    selector: 'sol-account-enrollments',
-    template: `<h2>Enrollments</h2>
-        @switch (enrollments.status()) {
-            @case ('loading') {
-                <sol-enrollment-skeleton />
-            }
-            @case ('idle') {
-                <sol-enrollment-skeleton />
-            }
-            @case ('error') {
-                <p>There was an error loading your enrollments.</p>
-            }
-            @default {
-                @let enrollmentsValue = enrollments.value();
-                @if (enrollmentsValue && enrollmentsValue.length > 0) {
-                    @for (
-                        enrollment of sortEnrollments(enrollmentsValue);
-                        track enrollment
-                    ) {
-                        <div style="margin-top: 2rem">
-                            <sol-enrollment-view
-                                [enrollment]="enrollment"
-                                [enrollableSemesterIds]="
-                                    enrollableSemesterIds() ?? []
-                                "
-                                [isNewEnrollmentOpen]="isNewEnrollmentOpen()"
-                            ></sol-enrollment-view>
-                        </div>
-                    }
-                } @else {
-                    <p>You have no enrollments.</p>
-                }
-            }
-        }`,
     changeDetection: ChangeDetectionStrategy.OnPush,
-    imports: [EnrollmentComponent, EnrollmentSkeletonComponent],
-    standalone: true,
+    selector: 'sol-account-enrollments',
+    imports: [
+        AccountLoadingComponent,
+        ChildClassesComponent,
+        FamilyPaymentComponent,
+        MatButton,
+        RouterLink,
+    ],
+    template: `
+        <h1>Enrollments</h1>
+        @if (enrollments.error()) {
+            <div class="problem" role="alert">
+                <p>
+                    We couldn't load your enrollments. Check your connection and
+                    try again.
+                </p>
+                <button mat-button type="button" (click)="enrollments.reload()">
+                    Try again
+                </button>
+            </div>
+        } @else if (enrollments.value(); as mine) {
+            @for (child of mine.children; track child.id) {
+                <sol-child-classes
+                    [child]="child"
+                    [canEnroll]="mine.canEnroll"
+                    [isNewEnrollmentOpen]="isNewEnrollmentOpen()"
+                />
+            } @empty {
+                <p class="notice">
+                    Nobody is enrolled right now. Classes show up here once you
+                    enroll.
+                </p>
+            }
+            @if (mine.canEnroll) {
+                <div class="actions">
+                    <a mat-flat-button routerLink="/classes/enrollment"
+                        >Enroll in classes</a
+                    >
+                </div>
+            }
+            @if (mine.payments.length > 0) {
+                <h2>Payments</h2>
+                @for (payment of mine.payments; track payment.id) {
+                    <sol-family-payment [payment]="payment" />
+                }
+                <p class="muted">
+                    To cancel a class or ask about a refund, email
+                    <a href="mailto:info@mountainsol.org"
+                        >info&#64;mountainsol.org</a
+                    >.
+                </p>
+            }
+        } @else {
+            <sol-account-loading />
+        }
+    `,
+    styleUrl: '../../account.css',
 })
 export class AccountEnrollmentsComponent {
-    readonly #accountEnrollmentsApiService = inject(
-        AccountEnrollmentsApiService
-    );
-    readonly #semesterListService = inject(ClassesSemesterListService);
+    private readonly functions = inject(FirebaseFunctionsService);
 
-    readonly enrollments = rxResource({
-        stream: () => this.#accountEnrollmentsApiService.getAll(),
+    protected readonly enrollments = rxResource({
+        stream: () =>
+            requestOrThrow<MyEnrollmentsResponse>(
+                this.functions,
+                'getMyEnrollments'
+            ),
     });
-
-    readonly enrollableSemesterIds = toSignal(
-        this.#semesterListService.getEnrollableSemesters().pipe(
-            RequestedOperatorsUtility.ignoreAllStatesButLoaded(),
-            map((semesters) => semesters.map((s) => s.id))
-        )
-    );
-
-    /** Unknown at first, so the button doesn't change under someone's finger. */
-    readonly isNewEnrollmentOpen = toSignal(
+    protected readonly isNewEnrollmentOpen = toSignal(
         inject(NewEnrollmentAccess).isOpen()
     );
-
-    public sortEnrollments(
-        enrollments: Array<SemesterEnrollment>
-    ): Array<SemesterEnrollment> {
-        return enrollments.sort(
-            (a, b) => b.timestamp._seconds - a.timestamp._seconds
-        );
-    }
 }
