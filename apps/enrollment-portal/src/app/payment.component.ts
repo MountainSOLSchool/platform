@@ -10,10 +10,14 @@ import { CommonModule } from '@angular/common';
 import { FormsModule } from '@angular/forms';
 import { FirebaseFunctionsService } from '@sol/firebase/functions-api';
 import { MountainSolApiService } from '@sol/angular/firebase/api';
-import { PaymentCollectorComponent } from '@sol/payments/braintree-client';
+import {
+    PaymentCollectorComponent,
+    WalletButtonComponent,
+    type WalletPayment,
+} from '@sol/payments/braintree-client';
 import { UserService } from '@sol/auth/user';
 import { RequestedUtility } from '@sol/angular/request';
-import { filter } from 'rxjs';
+import { filter, firstValueFrom } from 'rxjs';
 import { toSignal } from '@angular/core/rxjs-interop';
 import * as browserDetection from '@braintree/browser-detection';
 
@@ -33,6 +37,7 @@ import { MatIconModule } from '@angular/material/icon';
         MatButtonModule,
         MatProgressSpinnerModule,
         MatIconModule,
+        WalletButtonComponent,
     ],
     template: `
         <div class="form-container">
@@ -260,6 +265,16 @@ import { MatIconModule } from '@angular/material/icon';
                                         id="payment-method-label"
                                         >Payment Method</span
                                     >
+                                    <sol-wallet-button
+                                        [total]="paymentAmount() ?? undefined"
+                                        [charge]="pay"
+                                        [missing]="
+                                            hasDetails()
+                                                ? undefined
+                                                : 'Fill in the required fields above first.'
+                                        "
+                                        [disabled]="processing()"
+                                    />
                                     <sol-payment-collector
                                         role="group"
                                         aria-labelledby="payment-method-label"
@@ -640,7 +655,7 @@ export class PaymentComponent {
         return result.status === 'success' ? result.transactionId : '';
     });
 
-    readonly canPay = computed(() => {
+    readonly hasDetails = computed(() => {
         const hasName = this.payerName().trim().length > 0;
         const hasValidEmail = this.isValidEmail(this.payerEmail());
         const hasAddress =
@@ -652,7 +667,6 @@ export class PaymentComponent {
         const hasPurpose = this.purpose().trim().length > 0;
         const amount = this.paymentAmount();
         const hasValidAmount = amount !== null && amount >= 1 && amount <= 9999;
-        const hasPaymentMethod = !!this.paymentMethodData();
 
         return (
             hasName &&
@@ -660,11 +674,16 @@ export class PaymentComponent {
             hasAddress &&
             hasCategory &&
             hasPurpose &&
-            hasValidAmount &&
-            hasPaymentMethod &&
-            !this.processing()
+            hasValidAmount
         );
     });
+
+    readonly canPay = computed(
+        () =>
+            this.hasDetails() &&
+            !!this.paymentMethodData() &&
+            !this.processing()
+    );
 
     isValidEmail(email: string): boolean {
         const emailRegex = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
@@ -685,8 +704,16 @@ export class PaymentComponent {
 
     processPayment() {
         const paymentMethod = this.paymentMethodData();
-        if (!this.canPay() || !paymentMethod) return;
+        const amount = this.paymentAmount();
+        if (!this.canPay() || !paymentMethod || amount === null) return;
+        void this.pay(paymentMethod, amount);
+    }
 
+    /** Says if it worked, so a wallet knows what to show. */
+    readonly pay = async (
+        paymentMethod: WalletPayment,
+        amount: number
+    ): Promise<boolean> => {
         this.processing.set(true);
         this.paymentResult.set({ status: 'processing' });
 
@@ -697,47 +724,50 @@ export class PaymentComponent {
             this.zip(),
         ].join(', ');
 
-        this.functions
-            .call<{
-                success: boolean;
-                transactionId: string;
-                message: string;
-            }>('payment', {
-                amount: this.paymentAmount(),
-                paymentMethodNonce: paymentMethod.nonce,
-                deviceData: paymentMethod.deviceData,
-                paymentMethodType: paymentMethod.type,
-                payerName: this.payerName(),
-                payerEmail: this.payerEmail(),
-                payerAddress: fullAddress,
-                invoiceNumber: this.invoiceNumber() || undefined,
-                purpose: this.purpose(),
-                categoryId: this.categoryId(),
-            })
-            .pipe(filter((result) => RequestedUtility.isComplete(result)))
-            .subscribe((result) => {
-                if (RequestedUtility.isError(result)) {
-                    this.paymentResult.set({
-                        status: 'error',
-                        message:
-                            "We couldn't confirm your payment. Please wait a few minutes, and check your email for a receipt before trying again.",
-                    });
-                } else if (result.success) {
-                    this.paymentResult.set({
-                        status: 'success',
-                        transactionId: result.transactionId,
-                    });
-                } else {
-                    this.paymentResult.set({
-                        status: 'error',
-                        message:
-                            result.message ||
-                            'Unable to process payment. Please try again.',
-                    });
-                }
-                this.processing.set(false);
+        const result = await firstValueFrom(
+            this.functions
+                .call<{
+                    success: boolean;
+                    transactionId: string;
+                    message: string;
+                }>('payment', {
+                    amount,
+                    paymentMethodNonce: paymentMethod.nonce,
+                    deviceData: paymentMethod.deviceData,
+                    paymentMethodType: paymentMethod.type,
+                    payerName: this.payerName(),
+                    payerEmail: this.payerEmail(),
+                    payerAddress: fullAddress,
+                    invoiceNumber: this.invoiceNumber() || undefined,
+                    purpose: this.purpose(),
+                    categoryId: this.categoryId(),
+                })
+                .pipe(filter((result) => RequestedUtility.isComplete(result)))
+        );
+        if (RequestedUtility.isError(result)) {
+            this.paymentResult.set({
+                status: 'error',
+                message:
+                    "We couldn't confirm your payment. Please wait a few minutes, and check your email for a receipt before trying again.",
             });
-    }
+        } else if (result.success) {
+            this.paymentResult.set({
+                status: 'success',
+                transactionId: result.transactionId,
+            });
+        } else {
+            this.paymentResult.set({
+                status: 'error',
+                message:
+                    result.message ||
+                    'Unable to process payment. Please try again.',
+            });
+        }
+        this.processing.set(false);
+        // The reason is at the top, out of sight from the button.
+        if (!this.paymentComplete()) window.scrollTo({ top: 0 });
+        return this.paymentComplete();
+    };
 
     reset() {
         this.paymentAmount.set(null);

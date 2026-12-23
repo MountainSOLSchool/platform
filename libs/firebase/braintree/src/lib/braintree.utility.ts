@@ -7,13 +7,13 @@ import {
     ValidationErrorsCollection,
 } from 'braintree';
 import { PreparedTransaction } from '@sol/payments/transactions';
-import type { PaymentRefusal } from '@sol/payments/domain';
+import type { PaymentMethod, PaymentRefusal } from '@sol/payments/domain';
 import { UserRecord } from 'firebase-admin/auth';
 
 export interface BraintreeTransactionStatus {
     status: string;
     refundedAmount: number;
-    method: 'card' | 'venmo' | 'unknown';
+    method: PaymentMethod | 'unknown';
     payerName: string;
     payerEmail: string;
 }
@@ -36,6 +36,14 @@ export const MONEY_IN_STATUSES: ReadonlySet<string> = new Set([
     'settling',
     'settled',
 ]);
+
+/** By Braintree's name for each, where Google Pay is still "Android". */
+const METHODS: Partial<Record<string, PaymentMethod>> = {
+    credit_card: 'card',
+    venmo_account: 'venmo',
+    apple_pay_card: 'apple_pay',
+    android_pay_card: 'google_pay',
+};
 
 const fullName = (p?: { firstName?: string; lastName?: string }) =>
     [p?.firstName, p?.lastName].filter(Boolean).join(' ').trim();
@@ -294,16 +302,12 @@ export class Braintree {
             orderId: sale.orderId ?? '',
             status: sale.status,
             refundedAmount: 0,
-            method:
-                sale.paymentInstrumentType === 'venmo_account'
-                    ? 'venmo'
-                    : sale.paymentInstrumentType === 'credit_card'
-                      ? 'card'
-                      : 'unknown',
+            method: METHODS[sale.paymentInstrumentType] ?? 'unknown',
             payerName:
                 fullName(sale.customer) ||
                 fullName(sale.billing) ||
                 sale.creditCard?.cardholderName ||
+                sale.applePayCard?.cardholderName ||
                 (sale.venmoAccount?.username
                     ? `@${sale.venmoAccount.username}`
                     : ''),
