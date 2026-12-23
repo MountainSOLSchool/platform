@@ -150,6 +150,15 @@
                     ]
                 },
                 {
+                    "source": "/enroll{,/**}",
+                    "headers": [
+                        {
+                            "key": "Cache-Control",
+                            "value": "no-cache, no-store, must-revalidate"
+                        }
+                    ]
+                },
+                {
                     "source": "**/*.@(js|css|png|jpg|jpeg|gif|ico|svg|woff|woff2|ttf|eot)",
                     "headers": [
                         {
