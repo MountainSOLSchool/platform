@@ -1,6 +1,7 @@
 import { SemesterClass } from '@sol/classes/domain';
 import {
     countTowardDiscount,
+    findLinked,
     keepAvailable,
     suggestedAmounts,
     toBasketRequest,
@@ -81,6 +82,18 @@ describe('keepAvailable', () => {
             )
         ).toEqual({ a: { semesterId: 's', optionIds: ['early'] } });
     });
+});
+
+it('finds the class a link asks for, unless it is full or gone', () => {
+    const offered = catalog(
+        [aClass(), aClass({ id: 'full', pausedForEnrollment: true })],
+        [aClass({ id: 'bundled' })]
+    );
+    expect(findLinked('a', offered)?.id).toBe('a');
+    expect(findLinked('bundled', offered)?.id).toBe('bundled');
+    expect(findLinked('full', offered)).toBeUndefined();
+    expect(findLinked('gone', offered)).toBeUndefined();
+    expect(findLinked(null, offered)).toBeUndefined();
 });
 
 describe('suggestedAmounts', () => {

@@ -2,6 +2,7 @@ import { AmountDiscount } from './amount';
 import { ClassesPercentDiscount } from './classes-percent';
 import { DiscountDbo } from './discount.dbo';
 import { FreeClassesDiscount } from './free-classes-discount';
+import { PayByCheckDiscount } from './pay-by-check.discount';
 import { PercentDiscount } from './percent';
 import { BuyXClassTypePercentDiscount } from './buy-x-class-type-percent.discount';
 import { AmountBeforeDateDiscount } from './amount-before-date';
@@ -25,6 +26,8 @@ export class DiscountFactory {
                 );
             case 'free-classes':
                 return new FreeClassesDiscount(dbo as FreeClassesDiscount);
+            case 'pay-by-check':
+                return new PayByCheckDiscount(dbo as PayByCheckDiscount);
             case 'percent':
                 return new PercentDiscount(dbo as PercentDiscount);
         }

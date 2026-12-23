@@ -53,6 +53,8 @@ const PUBLIC_REQUESTS: Record<string, [data: unknown, status: number]> = {
         200,
     ],
     classGroups: [{ query: [{ id: groupId, semesterId }] }, 200],
+    // Only answers GET; class-pages.spec.ts checks the pages themselves.
+    classPages: [undefined, 405],
     classes: [{ query: { semesterId } }, 200],
     classesBySemester: [[semesterId], 200],
     donate: [{}, 400],

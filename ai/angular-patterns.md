@@ -422,6 +422,12 @@ Keep validation simple and declarative.
 
 **Example**: `apps/enrollment-portal/src/app/donate-full.component.ts:556-568` (`canDonate`)
 
+### Template-Driven Inputs Feeding `computed()`
+
+`computed()` only tracks signals. If a `computed` reads a plain field that `[(ngModel)]` writes, it evaluates once and never recomputes. A common symptom is a Save button that stays disabled forever. Store form values in signals and bind them with `[ngModel]="x()" (ngModelChange)="x.set($event)"`. For checkbox lists, keep the selection in a `signal<Set<string>>`, bind each box with `[checked]`/`(change)`, and update it immutably. A `type="number"` input emits `null` when it's cleared, so type that signal `number | null`.
+
+**Example**: `libs/angular/classes/class-management/src/lib/components/class-group-list/class-group-form-dialog.component.ts` (spec alongside covers `canSave` turning true)
+
 ### Template Accessibility (lint-enforced)
 
 `nx.configs['flat/angular-template']` enables the `@angular-eslint/template/*` a11y rules (label-has-associated-control, click-events-have-key-events, interactive-supports-focus, elements-content, …), and `nx lint` fails on them. Fix the markup rather than disabling:
@@ -497,6 +503,14 @@ Built next to the older flow, and takes over from it when switched on (epic #399
 - **When a child's details differ**, show the child's version and ask, defaulting to keeping it. The choice is per section (`alsoUpdate`)
 - **Sizes are in px** because the app's root font size is 14px. Text fields need at least 16px or iPhones zoom in. Shared colors and Material sizes are set once on the shell: `shell/enroll-shell.component.css`
 - **Browser tests** use `NewEnrollmentPage` and run at 320, 390 and 1280px: `apps/enrollment-portal-e2e/src/e2e/new-enrollment-classes.spec.ts`
+
+### Account Pages (`/account`)
+
+`AccountShellComponent` holds the tabs and Material sizes; pages share `account.css` (`libs/angular/account/src/lib/`). Enrollments shows what each child is in first, then one payment per checkout. `getMyEnrollments` works all of that out on the server (`describe-enrollments.ts`), cancelled enrollments included, so the page never pieces records together. Class wording such as "Tuesdays" and "Mar 2 to May 11" comes from `describe-class.ts` in `@sol/classes/domain`, shared with the new enrollment.
+
+### Staff Pages on Phones
+
+`HeaderComponent` decides how staff get around (`libs/angular/header`): a bottom bar with the pages they open most and a labeled Menu on phones (`staff-bar.component.ts`), an always-open side menu from 1100px, and neither outside staff pages. Wide tables get cards below 700px, picked with `BreakpointObserver` so only one of the two is on the page: `student-info-table-view.component.ts`, `class-printouts.view.component.ts`. Put safety details first and never past the edge of the screen; `staff.spec.ts` checks that. The logo comes from our own assets, not mountainsol.org.
 
 ## Component Communication
 

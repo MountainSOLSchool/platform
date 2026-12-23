@@ -15,6 +15,7 @@ import {
     SemesterClassGroup,
 } from '@sol/classes/domain';
 import { FirebaseFunctionsService } from '@sol/firebase/functions-api';
+import type { CheckDue } from '@sol/ts/firebase/api-types';
 import { map, Observable, of, switchMap, timer } from 'rxjs';
 import {
     allClasses,
@@ -25,7 +26,7 @@ import {
     SemesterCatalog,
     toBasketRequest,
 } from './basket';
-import { readPicks, writePicks } from './basket-storage';
+import { readCodes, readPicks, writeCodes, writePicks } from './basket-storage';
 import { requestOrThrow } from '@sol/angular/request';
 
 export interface OpenSemester extends SemesterCatalog {
@@ -38,11 +39,13 @@ export interface BasketCosts {
     originalTotal: number;
 }
 
-/** What was just paid for, to show once. */
+/** What they just enrolled in, to show once. */
 export interface Enrolled {
     total: number;
     email: string;
     children: Array<{ firstName: string; classes: Array<SemesterClass> }>;
+    /** Still to be paid, by check. */
+    check?: CheckDue;
 }
 
 /** State shared by every step of the new enrollment. Provided on its route. */
@@ -54,6 +57,10 @@ export class EnrollStore {
     private readonly picksState = signal<Picks>(readPicks());
     readonly picks = this.picksState.asReadonly();
     readonly pickCount = computed(() => Object.keys(this.picks()).length);
+
+    /** Kept through a reload, so the price never goes back up unnoticed. */
+    private readonly codesState = signal<Array<string>>(readCodes());
+    readonly codes = this.codesState.asReadonly();
 
     /** Only picking and paying, for a family we already know. */
     private readonly isAddingState = signal(false);
@@ -121,6 +128,7 @@ export class EnrollStore {
 
     constructor() {
         effect(() => writePicks(this.picks()));
+        effect(() => writeCodes(this.codes()));
         effect(() => {
             const semesters = this.semesters();
             if (semesters.length > 0) {
@@ -162,7 +170,18 @@ export class EnrollStore {
     finish(enrolled: Enrolled): void {
         this.enrolledState.set(enrolled);
         this.picksState.set({});
+        this.codesState.set([]);
         this.isAddingState.set(false);
+    }
+
+    addCode(code: string): void {
+        this.codesState.update((codes) => [...new Set([...codes, code])]);
+    }
+
+    removeCode(code: string): void {
+        this.codesState.update((codes) =>
+            codes.filter((other) => other !== code)
+        );
     }
 
     setAmount(classId: string, amount: number): void {

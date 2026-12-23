@@ -21,6 +21,7 @@
                 "tsConfig": "apps/enrollment-portal/tsconfig.app.json",
                 "assets": [
                     "apps/enrollment-portal/src/favicon.ico",
+                    "apps/enrollment-portal/src/robots.txt",
                     "apps/enrollment-portal/src/assets",
                     {
                         "glob": "**/*",
@@ -144,7 +145,7 @@
             }
         },
         "storybook": {
-            "executor": "@storybook/angular:start-storybook",
+            "executor": "@storybook/angular-vite:start-storybook",
             "continuous": true,
             "readyWhen": {
                 "port": "{env.SBCONFIG_PORT ?? options.port ?? 9009}",
@@ -159,7 +160,7 @@
             }
         },
         "build-storybook": {
-            "executor": "@storybook/angular:build-storybook",
+            "executor": "@storybook/angular-vite:build-storybook",
             "outputs": ["{options.outputDir}"],
             "options": {
                 "configDir": "apps/enrollment-portal/.storybook",

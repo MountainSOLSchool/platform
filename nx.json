@@ -35,9 +35,6 @@
             "library": {
                 "linter": "eslint"
             },
-            "storybook-configuration": {
-                "linter": "eslint"
-            },
             "directive": {
                 "type": "directive"
             },
@@ -104,11 +101,6 @@
                 "defaultConfiguration": "production"
             }
         ],
-        "@nx/angular:ng-packagr-lite": {
-            "cache": true,
-            "dependsOn": ["^build"],
-            "inputs": ["production", "^production"]
-        },
         "@nx/js:tsc": {
             "cache": true,
             "dependsOn": ["^build"],
@@ -161,15 +153,6 @@
             "plugin": "@nx/eslint/plugin",
             "options": {
                 "targetName": "eslint:lint"
-            }
-        },
-        {
-            "plugin": "@nx/storybook/plugin",
-            "options": {
-                "buildStorybookTargetName": "build-storybook",
-                "serveStorybookTargetName": "storybook",
-                "testStorybookTargetName": "test-storybook",
-                "staticStorybookTargetName": "static-storybook"
             }
         },
         {
@@ -228,6 +211,7 @@
                 "libs/firebase/student/reports/**/*",
                 "libs/firebase/student/repository/**/*",
                 "libs/react/request/**/*",
+                "libs/ts/classes/class-pages/**/*",
                 "libs/ts/classes/classes-domain/**/*",
                 "libs/ts/firebase/adapter/**/*",
                 "libs/ts/firebase/api-types/**/*",

@@ -5,7 +5,7 @@ import {
     computed,
     inject,
 } from '@angular/core';
-import { toSignal } from '@angular/core/rxjs-interop';
+import { takeUntilDestroyed, toSignal } from '@angular/core/rxjs-interop';
 import { MatIconButton } from '@angular/material/button';
 import { MatIcon } from '@angular/material/icon';
 import {
@@ -15,6 +15,7 @@ import {
     RouterLink,
     RouterOutlet,
 } from '@angular/router';
+import { NewEnrollmentAccess, STAY_ON_OLDER_ENROLLMENT } from '@sol/auth/user';
 import { MobileMenuComponent, ProgramTabsComponent } from '@sol/header';
 import { filter, map, startWith } from 'rxjs';
 import { EnrollStore } from '../enroll.store';
@@ -63,18 +64,20 @@ const ADDING = ['classes', 'pay'];
                     [showProgramTabs]="!isChoosingProgram()"
                 />
             </div>
-            @if (isChoosingProgram()) {
-                <sol-program-tabs variant="bar" />
-            }
             <div class="progress" aria-hidden="true">
                 @for (step of steps(); track step.id) {
                     <span [class.reached]="$index <= stepIndex()"></span>
                 }
             </div>
-            <p>
-                Step {{ stepIndex() + 1 }} of {{ steps().length }}:
-                {{ steps()[stepIndex()].label }}
-            </p>
+            <div class="step">
+                <p>
+                    Step {{ stepIndex() + 1 }} of {{ steps().length }}:
+                    {{ steps()[stepIndex()].label }}
+                </p>
+                @if (isChoosingProgram()) {
+                    <sol-program-tabs variant="link" />
+                }
+            </div>
         </header>
         <main>
             <router-outlet />
@@ -115,6 +118,20 @@ export class EnrollShellComponent {
     protected readonly isChoosingProgram = computed(
         () => this.stepIndex() === 0 && !this.enroll.isAdding()
     );
+
+    constructor() {
+        inject(NewEnrollmentAccess)
+            .turnsOutClosed()
+            .pipe(takeUntilDestroyed())
+            .subscribe(() => {
+                // Signing in works either way, and the next page knows.
+                if (this.route.snapshot.firstChild?.data['isAlwaysOpen'])
+                    return;
+                this.router.navigateByUrl('/classes/enrollment', {
+                    info: STAY_ON_OLDER_ENROLLMENT,
+                });
+            });
+    }
 
     protected back(): void {
         // An emailed link opens a new tab, which has nowhere to go back to.

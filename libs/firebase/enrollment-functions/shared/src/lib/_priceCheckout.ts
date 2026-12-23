@@ -1,4 +1,9 @@
-import { BuyXClassTypePercentDiscount } from '@sol/classes/domain';
+import {
+    BuyXClassTypePercentDiscount,
+    PayByCheckDiscount,
+    checkDueOn,
+} from '@sol/classes/domain';
+import { CheckRepository } from '@sol/classes/enrollment/repository';
 import { DiscountRepository } from '@sol/classes/repository';
 import type {
     CheckoutChild,
@@ -110,10 +115,29 @@ export async function _priceCheckout({
             })),
         });
     }
-    return {
-        total: cents(priced.reduce((sum, { total }) => sum + total, 0)),
-        children: priced,
-    };
+    const total = cents(priced.reduce((sum, { total }) => sum + total, 0));
+    const check = total > 0 ? await findCheck(children, costs) : undefined;
+    return { total, children: priced, ...(check && { check }) };
+}
+
+/** Where to send a check, for a family with a code that lets them. */
+async function findCheck(
+    children: Array<CheckoutChild>,
+    costs: Array<CalculateEnrollmentCostResult>
+): Promise<PriceCheckoutResponse['check']> {
+    const code = costs[0]?.discounts.find(
+        (discount) => discount instanceof PayByCheckDiscount && discount.active
+    )?.code;
+    const instructions = code && (await CheckRepository.getInstructions());
+    if (!instructions) return undefined;
+    const starts = costs.flatMap(({ classes, classGroups }, index) =>
+        [...classes, ...classGroups.flatMap((group) => group.classes)]
+            .filter(({ id }) =>
+                children[index].classes.some((taken) => taken.id === id)
+            )
+            .map(({ startMs }) => startMs)
+    );
+    return { ...instructions, code, dueOn: checkDueOn(starts) };
 }
 
 const priceChild = (

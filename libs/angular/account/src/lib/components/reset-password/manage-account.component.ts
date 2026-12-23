@@ -18,55 +18,55 @@ import { UserService } from '@sol/auth/user';
     changeDetection: ChangeDetectionStrategy.OnPush,
     imports: [GoogleLogoComponent, MatButton],
     template: `
-        <h2>Manage Account</h2>
+        <h1>Manage Account</h1>
         @if (email(); as email) {
-            <p><b>Email:</b> {{ email }}</p>
+            <p>
+                You're signed in as <b>{{ email }}</b
+                >.
+            </p>
             @if (problem(); as message) {
                 <p class="problem" role="alert">{{ message }}</p>
             }
-            <h3>Google</h3>
-            @if (isGoogleConnected()) {
-                <p role="status">
-                    Google is connected. Use it to sign in next time.
+            <section class="card">
+                <h2>Google</h2>
+                @if (isGoogleConnected()) {
+                    <p role="status">
+                        Google is connected. Use it to sign in next time.
+                    </p>
+                } @else {
+                    <p>Sign in with one tap instead of a password or a link.</p>
+                    <button
+                        mat-stroked-button
+                        type="button"
+                        [disabled]="isWorking()"
+                        (click)="connectGoogle()"
+                    >
+                        <sol-google-logo />Connect Google
+                    </button>
+                }
+            </section>
+            <section class="card">
+                <h2>Password</h2>
+                <p>
+                    You don't need one. If you'd like one, we'll email you a
+                    link to set or change it.
                 </p>
-            } @else {
-                <p>Sign in with one tap instead of a password or a link.</p>
-                <button
-                    mat-stroked-button
-                    type="button"
-                    [disabled]="isWorking()"
-                    (click)="connectGoogle()"
-                >
-                    <sol-google-logo />Connect Google
-                </button>
-            }
-            <h3>Password</h3>
-            <p>
-                You don't need one. If you'd like one, we'll email you a link to
-                set or change it.
-            </p>
-            @if (wasSent()) {
-                <p role="status">We sent the link to {{ email }}.</p>
-            } @else {
-                <button
-                    mat-stroked-button
-                    type="button"
-                    [disabled]="isWorking()"
-                    (click)="sendPasswordLink(email)"
-                >
-                    Email me a password link
-                </button>
-            }
+                @if (wasSent()) {
+                    <p role="status">We sent the link to {{ email }}.</p>
+                } @else {
+                    <button
+                        mat-stroked-button
+                        type="button"
+                        [disabled]="isWorking()"
+                        (click)="sendPasswordLink(email)"
+                    >
+                        Email me a password link
+                    </button>
+                }
+            </section>
         }
     `,
-    styles: `
-        h3 {
-            margin-top: 2rem;
-        }
-        .problem {
-            color: var(--sol-error);
-        }
-    `,
+    styleUrl: '../../account.css',
 })
 export class ManageAccountComponent {
     private readonly signIn = inject(SignInService);

@@ -15,13 +15,15 @@ export interface ClipProps {
     /** Plays `public/clips/<slug>.mp4`, with `<slug>.jpg` as the poster frame. */
     slug: string;
     caption?: string;
+    /** Recorded on a phone-sized screen, so it's shown at about that size. */
+    phone?: boolean;
 }
 
 /**
  * A short, silent demo clip that loops like a GIF (MP4 is a fraction of a
  * GIF's size). Controls stay on so readers can pause or scrub.
  */
-export function Clip({ slug, caption }: ClipProps) {
+export function Clip({ slug, caption, phone }: ClipProps) {
     if (!clipExists(slug)) {
         return (
             <aside
@@ -36,7 +38,9 @@ export function Clip({ slug, caption }: ClipProps) {
         );
     }
     return (
-        <figure className="sol-shot sol-clip">
+        <figure
+            className={`sol-shot sol-clip${phone ? ' sol-clip--phone' : ''}`}
+        >
             <video
                 src={`${BASE_PATH}/clips/${slug}.mp4`}
                 poster={`${BASE_PATH}/clips/${slug}.jpg`}

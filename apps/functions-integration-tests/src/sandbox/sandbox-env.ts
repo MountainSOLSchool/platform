@@ -205,6 +205,8 @@ export const NONCES = {
     card: 'fake-valid-nonce',
     consumed: 'fake-consumed-nonce',
     venmo: 'fake-venmo-account-nonce',
+    applePay: 'fake-apple-pay-visa-nonce',
+    googlePay: 'fake-android-pay-visa-nonce',
 } as const;
 
 /**

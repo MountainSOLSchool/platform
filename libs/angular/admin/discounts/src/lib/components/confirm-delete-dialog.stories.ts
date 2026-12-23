@@ -1,5 +1,5 @@
-import type { Meta, StoryObj } from '@storybook/angular';
-import { moduleMetadata } from '@storybook/angular';
+import type { Meta, StoryObj } from '@storybook/angular-vite';
+import { moduleMetadata } from '@storybook/angular-vite';
 import { DIALOG_DATA, DialogRef } from '@angular/cdk/dialog';
 import { ConfirmDeleteDialogComponent } from './confirm-delete-dialog.component';
 

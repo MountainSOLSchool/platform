@@ -8,7 +8,11 @@ import {
     _getClasses,
     _getSemestersAvailableToEnroll,
 } from '@sol/firebase/enrollment-functions/shared';
-import { ClassEnrollmentRepository } from '@sol/classes/enrollment/repository';
+import {
+    CheckRepository,
+    ClassEnrollmentRepository,
+    totalOf,
+} from '@sol/classes/enrollment/repository';
 import {
     renderEnrollmentEmail,
     type EmailAttachment,
@@ -36,19 +40,20 @@ export const createEnrollmentEmail = onDocumentCreated(
             return;
         }
 
-        const hasPaymentOrFree =
+        const isPaidOrOwed =
             !!enrollmentRecord.transactionId ||
+            !!enrollmentRecord.check ||
             enrollmentRecord.finalCost === 0;
         const hasClasses =
             'classIds' in enrollmentRecord || 'classes' in enrollmentRecord;
 
         if (
             enrollmentRecord.status !== 'enrolled' ||
-            !hasPaymentOrFree ||
+            !isPaidOrOwed ||
             !hasClasses
         ) {
             console.info(
-                `[createEnrollmentEmail] Skipped ${enrollmentId}: status=${enrollmentRecord.status}, hasPaymentOrFree=${hasPaymentOrFree}, hasClasses=${hasClasses}`
+                `[createEnrollmentEmail] Skipped ${enrollmentId}: status=${enrollmentRecord.status}, isPaidOrOwed=${isPaidOrOwed}, hasClasses=${hasClasses}`
             );
             return;
         }
@@ -98,8 +103,15 @@ export const createEnrollmentEmail = onDocumentCreated(
                 const isExistingClass = existingClassIds.has(c.id);
                 return {
                     ...c,
-                    cost: isExistingClass ? 0 : c.cost,
-                    additionalOptions: optionDetails,
+                    cost: isExistingClass
+                        ? 0
+                        : (enrollmentRecord.userCostsToClassIds?.[c.id] ??
+                          c.cost),
+                    // Some older ones were typed into the database as text.
+                    additionalOptions: optionDetails.map((option) => ({
+                        ...option,
+                        cost: Number(option.cost) || 0,
+                    })),
                     isExistingClass,
                 };
             });
@@ -116,8 +128,9 @@ export const createEnrollmentEmail = onDocumentCreated(
                 (total, d) => total + d.amount,
                 0
             );
-            const costAdjustment =
-                enrollmentRecord.finalCost - (classesCost - totalDiscounts);
+            const costAdjustment = toCents(
+                enrollmentRecord.finalCost - (classesCost - totalDiscounts)
+            );
             const user = await AuthUtility.getUser(enrollmentRecord.userId);
 
             const recipient = user.email ?? enrollmentRecord.contactEmail;
@@ -163,6 +176,7 @@ export const createEnrollmentEmail = onDocumentCreated(
                 isAddendum,
                 addClassUrl: await addClassUrlFor(enrollmentRecord),
                 attachments: aggregatedAttachments,
+                check: await checkFor(enrollmentRecord),
             });
 
             const subject = isAddendum
@@ -211,6 +225,24 @@ export const createEnrollmentEmail = onDocumentCreated(
         }
     }
 );
+
+/** One check pays for every child enrolled together. */
+async function checkFor({ check, checkoutId }: ClassEnrollmentDbo) {
+    if (!check || !checkoutId) return undefined;
+    const [instructions, enrollments] = await Promise.all([
+        CheckRepository.getSavedInstructions(),
+        CheckRepository.getByCheckout(checkoutId),
+    ]);
+    return {
+        ...instructions,
+        total: totalOf(enrollments),
+        dueOn: check.dueOn,
+        isShared: enrollments.length > 1,
+    };
+}
+
+/** Adding up dollars can leave a sliver of a cent, which isn't a cost. */
+const toCents = (amount: number) => Math.round(amount * 100) / 100;
 
 /**
  * Doesn't sign anyone in: these emails get forwarded, and an account shows

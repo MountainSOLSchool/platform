@@ -1,0 +1,86 @@
+---
+title: Paying by check
+---
+
+# Paying by check
+
+The <Portal path="/admin/checks">Checks</Portal> page shows which families owe a
+check, how much, for which children and classes, and when it's due.
+
+Open it from the admin menu. On a phone, tap **Menu** at the bottom.
+
+Families don't see checks as a choice when they enroll. They need a code from you.
+
+> **Not set up yet?** If there's no **Checks** in the admin menu, it hasn't reached
+> the live site. If the page says *Families can't pay by check yet*, do the steps
+> below first.
+
+## Set it up
+
+1. Open **Checks**. Under **What families are told**, fill in who checks are made
+   out to and the full mailing address, then click **Save**.
+2. Open [Discounts](/enrollment-discounts/discounts) and create a code with the type
+   **Pay by Check**. Turn on **Active**.
+
+3. If you have an older code for checks that takes 100% off, turn it off or change its
+   type to **Pay by Check**. Until you do, anyone who types it enrolls for free and
+   isn't on the Checks page.
+
+The code does nothing until both boxes in step 1 are filled in. Emptying either one
+stops families from choosing a check.
+
+> A **Pay by Check** code takes nothing off the price. If it gets passed around,
+> nobody gets a free class. They show up on the Checks page, owing the full amount.
+
+## When a family asks to pay by check
+
+Give them the code. On the last page they tap **I have a discount code**, type it,
+and tap **Apply**. The card form is replaced by how much to send, to whom, and by
+when. Other discounts still count.
+
+- **Their children are in right away**, before the check arrives.
+- **The check is due in 14 days**, or on the first day of class if that's sooner.
+  If a class has already started, it's 14 days.
+- **One check covers every child** enrolled at the same time.
+- The confirmation email says what's due. Their account says **Check due** until you
+  mark it received.
+
+The code only works in the new enrollment. On the previous enrollment pages it does
+nothing, and the family still has to pay by card.
+
+## When a check arrives
+
+1. Find the family under **Owed** and make sure the amount matches.
+2. Click **Mark received**.
+3. Set the date, add the check number if you like, and save.
+
+It moves to **Received**, with your email as the person who recorded it. It also
+appears on the [Finance](/finance) page, on the day it was received.
+
+If the check is for a different amount, don't mark it yet. Sort it out with the
+family first.
+
+**Made a mistake, or the bank returned the check?** Under **Received**, click **Not
+received after all**. It goes back to **Owed**.
+
+## When a check is late
+
+Late checks come first, in red. Nothing happens on its own, so it's up to you:
+
+- **Send reminder** emails the family the amount, the due date and the address. You
+  can send one a day.
+- **Cancel on Enrollments** opens the Enrollments page, where you can
+  [revoke](/enrollment-discounts#enrollments-paid-by-check) the enrollment and free
+  the place.
+
+## Older enrollments with a 100% off code
+
+Enrollments made with a 100% off code aren't on the Checks page. On [Enrollments](/enrollment-discounts), the discount
+columns show the code and the amount it took off, but not whether a check came.
+
+{/*
+  Doc-maintainer notes (not shown to readers):
+  - Route: /admin/checks (libs/angular/admin/checks). Server: the `checks` router in
+    libs/firebase/enrollment-functions/checks. Dev notes: ai/payment-processing.md.
+  - Due date: checkDueOn in @sol/classes/domain.
+*/}

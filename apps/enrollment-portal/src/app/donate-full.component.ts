@@ -9,10 +9,14 @@ import {
 import { CommonModule } from '@angular/common';
 import { FormsModule } from '@angular/forms';
 import { FirebaseFunctionsService } from '@sol/firebase/functions-api';
-import { PaymentCollectorComponent } from '@sol/payments/braintree-client';
+import {
+    PaymentCollectorComponent,
+    WalletButtonComponent,
+    type WalletPayment,
+} from '@sol/payments/braintree-client';
 import { UserService } from '@sol/auth/user';
 import { RequestedUtility } from '@sol/angular/request';
-import { filter } from 'rxjs';
+import { filter, firstValueFrom } from 'rxjs';
 import * as browserDetection from '@braintree/browser-detection';
 import { toSignal } from '@angular/core/rxjs-interop';
 
@@ -38,6 +42,7 @@ import { MatDialogModule } from '@angular/material/dialog';
         MatProgressSpinnerModule,
         MatIconModule,
         MatDialogModule,
+        WalletButtonComponent,
     ],
     template: `
         <div class="form-container">
@@ -232,6 +237,16 @@ import { MatDialogModule } from '@angular/material/dialog';
                                         id="donate-payment-method-label"
                                         >Payment Method</span
                                     >
+                                    <sol-wallet-button
+                                        [total]="donationAmount()"
+                                        [charge]="donate"
+                                        [missing]="
+                                            hasDetails()
+                                                ? undefined
+                                                : 'Fill in your name, email and an amount of at least $1 first.'
+                                        "
+                                        [disabled]="processing()"
+                                    />
                                     <sol-payment-collector
                                         role="group"
                                         aria-labelledby="donate-payment-method-label"
@@ -571,19 +586,19 @@ export class DonateFullComponent {
         return result.status === 'success' ? result.transactionId : '';
     });
 
-    canDonate = computed(() => {
-        const hasRequiredFields =
+    readonly hasDetails = computed(
+        () =>
             this.donorName().trim().length > 0 &&
-            this.donorEmail().trim().length > 0 &&
-            this.isValidEmail(this.donorEmail());
+            this.isValidEmail(this.donorEmail()) &&
+            this.donationAmount() >= 1
+    );
 
-        return (
-            hasRequiredFields &&
-            this.donationAmount() >= 1 &&
+    canDonate = computed(
+        () =>
+            this.hasDetails() &&
             !!this.paymentMethodData() &&
             !this.processing()
-        );
-    });
+    );
 
     isValidEmail(email: string): boolean {
         const emailRegex = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
@@ -605,7 +620,14 @@ export class DonateFullComponent {
     processDonation() {
         const paymentMethod = this.paymentMethodData();
         if (!this.canDonate() || !paymentMethod) return;
+        void this.donate(paymentMethod, this.donationAmount());
+    }
 
+    /** Says if it worked, so a wallet knows what to show. */
+    readonly donate = async (
+        paymentMethod: WalletPayment,
+        amount: number
+    ): Promise<boolean> => {
         this.processing.set(true);
         this.donationResult.set({ status: 'processing' });
 
@@ -618,46 +640,49 @@ export class DonateFullComponent {
             .filter((s) => s.trim())
             .join(', ');
 
-        this.functions
-            .call<{
-                success: boolean;
-                transactionId: string;
-                message: string;
-            }>('donate', {
-                amount: this.donationAmount(),
-                paymentMethodNonce: paymentMethod.nonce,
-                deviceData: paymentMethod.deviceData,
-                paymentMethodType: paymentMethod.type,
-                donorName: this.donorName(),
-                donorEmail: this.donorEmail(),
-                donorAddress: fullAddress || undefined,
-                referralSource: this.referralSource() || undefined,
-                memo: this.memo().trim() || undefined,
-            })
-            .pipe(filter((result) => RequestedUtility.isComplete(result)))
-            .subscribe((result) => {
-                if (RequestedUtility.isError(result)) {
-                    this.donationResult.set({
-                        status: 'error',
-                        message:
-                            "We couldn't confirm your donation. Please wait a few minutes, and check your email for a receipt before trying again.",
-                    });
-                } else if (result.success) {
-                    this.donationResult.set({
-                        status: 'success',
-                        transactionId: result.transactionId,
-                    });
-                } else {
-                    this.donationResult.set({
-                        status: 'error',
-                        message:
-                            result.message ||
-                            'Unable to process donation. Please try again.',
-                    });
-                }
-                this.processing.set(false);
+        const result = await firstValueFrom(
+            this.functions
+                .call<{
+                    success: boolean;
+                    transactionId: string;
+                    message: string;
+                }>('donate', {
+                    amount,
+                    paymentMethodNonce: paymentMethod.nonce,
+                    deviceData: paymentMethod.deviceData,
+                    paymentMethodType: paymentMethod.type,
+                    donorName: this.donorName(),
+                    donorEmail: this.donorEmail(),
+                    donorAddress: fullAddress || undefined,
+                    referralSource: this.referralSource() || undefined,
+                    memo: this.memo().trim() || undefined,
+                })
+                .pipe(filter((result) => RequestedUtility.isComplete(result)))
+        );
+        if (RequestedUtility.isError(result)) {
+            this.donationResult.set({
+                status: 'error',
+                message:
+                    "We couldn't confirm your donation. Please wait a few minutes, and check your email for a receipt before trying again.",
             });
-    }
+        } else if (result.success) {
+            this.donationResult.set({
+                status: 'success',
+                transactionId: result.transactionId,
+            });
+        } else {
+            this.donationResult.set({
+                status: 'error',
+                message:
+                    result.message ||
+                    'Unable to process donation. Please try again.',
+            });
+        }
+        this.processing.set(false);
+        // The reason is at the top, out of sight from the button.
+        if (!this.donationComplete()) window.scrollTo({ top: 0 });
+        return this.donationComplete();
+    };
 
     reset() {
         this.donationAmount.set(25);

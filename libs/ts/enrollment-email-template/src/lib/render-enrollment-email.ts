@@ -44,6 +44,18 @@ export interface RenderEnrollmentEmailInput {
     /** Where to add another class for this student, when that's possible. */
     addClassUrl?: string;
     attachments?: Array<EmailAttachment>;
+    /** They're sending a check, so nothing has been paid. */
+    check?: EmailCheck;
+}
+
+export interface EmailCheck {
+    /** For every child enrolled together. */
+    total: number;
+    payTo: string;
+    mailTo: string;
+    /** `yyyy-mm-dd` */
+    dueOn: string;
+    isShared: boolean;
 }
 
 export interface EnrollmentEmailContent {
@@ -63,6 +75,9 @@ const STYLES = `
     .attachments { margin: 16px 0; }
     .attachments li { margin: 4px 0; }
 `;
+
+/** On each cell, because some email apps drop the styles above. */
+const CELL = 'padding: 8px; text-align: left; border-bottom: 1px solid #ddd;';
 
 function renderSemesterContentHtml(
     semester: EmailSemester,
@@ -113,6 +128,38 @@ function renderAttachmentsText(attachments: Array<EmailAttachment>): string {
     return `\nAttached documents (also linked below for reference):\n${items}\n`;
 }
 
+/** Also used by the reminder, so both say the same. */
+export function describeCheck({
+    total,
+    payTo,
+    mailTo,
+    dueOn,
+    isShared,
+}: EmailCheck): Array<string> {
+    const due = new Date(`${dueOn}T12:00:00Z`).toLocaleDateString('en-US', {
+        weekday: 'long',
+        month: 'long',
+        day: 'numeric',
+        year: 'numeric',
+        timeZone: 'UTC',
+    });
+    return [
+        `Check due by ${due}: $${total.toFixed(2)}`,
+        ...(isShared
+            ? ['One check covers everyone you enrolled together.']
+            : []),
+        `Make it out to: ${payTo}`,
+        `Mail it to:\n${mailTo}`,
+    ];
+}
+
+const escapeHtml = (text: string) =>
+    text
+        .replace(/&/g, '&amp;')
+        .replace(/</g, '&lt;')
+        .replace(/>/g, '&gt;')
+        .replace(/\n/g, '<br>');
+
 export function renderEnrollmentEmail(
     input: RenderEnrollmentEmailInput
 ): EnrollmentEmailContent {
@@ -127,6 +174,7 @@ export function renderEnrollmentEmail(
         isAddendum,
         addClassUrl,
         attachments = [],
+        check,
     } = input;
 
     const semesterNamesById = semesters.reduce(
@@ -162,8 +210,15 @@ export function renderEnrollmentEmail(
 
     const attachmentsHtml = renderAttachmentsHtml(attachments);
 
-    const receiptLabel = isAddendum ? 'Additional charges' : 'receipt';
-    const totalLabel = isAddendum ? 'Amount Due' : 'Total';
+    const receiptIntro = check
+        ? `Here's what ${studentName}'s classes cost. Nothing has been paid yet:`
+        : `Here's your ${isAddendum ? 'Additional charges' : 'receipt'}:`;
+    const totalLabel = check
+        ? `Due for ${studentName}`
+        : isAddendum
+          ? 'Amount Due'
+          : 'Total';
+    const [checkDue, ...checkDetails] = check ? describeCheck(check) : [];
 
     const html = `
         <!DOCTYPE html>
@@ -174,6 +229,15 @@ export function renderEnrollmentEmail(
             </head>
             <body>
                 ${introText}
+                ${
+                    checkDue
+                        ? `
+                <div style="margin: 20px 0; padding: 14px; border: 2px solid #006633; border-radius: 10px;">
+                    <p style="margin: 0;"><b>${checkDue}</b></p>
+                    ${checkDetails.map((line) => `<p style="margin: 8px 0 0;">${escapeHtml(line)}</p>`).join('')}
+                </div>`
+                        : ''
+                }
 
                 <p>You can check out all your enrollments anytime by logging in here:
                     <a href="https://enrollment.mountainsol.org/account/enrollments">https://enrollment.mountainsol.org/account/enrollments</a>
@@ -192,15 +256,15 @@ export function renderEnrollmentEmail(
                         : ''
                 }
 
-                <p>Here's your ${receiptLabel}:</p>
+                <p>${receiptIntro}</p>
 
-                <table>
+                <table style="width: 100%; border-collapse: collapse; margin: 20px 0;">
                 <thead>
                 <tr>
-                    <th>Class</th>
-                    <th>Semester</th>
-                    <th>Details</th>
-                    <th>Cost</th>
+                    <th style="${CELL}">Class</th>
+                    <th style="${CELL}">Semester</th>
+                    <th style="${CELL}">Details</th>
+                    <th style="${CELL}">Cost</th>
                 </tr>
                 </thead>
                 <tbody>
@@ -210,26 +274,26 @@ export function renderEnrollmentEmail(
                     ${
                         c.isExistingClass
                             ? `<tr class="existing-class">
-                        <td>${c.title}</td>
-                        <td>${c.semester}</td>
-                        <td>Already enrolled</td>
-                        <td>--</td>
+                        <td style="${CELL}">${c.title}</td>
+                        <td style="${CELL}">${c.semester}</td>
+                        <td style="${CELL}">Already enrolled</td>
+                        <td style="${CELL}">--</td>
                     </tr>`
                             : `<tr>
-                        <td>${c.title}</td>
-                        <td>${c.semester}</td>
-                        <td>Base registration</td>
-                        <td>$${c.baseCost}</td>
+                        <td style="${CELL}">${c.title}</td>
+                        <td style="${CELL}">${c.semester}</td>
+                        <td style="${CELL}">Base registration</td>
+                        <td style="${CELL}">$${c.baseCost.toFixed(2)}</td>
                     </tr>`
                     }
                     ${c.options
                         .map(
                             (opt) => `
                     <tr>
-                        <td></td>
-                        <td></td>
-                        <td class="indent">+ ${opt.description}</td>
-                        <td>+$${opt.cost}</td>
+                        <td style="${CELL}"></td>
+                        <td style="${CELL}"></td>
+                        <td class="indent" style="${CELL}">+ ${opt.description}</td>
+                        <td style="${CELL}">+$${opt.cost.toFixed(2)}</td>
                     </tr>`
                         )
                         .join('')}`
@@ -239,8 +303,8 @@ export function renderEnrollmentEmail(
                     .map(
                         (d) => `
                     <tr class="discount-row">
-                        <td colspan="3">${d.description}</td>
-                        <td>-$${d.amount.toFixed(2)}</td>
+                        <td colspan="3" style="${CELL}">${d.description}</td>
+                        <td style="${CELL}">-$${d.amount.toFixed(2)}</td>
                     </tr>`
                     )
                     .join('')}
@@ -248,19 +312,19 @@ export function renderEnrollmentEmail(
                     costAdjustment !== 0
                         ? `
                     <tr class="discount-row">
-                        <td colspan="3">Other Adjustments</td>
-                        <td>${costAdjustment > 0 ? '+' : '-'}$${Math.abs(costAdjustment).toFixed(2)}</td>
+                        <td colspan="3" style="${CELL}">Other Adjustments</td>
+                        <td style="${CELL}">${costAdjustment > 0 ? '+' : '-'}$${Math.abs(costAdjustment).toFixed(2)}</td>
                     </tr>`
                         : ''
                 }
                 <tr class="total-row">
-                    <td colspan="3">${totalLabel}</td>
-                    <td>$${finalCost.toFixed(2)}</td>
+                    <td colspan="3" style="${CELL}">${totalLabel}</td>
+                    <td style="${CELL}">$${finalCost.toFixed(2)}</td>
                 </tr>
                 </tbody>
                 </table>
 
-                <p>Transaction ID: ${transactionId || 'N/A'}</p>
+                ${check ? '' : `<p>Transaction ID: ${transactionId || 'N/A'}</p>`}
             </body>
         </html>`;
 
@@ -283,7 +347,7 @@ Got questions? Just reply to this email or reach out to your instructor directly
     const attachmentsTextSection = renderAttachmentsText(attachments);
 
     const text = `${introTextPlain}
-
+${checkDue ? `\n${[checkDue, ...checkDetails].join('\n')}\n` : ''}
 You can check out all your enrollments anytime by logging in here:
 https://enrollment.mountainsol.org/account/enrollments
 ${backpackSectionPlain}${attachmentsTextSection}${
@@ -291,15 +355,15 @@ ${backpackSectionPlain}${attachmentsTextSection}${
             ? `\nWant to add another class for ${studentName}? Everything is on file. Just pick and pay:\n${addClassUrl}\n`
             : ''
     }
-Here's your ${receiptLabel}:
+${receiptIntro}
 
 ${classesContent
     .map(
         (c) => `
 ${c.title}
 Semester: ${c.semester}
-${c.isExistingClass ? 'Already enrolled' : `Base registration: $${c.baseCost}`}${c.options
-            .map((opt) => `\n+ ${opt.description}: +$${opt.cost}`)
+${c.isExistingClass ? 'Already enrolled' : `Base registration: $${c.baseCost.toFixed(2)}`}${c.options
+            .map((opt) => `\n+ ${opt.description}: +$${opt.cost.toFixed(2)}`)
             .join('')}
 `
     )
@@ -312,8 +376,12 @@ ${
 }
 
 ${totalLabel}: $${finalCost.toFixed(2)}
-
-Transaction ID: ${transactionId || 'N/A'}`;
+${
+    check
+        ? ''
+        : `
+Transaction ID: ${transactionId || 'N/A'}`
+}`;
 
     return { html, text };
 }

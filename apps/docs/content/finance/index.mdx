@@ -43,7 +43,7 @@ You can also narrow the list with:
 
 - **Categories**: the same filter as the total buttons, as a dropdown. It also
   has **Uncategorized**.
-- **Method**: card or Venmo.
+- **Method**: card, Venmo, Apple Pay, Google Pay or check.
 - **Search**: matches any text in a row, such as a name, an email, or words in
   the details.
 
@@ -62,11 +62,18 @@ You can also narrow the list with:
 | **Category** | What the payment was for (see [Payment categories](/finance/payment-categories)) |
 | **Payer**, **Email** | Who paid |
 | **Details** | What the payer wrote, or the student's name for class tuition |
-| **Method** | Card or Venmo |
+| **Method** | Card, Venmo, Apple Pay, Google Pay or check |
 | **Source** | Where it came from: class enrollment, Make a Payment, a donation page, a medic sign-up, or **Braintree only** (see below) |
 | **Status** | Braintree's status for the payment, such as settled, refunded, or voided |
 | **Invoice #** | The invoice number, if the payer entered one |
 | **Braintree ID** | The transaction ID, for looking the payment up in Braintree |
+
+### Checks
+
+A [check for tuition](/enrollment-discounts/checks) appears once an admin marks it
+received, on the day it was received, with the check number under Details. Checks
+families still owe aren't here. There's one row for each child it paid for, and no
+Braintree ID.
 
 ### Braintree-only rows
 
