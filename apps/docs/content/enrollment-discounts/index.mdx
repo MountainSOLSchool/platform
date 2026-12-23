@@ -20,6 +20,7 @@ Each row is one enrollment:
 | **Date** | When they enrolled |
 | **Classes** | The classes in the enrollment |
 | **Final Cost** | Total paid after any discounts |
+| **Paid With** | Other children the same payment was for. Only shown when there are any. |
 | **Status** | **Enrolled**, or **Revoked** (shown in red) |
 | **Discount columns** | If discounts were applied, each one's name and amount |
 
@@ -47,23 +48,34 @@ In the **Revoke Enrollment** dialog:
 3. **Adjust if needed.** The refund amount is an editable field — you can change it
    before confirming (useful when the refund should differ from the automatic
    amount).
-4. Click **Revoke & Refund** to process, or **Cancel** to back out. The button is
+4. **Decide who keeps the child.** When you cancel every class, a tick box offers to
+   **also remove this account's access** to the child. Leave it off for an ordinary
+   cancellation. Turn it on if the account shouldn't see the child's details, such as
+   when the wrong person enrolled them. It covers everything that account enrolled the
+   child in. To give access back, contact **david@mountainsol.org**.
+5. Click **Revoke & Refund** to process, or **Cancel** to back out. The button is
    disabled until at least one class is selected and the amount has finished
    calculating.
 
 ### If a refund fails
 
-If something goes wrong, a red banner appears warning that **the refund may not
-have gone through** — don't simply retry, because you could double-refund. Verify
-the payment status first; if you're unsure, contact **david@mountainsol.org**
-before trying again. Dismiss the banner with **Dismiss**.
+A red message at the top says what happened:
+
+| The message says | What to do |
+| --- | --- |
+| **It's too soon to refund** | Nothing was refunded. Part of a payment can only be refunded about two days after it was made. Try again then. |
+| **Braintree didn't accept the refund** | Nothing was refunded. The message gives the reason. If it isn't clear, contact **david@mountainsol.org**. |
+| **Someone is already revoking this enrollment** | Reload the page in a minute to see the result. |
+| **Revocation failed. The refund may not have been processed** | We can't tell if it went through, so don't simply retry: you could refund twice. Contact **david@mountainsol.org** first. |
+
+Close it with **Dismiss**.
 
 {/*
   Doc-maintainer notes (not shown to readers):
   - Route: /admin/enrollments. Component: EnrollmentsComponent.
   - Revoke dialog: per-class checkboxes; previewPartialRevoke gives suggested refund;
     refundAmount editable; full vs partial messaging; revokeEnrollment(enrollmentId,
-    classIdsToRevoke, refundAmount).
+    classIdsToRevoke, refundAmount, removesAccess). Access: AuthUtility.getUserStudentIds.
   - Error copy mentions Braintree/unsettled txns — softened here to "verify / contact david".
   - Source: libs/angular/admin/enrollments/.
 */}

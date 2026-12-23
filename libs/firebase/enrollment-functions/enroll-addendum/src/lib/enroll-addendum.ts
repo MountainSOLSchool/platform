@@ -1,18 +1,20 @@
-import { AuthUtility, Functions } from '@sol/firebase/functions';
-import { Braintree } from '@sol/payments/braintree';
+import { SystemPaymentCategory } from '@sol/payments/domain';
+import { Functions } from '@sol/firebase/functions';
+import { Braintree, paymentRefusal } from '@sol/payments/braintree';
 import { StudentForm } from '@sol/student/domain';
 import { ClassEnrollmentRepository } from '@sol/classes/enrollment/repository';
 import { Transaction, ValidationErrorsCollection } from 'braintree';
 import { StudentRepository } from '@sol/student/repository';
 import { Semester } from '@sol/firebase/classes/semester';
 import {
-    _assertUserCanManageStudent,
     _getClasses,
     _calculateEnrollmentCost,
     _mapStudentFormToStudentDbEntry,
 } from '@sol/firebase/enrollment-functions/shared';
 
 export const enrollAddendum = Functions.endpoint
+    .restrictedToStudentFamily('student.id', { allowNewStudent: true })
+    .takesPayment('enrollAddendum')
     .usingSecrets(...Braintree.SECRET_NAMES)
     .usingStrings(...Braintree.STRING_NAMES)
     .handle<{
@@ -28,12 +30,7 @@ export const enrollAddendum = Functions.endpoint
         newAdditionalOptionIdsByClassId: { [classId: string]: Array<string> };
         expectedTotal?: number;
     }>(async (request, response, secrets, strings) => {
-        const user = await AuthUtility.getUserFromRequest(request, response);
-
-        if (!user) {
-            // getUserFromRequest already sent a 403.
-            return;
-        }
+        const user = request.caller;
 
         const {
             originalEnrollmentId,
@@ -67,10 +64,6 @@ export const enrollAddendum = Functions.endpoint
                 .status(400)
                 .send({ error: 'Original enrollment is not active' });
             return;
-        }
-
-        if (student?.id) {
-            await _assertUserCanManageStudent(user, student.id, response);
         }
 
         // Determine what's truly new
@@ -248,6 +241,9 @@ export const enrollAddendum = Functions.endpoint
                       nonce: paymentMethod.nonce,
                       customer: { email: enrollmentRecord.contactEmail },
                       deviceData: paymentMethod.deviceData,
+                      customFields: {
+                          purpose: SystemPaymentCategory.Tuition,
+                      },
                   })
                 : {
                       success: false,
@@ -269,12 +265,13 @@ export const enrollAddendum = Functions.endpoint
                 await StudentRepository.update(updatedStudentDbEntry);
             }
 
-            await ClassEnrollmentRepository.create({
+            const enrolledId = await ClassEnrollmentRepository.create({
                 ...enrollmentRecord,
                 relatedId: pendingEnrollmentId,
                 studentId: student.id,
                 transactionId: transaction?.id ?? '',
                 status: 'enrolled',
+                areClassesSaved: false,
             });
 
             // Add student to NEW classes
@@ -335,6 +332,11 @@ export const enrollAddendum = Functions.endpoint
                     'Some addendum class enrollments failed after payment:',
                     failedClasses
                 );
+            } else {
+                // They're enrolled, so a failure here only means a false alert.
+                await ClassEnrollmentRepository.markClassesSaved(
+                    enrolledId
+                ).catch(console.error);
             }
 
             response.send({
@@ -347,6 +349,7 @@ export const enrollAddendum = Functions.endpoint
                 ...enrollmentRecord,
                 relatedId: pendingEnrollmentId,
                 failures: errors?.deepErrors().map((e) => e.message) ?? [],
+                refusal: paymentRefusal(transaction),
                 status: 'failed',
             });
             response.send({

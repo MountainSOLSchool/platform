@@ -1,7 +1,7 @@
-import { Page, expect } from '@playwright/test';
+import { Locator, Page, expect } from '@playwright/test';
 
 /**
- * Page object for the Mountain SOL class enrollment flow at /classes/enrollment.
+ * Page object for the older class enrollment flow at /classes/enrollment.
  *
  * Selectors are derived from the *migrated Angular Material* templates (no p-*
  * PrimeNG selectors). Each method cites the template + line range it was read
@@ -11,7 +11,7 @@ import { Page, expect } from '@playwright/test';
  *   1. Class Selection   (sol-class-picker)
  *   2. Events            (sol-event-selection)        — only when remote-config
  *                         show_events_step is true; usually hidden
- *   3. Account           (sol-class-account -> sol-login)
+ *   3. Account           (sol-class-account -> sol-sign-in-form)
  *   4. Student Selection (sol-student-selection)
  *   5. Student Info      (sol-student-info)           — starts `disabled`, only
  *                         reachable via Next once prior steps complete
@@ -123,7 +123,8 @@ export class EnrollmentPage {
         // waitUntil 'domcontentloaded' (not the default 'load'): the Angular
         // dev-server's live-reload connection can keep the page's load event
         // pending on slower CI runners, hanging goto until the test times out.
-        await this.page.goto('/classes/enrollment', {
+        // Without `classic` it leads to the new enrollment once that's open.
+        await this.page.goto('/classes/enrollment?classic', {
             waitUntil: 'domcontentloaded',
         });
     }
@@ -192,28 +193,10 @@ export class EnrollmentPage {
      * Sign in on the Account step.
      *
      * Account step renders `sol-class-account` which, when logged out, embeds
-     * `sol-login` with [isCreatingNewAccount]="false" (account.component.html:35-38),
-     * so the sign-in form is shown by default.
-     *
-     * Form fields (login.component.html:63-110):
-     *   - Email:    input#email  (mat-label "Email")
-     *   - Password: input[name="password"][type="password"] (mat-label "Password")
-     * Submit button text is "Sign In" when not creating an account
-     * (login.component.html:113-133). The button is NOT disabled by default
-     * (only disabled while isLoggingIn$ is true).
-     *
-     * After a successful sign-in, account.component.html:1-25 swaps to a
-     * "Thank you for signing in with the account <email>" confirmation card.
+     * the shared `sol-sign-in-form`, with a password.
      */
     async signIn(email: string, password: string): Promise<void> {
-        // id="email" is unique within the login form (login.component.html:70).
-        await this.page.locator('sol-login input#email').fill(email);
-        // No stable id on password; key off name within sol-login.
-        await this.page
-            .locator('sol-login input[name="password"]')
-            .fill(password);
-
-        await this.page.getByRole('button', { name: 'Sign In' }).click();
+        await this.fillPasswordForm(email, password);
 
         // Wait for the signed-in confirmation (account.component.html:20-22).
         await expect(
@@ -500,20 +483,26 @@ export class EnrollmentPage {
      * the Account step and so never shows a login form, yet the
      * getEnrollmentForAddendum function requires an authenticated owner.
      *
-     * The login form is the same `sol-login` component used in-flow
-     * (login.component.html:63-110): input#email, input[name="password"], and a
-     * "Sign In" button. After a successful sign-in the form's "Sign In" submit
-     * button is removed, so we assert it disappears as the success signal.
+     * It leaves the sign-in page once it has worked.
      */
     async loginStandalone(email: string, password: string): Promise<void> {
         await this.page.goto('/user/login', { waitUntil: 'domcontentloaded' });
-        await this.page.locator('sol-login input#email').fill(email);
-        await this.page
-            .locator('sol-login input[name="password"]')
-            .fill(password);
-        const signIn = this.page.getByRole('button', { name: 'Sign In' });
-        await signIn.click();
-        await expect(signIn).toBeHidden();
+        await this.fillPasswordForm(email, password);
+        await expect(this.page).not.toHaveURL(/\/user\//);
+    }
+
+    /** The same form on the sign-in page and the Account step. */
+    private async fillPasswordForm(
+        email: string,
+        password: string
+    ): Promise<void> {
+        const form = this.page.locator('sol-sign-in-form');
+        await form.getByRole('button', { name: 'Use my password' }).click();
+        await form.getByLabel('Email').fill(email);
+        await form.getByLabel('Password').fill(password);
+        await form
+            .getByRole('button', { name: 'Sign in', exact: true })
+            .click();
     }
 
     /**
@@ -649,10 +638,113 @@ export class EnrollmentPage {
         ).toHaveCount(0);
     }
 
+    /** Titles of the classes whose card reads "Selected". */
+    async expectSelectedClasses(names: Array<string>): Promise<void> {
+        await expect(
+            this.page
+                .locator('sol-class-card')
+                .filter({
+                    has: this.page.getByRole('button', { name: /^selected/i }),
+                })
+                .locator('h2')
+        ).toHaveText(names.map((name) => new RegExp(name)));
+    }
+
+    /** Resolves when the draft autosave (debounced 500ms) holding `text` lands. */
+    async waitForDraftSaved(text: string): Promise<void> {
+        await this.page.waitForResponse(
+            (response) =>
+                response.url().includes('updateEnrollmentDraft') &&
+                response.ok() &&
+                (response.request().postData() ?? '').includes(text)
+        );
+    }
+
+    /** Edit the School field and wait for the autosave. */
+    async changeSchool(school: string): Promise<void> {
+        const saved = this.waitForDraftSaved(school);
+        const field = this.page.locator('input#school');
+        await field.fill(school);
+        await field.blur();
+        await saved;
+    }
+
+    /**
+     * Tap a toggle option the way a parent can: scroll the page only up and
+     * down, require the whole option to be on screen, then tap those pixels.
+     * Playwright's own click() would scroll a clipped container sideways,
+     * which a finger can't do, and hide exactly the bug this guards against.
+     */
+    async tapVisibleOption(label: string): Promise<void> {
+        const option = this.page
+            .locator('mat-button-toggle')
+            .filter({ hasText: label });
+        await expect(option).toBeVisible();
+        await this.scrollVerticallyTo(option);
+        await expect(option).toBeInViewport({ ratio: 0.99 });
+        const box = (await option.boundingBox())!;
+        await this.page.touchscreen.tap(
+            box.x + box.width / 2,
+            box.y + box.height / 2
+        );
+        await expect(option.getByRole('radio')).toBeChecked();
+    }
+
+    /**
+     * On phones each new step smooth-scrolls to its header. A menu opened during
+     * that scroll ends up off-screen, which only a script is fast enough to do.
+     */
+    async waitForStepScroll(): Promise<void> {
+        await this.page.evaluate(
+            () =>
+                new Promise<void>((resolve) => {
+                    let last = -1;
+                    let still = 0;
+                    const check = () => {
+                        still = window.scrollY === last ? still + 1 : 0;
+                        last = window.scrollY;
+                        if (still >= 5) resolve();
+                        else setTimeout(check, 100);
+                    };
+                    check();
+                })
+        );
+    }
+
+    /** Open a panel and require each of its toggle options to be fully on screen. */
+    async expectAllOptionsReachable(panelTitle: string): Promise<void> {
+        await this.openPanel(panelTitle);
+        const options = this.page
+            .locator('mat-expansion-panel')
+            .filter({ hasText: panelTitle })
+            .locator('mat-button-toggle');
+        await expect(options.first()).toBeVisible();
+        for (const option of await options.all()) {
+            // Retried: opening one panel animates the previous one closed.
+            await expect(async () => {
+                await this.scrollVerticallyTo(option);
+                await expect(option).toBeInViewport({
+                    ratio: 0.99,
+                    timeout: 500,
+                });
+            }).toPass({ timeout: 5000 });
+        }
+    }
+
     // ─── helpers ──────────────────────────────────────────────────────────────
 
+    private async scrollVerticallyTo(target: Locator): Promise<void> {
+        await target.evaluate((element) => {
+            const { top, height } = element.getBoundingClientRect();
+            window.scrollBy({
+                top: top + height / 2 - window.innerHeight / 2,
+                behavior: 'instant',
+            });
+        });
+    }
+
     /** Open a collapsed mat-expansion-panel by its header title text. */
-    private async openPanel(titleText: string): Promise<void> {
+    async openPanel(titleText: string): Promise<void> {
         const header = this.page
             .locator('mat-expansion-panel-header')
             .filter({ hasText: titleText });
@@ -660,6 +752,14 @@ export class EnrollmentPage {
         const expanded = await header.getAttribute('aria-expanded');
         if (expanded !== 'true') {
             await header.click();
+            // Its content moves until the panel has finished opening.
+            await expect(
+                this.page
+                    .locator('mat-expansion-panel')
+                    .filter({ has: header })
+                    .locator('.mat-expansion-panel-content-wrapper')
+            ).toHaveCSS('grid-template-rows', /^[1-9]/);
+            await this.waitForStepScroll();
         }
     }
 

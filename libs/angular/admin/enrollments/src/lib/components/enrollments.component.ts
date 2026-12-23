@@ -33,10 +33,12 @@ import {
     ConfirmRevokeDialogResult,
 } from './confirm-revoke-dialog.component';
 import { MountainSolApiService } from '@sol/angular/firebase/api';
+import { explainRefusal } from './explain-refusal';
 
 type EnrollmentRow = SemesterEnrollment & {
     date: number;
     classNamesDisplay: string;
+    paidWith: string;
     [key: `discount${number}_description`]: string | undefined;
     [key: `discount${number}_amount`]: number | undefined;
 };
@@ -85,6 +87,8 @@ export class EnrollmentsComponent {
                             date: enrollment.timestamp._seconds * 1000,
                             classNamesDisplay:
                                 enrollment.classNames?.join(', ') ?? '',
+                            paidWith:
+                                enrollment.paidTogetherWith?.join(', ') ?? '',
                             ...enrollment.discounts
                                 .map((discount, i) => ({
                                     [`discount${i}_description`]:
@@ -115,11 +119,16 @@ export class EnrollmentsComponent {
         Array.from({ length: this.longestDiscounts() }, (_, i) => i)
     );
 
+    readonly hasSharedPayments = computed(() =>
+        (this.enrollments() ?? []).some(({ paidWith }) => paidWith)
+    );
+
     readonly displayedColumns = computed(() => [
         'studentName',
         'date',
         'classNamesDisplay',
         'finalCost',
+        ...(this.hasSharedPayments() ? ['paidWith'] : []),
         'status',
         ...this.discountIndexes().flatMap((i) => [
             `discount${i}_description`,
@@ -156,6 +165,7 @@ export class EnrollmentsComponent {
                 enrollmentId: enrollment.id,
                 studentName: enrollment.studentName,
                 finalCost: enrollment.finalCost,
+                paidWith: enrollment.paidWith,
                 classes,
             },
         });
@@ -165,14 +175,21 @@ export class EnrollmentsComponent {
             this.revoking.set(enrollment.id);
             this.revokeError.set(null);
             try {
-                await firstValueFrom(
+                const answer = await firstValueFrom(
                     this.#api.revokeEnrollment({
                         enrollmentId: enrollment.id,
                         classIdsToRevoke: result.classIdsToRevoke,
                         refundAmount: result.refundAmount,
+                        removesAccess: result.removesAccess,
                     })
                 );
-                this.#refreshTrigger.next();
+                if ('refused' in answer) {
+                    this.revokeError.set(
+                        explainRefusal(answer.refused, enrollment)
+                    );
+                } else {
+                    this.#refreshTrigger.next();
+                }
             } catch {
                 this.revokeError.set(
                     'Revocation failed. The refund may not have been processed — check Braintree before retrying.'

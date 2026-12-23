@@ -32,8 +32,21 @@
                     <li>
                         <a routerLink="/admin/discounts">Manage Discounts</a>
                     </li>
+                    @if (isFinance()) {
+                        <li>
+                            <a routerLink="/admin/finance">Finance</a>
+                        </li>
+                    }
+                    <li>
+                        <a routerLink="/admin/payment-categories"
+                            >Payment Categories</a
+                        >
+                    </li>
                     <li>
                         <a routerLink="/admin/messages">Enrollment Messages</a>
+                    </li>
+                    <li>
+                        <a routerLink="/admin/permissions">Permissions</a>
                     </li>
                 </ul>
             </mat-card-content>

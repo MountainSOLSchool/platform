@@ -1,0 +1,100 @@
+@if (newAccountEmail(); as created) {
+    <sol-new-account
+        [email]="created"
+        (confirmed)="signedIn.emit()"
+        (discarded)="startAgain()"
+    />
+} @else if (screen().name === 'link sent') {
+    @if (isSignedIn()) {
+        <h1>You're signed in</h1>
+        <p>You opened the link in another tab. You can carry on here too.</p>
+        <button mat-flat-button type="button" (click)="carryOn()">
+            Continue
+        </button>
+    } @else {
+        <h1>Check your email</h1>
+        <p>
+            We sent a link to <b>{{ email() }}</b
+            >. {{ linkHint() }}
+        </p>
+        <p class="muted">
+            It can take a minute. If you don't see it, look in your spam folder.
+        </p>
+        @if (problem(); as message) {
+            <p class="problem" role="alert">{{ message }}</p>
+        }
+        @if (wasResent()) {
+            <p class="notice" role="status">Sent again.</p>
+        }
+        <button
+            mat-stroked-button
+            type="button"
+            [disabled]="isWorking()"
+            (click)="resend()"
+        >
+            Send it again
+        </button>
+        <button mat-button type="button" (click)="changeEmail()">
+            Use a different email
+        </button>
+    }
+} @else {
+    <h1>{{ title() }}</h1>
+    @if (isReturning()) {
+        <p class="notice">
+            <b>Welcome back.</b> Sign in with the email you used before, and
+            your children will be there. You can connect Google afterwards.
+        </p>
+    } @else {
+        <p class="muted">
+            Sign in or create an account. It takes one tap or one email.
+        </p>
+    }
+    @if (problem(); as message) {
+        <p class="problem" role="alert">{{ message }}</p>
+    }
+
+    <button
+        mat-stroked-button
+        class="google"
+        type="button"
+        (click)="withGoogle()"
+    >
+        <sol-google-logo />
+        Continue with Google
+    </button>
+    <div class="or">or</div>
+
+    <form novalidate (submit)="submit($event)">
+        <sol-email-field [(email)]="email" />
+        @if (usePassword()) {
+            <mat-form-field appearance="outline" subscriptSizing="dynamic">
+                <mat-label>Password</mat-label>
+                <input
+                    #passwordBox
+                    matInput
+                    type="password"
+                    name="password"
+                    autocomplete="current-password"
+                />
+            </mat-form-field>
+        }
+        <button mat-flat-button type="submit" [disabled]="isWorking()">
+            {{ usePassword() ? 'Sign in' : 'Email me a sign-in link' }}
+        </button>
+    </form>
+    <button mat-button type="button" (click)="togglePassword()">
+        {{
+            usePassword()
+                ? 'Forgot it? Email me a link instead'
+                : 'Use my password'
+        }}
+    </button>
+    @if (!usePassword()) {
+        <p class="muted">
+            Already have an account? Use the same email and your children will
+            be there. After that, your old password may stop working, and you
+            won't need it.
+        </p>
+    }
+}

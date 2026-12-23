@@ -1,0 +1,173 @@
+@if (!store.loaded.hasValue()) {
+    <sol-details-loading />
+} @else {
+    <div class="page">
+        <h1>Review and pay</h1>
+        @if (problem(); as problem) {
+            <div #problemBox class="problems" role="alert" tabindex="-1">
+                <b>{{ problem.title }}</b>
+                <p>{{ problem.text }}</p>
+                @if (problem.link; as link) {
+                    <a [routerLink]="link.path">{{ link.label }}</a>
+                }
+            </div>
+        }
+        @if (enroll.catalog.error()) {
+            <p class="problems" role="alert">
+                We couldn't load the classes. Check your connection and try
+                again.
+            </p>
+            <button
+                mat-stroked-button
+                type="button"
+                (click)="enroll.catalog.reload()"
+            >
+                Try again
+            </button>
+        } @else if (!enroll.catalog.hasValue()) {
+            <p role="status">Loading your classes…</p>
+        } @else if (before(); as before) {
+            <div class="notice">
+                <h2>{{ before.title }}</h2>
+                <p>{{ before.text }}</p>
+            </div>
+        } @else {
+            @for (receipt of receipts(); track receipt.child.id) {
+                <section
+                    class="card"
+                    [attr.aria-label]="receipt.child.firstName"
+                >
+                    <h2>{{ receipt.child.firstName }}</h2>
+                    @for (line of receipt.lines; track $index) {
+                        <p class="line" [class.less]="line.amount < 0">
+                            <span
+                                >{{ line.label }}
+                                @if (line.detail) {
+                                    <small>{{ line.detail }}</small>
+                                }
+                            </span>
+                            <span>{{ signedMoney(line.amount) }}</span>
+                        </p>
+                    }
+                    @if (receipts().length > 1) {
+                        <p class="line subtotal">
+                            <span>For {{ receipt.child.firstName }}</span>
+                            <span>{{ signedMoney(receipt.total) }}</span>
+                        </p>
+                    }
+                </section>
+            }
+            @if (price.error()) {
+                <p class="problems" role="alert">
+                    We couldn't work out the price. Check your connection and
+                    try again.
+                </p>
+                <button
+                    mat-stroked-button
+                    type="button"
+                    (click)="price.reload()"
+                >
+                    Try again
+                </button>
+            } @else if (total() === undefined) {
+                <p role="status">Working out the price…</p>
+            } @else {
+                <p class="line total">
+                    <span>Total</span>
+                    <strong>{{ money(total() ?? 0) }}</strong>
+                </p>
+            }
+            <div class="edit">
+                <a mat-button routerLink="/enroll/classes">Change classes</a>
+                <a mat-button routerLink="/enroll/who">Change who's going</a>
+                @if (!isAddingCode()) {
+                    <button
+                        mat-button
+                        type="button"
+                        (click)="isAddingCode.set(true)"
+                    >
+                        I have a discount code
+                    </button>
+                }
+            </div>
+            @if (isAddingCode()) {
+                <form class="code" (submit)="addCode($event, codeBox)">
+                    <mat-form-field
+                        appearance="outline"
+                        subscriptSizing="dynamic"
+                    >
+                        <mat-label>Discount code</mat-label>
+                        <input
+                            #codeBox
+                            matInput
+                            name="code"
+                            autocomplete="off"
+                            autocapitalize="characters"
+                            spellcheck="false"
+                        />
+                    </mat-form-field>
+                    <button mat-stroked-button type="submit">Apply</button>
+                </form>
+                @for (code of codeNotes(); track code.code) {
+                    <p class="line" role="status">
+                        <span
+                            ><b>{{ code.code }}</b
+                            ><br />{{ code.note }}</span
+                        >
+                        <button
+                            mat-button
+                            type="button"
+                            [attr.aria-label]="'Remove code ' + code.code"
+                            (click)="enroll.removeCode(code.code)"
+                        >
+                            Remove
+                        </button>
+                    </p>
+                }
+            }
+            @if ((total() ?? 0) > 0) {
+                <section aria-labelledby="pay-with">
+                    <h2 id="pay-with">Pay with</h2>
+                    <sol-payment-collector
+                        [randomValueThatResetsPaymentCollector]="
+                            attempt().toString()
+                        "
+                        (paymentMethod)="paymentMethod.set($event)"
+                    />
+                </section>
+                <p>
+                    Is cost a barrier?
+                    <a
+                        href="https://www.mountainsol.org/scholarships/"
+                        target="_blank"
+                        rel="noopener"
+                        >Ask about a scholarship</a
+                    >
+                    before you pay.
+                </p>
+            }
+        }
+    </div>
+    <div class="bar">
+        @if (before()?.link; as link) {
+            <a mat-flat-button [routerLink]="link.path">{{ link.label }}</a>
+        } @else {
+            <button
+                mat-flat-button
+                type="button"
+                [disabled]="isPaying() || total() === undefined"
+                (click)="pay()"
+            >
+                {{
+                    isPaying()
+                        ? 'Working on it. Please wait…'
+                        : total() === 0
+                          ? 'Enroll'
+                          : total() === undefined
+                            ? 'Pay'
+                            : 'Pay ' + money(total() ?? 0)
+                }}
+            </button>
+        }
+    </div>
+}

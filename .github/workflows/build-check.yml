@@ -22,6 +22,8 @@ jobs:
                   node-version: '24'
                   cache: 'npm'
             - run: npm ci
+            # Here and not in its own job: only some jobs are required to merge.
+            - run: npm run typecheck
             - run: npx nx run enrollment-portal:build:production
             - run: npx nx run student-portal:build:production
             - run: npx nx run functions:build
@@ -40,6 +42,8 @@ jobs:
                   node-version: '24'
             - name: Test the audit gate
               run: npx -y tsx --test tools/security-autofix.spec.ts
+            - name: Test the release planning
+              run: npx -y tsx --test tools/release.spec.ts
             # Fails only on high/critical advisories this PR ADDS. Ones already
             # on main show as warnings; the daily security-autofix workflow
             # fixes those. A registry outage (exit 3) warns, never fails.
@@ -148,7 +152,7 @@ jobs:
               uses: actions/setup-java@v5
               with:
                   distribution: 'temurin'
-                  java-version: '21'
+                  java-version: '25'
             - run: npm ci
             - name: Build functions
               run: npx nx run functions:build
@@ -173,6 +177,69 @@ jobs:
             - name: Run integration tests with emulators
               run: npx firebase emulators:exec --project=emulator --only auth,firestore,functions "npx nx run functions-integration-tests:test"
 
+    braintree-sandbox-tests:
+        name: Braintree Sandbox Integration Tests
+        runs-on: ubuntu-latest
+        timeout-minutes: 25
+        if: github.repository == 'MountainSOLSchool/platform'
+        # Fork and Dependabot PRs get no secrets; every step after the check
+        # is skipped then, so the job passes without touching Braintree.
+        env:
+            SANDBOX_MERCHANT_ID: ${{ secrets.BRAINTREE_SANDBOX_MERCHANT_ID }}
+            SANDBOX_PUBLIC_KEY: ${{ secrets.BRAINTREE_SANDBOX_PUBLIC_KEY }}
+            SANDBOX_PRIVATE_KEY: ${{ secrets.BRAINTREE_SANDBOX_PRIVATE_KEY }}
+            SANDBOX_VENMO_PROFILE_ID: ${{ secrets.BRAINTREE_SANDBOX_VENMO_PROFILE_ID }}
+        steps:
+            - name: Check for Braintree sandbox credentials
+              id: creds
+              run: |
+                  if [ -n "$SANDBOX_MERCHANT_ID" ] && [ -n "$SANDBOX_PUBLIC_KEY" ] && [ -n "$SANDBOX_PRIVATE_KEY" ]; then
+                    echo "present=true" >> "$GITHUB_OUTPUT"
+                  else
+                    echo "present=false" >> "$GITHUB_OUTPUT"
+                    echo "::notice::Braintree sandbox secrets are not available to this run; skipping the sandbox tier."
+                  fi
+            - uses: actions/checkout@v7
+              if: steps.creds.outputs.present == 'true'
+            - name: Setup Node.js
+              if: steps.creds.outputs.present == 'true'
+              uses: actions/setup-node@v6
+              with:
+                  node-version: '24'
+                  cache: 'npm'
+            - name: Setup Java
+              if: steps.creds.outputs.present == 'true'
+              uses: actions/setup-java@v5
+              with:
+                  distribution: 'temurin'
+                  java-version: '25'
+            - if: steps.creds.outputs.present == 'true'
+              run: npm ci
+            - name: Build functions
+              if: steps.creds.outputs.present == 'true'
+              run: npx nx run functions:build
+            # Sandbox values go in the non-_PROD names; the _PROD names get
+            # placeholders, and the emulator never selects them in sandbox mode.
+            - name: Write sandbox secrets for the emulator
+              if: steps.creds.outputs.present == 'true'
+              run: |
+                  umask 077
+                  {
+                    echo "BRAINTREE_MERCHANT_ID=$SANDBOX_MERCHANT_ID"
+                    echo "BRAINTREE_PUBLIC_KEY=$SANDBOX_PUBLIC_KEY"
+                    echo "BRAINTREE_PRIVATE_KEY=$SANDBOX_PRIVATE_KEY"
+                    echo "BRAINTREE_VENMO_PROFILE_ID=$SANDBOX_VENMO_PROFILE_ID"
+                    echo "BRAINTREE_MERCHANT_ID_PROD=unused"
+                    echo "BRAINTREE_PUBLIC_KEY_PROD=unused"
+                    echo "BRAINTREE_PRIVATE_KEY_PROD=unused"
+                    echo "BRAINTREE_VENMO_PROFILE_ID_PROD=unused"
+                  } > .secret.local
+            - name: Run Braintree sandbox tier with emulators
+              if: steps.creds.outputs.present == 'true'
+              env:
+                  BRAINTREE_SANDBOX_IN_EMULATOR: 'true'
+              run: npx firebase emulators:exec --project=emulator --only auth,firestore,functions "npx nx run functions-integration-tests:test-sandbox"
+
     enrollment-e2e:
         name: Enrollment E2E
         runs-on: ubuntu-latest
@@ -190,7 +257,7 @@ jobs:
               uses: actions/setup-java@v5
               with:
                   distribution: 'temurin'
-                  java-version: '21'
+                  java-version: '25'
             - run: npm ci
             - name: Install Playwright browser
               run: npx playwright install --with-deps chromium

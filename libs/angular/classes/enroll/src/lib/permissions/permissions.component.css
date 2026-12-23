@@ -1,0 +1,49 @@
+section {
+    display: flex;
+    flex-direction: column;
+    gap: 12px;
+}
+section ul {
+    display: flex;
+    flex-direction: column;
+    gap: 8px;
+    margin: 0;
+    padding-left: 22px;
+}
+.toggle {
+    align-self: start;
+    margin-left: -12px;
+}
+.text {
+    display: flex;
+    flex-direction: column;
+    gap: 12px;
+    padding: 14px 16px;
+    border-radius: 14px;
+    background: var(--enroll-tint);
+}
+[role='checkbox'] {
+    display: flex;
+    align-items: center;
+    gap: 12px;
+    min-height: 56px;
+    padding: 8px 14px;
+    border: 1.5px solid #7c8b76;
+    border-radius: 12px;
+    background: #fff;
+    color: var(--enroll-ink);
+    font: 700 17px var(--sol-font-body);
+    text-align: left;
+    cursor: pointer;
+}
+[role='checkbox'][aria-checked='true'] {
+    border-color: var(--sol-primary);
+    background: var(--enroll-picked);
+}
+[role='checkbox']:focus-visible {
+    outline: 3px solid var(--enroll-sun);
+}
+[role='checkbox'] mat-icon {
+    flex: none;
+    color: var(--sol-primary);
+}

@@ -39,6 +39,16 @@ import type {
     GetMedicEnrollmentsRequest,
     GetMedicEnrollmentsResponse,
     GetDiscountsResponse,
+    PaymentCategory,
+    PaymentCategoryInput,
+    GetPaymentCategoriesResponse,
+    FinanceTransaction,
+    GetFinanceTransactionsRequest,
+    GetFinanceTransactionsResponse,
+    SetTransactionCategoryRequest,
+    SetTransactionCategoryResponse,
+    SavePaymentCategoriesRequest,
+    SavePaymentCategoriesResponse,
     GetDiscountRequest,
     GetDiscountResponse,
     GetActiveMultiClassDiscountResponse,
@@ -68,9 +78,13 @@ import type {
     AudienceContact,
     ContactAudienceRequest,
     ContactAudienceResponse,
-    FullUnitsAndPathsResponse,
-    GetStudentCompletedUnitsRequest,
-    GetStudentCompletedUnitsResponse,
+    GetFamilyResponse,
+    RemoveChildRequest,
+    SaveChildRequest,
+    SaveChildResponse,
+    SaveFamilyProgressRequest,
+    SaveFamilyRequest,
+    SaveFamilyResponse,
 } from '@sol/ts/firebase/api-types';
 
 // Re-export types for consumers
@@ -109,6 +123,16 @@ export type {
     GetMedicEnrollmentsRequest,
     GetMedicEnrollmentsResponse,
     GetDiscountsResponse,
+    PaymentCategory,
+    PaymentCategoryInput,
+    GetPaymentCategoriesResponse,
+    FinanceTransaction,
+    GetFinanceTransactionsRequest,
+    GetFinanceTransactionsResponse,
+    SetTransactionCategoryRequest,
+    SetTransactionCategoryResponse,
+    SavePaymentCategoriesRequest,
+    SavePaymentCategoriesResponse,
     GetDiscountRequest,
     GetDiscountResponse,
     GetActiveMultiClassDiscountResponse,
@@ -138,9 +162,6 @@ export type {
     AudienceContact,
     ContactAudienceRequest,
     ContactAudienceResponse,
-    FullUnitsAndPathsResponse,
-    GetStudentCompletedUnitsRequest,
-    GetStudentCompletedUnitsResponse,
 };
 
 /**
@@ -268,7 +289,7 @@ export class MountainSolApiService {
         GetMedicClassesAdminResponse
     >(this.#functions, 'getMedicClassesAdmin');
 
-    readonly enrollMedic = declareFunction<
+    readonly enrollMedic = declareFunctionWithState<
         MedicEnrollRequest,
         MedicEnrollResponse
     >(this.#functions, 'enrollMedic');
@@ -284,28 +305,48 @@ export class MountainSolApiService {
 
     readonly getDiscounts = declareFunction<void, GetDiscountsResponse>(
         this.#functions,
-        'getDiscounts'
+        'discounts/getDiscounts'
     );
+
+    readonly getPaymentCategories = declareFunction<
+        void,
+        GetPaymentCategoriesResponse
+    >(this.#functions, 'getPaymentCategories');
+
+    readonly savePaymentCategories = declareFunction<
+        SavePaymentCategoriesRequest,
+        SavePaymentCategoriesResponse
+    >(this.#functions, 'savePaymentCategories');
+
+    readonly getFinanceTransactions = declareFunction<
+        GetFinanceTransactionsRequest,
+        GetFinanceTransactionsResponse
+    >(this.#functions, 'getFinanceTransactions');
+
+    readonly setTransactionCategory = declareFunction<
+        SetTransactionCategoryRequest,
+        SetTransactionCategoryResponse
+    >(this.#functions, 'setTransactionCategory');
 
     readonly getDiscount = declareFunction<
         GetDiscountRequest,
         GetDiscountResponse
-    >(this.#functions, 'getDiscount');
+    >(this.#functions, 'discounts/getDiscount');
 
     readonly createDiscount = declareFunction<
         CreateDiscountRequest,
         CreateDiscountResponse
-    >(this.#functions, 'createDiscount');
+    >(this.#functions, 'discounts/createDiscount');
 
     readonly updateDiscount = declareFunction<
         UpdateDiscountRequest,
         UpdateDiscountResponse
-    >(this.#functions, 'updateDiscount');
+    >(this.#functions, 'discounts/updateDiscount');
 
     readonly deleteDiscount = declareFunction<
         DeleteDiscountRequest,
         DeleteDiscountResponse
-    >(this.#functions, 'deleteDiscount');
+    >(this.#functions, 'discounts/deleteDiscount');
 
     readonly getActiveMultiClassDiscount = declareFunction<
         void,
@@ -379,20 +420,31 @@ export class MountainSolApiService {
     >(this.#functions, 'contactAudiences');
 
     // =========================================================================
-    // Units & Paths
+    // Family
     // =========================================================================
 
-    readonly fullUnitsAndPaths = declareFunction<
-        void,
-        FullUnitsAndPathsResponse
-    >(this.#functions, 'fullUnitsAndPaths');
+    readonly getFamily = declareFunction<void, GetFamilyResponse>(
+        this.#functions,
+        'getFamily'
+    );
 
-    /**
-     * Public: no sign-in needed. Keeps the request state so callers can show
-     * "not found" for a bad student ID instead of loading forever.
-     */
-    readonly getStudentCompletedUnits = declareFunctionWithState<
-        GetStudentCompletedUnitsRequest,
-        GetStudentCompletedUnitsResponse
-    >(this.#functions, 'getStudentCompletedUnits');
+    readonly saveFamily = declareFunction<
+        SaveFamilyRequest,
+        SaveFamilyResponse
+    >(this.#functions, 'saveFamily');
+
+    readonly saveFamilyProgress = declareFunction<
+        SaveFamilyProgressRequest,
+        { success: true }
+    >(this.#functions, 'saveFamilyProgress');
+
+    readonly saveChild = declareFunction<SaveChildRequest, SaveChildResponse>(
+        this.#functions,
+        'saveChild'
+    );
+
+    readonly removeChild = declareFunction<
+        RemoveChildRequest,
+        { success: true }
+    >(this.#functions, 'removeChild');
 }

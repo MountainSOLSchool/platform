@@ -221,11 +221,11 @@ params: () => {
 
 ---
 
-#### Showing "not found" instead of loading forever
+#### Showing a problem instead of loading forever
 
-`declareFunction` drops the `Error` state, so a failed call never emits and the resource stays loading. When a page must tell the user something went wrong (e.g. a bad ID in a shared link), declare the function with `declareFunctionWithState` and keep only complete states, then branch on `RequestedUtility.isError()`.
+`declareFunction` drops failures, so the resource stays loading. When a page must say that something went wrong, such as a bad private link, load with `requestOrThrow` and show `resource.error()` with a button that calls `reload()`.
 
-**Example**: `getStudentCompletedUnits` in `libs/angular/firebase/api/src/lib/services/mountain-sol-api.service.ts`, consumed by `libs/angular/units/src/lib/components/student-units-page.component.ts` (`#student` resource and `state`)
+**Example**: `libs/angular/units/src/lib/components/student-units-page.component.ts`
 
 ### rxMethod: Reactive Side Effects
 
@@ -441,6 +441,73 @@ Keep validation simple and declarative.
 
 The only disables are on `<div (click)="$event.stopPropagation()">` wrappers inside `mat-menu` panels (class-card, class-row, mobile-menu). mat-menu closes on any click inside its panel, and these wrappers are just there to block that. Use `<!-- eslint-disable-next-line <rules> -- reason -->` directly above the element.
 
+### Long Answer Choices on Phones
+
+A `mat-button-toggle-group` lays options out in one unwrapped row, and an
+expansion panel clips whatever doesn't fit, so on a phone a long option can be
+impossible to reach. Use `vertical` (plus wrapping label styles) when options
+are longer than a word or two.
+
+**Reference**: `libs/angular/classes/class-enrollment/src/lib/components/medical/medical.component.html` and `.css`
+
+Test it with `EnrollmentPage.expectAllOptionsReachable()` / `tapVisibleOption()`,
+not Playwright's `click()`, which scrolls clipped containers sideways and hides
+the problem (`apps/enrollment-portal-e2e/src/e2e/enrollment-mobile.spec.ts`).
+
+### Resuming a Saved Draft
+
+The enrollment draft stores the existing student as last loaded
+(`studentBeforeEdits`) next to the edited copy. On resume the student is
+refetched and only the parent's edits are re-applied, so an old draft can't undo
+newer details. What the parent did in the current session wins over the draft,
+and nothing is autosaved until the draft lookup after sign-in has finished.
+
+**Reference**: `libs/angular/classes/class-enrollment/src/lib/components/enrollment-workflow/resume-draft.ts`
+
+### Signing In
+
+Every place people sign in uses `SignInFormComponent` from `@sol/auth/login`: the main page (`/user/login`, and `/user/create`, which is the same), the current enrollment's Account step, and the new enrollment. The form signs people in; the page around it decides what's next.
+
+- **`SignInService`** is the only place that talks to Firebase Auth to sign in. `describeProblem()` turns its error codes into words
+- **Emailed links** open the page in `linkPath`, which shows `FinishSignInFormComponent`. The link can open in another tab or on another device, so where to go next has to be in the address (`next-page.ts` in `@sol/auth/user`), never in memory
+- **`next` can hold anything**, because anyone can make a link. `nextPage()` only accepts pages of ours
+- **An emailed link removes an old password** if that email was never verified, and so does Google sign-in for a Gmail address. Same account, but the password stops working. This is Firebase's protection against someone else having made the account. So never add a place that only takes a password. **The local emulator does not imitate it**
+- **Accounts created by mistake**: when a sign-in has just created an account, we ask "Is this your first time?". Saying no deletes only that brand-new account (`discardNewAccount`). Wait for `signedIn` before going on, not for a user to appear
+
+**Reference**: `libs/angular/auth/login/src/lib/sign-in/`, tested in `apps/enrollment-portal-e2e/src/e2e/main-sign-in.spec.ts`
+
+### The New Enrollment (`/enroll`)
+
+Built next to the older flow, and takes over from it when switched on (epic #399).
+
+- **Switched off by default.** `isOpen` in `config/newEnrollment` turns it on for everyone. `NewEnrollmentAccess` (`@sol/auth/user`) reads it, once a visit
+    - Off: only admins get into `/enroll`; everyone else is sent to the older enrollment (`new-enrollment.guard.ts`). Signing in stays open, so emailed links work and admins can get through
+    - On: every link to `/classes/enrollment` leads to `/enroll` (`olderEnrollmentGuard`). `?classic` still opens the older one, and so do its addendum pages, the only place to add extras to a class someone already has
+    - If the check fails or takes over five seconds, the older one opens. `AppComponent` says "Loading…" until the first page is ready
+- **One route per step**, so the back button works and each step can be opened by address: `libs/angular/classes/enroll/src/lib/enroll.routes.ts`
+- **`EnrollStore`** is provided on the route and shared by every step. Data loads through `rxResource`; failures reach the resource, so the page can offer another try: `enroll.store.ts`
+- **Prices come only from `calculateBasket`.** The client decides what to price, never the amount: `basket.ts`
+- **Only class ids and amounts are kept on the device**: `basket-storage.ts`. The one exception is the email a sign-in link was sent to, kept until the link is used
+- **Signing in** (`sign-in/`) is the shared form; see [Signing In](#signing-in)
+- **Details** (`details/`): questions are data (`family-screens.ts`, `child-screens.ts`, types in `screen.ts`); `answer-form.component.ts` shows any screen. `checkFamily()` and `checkChild()` from `@sol/student/domain` check answers on the page and again on the server, so the rules can't drift apart
+- **Unfinished answers** go to the server a moment after typing stops, never on the device, and are forgotten when the screen is saved. `family.store.ts` sends one request at a time, so older answers can't replace newer ones
+- **Never guess a health or permission answer.** One that was never given stays blank, and "Same as" a sibling never covers health
+- **Two-year review**: children who are due (`isReviewDue`) get "Still correct" or "Change" on every part of the details list. `describeEveryAnswer()` makes those from the questions themselves, so a parent never confirms something they weren't shown. The short summaries (`describeChild`, `describeSection`) leave things out: don't use them for this
+- **What's left to do** before paying is worked out once, in `enroll-steps.ts`. The class picker uses it to skip steps that are already done
+- **Adding a class later** (`/enroll/add/:child`, the button in confirmation emails) chooses the child and goes to the classes. Someone signed out keeps that in mind through sign-in as `?add=` (`after-sign-in.ts`), which only ever leads to `/enroll/add`
+- **Permissions** (`permissions/`): nothing is ticked or typed for the parent, and new wording clears the ticks. `FamilyStore.signature` only counts when it covers every child who's going. Admins edit the wording at `/admin/permissions` (`libs/angular/admin/permissions`)
+- **`requestOrThrow()`** from `@sol/angular/request` lets a failed call reach the page. `callFn` and `declareFunction` drop failures, so a page waiting on them waits forever
+- **Who takes which class** is asked only when several children are going, and is saved with their progress on the server: `takersOf()` in `pay/order.ts`
+- **Paying** (`pay/`): the server prices and charges. `refusals.ts` says what went wrong, whether money moved, and what to do. See [Payment Processing](./payment-processing.md#checkout-for-several-children)
+- **"How easy was that?"** (`pay/done.component.ts`) is counted once, when the parent leaves the page, so they can change it. What they write after a low score goes to staff through `sendEnrollmentComment`, never through usage counts
+- **When a child's details differ**, show the child's version and ask, defaulting to keeping it. The choice is per section (`alsoUpdate`)
+- **Sizes are in px** because the app's root font size is 14px. Text fields need at least 16px or iPhones zoom in. Shared colors and Material sizes are set once on the shell: `shell/enroll-shell.component.css`
+- **Browser tests** use `NewEnrollmentPage` and run at 320, 390 and 1280px: `apps/enrollment-portal-e2e/src/e2e/new-enrollment-classes.spec.ts`
+
+### Account Pages (`/account`)
+
+`AccountShellComponent` holds the tabs and Material sizes; pages share `account.css` (`libs/angular/account/src/lib/`). Enrollments shows what each child is in first, then one payment per checkout. `getMyEnrollments` works all of that out on the server (`describe-enrollments.ts`), cancelled enrollments included, so the page never pieces records together. Class wording such as "Tuesdays" and "Mar 2 to May 11" comes from `describe-class.ts` in `@sol/classes/domain`, shared with the new enrollment.
+
 ## Component Communication
 
 ### Payment Collector Pattern
@@ -645,3 +712,29 @@ Always type function call responses.
 - Don't add error handling for impossible scenarios
 - Trust internal code - only validate at system boundaries
 - Three similar lines > premature abstraction
+
+## Tabs Left Open During a Release
+
+A release replaces every lazy-loaded script, so a tab opened before it can't load a page it hasn't visited. `loadAfterRelease` (`apps/enrollment-portal/src/app/load-after-release.ts`) handles that failed navigation by loading the page from the server, at most once a minute.
+
+- **Anything a family would hate to lose has to survive a reload**: keep it on the server or in storage, not only in a store.
+- **Hosting answers a missing script with `index.html`**, so don't give scripts a long cache time: a browser could keep the wrong file.
+- **Hosting rules in `firebase.json` win over app routes.** `hosting-rules.spec.ts` checks the pages that share a name with a function.
+
+## Browser Error Reports
+
+When a page breaks in someone's browser, `ErrorReportService` (`libs/angular/error-reports/`) tells the `reportBrowserError` function, which emails david@mountainsol.org. On in dev and production; dev has no email service, so there it only logs.
+
+- **What's reported**: errors Angular or the browser catches (`PortalErrorHandler`), and function calls that broke. Refusals like "class is full" aren't.
+- **What's sent**: the cleaned message, the route pattern (`/enroll/child/:childId`), and places in our scripts. The function adds the browser's name.
+- **Keep it private**: `cleanErrorMessage` (`libs/ts/firebase/api-types/src/lib/browser-error.types.ts`) takes out quoted text, addresses, emails, numbers and ids, in the browser and again on the server. It can't recognize a name on its own, so **never put what someone typed in an `Error` message**.
+- **Limits**: five reports per visit, one email a day per problem, ten emails a day in all, because anyone can call it. Every report is in the function's logs.
+- **Not reported**: scripts missing after a release (`loadAfterRelease` handles those), browser extensions, and anything while offline.
+
+## Older Phones
+
+Families keep phones for years, so the portal supports iOS and Safari 15.4 and later. Angular itself supports only the newest versions.
+
+- **Syntax is converted by the build** for the browsers in `apps/enrollment-portal/.browserslistrc`. Keep the old iOS entry when Angular's defaults change.
+- **Missing features are not.** Before using a recent browser feature, in TypeScript or CSS, check that iOS 15.4 has it, or do without it. `URL.canParse` and `light-dark()` had both slipped in.
+- **Anything older gets a message** built into `index.html`, because it can't read the site's scripts. If the oldest version changes, change that check too.

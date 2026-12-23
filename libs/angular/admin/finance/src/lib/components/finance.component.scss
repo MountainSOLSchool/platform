@@ -1,0 +1,145 @@
+.page {
+    padding: 1rem 1.5rem;
+}
+.filters,
+.actions,
+.totals {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 0.75rem;
+    align-items: center;
+    margin-bottom: 0.75rem;
+}
+.search {
+    flex: 1;
+    min-width: 180px;
+}
+.total {
+    display: flex;
+    flex-direction: column;
+    align-items: flex-start;
+    padding: 0.4rem 0.75rem;
+    cursor: pointer;
+    border: 1px solid var(--sol-input-border);
+    border-radius: 8px;
+    background: var(--sol-surface);
+    font: inherit;
+    &.on {
+        border-color: var(--sol-primary);
+        background: var(--sol-surface-variant);
+    }
+    span {
+        font-size: 12px;
+        color: var(--sol-on-surface-variant);
+    }
+}
+.hint {
+    font-size: 13px;
+    color: var(--sol-on-surface-variant);
+}
+.err {
+    color: var(--sol-error);
+}
+.grid {
+    overflow: auto;
+    max-height: 70vh;
+    border: 1px solid var(--sol-input-border);
+    border-radius: 8px;
+    outline-offset: 2px;
+}
+table {
+    border-collapse: collapse;
+    font-size: 13px;
+    min-width: 100%;
+}
+th,
+td {
+    border-bottom: 1px solid var(--sol-input-border);
+    padding: 0.35rem 0.6rem;
+    text-align: left;
+    white-space: nowrap;
+}
+thead th {
+    position: sticky;
+    top: 0;
+    z-index: 1;
+    background: var(--sol-surface-variant);
+}
+td {
+    cursor: cell;
+    user-select: none;
+    max-width: 280px;
+    overflow: hidden;
+    text-overflow: ellipsis;
+}
+td.sel {
+    background: color-mix(in srgb, var(--sol-primary) 18%, transparent);
+}
+.right {
+    text-align: right;
+}
+.num {
+    position: sticky;
+    left: 0;
+    background: var(--sol-surface);
+    white-space: nowrap;
+    color: var(--sol-on-surface-variant);
+}
+.rowsel {
+    border: 0;
+    background: none;
+    cursor: pointer;
+    color: inherit;
+    min-width: 2rem;
+    font: inherit;
+}
+.rowcopy {
+    --mat-icon-button-state-layer-size: 28px;
+    padding: 2px;
+    mat-icon {
+        font-size: 16px;
+        width: 16px;
+        height: 16px;
+    }
+}
+.cat {
+    border: 0;
+    background: none;
+    padding: 0;
+    font: inherit;
+    color: var(--sol-primary);
+    cursor: pointer;
+    text-decoration: underline dotted;
+}
+.cat.unset {
+    color: var(--sol-error);
+}
+.empty {
+    text-align: center;
+    padding: 2rem;
+    cursor: default;
+}
+.sr {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    overflow: hidden;
+    clip: rect(0 0 0 0);
+}
+.warn {
+    display: flex;
+    gap: 0.5rem;
+    align-items: center;
+    padding: 0.5rem 0.75rem;
+    border: 1px solid var(--sol-error);
+    border-radius: 8px;
+    color: var(--sol-error);
+}
+.stale {
+    opacity: 0.5;
+    pointer-events: none;
+}
+tr.uncollected td {
+    color: var(--sol-on-surface-variant);
+    text-decoration: line-through;
+}

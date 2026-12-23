@@ -45,6 +45,11 @@ import { AdminDrawerNavComponent } from './admin-drawer-nav.component';
                 color: var(--sol-header-text, #fff);
                 padding: 0 12px;
             }
+            .programs {
+                justify-content: flex-end;
+                padding: 0 14px;
+                background: var(--sol-header-bg, rgb(20, 51, 0));
+            }
             .toolbar-left {
                 display: flex;
                 align-items: center;
@@ -144,12 +149,13 @@ import { AdminDrawerNavComponent } from './admin-drawer-nav.component';
                                 <mat-icon>menu</mat-icon>
                             </button>
                         }
-                        <sol-mobile-menu
-                            [showProgramTabs]="showProgramTabs()"
-                        />
+                        <sol-mobile-menu />
                     }
                 </div>
             </mat-toolbar>
+            @if (!isDesktop() && showProgramTabs()) {
+                <sol-program-tabs class="programs" variant="link" />
+            }
         </header>
 
         <mat-sidenav-container>
@@ -160,7 +166,10 @@ import { AdminDrawerNavComponent } from './admin-drawer-nav.component';
                     [opened]="drawerOpen()"
                     (openedChange)="drawerOpen.set($event)"
                 >
-                    <sol-admin-drawer-nav [isMedicAdmin]="isMedicAdmin()" />
+                    <sol-admin-drawer-nav
+                        [isMedicAdmin]="isMedicAdmin()"
+                        [isFinance]="isFinance()"
+                    />
                 </mat-sidenav>
             }
             <mat-sidenav-content>
@@ -194,6 +203,10 @@ export class HeaderComponent {
         initialValue: false,
     });
     readonly isMedicAdmin = toSignal(this.userService.isMedicAdmin(), {
+        initialValue: false,
+    });
+
+    readonly isFinance = toSignal(this.userService.isFinance(), {
         initialValue: false,
     });
 

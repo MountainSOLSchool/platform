@@ -3,35 +3,36 @@ import {
     Component,
     computed,
     inject,
-    signal,
+    linkedSignal,
 } from '@angular/core';
 import { rxResource, toSignal } from '@angular/core/rxjs-interop';
+import { MatButton } from '@angular/material/button';
+import { MatProgressSpinner } from '@angular/material/progress-spinner';
 import { ActivatedRoute } from '@angular/router';
-import { MatProgressSpinnerModule } from '@angular/material/progress-spinner';
-import { filter, map } from 'rxjs';
-import { MountainSolApiService } from '@sol/angular/firebase/api';
-import { RequestedUtility } from '@sol/angular/request';
-import {
-    buildStudentUnitTree,
-    type UnitTreeNode,
-} from '../utilities/student-unit-tree';
+import { requestOrThrow } from '@sol/angular/request';
+import { FirebaseFunctionsService } from '@sol/firebase/functions-api';
+import type {
+    FullUnitsAndPathsResponse,
+    GetStudentCompletedUnitsRequest,
+    GetStudentCompletedUnitsResponse,
+} from '@sol/ts/firebase/api-types';
+import { forkJoin, map } from 'rxjs';
+import { buildStudentUnitTree } from '../utilities/student-unit-tree';
+import { UnitDetailsPanelComponent } from './unit-details-panel.component';
 import {
     type SelectedUnit,
     UnitTreeChartComponent,
 } from './unit-tree-chart.component';
-import { UnitDetailsPanelComponent } from './unit-details-panel.component';
 
-type PageState =
-    | { status: 'loading' }
-    | { status: 'notFound' }
-    | { status: 'ready'; studentName: string; tree: UnitTreeNode };
-
-/** Public page: a student's progress through the paths, as a tree. */
+/**
+ * A student's progress through the paths, as a tree. Families open it from a
+ * private link without signing in, so it shows only a first name and units.
+ */
 @Component({
-    standalone: true,
     changeDetection: ChangeDetectionStrategy.OnPush,
     imports: [
-        MatProgressSpinnerModule,
+        MatButton,
+        MatProgressSpinner,
         UnitTreeChartComponent,
         UnitDetailsPanelComponent,
     ],
@@ -48,9 +49,6 @@ type PageState =
             .spinner {
                 margin: 2rem auto;
             }
-            .muted {
-                color: var(--sol-on-surface-variant, #666);
-            }
             @media (min-width: 768px) {
                 .panel-open {
                     margin-right: 440px;
@@ -59,83 +57,76 @@ type PageState =
         `,
     ],
     template: `
-        @switch (state().status) {
-            @case ('loading') {
-                <mat-spinner class="spinner" diameter="48" />
-            }
-            @case ('notFound') {
-                <p class="muted">
-                    We couldn't find units for this student. Check the link and
-                    try again.
+        @if (progress.error()) {
+            <div role="alert">
+                <p>
+                    We couldn't open this learning path. Check the link and your
+                    connection, then try again.
                 </p>
+                <button mat-button type="button" (click)="progress.reload()">
+                    Try again
+                </button>
+            </div>
+        } @else if (progress.value(); as progress) {
+            <div [class.panel-open]="!!selectedUnit()">
+                <h1>{{ progress.studentName }}'s Units</h1>
+                <sol-unit-tree-chart
+                    [tree]="tree()!"
+                    (unitSelect)="selectedUnit.set($event)"
+                />
+            </div>
+            @if (selectedUnit(); as unit) {
+                <sol-unit-details-panel [unit]="unit" />
             }
-            @case ('ready') {
-                @if (tree(); as tree) {
-                    <div [class.panel-open]="!!selectedUnit()">
-                        <h1>{{ studentName() }}'s Units</h1>
-                        <sol-unit-tree-chart
-                            [tree]="tree"
-                            (unitSelect)="selectedUnit.set($event)"
-                        />
-                    </div>
-                }
-                @if (selectedUnit(); as unit) {
-                    <sol-unit-details-panel [unit]="unit" />
-                }
-            }
+        } @else {
+            <mat-spinner class="spinner" diameter="48" aria-label="Loading" />
         }
     `,
 })
 export class StudentUnitsPageComponent {
-    readonly #api = inject(MountainSolApiService);
+    private readonly functions = inject(FirebaseFunctionsService);
 
-    readonly #studentId = toSignal(
-        inject(ActivatedRoute).paramMap.pipe(map((p) => p.get('id') ?? ''))
+    private readonly linkId = toSignal(
+        inject(ActivatedRoute).paramMap.pipe(
+            map((params) => params.get('linkId') ?? '')
+        ),
+        { requireSync: true }
     );
 
-    readonly #student = rxResource({
-        params: () => this.#studentId() || undefined,
-        stream: ({ params: studentId }) =>
-            this.#api
-                .getStudentCompletedUnits({ studentId })
-                .pipe(filter((state) => RequestedUtility.isComplete(state))),
+    protected readonly progress = rxResource({
+        params: () => this.linkId(),
+        stream: ({ params: linkId }) => {
+            const request: GetStudentCompletedUnitsRequest = {
+                studentId: linkId,
+            };
+            return forkJoin({
+                completed: requestOrThrow<GetStudentCompletedUnitsResponse>(
+                    this.functions,
+                    'getStudentCompletedUnits',
+                    request
+                ),
+                curriculum: requestOrThrow<FullUnitsAndPathsResponse>(
+                    this.functions,
+                    'fullUnitsAndPaths'
+                ),
+            }).pipe(
+                map(({ completed: { student }, curriculum }) => ({
+                    studentName: student.name,
+                    completedUnitIds: student.completed_units ?? [],
+                    ...curriculum,
+                }))
+            );
+        },
     });
 
-    readonly #unitsAndPaths = rxResource({
-        stream: () => this.#api.fullUnitsAndPaths(),
-    });
+    protected readonly tree = computed(() =>
+        this.progress.hasValue()
+            ? buildStudentUnitTree(this.progress.value())
+            : undefined
+    );
 
-    readonly selectedUnit = signal<SelectedUnit | undefined>(undefined);
-
-    readonly state = computed((): PageState => {
-        const student = this.#student.value();
-        if (RequestedUtility.isError(student)) {
-            return { status: 'notFound' };
-        }
-        const unitsAndPaths = this.#unitsAndPaths.value();
-        if (!RequestedUtility.isLoaded(student) || !unitsAndPaths) {
-            return { status: 'loading' };
-        }
-        const studentName = student.student.name;
-        return {
-            status: 'ready',
-            studentName,
-            tree: buildStudentUnitTree({
-                studentName,
-                completedUnitIds: student.student.completed_units ?? [],
-                paths: unitsAndPaths.paths,
-                units: unitsAndPaths.units,
-            }),
-        };
-    });
-
-    readonly studentName = computed(() => {
-        const state = this.state();
-        return state.status === 'ready' ? state.studentName : '';
-    });
-
-    readonly tree = computed(() => {
-        const state = this.state();
-        return state.status === 'ready' ? state.tree : undefined;
-    });
+    protected readonly selectedUnit = linkedSignal<
+        string,
+        SelectedUnit | undefined
+    >({ source: this.linkId, computation: () => undefined });
 }

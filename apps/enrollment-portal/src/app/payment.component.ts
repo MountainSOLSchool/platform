@@ -9,9 +9,11 @@ import {
 import { CommonModule } from '@angular/common';
 import { FormsModule } from '@angular/forms';
 import { FirebaseFunctionsService } from '@sol/firebase/functions-api';
+import { MountainSolApiService } from '@sol/angular/firebase/api';
 import { PaymentCollectorComponent } from '@sol/payments/braintree-client';
 import { UserService } from '@sol/auth/user';
-import { RequestedOperatorsUtility } from '@sol/angular/request';
+import { RequestedUtility } from '@sol/angular/request';
+import { filter } from 'rxjs';
 import { toSignal } from '@angular/core/rxjs-interop';
 import * as browserDetection from '@braintree/browser-detection';
 
@@ -168,15 +170,41 @@ import { MatIconModule } from '@angular/material/icon';
                             <div class="form-field">
                                 <label
                                     class="field-label required"
+                                    for="payment-category"
+                                    >What is this payment for?</label
+                                >
+                                <select
+                                    id="payment-category"
+                                    [(ngModel)]="categoryId"
+                                    name="categoryId"
+                                    class="form-input"
+                                >
+                                    <option value="" disabled>
+                                        Choose a category
+                                    </option>
+                                    @for (
+                                        category of categories();
+                                        track category.id
+                                    ) {
+                                        <option [value]="category.id">
+                                            {{ category.name }}
+                                        </option>
+                                    }
+                                </select>
+                            </div>
+
+                            <div class="form-field">
+                                <label
+                                    class="field-label required"
                                     for="payment-purpose"
-                                    >Purpose</label
+                                    >Details</label
                                 >
                                 <input
                                     id="payment-purpose"
                                     type="text"
                                     [(ngModel)]="purpose"
                                     name="purpose"
-                                    placeholder="e.g., First Aid Class - ABC Company"
+                                    placeholder="e.g., First Aid Class - ABC Company, or Spring Gala raffle"
                                     class="form-input"
                                 />
                             </div>
@@ -548,6 +576,17 @@ import { MatIconModule } from '@angular/material/icon';
 export class PaymentComponent {
     private readonly functions = inject(FirebaseFunctionsService);
     private readonly userService = inject(UserService);
+    private readonly api = inject(MountainSolApiService);
+
+    private readonly categoriesResponse = toSignal(
+        this.api.getPaymentCategories(undefined as never)
+    );
+    readonly categories = computed(
+        () =>
+            this.categoriesResponse()?.categories.filter(
+                (c) => c.active && c.showOnPaymentForm
+            ) ?? []
+    );
 
     private readonly user = toSignal(this.userService.getUser());
     readonly isLoggedIn = computed(() => {
@@ -564,6 +603,7 @@ export class PaymentComponent {
     zip = signal<string>('');
     invoiceNumber = signal<string>('');
     purpose = signal<string>('');
+    categoryId = signal<string>('');
     paymentMethodData = signal<
         | {
               nonce: string;
@@ -608,6 +648,7 @@ export class PaymentComponent {
             this.city().trim().length > 0 &&
             this.state().trim().length === 2 &&
             this.zip().trim().length === 5;
+        const hasCategory = this.categoryId() !== '';
         const hasPurpose = this.purpose().trim().length > 0;
         const amount = this.paymentAmount();
         const hasValidAmount = amount !== null && amount >= 1 && amount <= 9999;
@@ -617,6 +658,7 @@ export class PaymentComponent {
             hasName &&
             hasValidEmail &&
             hasAddress &&
+            hasCategory &&
             hasPurpose &&
             hasValidAmount &&
             hasPaymentMethod &&
@@ -670,10 +712,17 @@ export class PaymentComponent {
                 payerAddress: fullAddress,
                 invoiceNumber: this.invoiceNumber() || undefined,
                 purpose: this.purpose(),
+                categoryId: this.categoryId(),
             })
-            .pipe(RequestedOperatorsUtility.ignoreAllStatesButLoaded())
+            .pipe(filter((result) => RequestedUtility.isComplete(result)))
             .subscribe((result) => {
-                if (result.success) {
+                if (RequestedUtility.isError(result)) {
+                    this.paymentResult.set({
+                        status: 'error',
+                        message:
+                            "We couldn't confirm your payment. Please wait a few minutes, and check your email for a receipt before trying again.",
+                    });
+                } else if (result.success) {
                     this.paymentResult.set({
                         status: 'success',
                         transactionId: result.transactionId,
@@ -699,6 +748,7 @@ export class PaymentComponent {
         this.zip.set('');
         this.invoiceNumber.set('');
         this.purpose.set('');
+        this.categoryId.set('');
         this.paymentMethodData.set(undefined);
         this.processing.set(false);
         this.paymentResult.set({ status: 'idle' });

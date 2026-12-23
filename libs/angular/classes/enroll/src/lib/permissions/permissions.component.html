@@ -1,0 +1,182 @@
+@if (!store.loaded.hasValue()) {
+    <sol-details-loading />
+} @else if (store.signature(); as signature) {
+    <div class="page">
+        <h1>Permissions signed</h1>
+        <p class="intro">
+            Signed by {{ signature.name }} on
+            {{ signature.signedAt | date: 'longDate' }} for {{ names() }}.
+        </p>
+        <p>
+            We emailed a copy of exactly what you signed to
+            {{ store.accountEmail() }}.
+        </p>
+    </div>
+    <div class="bar">
+        <a mat-flat-button routerLink="/enroll/pay">Next: review and pay</a>
+    </div>
+} @else if (store.nextEntry() || store.going().length === 0) {
+    <div class="page">
+        <h1>Finish your details first</h1>
+        <p>
+            Signing says your child's health details are correct, so we need
+            those before this step.
+        </p>
+    </div>
+    <div class="bar">
+        <a mat-flat-button routerLink="/enroll/details">Go to your details</a>
+    </div>
+} @else if (steps.isSigned()) {
+    <div class="page">
+        <h1>Permissions signed</h1>
+        <p class="intro">
+            You signed these for {{ names() }} earlier this semester. Nothing
+            you signed for has changed, so it still counts.
+        </p>
+    </div>
+    <div class="bar">
+        <a mat-flat-button routerLink="/enroll/pay">Next: review and pay</a>
+    </div>
+} @else {
+    <form novalidate (submit)="submit($event)">
+        <div class="page">
+            <h1 #heading tabindex="-1">Permissions</h1>
+            <p class="intro">
+                For {{ names() }}.
+                {{
+                    hasSummaries()
+                        ? "The short version is there to help. The full text is what you're signing."
+                        : 'Please read both all the way through before you sign.'
+                }}
+            </p>
+            @if (hasNewWording()) {
+                <p class="problems" role="alert">
+                    The wording changed while this page was open. Please read it
+                    again before you sign.
+                </p>
+            }
+            @if (listedProblems().length > 0) {
+                <div
+                    #problemSummary
+                    class="problems"
+                    role="alert"
+                    tabindex="-1"
+                >
+                    <b>{{
+                        listedProblems().length === 1
+                            ? 'One thing to fix'
+                            : listedProblems().length + ' things to fix'
+                    }}</b>
+                    <ul>
+                        @for (problem of listedProblems(); track problem.id) {
+                            <li>
+                                <button
+                                    type="button"
+                                    (click)="goTo(problem.id)"
+                                >
+                                    {{ problem.text }}
+                                </button>
+                            </li>
+                        }
+                    </ul>
+                </div>
+            }
+            @if (documents.hasValue()) {
+                @for (document of documents.value(); track document.id) {
+                    <section
+                        class="card"
+                        [attr.aria-labelledby]="document.id + '-title'"
+                    >
+                        <h2 [id]="document.id + '-title'">
+                            {{ document.title }}
+                        </h2>
+                        @if (document.summary.length > 0) {
+                            <ul>
+                                @for (point of document.summary; track $index) {
+                                    <li>{{ point }}</li>
+                                }
+                            </ul>
+                            <button
+                                mat-button
+                                type="button"
+                                class="toggle"
+                                [attr.aria-expanded]="isOpen(document)"
+                                [attr.aria-describedby]="document.id + '-title'"
+                                (click)="toggleText(document)"
+                            >
+                                {{ isOpen(document) ? 'Hide' : 'Read' }} the
+                                full text
+                            </button>
+                        }
+                        @if (
+                            isOpen(document) || document.summary.length === 0
+                        ) {
+                            <div class="text">
+                                @for (
+                                    paragraph of paragraphsOf(document.text);
+                                    track $index
+                                ) {
+                                    <p>{{ paragraph }}</p>
+                                }
+                            </div>
+                        }
+                        <button
+                            type="button"
+                            role="checkbox"
+                            [id]="agreeId(document)"
+                            [attr.aria-checked]="hasAgreed(document)"
+                            [attr.aria-describedby]="document.id + '-title'"
+                            (click)="toggleAgreed(document)"
+                        >
+                            <mat-icon aria-hidden="true">{{
+                                hasAgreed(document)
+                                    ? 'check_box'
+                                    : 'check_box_outline_blank'
+                            }}</mat-icon>
+                            I have read this and agree
+                        </button>
+                    </section>
+                }
+                <sol-answer-field
+                    [question]="nameQuestion"
+                    [(value)]="name"
+                    [problem]="nameProblem()"
+                    [wasTried]="wasTried()"
+                />
+                <p>
+                    Typing your name here is your signature. We'll email a copy
+                    of exactly what you sign to {{ store.accountEmail() }}.
+                </p>
+            } @else if (documents.error()) {
+                <p class="problems" role="alert">
+                    We couldn't load the permissions. Check your connection and
+                    try again.
+                </p>
+                <button
+                    mat-stroked-button
+                    type="button"
+                    (click)="documents.reload()"
+                >
+                    Try again
+                </button>
+            } @else {
+                <p role="status">Loading the permissions…</p>
+            }
+            @if (couldNotSign()) {
+                <p class="problems" role="alert">
+                    We couldn't save your signature. Check your connection and
+                    try again.
+                </p>
+            }
+        </div>
+        <div class="bar">
+            <button
+                mat-flat-button
+                type="submit"
+                [disabled]="isSigning() || !documents.hasValue()"
+            >
+                {{ isSigning() ? 'Signing…' : 'Sign and continue' }}
+            </button>
+        </div>
+    </form>
+}

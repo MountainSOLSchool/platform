@@ -11,7 +11,8 @@ import { FormsModule } from '@angular/forms';
 import { FirebaseFunctionsService } from '@sol/firebase/functions-api';
 import { PaymentCollectorComponent } from '@sol/payments/braintree-client';
 import { UserService } from '@sol/auth/user';
-import { RequestedOperatorsUtility } from '@sol/angular/request';
+import { RequestedUtility } from '@sol/angular/request';
+import { filter } from 'rxjs';
 import * as browserDetection from '@braintree/browser-detection';
 import { toSignal } from '@angular/core/rxjs-interop';
 
@@ -168,6 +169,22 @@ import { MatDialogModule } from '@angular/material/dialog';
                                     (ngModelChange)="referralSource.set($event)"
                                     name="referralSource"
                                     placeholder="e.g., Friend, Social Media, Website"
+                                    class="form-input"
+                                />
+                            </div>
+
+                            <div class="form-field">
+                                <label class="field-label" for="donate-memo"
+                                    >Note (optional)</label
+                                >
+                                <input
+                                    id="donate-memo"
+                                    type="text"
+                                    [ngModel]="memo()"
+                                    (ngModelChange)="memo.set($event)"
+                                    name="memo"
+                                    placeholder="e.g., T-shirt order, Spring fundraiser"
+                                    maxlength="255"
                                     class="form-input"
                                 />
                             </div>
@@ -522,6 +539,7 @@ export class DonateFullComponent {
     state = signal<string>('');
     zip = signal<string>('');
     referralSource = signal<string>('');
+    memo = signal<string>('');
     paymentMethodData = signal<
         | {
               nonce: string;
@@ -614,10 +632,17 @@ export class DonateFullComponent {
                 donorEmail: this.donorEmail(),
                 donorAddress: fullAddress || undefined,
                 referralSource: this.referralSource() || undefined,
+                memo: this.memo().trim() || undefined,
             })
-            .pipe(RequestedOperatorsUtility.ignoreAllStatesButLoaded())
+            .pipe(filter((result) => RequestedUtility.isComplete(result)))
             .subscribe((result) => {
-                if (result.success) {
+                if (RequestedUtility.isError(result)) {
+                    this.donationResult.set({
+                        status: 'error',
+                        message:
+                            "We couldn't confirm your donation. Please wait a few minutes, and check your email for a receipt before trying again.",
+                    });
+                } else if (result.success) {
                     this.donationResult.set({
                         status: 'success',
                         transactionId: result.transactionId,
@@ -642,6 +667,7 @@ export class DonateFullComponent {
         this.state.set('');
         this.zip.set('');
         this.referralSource.set('');
+        this.memo.set('');
         this.paymentMethodData.set(undefined);
         this.processing.set(false);
         this.donationResult.set({ status: 'idle' });

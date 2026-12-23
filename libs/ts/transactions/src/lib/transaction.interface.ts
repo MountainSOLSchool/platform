@@ -3,6 +3,8 @@ export interface PreparedTransaction {
     nonce: string;
     customer: { email: string };
     deviceData: string;
+    orderId?: string;
+    customFields?: Record<string, string>;
 }
 
 export interface UnpreparedTransaction {

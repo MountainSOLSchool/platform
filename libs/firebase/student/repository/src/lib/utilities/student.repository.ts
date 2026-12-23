@@ -84,7 +84,7 @@ export class StudentRepository {
     async getAll(): Promise<Array<StudentDbEntry>> {
         const allClasses = await ClassRepository.of(this.semester).getAll();
         const allStudentIdsFromAllClasses = allClasses.map(
-            (theClass) => theClass.studentIds
+            (theClass) => theClass.studentIds ?? []
         );
         const studentRefs = allStudentIdsFromAllClasses.map((ids) =>
             ids.map((id) =>
@@ -111,7 +111,7 @@ export class StudentRepository {
     async getInClass(classId: string): Promise<Array<StudentDbEntry>> {
         const theClass = await ClassRepository.of(this.semester).get(classId);
 
-        const classStudentRefs = theClass.studentIds.map((id) =>
+        const classStudentRefs = (theClass.studentIds ?? []).map((id) =>
             DatabaseUtility.getDatabase().collection('students').doc(id)
         );
 
@@ -121,15 +121,10 @@ export class StudentRepository {
     }
 
     static async allStudentsOfAllTime(): Promise<Array<StudentDbEntry>> {
-        const studentsCollection = this.database.collection('students');
-
-        const students = await DatabaseUtility.fetchMatchingDocuments(
-            studentsCollection,
-            ['school', '>=', '']
-        );
-
-        return await DatabaseUtility.getHydratedDocuments(
-            students.map((doc) => doc.ref)
+        // No filter: one on any field leaves out students who lack that field.
+        const students = await this.database.collection('students').get();
+        return students.docs.map(
+            (doc) => ({ ...doc.data(), id: doc.id }) as StudentDbEntry
         );
     }
 }

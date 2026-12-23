@@ -1,10 +1,29 @@
 import { StudentRepository } from '@sol/student/repository';
 import { Functions, Role } from '@sol/firebase/functions';
-import { StudentDbEntry } from '@sol/student/domain';
+import {
+    mayGiveMedication,
+    paragraphsOf,
+    type PermissionDocument,
+    StudentDbEntry,
+} from '@sol/student/domain';
+import { FIRST_WORDING, PermissionRepository } from '@sol/student/permissions';
 import { ClassEnrollmentRepository } from '@sol/classes/enrollment/repository';
 
+interface MedicalRelease {
+    name: string;
+    signedAt?: Date;
+    /** The wording this parent signed, which may not be today's. */
+    document: PermissionDocument;
+}
+
+const [FIRST_MEDICAL_RELEASE] = FIRST_WORDING.filter(
+    ({ id }) => id === 'medical'
+);
+
 class StudentInfoSheetFactory {
-    build(student: StudentDbEntry, medicalReleaseSignature?: string, enrollmentDate?: Date): string {
+    build(student: StudentDbEntry, medicalRelease?: MedicalRelease): string {
+        const { title, text } =
+            medicalRelease?.document ?? FIRST_MEDICAL_RELEASE;
         const formatDate = (dateString: string): string => {
             if (!dateString) return '';
             const date = new Date(dateString);
@@ -236,6 +255,10 @@ class StudentInfoSheetFactory {
             color: #333;
         }
         
+        .medical-release-text p {
+            margin-bottom: 8px;
+        }
+
         .medical-release-text {
             font-size: 12px;
             line-height: 1.5;
@@ -422,7 +445,7 @@ class StudentInfoSheetFactory {
                             </div>
                         </div>
                     `).join('')}
-                    ${student.authorized_to_administer_meds ?
+                    ${mayGiveMedication(student.authorized_to_administer_meds) ?
                     '<div style="color: #16a34a; font-size: 13px; margin-top: 8px;">✓ Authorized to administer medication</div>' : ''}
                 </div>
                 ` : ''}
@@ -475,21 +498,19 @@ class StudentInfoSheetFactory {
 
         <!-- Medical Release Section -->
         <div class="medical-release-section">
-            <h3>Medical Release and Permission to Treat</h3>
+            <h3>${escapeHtml(title)}</h3>
             <div class="medical-release-text">
-                My child is in good physical and mental health. I have listed any special health considerations. 
-                I acknowledge that acceptance of my child to the program with my child's special health considerations is at the discretion of Mountain SOL School. In case of emergency, I understand that every effort will be made to contact parents or guardians of children. In the event I cannot be reached within a reasonable time, I grant permission to the physician selected by Mountain SOL staff to hospitalize, secure treatment for and to order injection, anesthesia or surgery for the child as named herein. 
-                With my digital signature below, I hereby certify that this information is correct.
+                ${paragraphsOf(text).map((paragraph) => `<p>${escapeHtml(paragraph)}</p>`).join('')}
             </div>
-            ${medicalReleaseSignature ? `
+            ${medicalRelease ? `
             <div class="signature-box">
                 <div class="signature-line">
                     <span class="signature-label">Digital Signature:</span>
-                    <span class="signature-value">${escapeHtml(medicalReleaseSignature)}</span>
+                    <span class="signature-value">${escapeHtml(medicalRelease.name)}</span>
                 </div>
                 <div class="signature-date">
-                    ${enrollmentDate ? 
-                        `Signed: ${enrollmentDate.toLocaleDateString('en-US', { year: 'numeric', month: 'long', day: 'numeric' })}` : 
+                    ${medicalRelease.signedAt ? 
+                        `Signed: ${medicalRelease.signedAt.toLocaleDateString('en-US', { year: 'numeric', month: 'long', day: 'numeric', timeZone: 'America/New_York' })}` : 
                         `Signed during enrollment - ${new Date().getFullYear()}`
                     }
                 </div>
@@ -520,33 +541,51 @@ async function getStudentInfoSheet(studentId: string): Promise<string> {
         throw new Error(`Student with ID ${studentId} not found`);
     }
 
-    // Find the most recent completed enrollment for this student to get the medical release signature
-    let medicalReleaseSignature: string | undefined;
-    let enrollmentDate: Date | undefined;
-    
+    let medicalRelease: MedicalRelease | undefined;
     try {
-        // Query for enrollments where studentId matches and status is 'enrolled'
-        const latestEnroll = await ClassEnrollmentRepository.getLatestEnrolledByStudentId(studentId);
-        
-        if (latestEnroll) {
-        
-                enrollmentDate = latestEnroll.timestamp?.toDate();
-                
-                const medicalRelease = latestEnroll.releaseSignatures?.find(
-                    sig => sig.name === 'MEDICAL_RELEASE_FALL_2023' || 
-                           sig.name.includes('MEDICAL_RELEASE')
-                );
-                
-                if (medicalRelease) {
-                    medicalReleaseSignature = medicalRelease.signature;
-                }
-        }
+        medicalRelease = await findMedicalRelease(studentId);
     } catch (error) {
-        console.warn('Could not retrieve enrollment data for medical release signature:', error);
-        // Continue without signature - the template will show a warning
+        // The rest still matters in an emergency; the sheet shows a warning.
+        console.warn('Could not look up the medical release:', error);
     }
 
-    return new StudentInfoSheetFactory().build(student, medicalReleaseSignature, enrollmentDate);
+    return new StudentInfoSheetFactory().build(student, medicalRelease);
+}
+
+/** The newest one signed, in the new enrollment or the current one. */
+async function findMedicalRelease(
+    studentId: string
+): Promise<MedicalRelease | undefined> {
+    const [signature, enrollments] = await Promise.all([
+        PermissionRepository.getLatestSignature(studentId),
+        ClassEnrollmentRepository.getEnrolledByStudentId(studentId),
+    ]);
+    const releases: Array<MedicalRelease> = [];
+    const document = signature?.documents.find(({ id }) => id === 'medical');
+    if (signature && document) {
+        releases.push({
+            name: signature.name,
+            signedAt: new Date(signature.signedAt),
+            document,
+        });
+    }
+    // Adding classes to an enrollment is a newer record without a signature.
+    for (const { releaseSignatures, timestamp } of enrollments) {
+        const name = releaseSignatures
+            ?.find(({ name }) => name.includes('MEDICAL_RELEASE'))
+            ?.signature?.trim();
+        if (name) {
+            releases.push({
+                name,
+                signedAt: timestamp?.toDate(),
+                document: FIRST_MEDICAL_RELEASE,
+            });
+            break;
+        }
+    }
+    return releases.sort(
+        (a, b) => (b.signedAt?.getTime() ?? 0) - (a.signedAt?.getTime() ?? 0)
+    )[0];
 }
 
 export const studentInfoSheet = Functions.endpoint

@@ -1,4 +1,9 @@
-import { Discount, EnrollmentUtility, EnrollmentCostResult } from '@sol/classes/domain';
+import {
+    BuyXClassTypePercentDiscount,
+    Discount,
+    EnrollmentUtility,
+    EnrollmentCostResult,
+} from '@sol/classes/domain';
 import { SemesterClass } from '@sol/classes/domain';
 import { SemesterClassGroup } from '@sol/classes/domain';
 import { DiscountRepository } from '@sol/classes/repository';
@@ -14,9 +19,15 @@ export interface CalculateEnrollmentCostInput {
     discountCodes: Array<string>;
     userCostsToClassIds: Record<string, number | undefined>;
     overrideCosts?: Record<string, number>;
+    /**
+     * Multi-class discounts whose minimum is already met by more than these
+     * classes, such as a brother's or sister's.
+     */
+    minimumMetFor?: Array<string>;
 }
 
 export interface CalculateEnrollmentCostResult extends EnrollmentCostResult {
+    discounts: Array<Discount<unknown>>;
     classes: Array<SemesterClass>;
     classGroups: Array<SemesterClassGroup>;
 }
@@ -40,6 +51,7 @@ export async function _calculateEnrollmentCost(
         discountCodes,
         userCostsToClassIds,
         overrideCosts,
+        minimumMetFor = [],
     } = input;
 
     // Fetch groups for ALL classes (ensures consistent group detection)
@@ -54,9 +66,7 @@ export async function _calculateEnrollmentCost(
                 (group) =>
                     group.classes.some((c) => c.id === rc.id) &&
                     group.classes.every((groupClass) =>
-                        selectedClasses.some(
-                            (sc) => sc.id === groupClass.id
-                        )
+                        selectedClasses.some((sc) => sc.id === groupClass.id)
                     )
             )
     );
@@ -115,7 +125,14 @@ export async function _calculateEnrollmentCost(
                 async (code) => await DiscountRepository.get(code)
             )
         )
-    ).filter((d): d is Discount<unknown> => !!d);
+    )
+        .filter((d): d is Discount<unknown> => !!d)
+        .map((d) =>
+            d instanceof BuyXClassTypePercentDiscount &&
+            minimumMetFor.includes(d.code)
+                ? d.withMinimumMet()
+                : d
+        );
 
     // Calculate cost
     const additionalOptionIds = selectedClasses.flatMap(
@@ -131,6 +148,7 @@ export async function _calculateEnrollmentCost(
 
     return {
         ...costResult,
+        discounts,
         classes,
         classGroups,
     };

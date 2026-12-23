@@ -14,7 +14,6 @@ import type { SelectedUnit } from './unit-tree-chart.component';
  */
 @Component({
     selector: 'sol-unit-details-panel',
-    standalone: true,
     changeDetection: ChangeDetectionStrategy.OnPush,
     imports: [MatButtonModule, MatIconModule],
     styles: [
@@ -26,6 +25,7 @@ import type { SelectedUnit } from './unit-tree-chart.component';
                 right: 0;
                 bottom: 0;
                 background: var(--sol-surface, #fff);
+                border: 1px solid var(--sol-input-border, #ccc);
                 border-radius: 20px 20px 0 0;
                 box-shadow: var(
                     --sol-shadow-md,
@@ -37,7 +37,6 @@ import type { SelectedUnit } from './unit-tree-chart.component';
                 align-items: center;
                 gap: 0.5rem;
                 padding: 0.75rem 0.5rem 0.75rem 1.5rem;
-                cursor: pointer;
             }
             h2 {
                 flex: 1;
@@ -81,13 +80,8 @@ import type { SelectedUnit } from './unit-tree-chart.component';
     ],
     template: `
         <div [class.expanded]="expanded()">
-            <div
-                class="header"
-                (click)="toggle()"
-                (keydown.enter)="toggle()"
-                tabindex="-1"
-            >
-                <h2>{{ unit().name }}</h2>
+            <div class="header">
+                <h2 aria-live="polite">{{ unit().name }}</h2>
                 <button
                     mat-icon-button
                     type="button"
@@ -97,7 +91,7 @@ import type { SelectedUnit } from './unit-tree-chart.component';
                             : 'Expand unit details'
                     "
                     [attr.aria-expanded]="expanded()"
-                    (click)="$event.stopPropagation(); toggle()"
+                    (click)="toggle()"
                 >
                     <mat-icon>{{
                         expanded() ? 'expand_more' : 'expand_less'

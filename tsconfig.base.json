@@ -51,6 +51,12 @@
             ],
             "@sol/angular/dialog": ["libs/angular/dialog/src/index.ts"],
             "@sol/angular/toast": ["libs/angular/toast/src/index.ts"],
+            "@sol/angular/error-reports": [
+                "libs/angular/error-reports/src/index.ts"
+            ],
+            "@sol/angular/usage-counts": [
+                "libs/angular/usage-counts/src/index.ts"
+            ],
             "@sol/angular/skeleton": ["libs/angular/skeleton/src/index.ts"],
             "@sol/angular/avatar": ["libs/angular/avatar/src/index.ts"],
             "@sol/angular/firebase/adapter": [
@@ -72,9 +78,13 @@
             "@sol/classes/class-management": [
                 "libs/angular/classes/class-management/src/index.ts"
             ],
+            "@sol/classes/class-pages": [
+                "libs/ts/classes/class-pages/src/index.ts"
+            ],
             "@sol/classes/domain": [
                 "libs/ts/classes/classes-domain/src/index.ts"
             ],
+            "@sol/classes/enroll": ["libs/angular/classes/enroll/src/index.ts"],
             "@sol/classes/enrollment": [
                 "libs/angular/classes/class-enrollment/src/index.ts"
             ],
@@ -211,6 +221,9 @@
             "@sol/firebase/enrollment-functions/delete-enrollment-draft": [
                 "libs/firebase/enrollment-functions/delete-enrollment-draft/src/index.ts"
             ],
+            "@sol/firebase/enrollment-functions/discounts": [
+                "libs/firebase/enrollment-functions/discounts/src/index.ts"
+            ],
             "@sol/firebase/enrollment-functions/does-student-info-require-review": [
                 "libs/firebase/enrollment-functions/does-student-info-require-review/src/index.ts"
             ],
@@ -244,6 +257,51 @@
             "@sol/firebase/enrollment-functions/get-enrollment-for-addendum": [
                 "libs/firebase/enrollment-functions/get-enrollment-for-addendum/src/index.ts"
             ],
+            "@sol/firebase/enrollment-functions/get-family": [
+                "libs/firebase/enrollment-functions/get-family/src/index.ts"
+            ],
+            "@sol/firebase/enrollment-functions/remove-child": [
+                "libs/firebase/enrollment-functions/remove-child/src/index.ts"
+            ],
+            "@sol/firebase/enrollment-functions/get-permissions": [
+                "libs/firebase/enrollment-functions/get-permissions/src/index.ts"
+            ],
+            "@sol/firebase/enrollment-functions/sign-permissions": [
+                "libs/firebase/enrollment-functions/sign-permissions/src/index.ts"
+            ],
+            "@sol/firebase/enrollment-functions/get-my-enrollments": [
+                "libs/firebase/enrollment-functions/get-my-enrollments/src/index.ts"
+            ],
+            "@sol/firebase/enrollment-functions/send-enrollment-comment": [
+                "libs/firebase/enrollment-functions/send-enrollment-comment/src/index.ts"
+            ],
+            "@sol/firebase/enrollment-functions/publish-permission": [
+                "libs/firebase/enrollment-functions/publish-permission/src/index.ts"
+            ],
+            "@sol/firebase/enrollment-functions/get-new-enrollment-status": [
+                "libs/firebase/enrollment-functions/get-new-enrollment-status/src/index.ts"
+            ],
+            "@sol/firebase/enrollment-functions/price-checkout": [
+                "libs/firebase/enrollment-functions/price-checkout/src/index.ts"
+            ],
+            "@sol/firebase/enrollment-functions/check-unfinished-checkouts": [
+                "libs/firebase/enrollment-functions/check-unfinished-checkouts/src/index.ts"
+            ],
+            "@sol/firebase/enrollment-functions/report-browser-error": [
+                "libs/firebase/enrollment-functions/report-browser-error/src/index.ts"
+            ],
+            "@sol/firebase/enrollment-functions/checkout": [
+                "libs/firebase/enrollment-functions/checkout/src/index.ts"
+            ],
+            "@sol/firebase/enrollment-functions/save-child": [
+                "libs/firebase/enrollment-functions/save-child/src/index.ts"
+            ],
+            "@sol/firebase/enrollment-functions/save-family-progress": [
+                "libs/firebase/enrollment-functions/save-family-progress/src/index.ts"
+            ],
+            "@sol/firebase/enrollment-functions/save-family": [
+                "libs/firebase/enrollment-functions/save-family/src/index.ts"
+            ],
             "@sol/firebase/enrollment-functions/get-my-student": [
                 "libs/firebase/enrollment-functions/get-my-student/src/index.ts"
             ],
@@ -276,6 +334,9 @@
             ],
             "@sol/firebase/enrollment-functions/class-roster": [
                 "libs/firebase/enrollment-functions/class-roster/src/index.ts"
+            ],
+            "@sol/firebase/enrollment-functions/class-pages": [
+                "libs/firebase/enrollment-functions/class-pages/src/index.ts"
             ],
             "@sol/firebase/enrollment-functions/contact-audiences": [
                 "libs/firebase/enrollment-functions/contact-audiences/src/index.ts"
@@ -325,6 +386,12 @@
             "@sol/react/request": ["libs/react/request/src/index.ts"],
             "@sol/record/domain": ["libs/ts/record/domain/src/index.ts"],
             "@sol/student/domain": ["libs/ts/student/domain/src/index.ts"],
+            "@sol/student/permissions": [
+                "libs/firebase/student/permissions/src/index.ts"
+            ],
+            "@sol/student/family": [
+                "libs/firebase/student/family/src/index.ts"
+            ],
             "@sol/student/import": ["libs/ts/student/import/src/index.ts"],
             "@sol/student/reports": [
                 "libs/firebase/student/reports/src/index.ts"
@@ -344,8 +411,29 @@
             "@sol/angular/admin/discounts": [
                 "libs/angular/admin/discounts/src/index.ts"
             ],
+            "@sol/angular/admin/permissions": [
+                "libs/angular/admin/permissions/src/index.ts"
+            ],
             "@sol/angular/admin/enrollment-messages": [
                 "libs/angular/admin/enrollment-messages/src/index.ts"
+            ],
+            "@sol/firebase/enrollment-functions/get-payment-categories": [
+                "libs/firebase/enrollment-functions/get-payment-categories/src/index.ts"
+            ],
+            "@sol/firebase/enrollment-functions/save-payment-categories": [
+                "libs/firebase/enrollment-functions/save-payment-categories/src/index.ts"
+            ],
+            "@sol/angular/admin/payment-categories": [
+                "libs/angular/admin/payment-categories/src/index.ts"
+            ],
+            "@sol/firebase/enrollment-functions/get-finance-transactions": [
+                "libs/firebase/enrollment-functions/get-finance-transactions/src/index.ts"
+            ],
+            "@sol/firebase/enrollment-functions/set-transaction-category": [
+                "libs/firebase/enrollment-functions/set-transaction-category/src/index.ts"
+            ],
+            "@sol/angular/admin/finance": [
+                "libs/angular/admin/finance/src/index.ts"
             ],
             "@sol/firebase/enrollment-functions/get-discounts": [
                 "libs/firebase/enrollment-functions/get-discounts/src/index.ts"

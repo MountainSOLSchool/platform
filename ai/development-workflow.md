@@ -79,6 +79,7 @@ Phone Safari → Angular (4200) → Local Functions (5001) → Remote Firebase (
   - `.devcontainer/devcontainer.json` image (`javascript-node:24`)
 - npm
 - Firebase CLI: `npm install -g firebase-tools`
+- Java 25 for the Firebase emulators (firebase-tools 16 refuses anything older), managed with [SDKMAN](https://sdkman.io). `.sdkmanrc` pins the version: run `sdk env install` once, then `sdk env` in each new terminal. Keep its major version in step with `java-version` in `.github/workflows/build-check.yml`.
 - Git
 
 ### Initial Setup
@@ -191,7 +192,23 @@ The project uses Prettier with configuration in `.prettierrc`.
 
 ### Pre-commit Hooks
 
-Husky 9 and lint-staged 17 run on commit. `npm install` runs the `prepare` script (`is-ci || husky || true`), which points git's `core.hooksPath` at `.husky/_`. The hook (`.husky/pre-commit`) runs lint-staged with the rules in `lint-staged.config.js`: typecheck and `nx format:write` plus `nx affected:lint` on staged files under `apps/`, `libs/` and `tools/`.
+Husky 9 and lint-staged 17 run on commit. `npm install` runs the `prepare` script (`is-ci || husky || true`), which points git's `core.hooksPath` at `.husky/_`. The hook (`.husky/pre-commit`) runs lint-staged with the rules in `lint-staged.config.js`: `npm run typecheck`, and `nx format:write` plus `nx affected:lint` on staged files under `apps/`, `libs/` and `tools/`.
+
+### Type Checking
+
+`npm run typecheck` checks the whole repo in one pass, in seconds: code, tests, tools and Angular templates (`tsconfig.typecheck.json`). It runs on commit and in the **Build** PR check.
+
+- **Not covered**: the student portal, `libs/react` and the docs site. Next.js type-checks its apps when it builds them.
+- **Template errors show up last**: Angular skips templates while other type errors remain.
+
+## Usage Counts
+
+The portal sends anonymous counts to GoatCounter: page views by route pattern (staff pages skipped) and one event per enrollment step. There are no cookies or per-person records, and no third-party script is loaded.
+
+- **Service**: `libs/angular/usage-counts/src/lib/usage-count.service.ts`
+- **On/off**: `usageCountUrl` in `apps/enrollment-portal/src/environments/`. Empty means off; only production should have a real address.
+- **Enrollment events**: `enroll-<step>`, `enroll-<step>-errors` (moved on with something missing), `enroll-resumed`, `enroll-submitted`, `enroll-failed`, `enroll-enrolled`. Adding to an enrollment uses `enroll-add-`. See `enrollment-workflow.component.ts`.
+- **Rule**: send fixed names only, never ids, emails, names or typed text. `usage-counts.spec.ts` in the e2e suite enforces the allowed fields.
 
 ## Testing
 
@@ -211,6 +228,19 @@ nx test --coverage
 nx affected:test
 ```
 
+### Functions Integration Tests
+
+```bash
+# Hermetic suite against the emulators (Braintree mocked)
+npx nx run functions-integration-tests:test-with-emulators
+
+# Braintree sandbox tier: real sandbox sales from the emulator.
+# Needs sandbox creds in the repo-root .secret.local.
+npx nx run functions-integration-tests:test-sandbox-with-emulators
+```
+
+The sandbox tier lives in `apps/functions-integration-tests/src/sandbox/`, and the hermetic `test` target ignores it. See [Payment Processing → Integration test tiers](./payment-processing.md#integration-test-tiers) for the switch, credentials and the custom-field requirement.
+
 ### Running Tests in Watch Mode
 
 ```bash
@@ -226,6 +256,7 @@ nx test enrollment-portal --watch
 nx build enrollment-portal --configuration=production
 
 # Build output: dist/apps/enrollment-portal
+# Uses Angular's esbuild builder (@angular/build). Storybook still uses webpack (build-angular).
 ```
 
 ### Build Functions
@@ -323,17 +354,20 @@ Example PR description:
 
 ### GitHub Actions Workflows
 
-**Functions deployment**: `.github/workflows/firebase-functions-merge.yml`
-- Runs on push to `main`
-- Uses Nx to detect affected functions (lines 37-98)
-- Builds all functions (line 102)
-- Deploys affected functions in groups of 5 (lines 61-92, 154-161)
-- Parallel build, sequential deploy (line 131)
+**Deploy on merge**: `.github/workflows/firebase-functions-merge.yml`
+- Runs on push to `main`: builds the functions, deploys to dev, runs the e2e tests there, then starts "Release to production"
+- Run it by hand on a branch to try that branch out on dev. It stops there, and the next merge puts dev back
 
-**Hosting deployment**: `.github/workflows/firebase-hosting-merge.yml`
-- Runs on push to `main`
-- Builds enrollment-portal (line 16)
-- Deploys to Firebase Hosting (lines 17-21)
+**Release to production**: `.github/workflows/release-prod.yml`
+- Waits for approval (`firebase-prod` environment), then deploys the build dev tested
+- Only the newest version waits. A newer one replaces the older request and includes its changes
+- To roll back, run it by hand with an older "Deploy on merge" run ID and `allow_older`. Builds are kept 30 days. For a version from before #411, revert on `main` instead
+
+**Deploy to an environment**: `.github/workflows/deploy-environment.yml`, with its logic in `tools/release.ts` (tests: `npx tsx --test tools/release.spec.ts`)
+- Shared by dev and prod. See [What a deploy publishes](#what-a-deploy-publishes)
+
+**Production drift check**: `.github/workflows/deploy-drift.yml`
+- Daily; fails when `main` has merges that aren't in production and no release is running or waiting
 
 **Build check**: `.github/workflows/build-check.yml`
 - Runs on pull requests
@@ -342,6 +376,12 @@ Example PR description:
 
 **Security autofix**: `.github/workflows/security-autofix.yml`
 - Runs daily; fixes advisories already on `main` (see [Security Advisories](#security-advisories))
+
+**Claude review**: `.github/workflows/claude-review.yml`
+- Runs on non-draft PRs from this repo; fails only on blockers (see [Claude review](#claude-review))
+
+**Claude**: `.github/workflows/claude.yml`
+- `@claude` mentions and the `up-next` label; opens PRs but never merges (see [Claude in GitHub](#claude-in-github))
 
 ### Manual Deployment (if needed)
 
@@ -355,20 +395,23 @@ firebase deploy --only functions:donate
 # Deploy frontend
 firebase deploy --only hosting
 
-# Deploy Firestore rules/indexes
-firebase deploy --only firestore:rules
+# Deploy Firestore indexes
 firebase deploy --only firestore:indexes
 ```
 
-### Deployment Process
+### What a deploy publishes
 
-1. Push changes to `main` branch
-2. GitHub Actions automatically:
-   - Detects affected projects
-   - Builds changed functions
-   - Deploys to production
-3. Monitor deployment in GitHub Actions UI
-4. Check Firebase Console for function status
+Each deploy publishes **everything changed since that environment's last finished deploy**, never just the latest merge. GitHub keeps only one waiting run and cancels the rest, so a deploy that looked only at its own merge would lose the changes of cancelled ones (this happened to #407).
+
+- The last deploy is recorded as a GitHub deployment in the `live-dev` or `live-prod` environment. Don't add those by hand.
+- The record says `in_progress` until the functions, their check and the portal are all done. If a deploy doesn't finish, the next one publishes every function, because nobody can say which ones it reached.
+- The check requires each function to be `ACTIVE`, updated since the deploy started, **and** serving its newest Cloud Run revision. `firebase deploy` exits 0 when some updates are rejected, and a revision that fails to start leaves the old code serving while the Functions API still reports `ACTIVE`.
+- Functions deploy in batches of 15, at least 2.5 minutes apart, and only the ones that failed are retried.
+- Every updated function starts an instance that holds a CPU for about 15 minutes. Production is limited to 88 CPUs (Google declined 200 in December 2026), so a deploy keeps to `instance_budget` and waits for earlier instances to stop. Publishing every function to production takes about 25 minutes.
+- A version older than the live one is refused, unless `allow_older` is set.
+- Firestore indexes deploy to both projects on every merge, without approval.
+
+**Not covered:** Firestore and Storage rules need a manual deploy. **Don't deploy `firestore.rules` to production yet**: the live rules allow the student portal's direct reads of `paths` and `units`, and the file in the repo doesn't. The student portal deploys itself to production on every merge through Firebase App Hosting, with no approval.
 
 ## Security Advisories
 
@@ -379,7 +422,7 @@ firebase deploy --only firestore:indexes
 **Daily** `security-autofix.yml` fixes high/critical advisories on `main`:
 1. `npm audit fix --package-lock-only` (in-range updates only, never `--force`).
 2. Claude, for what a parent pins: bump the parent within its range, or add an `overrides` entry to the root `package.json`, scoped to the parent when one parent is responsible (`"nx": { "brace-expansion": "^5.0.12" }`). npm allows no comments in `package.json`, so the GHSA id and parent for each new override go in the PR description. Skipped if `CLAUDE_CODE_OAUTH_TOKEN` is not set.
-3. The gate (`tools/security-autofix.ts gate`) lets the PR merge itself only when it changes the root manifests and nothing else, fixes at least one advisory, adds none, and moves no package across a major version. A nested package's major change is allowed when its owner moved too (firebase-tools 15.34 -> 15.35 bringing chokidar 4), since that is the owner's own published dependency.
+3. The gate (`tools/security-autofix.ts gate`) first refuses to open any PR when the change fixes no advisory or adds one (`gateBlockers`): it discards the manifest changes and fails the run with an `::error`. That is `npm audit fix` churning the lockfile, not a fix (run 44181712900 opened a "Fixed (0)" PR whose lockfile pulled in 9 tar advisories). Otherwise it lets the PR merge itself only when it changes the root manifests and nothing else and moves no package across a major version. A nested package's major change is allowed when its owner moved too (firebase-tools 15.34 -> 15.35 bringing chokidar 4), since that is the owner's own published dependency.
 4. It opens a PR labelled `security-autofix`, approves its held `Check builds on PR` run (or dispatches it on the branch), and waits. Green and gate passed: squash-merge, then dispatch `Deploy on merge` with `promote=true`, which deploys to dev, runs the dev e2e, and **waits for the `firebase-prod` approval** like any merge. Otherwise the PR gets `needs-review` and the run fails, which emails you.
 
 While an autofix PR is open, later runs skip. Everything acts as `GITHUB_TOKEN`, which starts no `pull_request`/`push` runs on its own, so the workflow approves or dispatches CI and dispatches the deploy itself. It needs "Allow GitHub Actions to create and approve pull requests" on.
@@ -393,7 +436,44 @@ gh variable set CLAUDE_CODE_OAUTH_TOKEN_EXPIRES --body <today + 1 year, YYYY-MM-
 
 The workflow's `token-expiry` job fails (emailing you) from 30 days before that date.
 
+**Accepted advisories**: an advisory we have chosen to live with goes in `ACCEPTED_ADVISORIES` in `tools/security-autofix.ts`, with the install paths it is accepted at and why. Every audit (PR check and daily job) leaves it out only while all its vulnerable copies sit at those paths, so the same advisory anywhere else still counts. Each entry also records `knownPatches`, the advisory's first patched versions when it was accepted (`[]` if none). Remove the entry when its reason goes away. Today:
+- GHSA-mrhx-c7xc-m3w5: zod inside nextra (see `"//overrides"` in `package.json`). Patched in 4.6.6, which nextra 4 cannot use.
+
+**Recheck**: the daily workflow's `accepted-advisories` job runs `tools/security-autofix.ts recheck`. For each entry it reads the advisory from the GitHub advisory API and runs `npm audit` with no exceptions. It fails (emailing you) when the advisory lists a patched version not in `knownPatches` (update, then drop the entry, or add the version to `knownPatches` with the reason it cannot be used yet), or when the advisory is withdrawn or no longer reported at any accepted path (delete the entry). A registry or API outage exits 3 and only warns: unknown, never clean.
+
 **Overrides**: root `package.json` `overrides` are security pins. Review them when updating the package that needed them (Nx, firebase-tools, Storybook); remove one when `npm audit` stays clean without it.
+
+## Claude in GitHub
+
+Modelled on Everything Morgantown. Both workflows use `CLAUDE_CODE_OAUTH_TOKEN` (see the token notes in [Security Advisories](#security-advisories)) and pin Claude Code with `CLAUDE_CODE_VERSION`, installed with npm and passed to `anthropics/claude-code-action@v1` as `path_to_claude_code_executable`. Keep that pin in step with `security-autofix.yml`.
+
+### Claude review
+
+`.github/workflows/claude-review.yml` reviews every non-draft PR opened from this repo, including PRs opened by `claude[bot]`. PRs from forks are skipped, because the repo is public and forks get no secrets; those get a human review. A new push cancels the older run.
+
+It's a required check on `main`, along with `Build` and `Firebase Integration Tests`. A skipped review (draft or fork) counts as passed. The daily security-autofix workflow starts the review itself and won't merge its PR without a pass. A PR that changes `claude-review.yml` can't pass its own review, because the Claude action only runs the version that's on `main`; an admin has to merge it.
+
+It reads the standards from the base branch (so a PR cannot relax its own review): `AGENTS.md` and `ai/angular-patterns.md`, `ai/firebase-patterns.md`, `ai/codebase-structure.md`, `ai/payment-processing.md`, plus correctness and security. When `apps/docs` changes, it also checks the Admin Guide is plain language for non-technical admins with no internals.
+
+Claude writes `PASS` or `BLOCK` to `review-verdict.txt`, which the `Enforce the verdict` step reads, and posts or updates one PR comment marked `<!-- claude-review -->`. The check fails only on blockers:
+
+- A bug or regression.
+- A new `any` (no type safety).
+- PrimeNG in new code.
+- A security problem: secrets, auth or rule mistakes, injection.
+- Payments, Firestore/Storage rules, pricing, or family/student data changed without the `for:david` label.
+- Hosting or infrastructure details added to this public repo.
+
+Everything else is a suggestion. The `for:david` label is read live, so after adding it, use "Re-run jobs" on the check. Claude only has read-only tools, `Write` (for the verdict and comment files), and `gh pr comment`.
+
+### @claude and up-next
+
+`.github/workflows/claude.yml` runs only for the repo's OWNER, MEMBER, and COLLABORATOR users.
+
+- **Mention `@claude`** in an issue, PR comment, or review comment to ask for something.
+- **Label an issue `up-next`** and Claude claims it (`in-progress`), builds it on a `claude/issue-<n>-*` branch, runs `nx affected -t lint test build`, opens a PR, and fixes Claude review blockers. It **never merges**: merging to `main` deploys, so every PR waits for David. If a change needs a sensitive area or it disagrees with a blocker, it labels the PR `for:david` and stops.
+
+Hard limits (in the prompts and, where possible, as `--disallowedTools`): no deploys, no secrets, no contacting people, no merging or pushing to `main`, and no changes to workflows, Firestore/Storage rules, payments, or pricing.
 
 ## Nx Commands
 

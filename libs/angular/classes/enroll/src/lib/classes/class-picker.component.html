@@ -1,0 +1,164 @@
+<sol-night-hills>
+    <h1>{{ semester()?.name ?? 'Pick your' }} classes</h1>
+</sol-night-hills>
+
+<div class="columns">
+    <div class="list">
+        @if (store.isAdding() && family.going()[0]; as child) {
+            <p class="adding">
+                Adding a class for <b>{{ child.firstName }}</b
+                >. <a routerLink="/enroll/who">Someone else?</a>
+            </p>
+        }
+        @if (store.messages.hasValue()) {
+            @for (message of store.messages.value(); track message.id) {
+                <markdown
+                    class="message {{ message.severity }}"
+                    [data]="message.text"
+                />
+            }
+        }
+
+        @if (store.catalog.isLoading()) {
+            <p role="status">Loading classes…</p>
+            @for (placeholder of [1, 2, 3]; track placeholder) {
+                <div class="placeholder" aria-hidden="true"></div>
+            }
+        } @else if (store.catalog.error()) {
+            <div role="alert">
+                <h2>We couldn't load the classes</h2>
+                <p>Check your connection and try again.</p>
+                <button
+                    mat-stroked-button
+                    type="button"
+                    (click)="store.catalog.reload()"
+                >
+                    Try again
+                </button>
+            </div>
+        } @else {
+            @if (store.semesters().length > 1) {
+                <div class="semesters" role="group" aria-label="Semester">
+                    @for (option of store.semesters(); track option.id) {
+                        <button
+                            type="button"
+                            [attr.aria-pressed]="option.id === semesterId()"
+                            (click)="semesterId.set(option.id)"
+                        >
+                            {{ option.name }}
+                        </button>
+                    }
+                </div>
+            }
+
+            @if (semester()?.additionalInfoPanel; as panel) {
+                @if (panel.active) {
+                    <sol-semester-info [panel]="panel" />
+                }
+            }
+
+            <div class="filters">
+                @if (grades().length > 1) {
+                    <mat-form-field
+                        appearance="outline"
+                        subscriptSizing="dynamic"
+                    >
+                        <mat-label>Your child's grade</mat-label>
+                        <select
+                            matNativeControl
+                            (change)="gradeChanged($event)"
+                        >
+                            <option value="" [selected]="grade() === undefined">
+                                All grades
+                            </option>
+                            @for (option of grades(); track option) {
+                                <option
+                                    [value]="option"
+                                    [selected]="grade() === option"
+                                >
+                                    Grade {{ describeGrade(option) }}
+                                </option>
+                            }
+                        </select>
+                    </mat-form-field>
+                }
+                @if (showSearch()) {
+                    <mat-form-field
+                        appearance="outline"
+                        subscriptSizing="dynamic"
+                    >
+                        <mat-label>Search classes</mat-label>
+                        <input
+                            matInput
+                            type="search"
+                            [value]="search()"
+                            (input)="searchChanged($event)"
+                        />
+                    </mat-form-field>
+                }
+            </div>
+
+            @for (group of shownGroups(); track group.id) {
+                <sol-class-bundle [group]="group" />
+            }
+            @for (class of shownClasses(); track class.id) {
+                <sol-enroll-class-card [class]="class" />
+            }
+            @if (nothingShown()) {
+                @if (grade() !== undefined || search()) {
+                    <p>No classes match.</p>
+                    <button
+                        mat-stroked-button
+                        type="button"
+                        (click)="clearFilters()"
+                    >
+                        Show all classes
+                    </button>
+                } @else {
+                    <p>
+                        No classes are open for enrollment right now. Questions?
+                        <a href="mailto:info@mountainsol.org">Email us</a>.
+                    </p>
+                }
+            }
+        }
+    </div>
+
+    <aside><sol-order-summary /></aside>
+</div>
+
+@if (store.pickCount() > 0) {
+    <div class="bar">
+        @if (steps.discountProgress(); as discount) {
+            @if (discount.count > 0 && discount.remaining > 0) {
+                <p class="nudge">
+                    Save {{ discount.percent }}% when you add
+                    {{ discount.remaining }} more:
+                    {{ discount.classTypes.join(' or ') }}. Brothers and sisters
+                    count together.
+                </p>
+            }
+        }
+        @if (store.pricingFailed()) {
+            <p class="nudge" role="alert">
+                We couldn't get the total. You'll see it before you pay.
+            </p>
+        }
+        <div class="row">
+            <p class="total" aria-live="polite">
+                <span>
+                    {{ store.pickCount() }}
+                    {{ store.pickCount() === 1 ? 'class' : 'classes' }}
+                </span>
+                @if (store.costs(); as costs) {
+                    <strong [class.updating]="store.isPricing()">{{
+                        money(costs.finalTotal)
+                    }}</strong>
+                }
+            </p>
+            <button mat-flat-button type="button" (click)="next()">
+                Continue
+            </button>
+        </div>
+    </div>
+}

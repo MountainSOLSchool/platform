@@ -85,6 +85,7 @@ export type {
 export type {
     RevokeEnrollmentRequest,
     RevokeEnrollmentResponse,
+    RevokeRefusal,
     PreviewPartialRevokeRequest,
     PreviewPartialRevokeResponse,
 } from './lib/enrollment.types';
@@ -115,3 +116,68 @@ export type {
     GetStudentCompletedUnitsRequest,
     GetStudentCompletedUnitsResponse,
 } from './lib/units.types';
+
+// Payment Categories
+export type {
+    PaymentCategory,
+    PaymentCategoryInput,
+    GetPaymentCategoriesResponse,
+    SavePaymentCategoriesRequest,
+    SavePaymentCategoriesResponse,
+} from './lib/payment-category.types';
+
+// Finance
+export type {
+    FinanceRecordSource,
+    FinanceTransaction,
+    GetFinanceTransactionsRequest,
+    GetFinanceTransactionsResponse,
+    SetTransactionCategoryRequest,
+    SetTransactionCategoryResponse,
+} from './lib/finance.types';
+export {
+    NOT_IN_BRAINTREE,
+    UNCOLLECTED_STATUSES,
+    netAmount,
+} from './lib/finance.types';
+
+// Checkout (one payment for several children)
+export type {
+    CheckoutChild,
+    CheckoutPrice,
+    CheckoutRefusal,
+    CheckoutRequest,
+    CheckoutResponse,
+    PriceCheckoutRequest,
+    PriceCheckoutResponse,
+} from './lib/checkout.types';
+
+// Family (shared details for all of a parent's children)
+export { LONGEST_ENROLLMENT_COMMENT } from './lib/family.types';
+export type {
+    GetFamilyResponse,
+    GetNewEnrollmentStatusResponse,
+    GetPermissionsResponse,
+    PublishPermissionRequest,
+    PublishPermissionResponse,
+    SendEnrollmentCommentRequest,
+    SendEnrollmentCommentResponse,
+    RefusedAnswers,
+    RemoveChildRequest,
+    SaveChildRequest,
+    SaveChildResponse,
+    SaveFamilyProgressRequest,
+    SaveFamilyRequest,
+    SaveFamilyResponse,
+    SignPermissionsRequest,
+    SignPermissionsResponse,
+} from './lib/family.types';
+export * from './lib/browser-error.types';
+
+// My enrollments (what a parent sees in their account)
+export type {
+    EnrolledChild,
+    EnrolledClass,
+    FamilyPayment,
+    MyEnrollmentsResponse,
+} from './lib/my-enrollments.types';

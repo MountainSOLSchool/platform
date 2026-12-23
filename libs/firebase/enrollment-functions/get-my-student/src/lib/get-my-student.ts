@@ -1,5 +1,4 @@
-import { _assertUserCanManageStudent } from '@sol/firebase/enrollment-functions/shared';
-import { AuthUtility, Functions } from '@sol/firebase/functions';
+import { Functions } from '@sol/firebase/functions';
 import { StudentDbEntry, StudentForm } from '@sol/student/domain';
 import { StudentRepository } from '@sol/student/repository';
 
@@ -69,16 +68,11 @@ function _mapStudentDbEntryToStudentForm(dbEntry: StudentDbEntry): StudentForm {
     return form;
 }
 
-export const getMyStudent = Functions.endpoint.handle<{ studentId: string }>(
-    async (request, response) => {
-        const user = await AuthUtility.getUserFromRequest(request, response);
-        if (!user) {
-            // getUserFromRequest already sent a 403.
-            return;
-        }
+export const getMyStudent = Functions.endpoint
+    .restrictedToStudentFamily('studentId')
+    .handle<{ studentId: string }>(async (request, response) => {
+        const user = request.caller;
         const { studentId } = request.body.data;
-
-        await _assertUserCanManageStudent(user, studentId, response);
 
         const student = await StudentRepository.get(studentId);
 
@@ -89,5 +83,4 @@ export const getMyStudent = Functions.endpoint.handle<{ studentId: string }>(
         const form = _mapStudentDbEntryToStudentForm(student);
 
         response.send({ student: form });
-    }
-);
+    });

@@ -1,17 +1,21 @@
-import { Braintree } from '@sol/payments/braintree';
+import { Braintree, paymentRefusal } from '@sol/payments/braintree';
 import { DatabaseUtility } from '@sol/firebase/database';
 import {
     PaymentFactory,
     PaymentResult,
     BasePaymentRequest,
     PaymentDbo,
+    PaymentRefusal,
 } from '@sol/payments/domain';
 import { PaymentRepository } from './payment.repository';
+import { PaymentCategoryRepository } from './payment-category.repository';
 
 interface TransactionResult {
     success: boolean;
     transactionId?: string;
     errors?: string[];
+    /** For the saved record only; never return it to the payer. */
+    refusal?: PaymentRefusal;
 }
 
 export abstract class PaymentHandler<TRequest extends BasePaymentRequest> {
@@ -31,7 +35,19 @@ export abstract class PaymentHandler<TRequest extends BasePaymentRequest> {
             };
         }
 
-        const paymentData = factory.createPayment(request);
+        const payment = factory.createPayment(request);
+        const category = await PaymentCategoryRepository.get(
+            payment.categoryId
+        );
+        if (!category?.active) {
+            return {
+                success: false,
+                errors: ['Please choose a valid payment category.'],
+                message: 'Please choose a valid payment category.',
+            };
+        }
+
+        const paymentData = { ...payment, categoryName: category.name };
         const paymentId = await PaymentRepository.create(paymentData);
 
         const txResult = await this.processTransaction(request, paymentData);
@@ -39,6 +55,7 @@ export abstract class PaymentHandler<TRequest extends BasePaymentRequest> {
             await PaymentRepository.update(paymentId, {
                 status: 'failed',
                 errors: txResult.errors,
+                refusal: txResult.refusal,
             });
             return {
                 success: false,
@@ -72,6 +89,14 @@ export abstract class PaymentHandler<TRequest extends BasePaymentRequest> {
         payment: Omit<PaymentDbo, 'timestamp'>
     ): Promise<TransactionResult> {
         const isVenmo = request.paymentMethodType === 'VenmoAccount';
+        // `note` is a Store and Pass Back custom field defined in the Braintree
+        // Control Panel; sending an undefined custom field fails the sale.
+        const note = payment.purpose?.slice(0, 255);
+        const orderId = payment.invoiceNumber?.slice(0, 255);
+        const customFields: Record<string, string> = {
+            purpose: payment.categoryId,
+            ...(note ? { note } : {}),
+        };
 
         try {
             const result = isVenmo
@@ -79,15 +104,16 @@ export abstract class PaymentHandler<TRequest extends BasePaymentRequest> {
                       amount: request.amount,
                       nonce: request.paymentMethodNonce,
                       deviceData: request.deviceData,
-                      customFields: {
-                          purpose: payment.paymentType,
-                      },
+                      orderId,
+                      customFields,
                   })
                 : await this.braintree.transact({
                       amount: request.amount,
                       nonce: request.paymentMethodNonce,
                       deviceData: request.deviceData,
                       customer: { email: request.payerEmail },
+                      orderId,
+                      customFields,
                   });
 
             if (result.success && result.transaction) {
@@ -103,6 +129,7 @@ export abstract class PaymentHandler<TRequest extends BasePaymentRequest> {
             return {
                 success: false,
                 errors: errorMessages,
+                refusal: paymentRefusal(result.transaction),
             };
         } catch (error) {
             console.error('Payment transaction error:', error);

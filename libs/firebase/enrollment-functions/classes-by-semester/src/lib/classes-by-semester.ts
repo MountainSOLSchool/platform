@@ -1,4 +1,8 @@
 import { Functions } from '@sol/firebase/functions';
+import {
+    _toPublicClass,
+    _toPublicGroup,
+} from '@sol/firebase/enrollment-functions/shared';
 import { SemesterClass, SemesterClassGroup } from '@sol/classes/domain';
 import { DatabaseUtility } from '@sol/firebase/database';
 import { ClassDbo, SemesterClassGroupDbo } from '@sol/classes/repository';
@@ -437,11 +441,24 @@ export async function _getCategorizedClassesOptimizedBatched(
     };
 }
 
+/** Each id becomes one step of a Firestore path, so no blanks or slashes. */
+const isSemesterIds = (data: unknown): data is Array<string> =>
+    Array.isArray(data) &&
+    data.every((id) => typeof id === 'string' && /^[^/]+$/.test(id));
+
 // TODO: This endpoint optimized by Claude but much of the functionality should be extracted to the re-usable repository utilities
-export const classesBySemester = Functions.endpoint.handle<string[]>(
-    async (request, response) => {
+export const classesBySemester = Functions.endpoint
+    .publicAccess('Families browse classes before signing in.')
+    .handle<unknown>(async (request, response) => {
+        const semesterIds = request.body?.data;
+        if (!isSemesterIds(semesterIds)) {
+            response
+                .status(400)
+                .send({ error: 'A list of semester ids is required' });
+            return;
+        }
+
         try {
-            const semesterIds: string[] = request.body.data;
             const results: Record<
                 string,
                 {
@@ -464,8 +481,8 @@ export const classesBySemester = Functions.endpoint.handle<string[]>(
 
             allResults.forEach(({ semesterId, classesNotInGroups, groups }) => {
                 results[semesterId] = {
-                    classes: classesNotInGroups,
-                    groups,
+                    classes: classesNotInGroups.map(_toPublicClass),
+                    groups: groups.map(_toPublicGroup),
                 };
             });
 
@@ -478,5 +495,4 @@ export const classesBySemester = Functions.endpoint.handle<string[]>(
                     error instanceof Error ? error.message : 'Unknown error',
             });
         }
-    }
-);
+    });

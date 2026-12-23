@@ -9,6 +9,7 @@ import { Menu } from 'primereact/menu';
 import { Avatar } from 'primereact/avatar';
 import { useMediaQuery } from 'react-responsive';
 import { useAuth } from '../app/login/useAuth';
+import logo from './logo.webp';
 
 const ENROLLMENT_BASE = 'https://enrollment.mountainsol.org';
 
@@ -100,9 +101,9 @@ const Header = () => {
               ]
             : [
                   {
-                      label: 'Register / Sign In',
+                      label: 'Sign in',
                       icon: 'pi pi-sign-in',
-                      command: () => router.push('/user/create'),
+                      command: () => router.push('/login'),
                   },
               ]),
         ...(isAdmin
@@ -193,8 +194,9 @@ const Header = () => {
             onClick={() => router.push('/')}
         >
             <Image
-                src="https://www.mountainsol.org/wp-content/uploads/2023/07/Banner-4.png"
-                alt="sol-logo"
+                src={logo}
+                alt="Mountain SOL School"
+                unoptimized
                 width={isDesktop ? 218 : 153}
                 height={isDesktop ? 50 : 35}
                 className="mr-2"
@@ -232,7 +234,7 @@ const Header = () => {
                                     fontSize: '14px',
                                     fontWeight: 500,
                                 }}
-                                onClick={() => router.push('/user/create')}
+                                onClick={() => router.push('/login')}
                             />
                         )}
                     </div>
@@ -249,8 +251,8 @@ const Header = () => {
                     />
                 ) : (
                     <Button
-                        onClick={() => router.push('/user/create')}
-                        label="Register / Sign In"
+                        onClick={() => router.push('/login')}
+                        label="Sign in"
                         style={{
                             background: 'transparent',
                             border: '1px solid #fff',

@@ -23,6 +23,7 @@ class MobileMenuStub {
 @Component({ selector: 'sol-admin-drawer-nav', template: '' })
 class AdminDrawerNavStub {
     readonly isMedicAdmin = input(false);
+    readonly isFinance = input(false);
 }
 
 @Component({ selector: 'sol-program-tabs', template: '' })

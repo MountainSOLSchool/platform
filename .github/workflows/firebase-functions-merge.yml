@@ -1,39 +1,22 @@
 name: Deploy on merge
 
-# Promotion pipeline (built up across epic #230):
+# merge to main
+#   ├── build_functions
+#   ├── deploy_dev       functions, then portal (deploy-environment.yml)
+#   ├── e2e_dev          core enrollment Playwright against dev
+#   └── offer_release    starts "Release to production", which waits for approval
+#   deploy_firestore_indexes_dev, deploy_firestore_indexes: outside that chain.
+#   Index builds are additive, and a query that needs one already fails without it.
 #
-#   merge to main
-#     ├── prepare_and_build       (compute affected functions, build artifact)
-#     ├── deploy_functions_dev    (affected functions -> mountain-sol-platform-dev, WIF)
-#     ├── verify_functions_dev    (assert every intended function is ACTIVE)
-#     ├── deploy_hosting_dev       (enrollment-portal `dev` build -> dev Hosting, WIF)
-#     ├── e2e_dev                  (core enrollment Playwright vs the deployed dev stack)
-#     ├── approve_prod             (manual gate: GitHub Environment `firebase-prod`)
-#     ├── deploy_functions_prod    (same affected functions -> mountain-sol-platform, WIF)
-#     ├── verify_functions_prod    (assert every intended function is ACTIVE in prod)
-#     └── deploy_hosting_prod      (enrollment-portal `production` build -> prod Hosting, WIF)
+# Every deploy publishes what changed since that environment's last finished
+# deploy, never just the latest merge. So when merges come close together and
+# GitHub cancels a waiting run, the next run includes its changes.
 #
-#     ├── deploy_firestore_indexes_dev   (independent — declared indexes -> dev)
-#     └── deploy_firestore_indexes       (independent — declared indexes -> prod)
-#         Both run only when firestore.indexes.json changed, and both sit
-#         outside the approval chain: index builds are asynchronous and
-#         additive, and a query that needs one is already failing without it.
-#         The PR-time `Firestore Indexes` analyzer enforces declaration.
+# Deploys use keyless Workload Identity Federation (#231).
 #
-# Both tiers deploy via keyless Workload Identity Federation (a short-lived
-# access token minted by google-github-actions/auth, passed to `firebase deploy
-# --token`; see #231) — dev and prod each have their own WIF pool/provider +
-# github-deployer SA. A real merge first deploys + e2e-validates on dev, then
-# pauses at approve_prod for a required-reviewer approval; only after approval do
-# the prod jobs promote the SAME built artifact (#234 e2e gate, #235 approval
-# gate, #236 prod stage). deploy_all workflow_dispatch is a DEV-ONLY trial (it
-# is not a push, so it never reaches approve_prod/prod). (The old
-# firebase-hosting-merge.yml, which deployed the portal straight to prod, was
-# deleted in #233.)
-#
-# workflow_dispatch deploys to dev for trial verification: deploy_all also
-# deploys ALL functions (ignoring the affected check), and the hosting job
-# always runs.
+# workflow_dispatch tries a branch out on dev, its Firestore indexes included,
+# and stops there. The exception is `promote` on main, for security-autofix: it
+# merges as GITHUB_TOKEN, which starts no push run.
 
 on:
     push:
@@ -41,13 +24,8 @@ on:
             - main
     workflow_dispatch:
         inputs:
-            deploy_all:
-                description: 'Deploy ALL functions to dev (ignore the affected check).'
-                required: false
-                default: false
-                type: boolean
             promote:
-                description: 'Continue to the prod approval gate after dev, like a merge does. Used by security-autofix, whose merges start no push run.'
+                description: 'Offer this version for release to production (main only).'
                 required: false
                 default: false
                 type: boolean
@@ -55,410 +33,68 @@ on:
 env:
     NX_DAEMON: 'false'
 
-# Serialize merge-pipeline runs. Two back-to-back merges otherwise race on the
-# shared dev project (B's deploy lands mid-pipeline for A). cancel-in-progress
-# stays false so an in-flight deploy is never aborted halfway.
+# One run at a time, so a deploy can't land under another run's e2e.
 concurrency:
     group: deploy-on-merge
     cancel-in-progress: false
 
 jobs:
-    prepare_and_build:
+    build_functions:
+        # Built even when no function changed: production may be further behind
+        # than dev, and it publishes this same build.
         runs-on: ubuntu-latest
         if: github.repository == 'MountainSOLSchool/platform'
-        outputs:
-            matrix: ${{ steps.get_affected.outputs.matrix }}
-            has_changes: ${{ steps.get_affected.outputs.has_changes }}
-            expected_functions: ${{ steps.get_affected.outputs.expected_functions }}
-            cache_key: ${{ steps.set_cache_key.outputs.key }}
+        permissions:
+            contents: read
         steps:
-            - uses: actions/checkout@v4
-              with:
-                fetch-depth: 2
-
-            - name: Get base commit
-              id: base
-              run: echo "commit=$(git rev-parse HEAD~1)" >> $GITHUB_OUTPUT
-
+            - uses: actions/checkout@v7
             - name: Setup Node.js
-              uses: actions/setup-node@v4
+              uses: actions/setup-node@v6
               with:
-                node-version: '24'
-                cache: 'npm'
-
-            - name: Generate cache key
-              id: set_cache_key
-              run: echo "key=${{ runner.os }}-node-modules-${{ hashFiles('**/package-lock.json') }}" >> $GITHUB_OUTPUT
-
-            - name: Install dependencies
-              run: npm ci
-
-            - name: Get affected functions
-              id: get_affected
-              run: |
-                  DEPLOY_ALL="${{ github.event.inputs.deploy_all }}"
-
-                  # Manual deploy_all (dev-only trial): deploy every enrollment
-                  # function. Otherwise deploy only what's affected since HEAD~1.
-                  if [ "$DEPLOY_ALL" == "true" ]; then
-                    echo "Manual deploy_all requested — deploying all functions"
-                    AFFECTED=$(npx nx show projects | grep 'firebase-enrollment-functions-' || true)
-                  else
-                    AFFECTED=$(npx nx show projects --affected --base=${{ steps.base.outputs.commit }} | grep 'firebase-enrollment-functions-' || true)
-                  fi
-
-                  # Only functions actually wired into the deploy entry point
-                  # are deployable. A function library can exist without being
-                  # exported from apps/functions/src/functions/index.ts (e.g. the
-                  # orphaned current-semester lib) — `firebase deploy --only
-                  # functions:<name>` fails with "No function matches the filter"
-                  # for those. Build the set of exported names and skip the rest.
-                  EXPORTED=$(grep -oE "export \{ [a-zA-Z0-9_]+ \}" apps/functions/src/functions/index.ts | sed -E 's/export \{ ([a-zA-Z0-9_]+) \}/\1/')
-
-                  FUNCTIONS=()
-                  while IFS= read -r lib; do
-                    FUNC_NAME=${lib#firebase-enrollment-functions-}
-                    if [ "$FUNC_NAME" != "shared" ]; then
-                      FUNC_NAME=$(echo "$FUNC_NAME" | awk -F'-' '{for(i=1;i<=NF;i++){if(i==1){printf("%s",$i)}else{printf("%s%s",toupper(substr($i,1,1)),substr($i,2))}}}')
-                      if echo "$EXPORTED" | grep -qx "$FUNC_NAME"; then
-                        FUNCTIONS+=("$FUNC_NAME")
-                      else
-                        echo "Skipping $lib -> $FUNC_NAME (not exported in functions/index.ts)"
-                      fi
-                    fi
-                  done <<< "$AFFECTED"
-
-                  if [ ${#FUNCTIONS[@]} -eq 0 ]; then
-                    echo "No functions were affected"
-                    echo "has_changes=false" >> $GITHUB_OUTPUT
-                    echo "matrix={\"include\":[]}" >> $GITHUB_OUTPUT
-                    exit 0
-                  fi
-
-                  echo "has_changes=true" >> $GITHUB_OUTPUT
-
-                  # Flat list of every function this run intends to deploy. The
-                  # verify_functions_dev job asserts each is ACTIVE afterward, so
-                  # a partial deploy (firebase-tools exits 0 on per-function 409s)
-                  # fails the run loudly instead of going green.
-                  echo "expected_functions=${FUNCTIONS[*]}" >> $GITHUB_OUTPUT
-
-                  # Batch the deploy into groups of GROUP_SIZE functions, one
-                  # `firebase deploy` per group, run sequentially (max-parallel:
-                  # 1). The size is a balance:
-                  #
-                  #  - Too LARGE: a cold deploy that *creates* many functions at
-                  #    once (e.g. backfilling a fresh project, or a deploy_all)
-                  #    fires all the create operations near-simultaneously and
-                  #    overruns Cloud Functions' concurrent-operation throttle —
-                  #    the API rejects the surplus with HTTP 409 "unable to queue
-                  #    the operation" / "already exists". firebase-tools logs
-                  #    those as warnings and STILL EXITS 0, so the job goes green
-                  #    while most functions never deploy. (Observed June 2026: a
-                  #    single 77-function deploy_all landed only 1 of 46 creates.)
-                  #  - Too SMALL: every separate deploy re-uploads the ~4 MB
-                  #    source, re-runs the "ensuring API X enabled" checks, and
-                  #    re-does discovery, so many tiny batches waste wall time.
-                  #
-                  # 15 keeps each batch's concurrent operations under the throttle
-                  # while leaving the common case — a normal merge touches only a
-                  # handful of affected functions — as a single batch (no speed
-                  # regression). Only large/cold deploys split. We can't
-                  # parallelize the batches: this is a single Firebase codebase
-                  # and concurrent deploys to one codebase race on Firebase's
-                  # "deployment in progress" lock (hence max-parallel: 1). True
-                  # parallel deploys would need multiple codebases, maple-style.
-                  GROUP_SIZE=15
-                  TOTAL=${#FUNCTIONS[@]}
-                  NUM_GROUPS=$(( (TOTAL + GROUP_SIZE - 1) / GROUP_SIZE ))
-
-                  VALID_GROUPS=()
-
-                  for ((i=0; i<$NUM_GROUPS; i++)); do
-                    START=$((i * GROUP_SIZE))
-                    GROUP_FUNCTIONS=""
-
-                    for ((j=0; j<GROUP_SIZE && START+j<TOTAL; j++)); do
-                      if [ ! -z "$GROUP_FUNCTIONS" ]; then
-                        GROUP_FUNCTIONS+=","
-                      fi
-                      GROUP_FUNCTIONS+="functions:${FUNCTIONS[START+j]}"
-                    done
-
-                    # Only add non-empty groups
-                    if [ ! -z "$GROUP_FUNCTIONS" ] && [ "$GROUP_FUNCTIONS" != "functions:" ]; then
-                      VALID_GROUPS+=("{\"functions\":\"$GROUP_FUNCTIONS\"}")
-                    fi
-                  done
-
-                  # Combine valid groups into JSON array with include
-                  GROUPS_JSON="{\"include\":["
-                  for ((i=0; i<${#VALID_GROUPS[@]}; i++)); do
-                    if [ $i -gt 0 ]; then
-                      GROUPS_JSON+=","
-                    fi
-                    GROUPS_JSON+="${VALID_GROUPS[i]}"
-                  done
-                  GROUPS_JSON+="]}"
-
-                  echo "matrix=$GROUPS_JSON" >> $GITHUB_OUTPUT
-
-                  echo "Total affected functions: $TOTAL"
-                  echo "Number of groups: $NUM_GROUPS"
-                  echo "Matrix: $GROUPS_JSON"
-
-            - name: Build all functions
-              if: steps.get_affected.outputs.has_changes == 'true'
-              run: npx nx run functions:build
-
+                  node-version: '24'
+                  cache: 'npm'
+            - run: npm ci
+            - run: npx nx run functions:build
             - name: Regenerate functions package-lock.json
-              if: steps.get_affected.outputs.has_changes == 'true'
               working-directory: dist/apps/functions
               run: npm install --package-lock-only
-
-            - name: Cache node_modules for deploy
-              if: steps.get_affected.outputs.has_changes == 'true'
-              uses: actions/cache/save@v4
-              with:
-                path: node_modules
-                key: ${{ steps.set_cache_key.outputs.key }}
-
             - name: Upload build artifacts
-              if: steps.get_affected.outputs.has_changes == 'true'
               uses: actions/upload-artifact@v4
               with:
-                name: dist-functions
-                path: |
-                  dist/apps/functions/main.js
-                  dist/apps/functions/main.js.map
-                  dist/apps/functions/package.json
-                  dist/apps/functions/package-lock.json
-                # 5 days, not 1: deploy_functions_prod (#236) reuses this exact
-                # artifact AFTER the approve_prod gate, which can pause the run
-                # for days awaiting a reviewer. The window must outlast a
-                # realistic approval delay so prod deploys the bytes dev
-                # validated (re-run if approval takes longer than this).
-                retention-days: 5
+                  name: dist-functions
+                  path: |
+                      dist/apps/functions/main.js
+                      dist/apps/functions/main.js.map
+                      dist/apps/functions/package.json
+                      dist/apps/functions/package-lock.json
+                  if-no-files-found: error
+                  overwrite: true
+                  # A release can wait days for approval, and rollbacks use it.
+                  retention-days: 30
 
-    deploy_functions_dev:
-        needs: prepare_and_build
-        if: >-
-          needs.prepare_and_build.outputs.has_changes == 'true' &&
-          needs.prepare_and_build.outputs.matrix != '' &&
-          toJson(fromJson(needs.prepare_and_build.outputs.matrix).include) != '[]'
-        runs-on: ubuntu-latest
+    deploy_dev:
+        needs: build_functions
         permissions:
+            actions: read
             contents: read
+            deployments: write
             id-token: write
-        strategy:
-            max-parallel: 1
-            matrix: ${{ fromJson(needs.prepare_and_build.outputs.matrix) }}
-        steps:
-            - uses: actions/checkout@v4
-              with:
-                fetch-depth: 1
-
-            # Keyless WIF auth. token_format: access_token mints a short-lived
-            # OAuth token; firebase deploy gets it via --token below. Pure ADC
-            # (the external_account credential file) doesn't work for the deploy
-            # path and `gcloud auth print-access-token` is rejected by
-            # firebase-tools 15 — see #231 / maple #490.
-            - name: Authenticate to Google Cloud (Dev)
-              id: auth
-              uses: google-github-actions/auth@v2
-              with:
-                  workload_identity_provider: 'projects/1062901014652/locations/global/workloadIdentityPools/github-pool/providers/github-provider'
-                  service_account: 'github-deployer@mountain-sol-platform-dev.iam.gserviceaccount.com'
-                  create_credentials_file: true
-                  token_format: 'access_token'
-
-            - name: Setup gcloud CLI
-              uses: google-github-actions/setup-gcloud@v2
-
-            - name: Setup Node.js
-              uses: actions/setup-node@v4
-              with:
-                node-version: '24'
-
-            - name: Download build artifacts
-              uses: actions/download-artifact@v4
-              with:
-                name: dist-functions
-
-            - name: Install dependencies
-              run: npm ci
-
-            - name: Deploy functions group to Dev
-              if: matrix.functions != ''
-              # firebase-tools is fetched by npx, pinned to the repo's version.
-              # It CANNOT come from `npm ci` here: the dist-functions artifact
-              # lands in the repo root (firebase.json deploys functions from
-              # "."), so its package.json replaces the root one and `npm ci`
-              # installs only the functions' runtime deps — no firebase-tools.
-              # A bare `npx firebase` then resolves the `firebase` SDK package,
-              # which has no bin ("could not determine executable to run").
-              # Keep the pin >= 15.22, the version that fixed keyless-token
-              # functions deploys (maple #497), and bump it with package.json.
-              # Retry absorbs transient GCS 5xx on the source upload.
-              run: |
-                set -o pipefail
-                for attempt in 1 2 3; do
-                  if npx -y firebase-tools@15.34.1 deploy \
-                    --only ${{ matrix.functions }} \
-                    --project dev \
-                    --force \
-                    --token "${{ steps.auth.outputs.access_token }}"; then
-                    exit 0
-                  fi
-                  if [ $attempt -lt 3 ]; then
-                    echo "::warning::firebase deploy to dev attempt $attempt failed; retrying in 30s"
-                    sleep 30
-                  fi
-                done
-                echo "::error::firebase deploy to dev failed after 3 attempts"
-                exit 1
-
-            - name: Skip empty function group
-              if: matrix.functions == ''
-              run: echo "Skipping deployment for empty function group"
-
-    verify_functions_dev:
-        # firebase-tools logs per-function create/update 409s (e.g. the
-        # concurrent-operation throttle on a cold deploy) as warnings and STILL
-        # EXITS 0, so a partial deploy goes green. Reconcile the intended set
-        # against the Cloud Functions API and fail loudly on any function that
-        # is missing or not ACTIVE — turning a silent partial deploy into a red
-        # run. always() so it reports the true state even if a deploy batch
-        # itself failed.
-        needs: [prepare_and_build, deploy_functions_dev]
-        if: >-
-          always() &&
-          needs.prepare_and_build.outputs.has_changes == 'true'
-        runs-on: ubuntu-latest
-        permissions:
-            contents: read
-            id-token: write
-        steps:
-            - name: Authenticate to Google Cloud (Dev)
-              id: auth
-              uses: google-github-actions/auth@v2
-              with:
-                  workload_identity_provider: 'projects/1062901014652/locations/global/workloadIdentityPools/github-pool/providers/github-provider'
-                  service_account: 'github-deployer@mountain-sol-platform-dev.iam.gserviceaccount.com'
-                  create_credentials_file: true
-                  token_format: 'access_token'
-
-            - name: Setup gcloud CLI
-              uses: google-github-actions/setup-gcloud@v2
-
-            - name: Assert every intended function is ACTIVE
-              run: |
-                set -o pipefail
-                EXPECTED="${{ needs.prepare_and_build.outputs.expected_functions }}"
-                TOKEN="${{ steps.auth.outputs.access_token }}"
-
-                ACTIVE=$(curl -s -H "Authorization: Bearer $TOKEN" \
-                  "https://cloudfunctions.googleapis.com/v2/projects/mountain-sol-platform-dev/locations/-/functions?pageSize=300" \
-                  | python3 -c "import sys,json;[print(f['name'].split('/')[-1]) for f in json.load(sys.stdin).get('functions',[]) if f.get('state')=='ACTIVE']" \
-                  | sort -u)
-
-                MISSING=""
-                for fn in $EXPECTED; do
-                  echo "$ACTIVE" | grep -qx "$fn" || MISSING="$MISSING $fn"
-                done
-
-                if [ -n "$MISSING" ]; then
-                  echo "::error::Deploy verification FAILED — these intended functions are not ACTIVE in mountain-sol-platform-dev:$MISSING"
-                  echo "firebase-tools exits 0 on per-function 409s, so the deploy job may be green despite this. Re-run the deploy (a cold backfill may need several passes; see GROUP_SIZE notes above)."
-                  exit 1
-                fi
-                echo "✓ All $(echo $EXPECTED | wc -w) intended functions are ACTIVE."
-
-    deploy_hosting_dev:
-        # Build the enrollment-portal `dev` configuration (which targets the dev
-        # Firebase project — see #231) and deploy it to the dev Hosting site via
-        # the `portal` target. Independent of the functions matrix: runs on every
-        # merge so the deployed-dev portal stays current for the #234 E2E gate.
-        runs-on: ubuntu-latest
-        if: github.repository == 'MountainSOLSchool/platform'
-        permissions:
-            contents: read
-            id-token: write
-        steps:
-            - uses: actions/checkout@v4
-              with:
-                fetch-depth: 1
-
-            - name: Authenticate to Google Cloud (Dev)
-              id: auth
-              uses: google-github-actions/auth@v2
-              with:
-                  workload_identity_provider: 'projects/1062901014652/locations/global/workloadIdentityPools/github-pool/providers/github-provider'
-                  service_account: 'github-deployer@mountain-sol-platform-dev.iam.gserviceaccount.com'
-                  create_credentials_file: true
-                  token_format: 'access_token'
-
-            - name: Setup gcloud CLI
-              uses: google-github-actions/setup-gcloud@v2
-
-            - name: Setup Node.js
-              uses: actions/setup-node@v4
-              with:
-                node-version: '24'
-                cache: 'npm'
-
-            - name: Install dependencies
-              run: npm ci
-
-            - name: Build enrollment-portal (dev)
-              run: npx nx run enrollment-portal:build:dev --outputPath="public"
-
-            - name: Deploy portal to dev Hosting
-              # Repo firebase-tools, same as the functions job (keyless-token
-              # deploys); retry absorbs transient upload 5xx.
-              #
-              # Idempotency: when the built portal is byte-identical to what's
-              # already live (every merge that doesn't change the portal bundle),
-              # the upload + version-finalize succeed but the release call returns
-              # HTTP 400 "is the current active version" and firebase deploy exits
-              # non-zero. The content IS live in that case, so treat that specific
-              # error as success rather than failing the job (maple #501).
-              run: |
-                set -o pipefail
-                OUT=$(mktemp)
-                trap 'rm -f "$OUT"' EXIT
-                for attempt in 1 2 3; do
-                  if npx firebase deploy \
-                    --only hosting:portal \
-                    --project dev \
-                    --force \
-                    --token "${{ steps.auth.outputs.access_token }}" 2>&1 | tee "$OUT"; then
-                    exit 0
-                  fi
-                  if grep -q "is the current active version" "$OUT"; then
-                    echo "::notice::Portal already at the live version — treating as success."
-                    exit 0
-                  fi
-                  if [ $attempt -lt 3 ]; then
-                    echo "::warning::dev hosting deploy attempt $attempt failed; retrying in 30s"
-                    sleep 30
-                  fi
-                done
-                echo "::error::dev hosting deploy failed after 3 attempts"
-                exit 1
+        uses: ./.github/workflows/deploy-environment.yml
+        with:
+            environment: dev
+            project: mountain-sol-platform-dev
+            workload_identity_provider: projects/1062901014652/locations/global/workloadIdentityPools/github-pool/providers/github-provider
+            portal_configuration: dev
+            instance_budget: 160 # The limit is 200.
+            sha: ${{ github.sha }}
+            build_run_id: ${{ github.run_id }}
+            # Trying out a branch may put dev behind main for a while.
+            allow_older: ${{ github.event_name == 'workflow_dispatch' }}
 
     e2e_dev:
-        # The gate: run the core enrollment E2E against the deployed dev stack
-        # (portal on dev Hosting + callables on the dev project). Seeds dev
-        # Firestore/Auth via the Admin SDK over ADC. Runs once both dev deploys
-        # are healthy; deploy_functions_dev is skipped on no-op merges, so treat
-        # skipped as ok. always() is needed because a skipped need would
-        # otherwise skip this job too.
-        needs: [deploy_functions_dev, deploy_hosting_dev]
-        if: >-
-          always() &&
-          (needs.deploy_functions_dev.result == 'success' || needs.deploy_functions_dev.result == 'skipped') &&
-          needs.deploy_hosting_dev.result == 'success'
+        # The gate: run the core enrollment E2E against the deployed dev stack.
+        # Seeds dev Firestore/Auth via the Admin SDK over ADC.
+        needs: deploy_dev
         runs-on: ubuntu-latest
         permissions:
             contents: read
@@ -514,249 +150,24 @@ jobs:
                       apps/enrollment-portal-e2e/test-results/**
                   retention-days: 7
 
-    approve_prod:
-        # Manual prod-promotion gate (#235). The `firebase-prod` GitHub
-        # Environment carries a required-reviewers rule, so referencing it here
-        # makes GitHub PAUSE this job until a reviewer approves — that approval
-        # is the checkpoint #236's prod-deploy jobs depend on. This job itself
-        # does nothing but be the gate.
-        #
-        # Gated to real merges only: github.event_name == 'push' excludes the
-        # dev-only `deploy_all` workflow_dispatch trials, and the e2e_dev gate
-        # must be green first (only the dev-validated commit may reach prod).
-        # The one dispatch allowed through is `promote` on main: security-autofix
-        # merges as GITHUB_TOKEN, which starts no push run, so it dispatches
-        # this instead. The firebase-prod approval still applies.
-        needs: [e2e_dev]
-        # !cancelled() is REQUIRED, not cosmetic: deploy_functions_dev skips on
-        # docs-only merges, and a skip propagates down the whole needs chain —
-        # through e2e_dev's always() — re-skipping approve_prod unless it opts
-        # out too. Without !cancelled() the gate silently skips (never pauses)
-        # on any merge that doesn't change functions. The explicit result check
-        # still ensures it only runs when e2e_dev actually passed.
+    offer_release:
+        needs: e2e_dev
         if: >-
-          !cancelled() &&
-          (github.event_name == 'push' || (inputs.promote && github.ref == 'refs/heads/main')) &&
-          needs.e2e_dev.result == 'success'
-        runs-on: ubuntu-latest
-        environment: firebase-prod
-        steps:
-            - name: Approved
-              run: echo "Approved — proceeding to prod promotion (#236)."
-
-    deploy_functions_prod:
-        # Prod promotion (#236): deploy the SAME affected functions that were
-        # built once in prepare_and_build and validated in dev, now to
-        # mountain-sol-platform — only after approve_prod. needs approve_prod, so
-        # if that gate is skipped (non-merge, or e2e_dev red) this is skipped too.
-        # Reuses the dist-functions artifact (no rebuild) so prod gets the exact
-        # bytes dev ran.
-        needs: [prepare_and_build, approve_prod]
-        # !cancelled() + explicit approve_prod success: same skip-propagation
-        # guard, and prod must deploy ONLY after the gate was approved.
-        if: >-
-          !cancelled() &&
-          needs.approve_prod.result == 'success' &&
-          needs.prepare_and_build.outputs.has_changes == 'true' &&
-          needs.prepare_and_build.outputs.matrix != '' &&
-          toJson(fromJson(needs.prepare_and_build.outputs.matrix).include) != '[]'
+            github.ref == 'refs/heads/main' &&
+            (github.event_name == 'push' || inputs.promote)
         runs-on: ubuntu-latest
         permissions:
+            actions: write
             contents: read
-            id-token: write
-        strategy:
-            max-parallel: 1
-            matrix: ${{ fromJson(needs.prepare_and_build.outputs.matrix) }}
         steps:
-            - uses: actions/checkout@v4
-              with:
-                fetch-depth: 1
-
-            # Keyless WIF auth to the PROD project (mirrors the dev jobs; see
-            # #231). Prod WIF pool/provider + github-deployer SA set up to match
-            # dev exactly, swapping the project.
-            - name: Authenticate to Google Cloud (Prod)
-              id: auth
-              uses: google-github-actions/auth@v2
-              with:
-                  workload_identity_provider: 'projects/319228048592/locations/global/workloadIdentityPools/github-pool/providers/github-provider'
-                  service_account: 'github-deployer@mountain-sol-platform.iam.gserviceaccount.com'
-                  create_credentials_file: true
-                  token_format: 'access_token'
-
-            - name: Setup gcloud CLI
-              uses: google-github-actions/setup-gcloud@v2
-
-            - name: Setup Node.js
-              uses: actions/setup-node@v4
-              with:
-                node-version: '24'
-
-            - name: Download build artifacts
-              uses: actions/download-artifact@v4
-              with:
-                name: dist-functions
-
-            - name: Install dependencies
-              run: npm ci
-
-            - name: Deploy functions group to Prod
-              if: matrix.functions != ''
-              # firebase-tools is fetched by npx, pinned to the repo's version.
-              # It CANNOT come from `npm ci` here: the dist-functions artifact
-              # lands in the repo root (firebase.json deploys functions from
-              # "."), so its package.json replaces the root one and `npm ci`
-              # installs only the functions' runtime deps — no firebase-tools.
-              # A bare `npx firebase` then resolves the `firebase` SDK package,
-              # which has no bin ("could not determine executable to run").
-              # Keep the pin >= 15.22, the version that fixed keyless-token
-              # functions deploys (maple #497), and bump it with package.json.
-              # Retry absorbs transient GCS 5xx on the source upload.
-              # Prod already hosts all functions, so these are UPDATES — no cold
-              # creates, so the 409 create-storm that forced GROUP_SIZE batching
-              # in dev does not apply here.
+            - uses: actions/checkout@v7
+            - name: Start "Release to production"
+              env:
+                  GH_TOKEN: ${{ github.token }}
               run: |
-                set -o pipefail
-                for attempt in 1 2 3; do
-                  if npx -y firebase-tools@15.34.1 deploy \
-                    --only ${{ matrix.functions }} \
-                    --project prod \
-                    --force \
-                    --token "${{ steps.auth.outputs.access_token }}"; then
-                    exit 0
-                  fi
-                  if [ $attempt -lt 3 ]; then
-                    echo "::warning::firebase deploy to prod attempt $attempt failed; retrying in 30s"
-                    sleep 30
-                  fi
-                done
-                echo "::error::firebase deploy to prod failed after 3 attempts"
-                exit 1
-
-            - name: Skip empty function group
-              if: matrix.functions == ''
-              run: echo "Skipping deployment for empty function group"
-
-    verify_functions_prod:
-        # Same fail-loud guard as verify_functions_dev, against the PROD project:
-        # firebase-tools exits 0 on per-function 409s, so reconcile the intended
-        # set vs the Cloud Functions API and fail if any isn't ACTIVE. Skipped
-        # when the prod deploy itself was skipped (no approval / no changes).
-        needs: [prepare_and_build, deploy_functions_prod]
-        if: >-
-          !cancelled() &&
-          needs.prepare_and_build.outputs.has_changes == 'true' &&
-          needs.deploy_functions_prod.result == 'success'
-        runs-on: ubuntu-latest
-        permissions:
-            contents: read
-            id-token: write
-        steps:
-            - name: Authenticate to Google Cloud (Prod)
-              id: auth
-              uses: google-github-actions/auth@v2
-              with:
-                  workload_identity_provider: 'projects/319228048592/locations/global/workloadIdentityPools/github-pool/providers/github-provider'
-                  service_account: 'github-deployer@mountain-sol-platform.iam.gserviceaccount.com'
-                  create_credentials_file: true
-                  token_format: 'access_token'
-
-            - name: Setup gcloud CLI
-              uses: google-github-actions/setup-gcloud@v2
-
-            - name: Assert every intended function is ACTIVE
-              run: |
-                set -o pipefail
-                EXPECTED="${{ needs.prepare_and_build.outputs.expected_functions }}"
-                TOKEN="${{ steps.auth.outputs.access_token }}"
-
-                ACTIVE=$(curl -s -H "Authorization: Bearer $TOKEN" \
-                  "https://cloudfunctions.googleapis.com/v2/projects/mountain-sol-platform/locations/-/functions?pageSize=300" \
-                  | python3 -c "import sys,json;[print(f['name'].split('/')[-1]) for f in json.load(sys.stdin).get('functions',[]) if f.get('state')=='ACTIVE']" \
-                  | sort -u)
-
-                MISSING=""
-                for fn in $EXPECTED; do
-                  echo "$ACTIVE" | grep -qx "$fn" || MISSING="$MISSING $fn"
-                done
-
-                if [ -n "$MISSING" ]; then
-                  echo "::error::Prod deploy verification FAILED — not ACTIVE in mountain-sol-platform:$MISSING"
-                  exit 1
-                fi
-                echo "✓ All $(echo $EXPECTED | wc -w) intended functions are ACTIVE in prod."
-
-    deploy_hosting_prod:
-        # Build the enrollment-portal `production` configuration and deploy it to
-        # prod Hosting (portal target → mountain-sol-platform), gated on
-        # approve_prod. Runs on every approved merge so the prod portal stays
-        # current even when no functions changed.
-        needs: [approve_prod]
-        # !cancelled() guards the skip-propagation footgun; the result check
-        # keeps the prod hosting deploy behind the approval gate.
-        if: >-
-          !cancelled() &&
-          needs.approve_prod.result == 'success'
-        runs-on: ubuntu-latest
-        permissions:
-            contents: read
-            id-token: write
-        steps:
-            - uses: actions/checkout@v4
-              with:
-                fetch-depth: 1
-
-            - name: Authenticate to Google Cloud (Prod)
-              id: auth
-              uses: google-github-actions/auth@v2
-              with:
-                  workload_identity_provider: 'projects/319228048592/locations/global/workloadIdentityPools/github-pool/providers/github-provider'
-                  service_account: 'github-deployer@mountain-sol-platform.iam.gserviceaccount.com'
-                  create_credentials_file: true
-                  token_format: 'access_token'
-
-            - name: Setup gcloud CLI
-              uses: google-github-actions/setup-gcloud@v2
-
-            - name: Setup Node.js
-              uses: actions/setup-node@v4
-              with:
-                node-version: '24'
-                cache: 'npm'
-
-            - name: Install dependencies
-              run: npm ci
-
-            - name: Build enrollment-portal (production)
-              run: npx nx run enrollment-portal:build:production --outputPath="public"
-
-            - name: Deploy portal to prod Hosting
-              # Same idempotency handling as dev: a byte-identical redeploy makes
-              # the release call return HTTP 400 "is the current active version";
-              # treat that as success (maple #501).
-              run: |
-                set -o pipefail
-                OUT=$(mktemp)
-                trap 'rm -f "$OUT"' EXIT
-                for attempt in 1 2 3; do
-                  if npx firebase deploy \
-                    --only hosting:portal \
-                    --project prod \
-                    --force \
-                    --token "${{ steps.auth.outputs.access_token }}" 2>&1 | tee "$OUT"; then
-                    exit 0
-                  fi
-                  if grep -q "is the current active version" "$OUT"; then
-                    echo "::notice::Portal already at the live version — treating as success."
-                    exit 0
-                  fi
-                  if [ $attempt -lt 3 ]; then
-                    echo "::warning::prod hosting deploy attempt $attempt failed; retrying in 30s"
-                    sleep 30
-                  fi
-                done
-                echo "::error::prod hosting deploy failed after 3 attempts"
-                exit 1
+                  gh workflow run release-prod.yml --ref main \
+                    -f build_run_id="$GITHUB_RUN_ID" \
+                    -f title="$(git log -1 --format='%h %s')"
 
     deploy_firestore_indexes_dev:
         # Independent of the dev -> e2e_dev -> approve_prod -> prod chain. Index
@@ -764,6 +175,8 @@ jobs:
         # existing query, and a query that needs one is already failing without
         # it. Gating on the approval chain would only delay the fix. The PR-time
         # analyzer is what enforces that indexes are declared at all.
+        # Runs on every merge: deploying indexes that already exist does
+        # nothing, and checking only the latest merge could miss a change.
         runs-on: ubuntu-latest
         if: github.repository == 'MountainSOLSchool/platform'
         permissions:
@@ -771,26 +184,9 @@ jobs:
             id-token: write
         steps:
             - uses: actions/checkout@v7
-              with:
-                  fetch-depth: 2
-
-            - name: Check if firestore.indexes.json changed
-              id: changed
-              run: |
-                  if [ "${{ github.event_name }}" = "workflow_dispatch" ]; then
-                    echo "Manual run — deploying"
-                    echo "changed=true" >> $GITHUB_OUTPUT
-                  elif git diff --name-only HEAD~1 HEAD | grep -q '^firestore.indexes.json$'; then
-                    echo "firestore.indexes.json changed in this push — deploying"
-                    echo "changed=true" >> $GITHUB_OUTPUT
-                  else
-                    echo "firestore.indexes.json unchanged — skipping"
-                    echo "changed=false" >> $GITHUB_OUTPUT
-                  fi
 
             - name: Authenticate to Google Cloud (dev)
               id: auth
-              if: steps.changed.outputs.changed == 'true'
               uses: google-github-actions/auth@v2
               with:
                   workload_identity_provider: 'projects/1062901014652/locations/global/workloadIdentityPools/github-pool/providers/github-provider'
@@ -799,7 +195,6 @@ jobs:
                   token_format: 'access_token'
 
             - name: Deploy Firestore indexes (dev)
-              if: steps.changed.outputs.changed == 'true'
               timeout-minutes: 10
               # No `--force`: without it, firebase-tools leaves indexes that are
               # in the project but absent from the file alone. With it, it
@@ -853,33 +248,18 @@ jobs:
         # existing query, and a query that needs one is already failing without
         # it. Gating on the approval chain would only delay the fix. The PR-time
         # analyzer is what enforces that indexes are declared at all.
+        # Runs on every merge: deploying indexes that already exist does
+        # nothing, and checking only the latest merge could miss a change.
         runs-on: ubuntu-latest
-        if: github.repository == 'MountainSOLSchool/platform'
+        if: github.repository == 'MountainSOLSchool/platform' && github.ref == 'refs/heads/main'
         permissions:
             contents: read
             id-token: write
         steps:
             - uses: actions/checkout@v7
-              with:
-                  fetch-depth: 2
-
-            - name: Check if firestore.indexes.json changed
-              id: changed
-              run: |
-                  if [ "${{ github.event_name }}" = "workflow_dispatch" ]; then
-                    echo "Manual run — deploying"
-                    echo "changed=true" >> $GITHUB_OUTPUT
-                  elif git diff --name-only HEAD~1 HEAD | grep -q '^firestore.indexes.json$'; then
-                    echo "firestore.indexes.json changed in this push — deploying"
-                    echo "changed=true" >> $GITHUB_OUTPUT
-                  else
-                    echo "firestore.indexes.json unchanged — skipping"
-                    echo "changed=false" >> $GITHUB_OUTPUT
-                  fi
 
             - name: Authenticate to Google Cloud (prod)
               id: auth
-              if: steps.changed.outputs.changed == 'true'
               uses: google-github-actions/auth@v2
               with:
                   workload_identity_provider: 'projects/319228048592/locations/global/workloadIdentityPools/github-pool/providers/github-provider'
@@ -888,7 +268,6 @@ jobs:
                   token_format: 'access_token'
 
             - name: Deploy Firestore indexes (prod)
-              if: steps.changed.outputs.changed == 'true'
               timeout-minutes: 10
               # No `--force`: without it, firebase-tools leaves indexes that are
               # in the project but absent from the file alone. With it, it

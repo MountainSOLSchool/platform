@@ -87,6 +87,24 @@ import { MatDividerModule } from '@angular/material/divider';
                 <mat-icon matListItemIcon>local_offer</mat-icon>
                 Discounts
             </a>
+            @if (isFinance()) {
+                <a
+                    mat-list-item
+                    routerLink="/admin/finance"
+                    routerLinkActive="active-link"
+                >
+                    <mat-icon matListItemIcon>payments</mat-icon>
+                    Finance
+                </a>
+            }
+            <a
+                mat-list-item
+                routerLink="/admin/payment-categories"
+                routerLinkActive="active-link"
+            >
+                <mat-icon matListItemIcon>category</mat-icon>
+                Payment Categories
+            </a>
             <a
                 mat-list-item
                 routerLink="/admin/messages"
@@ -94,6 +112,14 @@ import { MatDividerModule } from '@angular/material/divider';
             >
                 <mat-icon matListItemIcon>mail</mat-icon>
                 Enrollment Messages
+            </a>
+            <a
+                mat-list-item
+                routerLink="/admin/permissions"
+                routerLinkActive="active-link"
+            >
+                <mat-icon matListItemIcon>draw</mat-icon>
+                Permissions
             </a>
             <a
                 mat-list-item
@@ -145,4 +171,5 @@ import { MatDividerModule } from '@angular/material/divider';
 })
 export class AdminDrawerNavComponent {
     readonly isMedicAdmin = input(false);
+    readonly isFinance = input(false);
 }

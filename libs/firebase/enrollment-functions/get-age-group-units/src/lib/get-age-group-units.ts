@@ -5,14 +5,12 @@ interface GetAgeGroupUnitsRequest {
     ageGroup: string;
 }
 
-export const getAgeGroupUnits = Functions.endpoint.handle<GetAgeGroupUnitsRequest>(
-    async (request, response) => {
+export const getAgeGroupUnits = Functions.endpoint
+    .publicAccess('The curriculum, with no student information.')
+    .handle<GetAgeGroupUnitsRequest>(async (request, response) => {
         const ageGroup = request.body.data?.ageGroup;
 
-        if (
-            !ageGroup ||
-            (ageGroup !== 'mallards' && ageGroup !== 'mapaches')
-        ) {
+        if (!ageGroup || (ageGroup !== 'mallards' && ageGroup !== 'mapaches')) {
             response.status(400).send({
                 error: 'Invalid ageGroup. Must be "mallards" or "mapaches".',
             });
@@ -34,5 +32,4 @@ export const getAgeGroupUnits = Functions.endpoint.handle<GetAgeGroupUnitsReques
         });
 
         response.send({ units });
-    }
-);
+    });

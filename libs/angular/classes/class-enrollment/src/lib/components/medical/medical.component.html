@@ -267,7 +267,6 @@
                                     (ngModelChange)="
                                         updateStudentMedicalInfo(vm.student)
                                     "
-                                    [ngModelOptions]="{ updateOn: 'blur' }"
                                 />
                             </mat-form-field>
                             <sol-messages
@@ -288,7 +287,6 @@
                                     (ngModelChange)="
                                         updateStudentMedicalInfo(vm.student)
                                     "
-                                    [ngModelOptions]="{ updateOn: 'blur' }"
                                 />
                             </mat-form-field>
                             <sol-messages
@@ -314,7 +312,6 @@
                                     (ngModelChange)="
                                         updateStudentMedicalInfo(vm.student)
                                     "
-                                    [ngModelOptions]="{ updateOn: 'blur' }"
                                 />
                             </mat-form-field>
                             <sol-messages
@@ -337,7 +334,6 @@
                                     (ngModelChange)="
                                         updateStudentMedicalInfo(vm.student)
                                     "
-                                    [ngModelOptions]="{ updateOn: 'blur' }"
                                 />
                             </mat-form-field>
                             <sol-messages
@@ -349,6 +345,7 @@
                     <h3>Allergies</h3>
                     <div class="field col-12 md:col-6">
                         <mat-button-toggle-group
+                            vertical
                             name="hasAllergies"
                             [solValid]="!vm.errors['lifeThreateningAllergy']"
                             [(ngModel)]="vm.student.hasLifeThreateningAllergies"
@@ -391,7 +388,6 @@
                                 (ngModelChange)="
                                     updateStudentMedicalInfo(vm.student)
                                 "
-                                [ngModelOptions]="{ updateOn: 'blur' }"
                             ></textarea>
                         </mat-form-field>
                     </div>
@@ -533,6 +529,7 @@
                         </p>
                         <div class="field col-12 md:col-6">
                             <mat-button-toggle-group
+                                vertical
                                 name="authorizedToAdministerMedication"
                                 [solValid]="
                                     !vm.errors[

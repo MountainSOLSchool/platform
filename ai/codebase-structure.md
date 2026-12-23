@@ -109,7 +109,7 @@ Student units and paths, being ported from the student portal (epic #341):
 - `utilities/student-unit-tree.ts` - Pure builder for the student → path → category → unit tree (locked/unlocked/complete/partial)
 - `components/unit-tree-chart.component.ts` - d3 tree chart, rendered into its own element
 - `components/unit-details-panel.component.ts` - Selected unit's details (floating on desktop, bottom sheet on phones)
-- `components/student-units-page.component.ts` - Public page at `/students/:id/units` (not linked from the nav yet)
+- `components/student-units-page.component.ts` - Page at `/students/:linkId/units`, opened from a family's private link without signing in. Nothing links to it yet: families still use the student portal
 
 #### `/libs/angular/request/`
 HTTP request utilities:
@@ -128,6 +128,9 @@ Payment domain types (used by both frontend and backend):
 - `payment-email.strategy.ts` - PaymentEmailStrategy interface
 - `payment-request.ts` - Request types (ServicePaymentRequest, DonationRequest)
 - `payment-result.ts` - PaymentResult type
+
+#### `/libs/ts/classes/class-pages/`
+Public class pages at `/our-classes`, as plain HTML that search engines can read. `respond.ts` turns an address and the published classes into a page and reads no database, so the preview, the tests and the `classPages` Cloud Function share it. See its `README.md`.
 
 ### Firebase Libraries (`/libs/firebase`)
 

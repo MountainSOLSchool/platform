@@ -1,15 +1,10 @@
 import { StudentRepository } from '@sol/student/repository';
 import { ClassEnrollmentRepository } from '@sol/classes/enrollment/repository';
-import { Request } from 'firebase-functions/v2/https';
-import type * as express from 'express';
 import { SemesterEnrollment } from '@sol/classes/domain';
 
 export async function _doesStudentInfoRequireReview(
     studentId: string,
-    userContext: {
-        request: Request;
-        response: express.Response;
-    }
+    userId: string
 ): Promise<boolean> {
     const currentStudentDbEntry = await StudentRepository.get(studentId);
 
@@ -18,10 +13,7 @@ export async function _doesStudentInfoRequireReview(
     }
 
     const userEnrollments =
-        await ClassEnrollmentRepository.getCurrentUserCompletedEnrollments(
-            userContext.request,
-            userContext.response
-        );
+        await ClassEnrollmentRepository.getCompletedEnrollmentsOfUser(userId);
     const [earliestStudentEnrollment] = userEnrollments
         .filter(
             (enrollment) => enrollment.studentId === currentStudentDbEntry.id

@@ -36,8 +36,8 @@ export default function UserButton({ size = 'default' }: UserButtonProps) {
     if (!user) {
         return (
             <Button
-                onClick={() => router.push('/user/create')}
-                label={size === 'default' ? 'Register / Sign In' : 'Account'}
+                onClick={() => router.push('/login')}
+                label={size === 'default' ? 'Sign in' : 'Account'}
                 className="p-button-md"
             />
         );

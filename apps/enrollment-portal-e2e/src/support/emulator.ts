@@ -111,6 +111,28 @@ export async function signInTestUser(
     };
 }
 
+/** The link in the latest sign-in email "sent" to `email`. */
+export async function latestSignInLink(email: string): Promise<string> {
+    const response = await fetch(
+        `${AUTH_EMULATOR_URL}/emulator/v1/projects/${EMULATOR_CONFIG.projectId}/oobCodes`
+    );
+    const { oobCodes } = (await response.json()) as {
+        oobCodes: Array<{
+            email: string;
+            requestType: string;
+            oobLink: string;
+        }>;
+    };
+    const latest = oobCodes
+        .filter(
+            (code) =>
+                code.email === email && code.requestType === 'EMAIL_SIGNIN'
+        )
+        .pop();
+    if (!latest) throw new Error(`No sign-in link was sent to ${email}`);
+    return latest.oobLink;
+}
+
 export async function clearAuthEmulator(): Promise<void> {
     const url = `${AUTH_EMULATOR_URL}/emulator/v1/projects/${EMULATOR_CONFIG.projectId}/accounts`;
     await fetch(url, { method: 'DELETE' });
@@ -204,7 +226,7 @@ export async function getFirestoreDoc(
 export async function listFirestoreCollection(
     path: string
 ): Promise<Array<{ id: string; fields: Record<string, unknown> }>> {
-    const url = `${FIRESTORE_URL}/v1/projects/${EMULATOR_CONFIG.projectId}/databases/(default)/documents/${path}`;
+    const url = `${FIRESTORE_URL}/v1/projects/${EMULATOR_CONFIG.projectId}/databases/(default)/documents/${path}?pageSize=300`;
     const response = await fetch(url, {
         headers: { Authorization: 'Bearer owner' },
     });

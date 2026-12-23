@@ -1,16 +1,15 @@
 import { AuthUtility, Functions } from '@sol/firebase/functions';
-import { StudentRepository } from '@sol/student/repository';
+import {
+    StudentRepository,
+    StudentUnitLinkRepository,
+} from '@sol/student/repository';
 import { ClassEnrollmentRepository } from '@sol/classes/enrollment/repository';
 import { SemesterEnrollment } from '@sol/classes/domain';
 
-export const myEnrolledStudents = Functions.endpoint.handle(
-    async (request, response) => {
-        const user = await AuthUtility.getUserFromRequest(request, response);
-
-        if (!user) {
-            // getUserFromRequest already sent a 403.
-            return;
-        }
+export const myEnrolledStudents = Functions.endpoint
+    .signedIn()
+    .handle(async (request, response) => {
+        const user = request.caller;
 
         const studentIds = await AuthUtility.getUserStudentIds(user);
 
@@ -27,6 +26,18 @@ export const myEnrolledStudents = Functions.endpoint.handle(
             await ClassEnrollmentRepository.getEnrollmentsForStudents(
                 studentIds
             );
+
+        const unitLinkIds = Object.fromEntries(
+            await Promise.all(
+                studentIds.map(
+                    async (id) =>
+                        [
+                            id,
+                            await StudentUnitLinkRepository.getOrCreate(id),
+                        ] as const
+                )
+            )
+        );
 
         const students = studentOrEmptyLookups
             .filter(
@@ -56,6 +67,7 @@ export const myEnrolledStudents = Functions.endpoint.handle(
                         id,
                         name: `${first_name} ${last_name}`,
                         birthday: birth_date,
+                        unitLinkId: unitLinkIds[id],
                         completedUnitsCount: completed_units?.length ?? 0,
                         currentClasses: currentClasses.map((c) => ({
                             id: c.id,
@@ -66,5 +78,4 @@ export const myEnrolledStudents = Functions.endpoint.handle(
             );
 
         response.send({ students });
-    }
-);
+    });

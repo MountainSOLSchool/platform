@@ -32,6 +32,7 @@ import {
     clearFirestoreEmulator,
     createTestUser,
     deleteFirestoreCollection,
+    getFirestoreDoc,
     setFirestoreDoc,
 } from './emulator';
 
@@ -70,6 +71,22 @@ export const SEED = {
     /** Existing-enrollment fixture ids (seedExistingEnrollment). */
     existingStudentId: 'e2e-existing-student',
     existingStudentName: 'Existing E2E Student',
+
+    /** Complete, up-to-date student (seedReturningStudent). */
+    returningStudentId: 'e2e-returning-student',
+    returningStudentName: 'Juniper Returning',
+    returningStudentSchool: 'Original School',
+
+    // ─── New-enrollment fixtures (seedClassPicker) ──────────────────────────
+
+    slidingClassName: 'E2E Sliding Class',
+    fullClassName: 'E2E Full Class',
+    closedClassName: 'E2E Closed Class',
+    bundleName: 'E2E Full Day',
+    bundleCost: 150,
+    bundleClassNames: ['E2E Morning', 'E2E Afternoon'],
+    /** 20% off two or more classes of this type. */
+    bundleClassType: 'E2E Day Class',
 
     // ─── Contact-audience fixtures (seedContactFamilies) ────────────────────
     //
@@ -142,6 +159,11 @@ function makeClassDoc(overrides: Record<string, unknown> = {}) {
 // ─── Public API ─────────────────────────────────────────────────────────────
 
 /** Wipe Auth + Firestore emulators. Call before each spec/run. */
+/** What `config/newEnrollment` is for: who can use /enroll. */
+export async function switchNewEnrollment(isOpen: boolean): Promise<void> {
+    await setFirestoreDoc('config', 'newEnrollment', { isOpen });
+}
+
 export async function clearAll(): Promise<void> {
     await clearAuthEmulator();
     await clearFirestoreEmulator();
@@ -177,6 +199,7 @@ export async function clearEnrollmentDrafts(): Promise<void> {
  * the no-payment ($0) path when no add-on is selected.
  */
 export async function seedBaseFixtures(): Promise<void> {
+    await switchNewEnrollment(true);
     // Active semester pointer + semester doc (needs displayName).
     await setFirestoreDoc('config', 'activeSemester', { id: SEED.semesterId });
     await setFirestoreDoc('config', 'otherSemestersAvailableToEnroll', {
@@ -228,6 +251,72 @@ export async function seedBaseFixtures(): Promise<void> {
         type: 'percent',
         active: true,
         percent: SEED.discountPercent,
+    });
+}
+
+/**
+ * The kinds of class the picker treats differently: sliding price, full,
+ * closed for registration, and two sold together for less.
+ */
+export async function seedClassPicker(): Promise<void> {
+    const classes = `semesters/${SEED.semesterId}/classes`;
+    await setFirestoreDoc(
+        classes,
+        'e2e-sliding',
+        makeClassDoc({
+            name: SEED.slidingClassName,
+            cost: 100,
+            payment_range_lowest: 60,
+            payment_range_highest: 140,
+            grade_range_start: 2,
+            grade_range_end: 4,
+        })
+    );
+    await setFirestoreDoc(
+        classes,
+        'e2e-full',
+        makeClassDoc({
+            name: SEED.fullClassName,
+            paused_for_enrollment: true,
+            max_student_size: 0,
+        })
+    );
+    await setFirestoreDoc(
+        classes,
+        'e2e-closed',
+        makeClassDoc({
+            name: SEED.closedClassName,
+            registration_end_date: new FirestoreTimestamp(pastDate),
+        })
+    );
+    const ids = ['e2e-morning', 'e2e-afternoon'];
+    await Promise.all(
+        ids.map((id, index) =>
+            setFirestoreDoc(
+                classes,
+                id,
+                makeClassDoc({
+                    name: SEED.bundleClassNames[index],
+                    cost: 100,
+                    class_type: SEED.bundleClassType,
+                    grade_range_start: 6,
+                })
+            )
+        )
+    );
+    await setFirestoreDoc(`semesters/${SEED.semesterId}/groups`, 'e2e-day', {
+        name: SEED.bundleName,
+        cost: SEED.bundleCost,
+        classIds: ids,
+        classes: ids.map((id) => new FirestoreRef(`${classes}/${id}`)),
+    });
+    await addFirestoreDoc('discounts', {
+        code: 'E2EDAYS',
+        type: 'buy-x-class-type-percent',
+        active: true,
+        percent: 20,
+        minimum: 2,
+        classTypes: [SEED.bundleClassType],
     });
 }
 
@@ -312,6 +401,207 @@ export async function seedExistingEnrollment(uid: string): Promise<string> {
         releaseSignatures: [],
         timestamp: new FirestoreTimestamp(oldTimestamp),
     });
+}
+
+/**
+ * Seed a complete, recently reviewed student plus the enrollment that makes it
+ * selectable by `uid`. Specs that edit the student call this again to reset it.
+ */
+export async function seedReturningStudent(uid: string): Promise<void> {
+    const [firstName, lastName] = SEED.returningStudentName.split(' ');
+    const threeYearsAgo = new Date();
+    threeYearsAgo.setFullYear(threeYearsAgo.getFullYear() - 3);
+    const contact = (name: string, relationship: string) => ({
+        first_name: name,
+        last_name: '',
+        relationship,
+        phone: '555-010-0100',
+        email: 'parent@e2e.test',
+        resides_with_student: true,
+    });
+
+    await setFirestoreDoc('students', SEED.returningStudentId, {
+        first_name: firstName,
+        last_name: lastName,
+        birth_date: '2015-06-15T12:00:00.000Z',
+        code_word: 'seed',
+        primary_email: 'parent@e2e.test',
+        primary_first_name: 'Parent',
+        primary_last_name: lastName,
+        primary_phone: '555-010-0100',
+        ok_to_photograph: true,
+        ok_use_name_photographs: true,
+        ok_deet_bugspray: false,
+        ok_natural_bugspray: true,
+        ok_sunscreen: true,
+        pronouns: 'they/them',
+        tshirt_size: 'M',
+        student_email: '',
+        student_phone: '',
+        student_address: '123 Test St',
+        student_city: 'Testville',
+        student_state: 'WV',
+        student_zip: '26505',
+        school: SEED.returningStudentSchool,
+        emergency_contacts: [
+            contact('Aunt May', 'Aunt'),
+            contact('Uncle Ben', 'Uncle'),
+        ],
+        authorized_pick_up_contacts: [],
+        guardians: [contact('Parent Returning', 'Parent')],
+        allergies: '',
+        medications: [],
+        weightPounds: 80,
+        heightFeet: 4,
+        heightInches: 6,
+        has_life_threatening_allergies: false,
+        authorized_to_administer_meds: 'No',
+        medical_notes: '',
+        insurance_company: 'Test Insurance',
+        insurance_id: 'INS-001',
+        does_not_have_insurance: false,
+        doctor: 'Dr. Test',
+        doctor_phone: '555-030-0300',
+        parent_notes: '',
+        last_reviewed_student_info_timestamp: new Date().toISOString(),
+    });
+
+    await setFirestoreDoc('enrollment', 'e2e-returning-enrollment', {
+        userId: uid,
+        studentName: SEED.returningStudentName,
+        studentId: SEED.returningStudentId,
+        contactEmail: 'parent@e2e.test',
+        finalCost: 0,
+        discountIds: [],
+        discounts: [],
+        classes: [{ id: SEED.freeClassId, semesterId: SEED.semesterId }],
+        additionalOptionIdsByClassId: {},
+        status: 'enrolled',
+        transactionId: '',
+        releaseSignatures: [],
+        // Older than every "recently enrolled" contact window (contacts.spec.ts).
+        timestamp: new FirestoreTimestamp(threeYearsAgo),
+    });
+}
+
+/**
+ * Two brothers and sisters for `uid`. They share everything except who may
+ * pick them up. Returns their ids.
+ */
+export async function seedSiblings(
+    uid: string
+): Promise<{ juniper: string; wren: string }> {
+    const contact = (name: string, relationship: string, phone: string) => ({
+        first_name: name,
+        last_name: '',
+        relationship,
+        phone,
+        email: '',
+    });
+    const child = (firstName: string, pickup: string, reviewed: string) => ({
+        first_name: firstName,
+        last_name: 'Alder',
+        birth_date: '2015-06-15T12:00:00.000Z',
+        school: 'Sample Elementary',
+        primary_first_name: 'Robin',
+        primary_last_name: 'Alder',
+        primary_email: 'robin@e2e.test',
+        primary_phone: '(304) 555-0142',
+        student_address: '12 Sample St',
+        student_city: 'Morgantown',
+        student_state: 'WV',
+        student_zip: '26505',
+        guardians: [
+            {
+                ...contact('Robin Alder', 'Mother', '(304) 555-0142'),
+                email: 'robin@e2e.test',
+                resides_with_student: true,
+            },
+        ],
+        code_word: 'heron',
+        authorized_pick_up_contacts: [
+            contact(pickup, 'Friend', '(304) 555-0117'),
+        ],
+        emergency_contacts: [
+            contact('May Alder', 'Aunt', '(304) 555-0118'),
+            contact('Ben Finch', 'Neighbor', '(304) 555-0163'),
+        ],
+        doctor: 'Dr. Sample',
+        doctor_phone: '(304) 555-0190',
+        insurance_company: 'Sample Health',
+        insurance_id: 'S-1',
+        does_not_have_insurance: false,
+        medications: [],
+        allergies: 'Bees',
+        has_life_threatening_allergies: true,
+        last_reviewed_student_info_timestamp: reviewed,
+    });
+    const ids = { juniper: `${uid}-juniper`, wren: `${uid}-wren` };
+    const now = new Date();
+    await setFirestoreDoc(
+        'students',
+        ids.juniper,
+        child('Juniper', 'Pat Rowan', now.toISOString())
+    );
+    await setFirestoreDoc(
+        'students',
+        ids.wren,
+        child('Wren', 'Grandpa Joe', new Date(0).toISOString())
+    );
+    for (const studentId of Object.values(ids)) {
+        await setFirestoreDoc('enrollment', `enrollment-${studentId}`, {
+            userId: uid,
+            studentId,
+            studentName: 'Earlier Enrollment',
+            status: 'enrolled',
+            classes: [],
+            discounts: [],
+            timestamp: new FirestoreTimestamp(new Date(0)),
+        });
+    }
+    return ids;
+}
+
+/** Everything `seedSiblings` leaves for the parent to answer. */
+const ANSWERED = {
+    pronouns: 'she/her',
+    tshirt_size: 'M',
+    heightFeet: 4,
+    heightInches: 0,
+    weightPounds: 61,
+    authorized_to_administer_meds: 'No',
+    medical_notes: '',
+    ok_sunscreen: true,
+    ok_natural_bugspray: true,
+    ok_deet_bugspray: false,
+    ok_to_photograph: false,
+    ok_use_name_photographs: false,
+};
+
+/** Leaves a child from `seedSiblings` with nothing left to ask. */
+export async function answerEverything(
+    studentId: string,
+    { yearsSinceReview = 0 } = {}
+): Promise<void> {
+    await setFirestoreDoc('students', studentId, {
+        ...(await getFirestoreDoc(`students/${studentId}`)),
+        ...ANSWERED,
+        last_reviewed_student_info_timestamp: new Date(
+            Date.now() - yearsSinceReview * 366 * 86_400_000
+        ).toISOString(),
+    });
+}
+
+/** An extra class of our own, so filling it can't disturb other specs. */
+export async function seedClass(
+    id: string,
+    overrides: Record<string, unknown>
+): Promise<void> {
+    await setFirestoreDoc(
+        `semesters/${SEED.semesterId}/classes`,
+        id,
+        makeClassDoc(overrides)
+    );
 }
 
 /**

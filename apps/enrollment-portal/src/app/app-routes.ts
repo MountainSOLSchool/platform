@@ -1,18 +1,25 @@
 import { Routes } from '@angular/router';
+import { olderEnrollmentGuard } from '@sol/auth/user';
 import { HeaderComponent } from '@sol/header';
 import { adminGuard } from './admin.guard';
+import { financeGuard } from './finance.guard';
 import { medicAdminGuard } from './medic-admin.guard';
 import { userGuard } from './user.guard';
 import { provideClassList } from '@sol/angular/classes/list';
 import { provideRequests } from '@sol/angular/request';
-import { provideEffects } from '@ngrx/effects';
-import { loginEffects } from './login.effects';
 
 export const appRoutes: Routes = [
     {
+        // The new enrollment (#399). Only for admins until it's switched on;
+        // then links to the older one lead here too (see both guards).
+        path: 'enroll',
+        loadChildren: () =>
+            import('@sol/classes/enroll').then((m) => m.enrollRoutes),
+    },
+    {
         path: '',
         component: HeaderComponent,
-        providers: [provideEffects(loginEffects), provideRequests()],
+        providers: [provideRequests()],
         children: [
             {
                 path: 'user',
@@ -32,6 +39,15 @@ export const appRoutes: Routes = [
                                 loadChildren: () =>
                                     import('@sol/account').then(
                                         (m) => m.accountRoutes
+                                    ),
+                            },
+                            {
+                                // Before `admin`: finance staff needn't be admins.
+                                path: 'admin/finance',
+                                canActivate: [financeGuard],
+                                loadComponent: () =>
+                                    import('@sol/angular/admin/finance').then(
+                                        (m) => m.FinanceComponent
                                     ),
                             },
                             {
@@ -105,6 +121,22 @@ export const appRoutes: Routes = [
                                             ),
                                     },
                                     {
+                                        path: 'payment-categories',
+                                        loadComponent: () =>
+                                            import('@sol/angular/admin/payment-categories').then(
+                                                (m) =>
+                                                    m.PaymentCategoriesComponent
+                                            ),
+                                    },
+                                    {
+                                        path: 'permissions',
+                                        loadComponent: () =>
+                                            import('@sol/angular/admin/permissions').then(
+                                                (m) =>
+                                                    m.PermissionsEditorComponent
+                                            ),
+                                    },
+                                    {
                                         path: 'messages',
                                         loadComponent: () =>
                                             import('@sol/angular/admin/enrollment-messages').then(
@@ -117,9 +149,8 @@ export const appRoutes: Routes = [
                         ],
                     },
                     {
-                        // Public: a student's units link is shared with
-                        // families and works signed out.
-                        path: 'students/:id/units',
+                        // Families open this from a private link, signed out.
+                        path: 'students/:linkId/units',
                         loadComponent: () =>
                             import('@sol/angular/units').then(
                                 (m) => m.StudentUnitsPageComponent
@@ -142,6 +173,7 @@ export const appRoutes: Routes = [
                             },
                             {
                                 path: 'enrollment',
+                                canActivate: [olderEnrollmentGuard],
                                 loadChildren: () =>
                                     import('@sol/classes/enrollment').then(
                                         (m) => m.enrollmentRoutes

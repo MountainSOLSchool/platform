@@ -9,7 +9,10 @@ import {
     ViewEncapsulation,
 } from '@angular/core';
 import * as d3 from 'd3';
-import type { UnitTreeNode } from '../utilities/student-unit-tree';
+import type {
+    UnitTreeNode,
+    UnitTreeStatus,
+} from '../utilities/student-unit-tree';
 
 export interface SelectedUnit {
     name: string;
@@ -23,14 +26,23 @@ type ChartNode = d3.HierarchyPointNode<UnitTreeNode> & {
     collapsedChildren?: Array<ChartNode>;
 };
 
-// Layout units: the SVG scales to fit via its viewBox.
+// Layout units: the SVG scales to fit via its viewBox. The right margin holds
+// the unit names.
 const WIDTH = 1200;
-const MARGIN = { top: 20, right: 50, bottom: 20, left: 70 };
+const MARGIN = { top: 20, right: 430, bottom: 20, left: 90 };
 const ROW_HEIGHT = 35;
+
+/** What the colors mean, for screen readers. */
+const SPOKEN_STATUS: Record<UnitTreeStatus, string> = {
+    locked: 'not open yet',
+    unlocked: 'open',
+    partial: 'partly complete',
+    complete: 'complete',
+    ghost: '',
+};
 
 @Component({
     selector: 'sol-unit-tree-chart',
-    standalone: true,
     changeDetection: ChangeDetectionStrategy.OnPush,
     // d3 creates the SVG at runtime, so its elements never get Angular's
     // scoping attribute. Selectors are prefixed with the host tag instead.
@@ -60,6 +72,13 @@ const ROW_HEIGHT = 35;
             }
             sol-unit-tree-chart .node {
                 cursor: pointer;
+            }
+            sol-unit-tree-chart .node:focus {
+                outline: none;
+            }
+            sol-unit-tree-chart .node:focus-visible circle {
+                stroke: var(--sol-on-surface, #111);
+                stroke-width: 4px;
             }
             sol-unit-tree-chart .node circle {
                 stroke-width: 1px;
@@ -125,8 +144,7 @@ export class UnitTreeChartComponent {
 
     #render(container: HTMLElement, data: UnitTreeNode) {
         const root = d3.hierarchy(data) as ChartNode;
-        const columnWidth =
-            (WIDTH - MARGIN.right - MARGIN.left) / (1 + root.height);
+        const columnWidth = (WIDTH - MARGIN.right - MARGIN.left) / root.height;
         const layout = d3
             .tree<UnitTreeNode>()
             .nodeSize([ROW_HEIGHT, columnWidth]);
@@ -198,27 +216,42 @@ export class UnitTreeChartComponent {
                 .selectAll<SVGGElement, ChartNode>('g')
                 .data(nodes, (d) => d.key ?? 0);
 
+            const choose = (element: SVGGElement, d: ChartNode) => {
+                gNode.selectAll('.node').classed('selected', false);
+                d3.select(element).classed('selected', true);
+                if (d.data.description !== undefined) {
+                    this.unitSelect.emit({
+                        name: d.data.name,
+                        description: d.data.description,
+                    });
+                }
+                if (!d.collapsedChildren) return;
+                d.children = d.children ? undefined : d.collapsedChildren;
+                update(d);
+            };
+
             const nodeEnter = node
                 .enter()
                 .append('g')
                 .attr('class', (d) => `node ${d.data.status}`)
                 .attr('transform', `translate(${from.y},${from.x})`)
-                .attr('fill-opacity', 0)
-                .on('click', (event: MouseEvent, d) => {
-                    if (d.data.status === 'ghost') return;
-                    gNode.selectAll('.node').classed('selected', false);
-                    d3.select(event.currentTarget as SVGGElement).classed(
-                        'selected',
-                        true
-                    );
-                    if (d.data.description !== undefined) {
-                        this.unitSelect.emit({
-                            name: d.data.name,
-                            description: d.data.description,
-                        });
-                    }
-                    d.children = d.children ? undefined : d.collapsedChildren;
-                    update(d);
+                .attr('fill-opacity', 0);
+
+            nodeEnter
+                .filter((d) => d.data.status !== 'ghost')
+                .attr('role', 'button')
+                .attr('tabindex', 0)
+                .attr(
+                    'aria-label',
+                    (d) => `${d.data.name}, ${SPOKEN_STATUS[d.data.status]}`
+                )
+                .on('click', (event: MouseEvent, d) =>
+                    choose(event.currentTarget as SVGGElement, d)
+                )
+                .on('keydown', (event: KeyboardEvent, d) => {
+                    if (event.key !== 'Enter' && event.key !== ' ') return;
+                    event.preventDefault();
+                    choose(event.currentTarget as SVGGElement, d);
                 });
 
             nodeEnter.append('title').text((d) => d.data.name);
@@ -233,6 +266,11 @@ export class UnitTreeChartComponent {
                 .text((d) => d.data.name);
 
             node.merge(nodeEnter)
+                .attr('aria-expanded', (d) =>
+                    d.collapsedChildren ? String(!!d.children) : null
+                )
+                // Reading order: the student, then each path with its units.
+                .sort((a, b) => (a.key ?? 0) - (b.key ?? 0))
                 .transition(transition)
                 .attr('transform', (d) => `translate(${d.y},${d.x})`)
                 .attr('fill-opacity', 1);

@@ -34,6 +34,7 @@ export type State = {
     selectedSemesterId: string | undefined;
     selectedClassId: string | undefined;
     selectedStudentId: string | undefined;
+    selectedStudentUnitLinkId: string | undefined;
     selectedStudentCompletedUnitIds: Requested<Array<string>>;
     repeatableCompletions: Array<RepeatableUnitCompletion>;
     repeatableCompletionChanges: RepeatableCompletionChange[];
@@ -63,6 +64,7 @@ const initialState: State = {
     selectedSemesterId: undefined,
     selectedClassId: undefined,
     selectedStudentId: undefined,
+    selectedStudentUnitLinkId: undefined,
     selectedStudentCompletedUnitIds: RequestState.Empty,
     repeatableCompletions: [],
     repeatableCompletionChanges: [],
@@ -120,12 +122,14 @@ export const updateUnitsSlice = createSlice({
                 payload: {
                     regularUnitIds: Array<string>;
                     repeatableCompletions: Array<RepeatableUnitCompletion>;
+                    unitLinkId: string | undefined;
                 };
             }
         ) => {
             state.selectedStudentCompletedUnitIds =
                 action.payload.regularUnitIds;
             state.repeatableCompletions = action.payload.repeatableCompletions;
+            state.selectedStudentUnitLinkId = action.payload.unitLinkId;
             // Reset changes when loading new data
             state.repeatableCompletionChanges = [];
         },
@@ -215,6 +219,7 @@ export const updateUnitsSlice = createSlice({
         },
         setSelectedStudentId: (state, action: { payload: string }) => {
             state.selectedStudentId = action.payload;
+            state.selectedStudentUnitLinkId = undefined;
             state.selectedStudentCompletedUnitIds = RequestState.Loading;
             state.repeatableCompletions = [];
             state.repeatableCompletionChanges = [];
@@ -389,6 +394,11 @@ export const selectSelectedSemesterId = createSelector(
 export const selectSelectedStudentId = createSelector(
     [selectState],
     (state) => state.selectedStudentId
+);
+
+export const selectSelectedStudentUnitLinkId = createSelector(
+    [selectState],
+    (state) => state.selectedStudentUnitLinkId
 );
 
 export const selectSelectedStudentCompletedUnitIds = createSelector(
@@ -594,6 +604,7 @@ export const selectUpdateStudentUnitsProps = createSelector(
         selectSelectedClassId,
         selectSelectedClassUnitIds,
         selectSelectedStudentId,
+        selectSelectedStudentUnitLinkId,
         selectCompletedAndChangedCompletedUnitIds,
         selectRepeatableCompletions,
         selectUnits,
@@ -609,6 +620,7 @@ export const selectUpdateStudentUnitsProps = createSelector(
         selectedClassId,
         selectedClassUnitIds,
         selectedStudentId,
+        selectedStudentUnitLinkId,
         completedUnitIds,
         repeatableCompletions,
         units,
@@ -625,6 +637,7 @@ export const selectUpdateStudentUnitsProps = createSelector(
             selectedClassId,
             selectedClassUnitIds,
             selectedStudentId,
+            selectedStudentUnitLinkId,
             completedUnitIds,
             repeatableCompletions,
             units,

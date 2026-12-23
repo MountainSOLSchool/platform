@@ -19,5 +19,36 @@
     </head>
     <body class="mat-typography">
         <sol-root></sol-root>
+        <div
+            id="browser-too-old"
+            hidden
+            style="
+                max-width: 30em;
+                margin: 0 auto;
+                padding: 24px;
+                font: 18px/1.5 sans-serif;
+                color: #1a1a1a;
+            "
+        >
+            <h1 style="font-size: 24px">
+                This browser is too old for our site
+            </h1>
+            <p>
+                Update your phone or computer and try again, or open this page
+                on a newer one.
+            </p>
+            <p>
+                Need help? Email
+                <a href="mailto:info@mountainsol.org">info@mountainsol.org</a>.
+            </p>
+        </div>
+        <script>
+            // Old browsers can't read the site's scripts and show a blank page.
+            // So this has to stay in the page, in JavaScript they can read.
+            // `Object.hasOwn` came with iOS 15.4; see .browserslistrc.
+            if (!Object.hasOwn) {
+                document.getElementById('browser-too-old').hidden = false;
+            }
+        </script>
     </body>
 </html>

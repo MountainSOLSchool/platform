@@ -27,6 +27,7 @@ export interface FullUnitsAndPathsResponse {
 
 // getStudentCompletedUnits
 export interface GetStudentCompletedUnitsRequest {
+    /** The private link's ID, not the student's own. */
     studentId: string;
 }
 

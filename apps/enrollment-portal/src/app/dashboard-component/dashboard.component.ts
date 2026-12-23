@@ -16,7 +16,8 @@ import { MatSelectModule } from '@angular/material/select';
 import { map, of } from 'rxjs';
 import { Chart, ChartConfiguration, registerables } from 'chart.js';
 import { RequestedOperatorsUtility } from '@sol/angular/request';
-import { rxResource } from '@angular/core/rxjs-interop';
+import { rxResource, toSignal } from '@angular/core/rxjs-interop';
+import { UserService } from '@sol/auth/user';
 import { ClassesSemesterListService } from '@sol/angular/classes/semester-list';
 import { FormsModule } from '@angular/forms';
 
@@ -70,6 +71,11 @@ Chart.register(...registerables);
 export class DashboardComponent {
     readonly #functionsApi = inject(FirebaseFunctionsService);
     readonly #classesSemesterListService = inject(ClassesSemesterListService);
+    readonly #userService = inject(UserService);
+
+    readonly isFinance = toSignal(this.#userService.isFinance(), {
+        initialValue: false,
+    });
 
     readonly semesters = rxResource({
         stream: () =>

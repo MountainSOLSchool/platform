@@ -1,0 +1,95 @@
+/* px throughout: the app's root font size is 14px, too small for phone forms. */
+:host {
+    --enroll-ink: #14290a;
+    --enroll-muted: #4b5a45;
+    --enroll-line: #d5dfd0;
+    --enroll-tint: #f1f5ee;
+    --enroll-picked: #dcebd5;
+    --enroll-night: #143300;
+    --enroll-sun: #f6c445;
+    --mat-button-filled-container-height: 52px;
+    --mat-button-filled-container-shape: 14px;
+    --mat-button-filled-label-text-size: 17px;
+    --mat-button-filled-label-text-weight: 700;
+    --mat-button-filled-container-color: var(--sol-primary);
+    --mat-button-outlined-container-height: 48px;
+    --mat-button-outlined-container-shape: 14px;
+    --mat-button-outlined-label-text-size: 16px;
+    --mat-button-outlined-label-text-weight: 700;
+    --mat-button-outlined-label-text-color: var(--sol-primary);
+    --mat-button-outlined-outline-color: var(--sol-primary);
+    --mat-button-text-container-height: 44px;
+    --mat-button-text-label-text-size: 16px;
+    --mat-button-text-label-text-weight: 700;
+    --mat-button-text-label-text-color: var(--sol-primary);
+    --mat-form-field-container-text-size: 16px;
+    --mat-form-field-outlined-label-text-size: 16px;
+    --mat-form-field-subscript-text-size: 15px;
+    --mat-checkbox-label-text-size: 16px;
+
+    display: block;
+    min-height: 100vh;
+    background: var(--sol-surface);
+    color: var(--enroll-ink);
+    font-size: 16px;
+    line-height: 1.5;
+}
+header {
+    background: var(--enroll-night);
+    color: #fff;
+    padding: 8px 16px 12px;
+}
+.brand {
+    --mat-icon-button-state-layer-size: 48px;
+    display: flex;
+    align-items: center;
+    min-height: 48px;
+}
+.brand > button {
+    --mat-icon-button-icon-color: #fff;
+    margin-left: -12px;
+}
+.brand > a {
+    flex: 1;
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    min-height: 48px;
+    color: inherit;
+    text-decoration: none;
+    font: 600 23px var(--sol-font-heading);
+}
+.brand img {
+    width: 36px;
+    height: 36px;
+    border-radius: 7px;
+}
+.step {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 12px;
+    margin-top: 6px;
+}
+/* Its tappable part is taller than the line it's on. */
+.step sol-program-tabs {
+    margin: -11px 0;
+}
+.progress {
+    display: flex;
+    gap: 5px;
+}
+.progress span {
+    flex: 1;
+    height: 5px;
+    border-radius: 3px;
+    background: #48663a;
+}
+.progress .reached {
+    background: var(--enroll-sun);
+}
+header p {
+    margin: 0;
+    font-size: 15px;
+    color: #dcebd5;
+}

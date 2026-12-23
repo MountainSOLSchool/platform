@@ -1,0 +1,11 @@
+.difference {
+    display: flex;
+    flex-direction: column;
+    gap: 12px;
+    padding: 16px;
+    border-radius: 18px;
+    background: #fdf3d3;
+}
+.difference legend {
+    margin: 0;
+}

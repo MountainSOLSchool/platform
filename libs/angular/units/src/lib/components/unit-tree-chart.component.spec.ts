@@ -104,6 +104,34 @@ describe('UnitTreeChartComponent', () => {
         expect(selected).toEqual([]);
     });
 
+    it.each(['Enter', ' '])('works from the keyboard with "%s"', (key) => {
+        const { fixture, node } = setup();
+        const selected: Array<string> = [];
+        fixture.componentInstance.unitSelect.subscribe(({ name }) =>
+            selected.push(name)
+        );
+        expect(node('Naturalist')?.getAttribute('aria-expanded')).toBe('false');
+
+        node('Naturalist')?.dispatchEvent(
+            new KeyboardEvent('keydown', { key })
+        );
+        node('Cooking')?.dispatchEvent(new KeyboardEvent('keydown', { key }));
+
+        expect(node('Naturalist')?.getAttribute('aria-expanded')).toBe('true');
+        expect(selected).toEqual(['Cooking']);
+    });
+
+    it('tells screen readers what the colors show', () => {
+        const { el, node } = setup();
+        expect(node('Fire Building')?.getAttribute('aria-label')).toBe(
+            'Fire Building, complete'
+        );
+        expect(node('Fire')?.getAttribute('aria-label')).toBe(
+            'Fire, partly complete'
+        );
+        expect(el.querySelector('.node.ghost[tabindex]')).toBeNull();
+    });
+
     it('keeps the SVG inside its own element', () => {
         const { el } = setup();
         const outside = document.createElementNS(

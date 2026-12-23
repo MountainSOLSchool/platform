@@ -57,22 +57,65 @@ import { filter, map } from 'rxjs';
                 background: var(--sol-primary, #006633);
                 color: #fff;
             }
+            /* Small to look at, and still 44px to tap. */
+            .other {
+                display: inline-flex;
+                align-items: center;
+                min-height: 44px;
+                color: #fff;
+                font-size: 15px;
+                font-weight: 700;
+                text-decoration: none;
+                white-space: nowrap;
+            }
+            .other span {
+                margin-left: 6px;
+                font-size: 20px;
+                line-height: 1;
+            }
+            .other:focus-visible {
+                outline: 3px solid #f6c445;
+            }
         `,
     ],
-    template: ` <nav class="program-tabs">
-        <a routerLink="/classes/enrollment" [class.active]="isYouthActive()"
-            >Youth</a
-        >
-        <a routerLink="/medic/sign-up" [class.active]="isMedicActive()"
-            >Medic</a
-        >
-    </nav>`,
+    template: `
+        @if (variant() === 'link') {
+            <nav aria-label="Programs">
+                <a
+                    class="other"
+                    [routerLink]="
+                        isMedicActive()
+                            ? '/classes/enrollment'
+                            : '/medic/sign-up'
+                    "
+                    >{{ isMedicActive() ? 'Youth classes' : 'Medic classes'
+                    }}<span aria-hidden="true">›</span></a
+                >
+            </nav>
+        } @else {
+            <nav class="program-tabs" aria-label="Programs">
+                <a
+                    routerLink="/classes/enrollment"
+                    [class.active]="isYouthActive()"
+                    [attr.aria-current]="isYouthActive() ? 'page' : null"
+                    >Youth</a
+                >
+                <a
+                    routerLink="/medic/sign-up"
+                    [class.active]="isMedicActive()"
+                    [attr.aria-current]="isMedicActive() ? 'page' : null"
+                    >Medic</a
+                >
+            </nav>
+        }
+    `,
     host: { '[attr.variant]': 'variant()' },
 })
 export class ProgramTabsComponent {
     private readonly router = inject(Router);
 
-    readonly variant = input<'toolbar' | 'menu'>('toolbar');
+    /** `link` is only the way to the other program, for narrow headers. */
+    readonly variant = input<'toolbar' | 'menu' | 'link'>('toolbar');
 
     private readonly url = toSignal(
         this.router.events.pipe(

@@ -1,5 +1,11 @@
 import { ContactDbEntry } from './contact-db-entry.type';
 
+/**
+ * Enrollment saves the words; older records can have a boolean. 'No' is truthy,
+ * so compare it, don't just test it.
+ */
+export type MedicationAuthorization = boolean | 'Yes' | 'No';
+
 export type StudentDbEntry = {
     id: string;
     first_name: string;
@@ -29,7 +35,7 @@ export type StudentDbEntry = {
     emergency_contacts: Array<ContactDbEntry>;
     has_life_threatening_allergies: boolean;
     allergies: string;
-    authorized_to_administer_meds: boolean;
+    authorized_to_administer_meds: MedicationAuthorization;
     medications: Array<{
         name: string;
         dosage: string;

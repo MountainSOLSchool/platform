@@ -1,0 +1,50 @@
+fieldset {
+    margin: 12px 0 0;
+    padding: 12px;
+    border: 0;
+    border-radius: 14px;
+    background: var(--enroll-tint);
+}
+legend {
+    float: left;
+    width: 100%;
+    margin-bottom: 10px;
+    padding: 0;
+}
+legend + * {
+    clear: both;
+}
+.amounts {
+    display: flex;
+    gap: 8px;
+    margin-bottom: 14px;
+}
+.amounts button {
+    flex: 1;
+    min-height: 48px;
+    border: 1.5px solid #7c8b76;
+    border-radius: 12px;
+    background: #fff;
+    color: var(--enroll-ink);
+    font: 700 17px var(--sol-font-body);
+    cursor: pointer;
+}
+.amounts button[aria-pressed='true'] {
+    border-color: var(--sol-primary);
+    background: var(--enroll-picked);
+}
+.amounts button:focus-visible {
+    outline: 3px solid var(--enroll-sun);
+}
+mat-form-field {
+    width: 100%;
+    --mat-form-field-outlined-container-shape: 12px;
+}
+mat-error {
+    font-size: 16px;
+    font-weight: 700;
+    color: var(--sol-error);
+}
+mat-checkbox {
+    display: block;
+}

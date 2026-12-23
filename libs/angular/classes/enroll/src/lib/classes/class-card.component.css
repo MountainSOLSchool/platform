@@ -1,0 +1,84 @@
+:host {
+    display: block;
+    container-type: inline-size;
+    padding: 16px;
+    border: 2px solid var(--enroll-line);
+    border-radius: 18px;
+    background: #fff;
+}
+:host(.picked) {
+    border-color: var(--sol-primary);
+}
+/* Its size is set before it loads, so nothing moves when it does. */
+.top img {
+    display: block;
+    width: calc(100% + 32px);
+    aspect-ratio: 9 / 4;
+    margin: -16px -16px 14px;
+    border-radius: 16px 16px 0 0;
+    background: var(--enroll-tint);
+    object-fit: cover;
+}
+@container (min-width: 480px) {
+    .top {
+        display: flex;
+        gap: 18px;
+    }
+    .top img {
+        flex: none;
+        width: 200px;
+        aspect-ratio: 3 / 2;
+        margin: 0;
+        border-radius: 12px;
+    }
+}
+h3 {
+    margin: 0 0 4px;
+    font-size: 22px !important;
+    font-weight: 600;
+    line-height: 1.15;
+}
+p {
+    margin: 0;
+}
+.muted {
+    color: var(--enroll-muted);
+    font-size: 15px;
+}
+.muted span + span::before {
+    content: '·';
+    margin: 0 6px;
+}
+.details {
+    margin-top: 12px;
+}
+.details p + p {
+    margin-top: 4px;
+}
+.actions {
+    --mat-button-filled-container-height: 48px;
+    --mat-button-filled-label-text-size: 16px;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 12px;
+    margin-top: 8px;
+}
+.actions button:first-child {
+    min-width: 0;
+    margin-left: -12px;
+}
+.actions button:last-child {
+    min-width: 128px;
+}
+.actions a {
+    min-height: 44px;
+    display: flex;
+    align-items: center;
+    color: var(--sol-primary);
+    font-weight: 700;
+}
+.full {
+    color: var(--enroll-muted);
+    font-weight: 700;
+}

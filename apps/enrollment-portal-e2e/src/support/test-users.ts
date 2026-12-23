@@ -14,6 +14,11 @@ export const E2E_USERS = {
      * specs sharing one user race that trigger (#295).
      */
     payment: { email: 'payment@e2e.mountainsol.test', password: 'E2eTester!1' },
+    /** Owns a complete, recently reviewed student — drives the draft flows. */
+    returning: {
+        email: 'returning@e2e.mountainsol.test',
+        password: 'E2eTester!1',
+    },
     /** Owns an existing enrollment — drives the addendum flow. */
     addendum: {
         email: 'addendum@e2e.mountainsol.test',

@@ -1,6 +1,6 @@
 import { onDocumentCreated } from 'firebase-functions/v2/firestore';
 import { ClassEnrollmentDbo } from '@sol/classes/enrollment/repository';
-import { AuthUtility } from '@sol/firebase/functions';
+import { AuthUtility, NewEnrollmentUtility } from '@sol/firebase/functions';
 import { DatabaseUtility } from '@sol/firebase/database';
 import { Semester } from '@sol/firebase/classes/semester';
 import { SemesterClass } from '@sol/classes/domain';
@@ -98,7 +98,10 @@ export const createEnrollmentEmail = onDocumentCreated(
                 const isExistingClass = existingClassIds.has(c.id);
                 return {
                     ...c,
-                    cost: isExistingClass ? 0 : c.cost,
+                    cost: isExistingClass
+                        ? 0
+                        : (enrollmentRecord.userCostsToClassIds?.[c.id] ??
+                          c.cost),
                     additionalOptions: optionDetails,
                     isExistingClass,
                 };
@@ -116,8 +119,9 @@ export const createEnrollmentEmail = onDocumentCreated(
                 (total, d) => total + d.amount,
                 0
             );
-            const costAdjustment =
-                enrollmentRecord.finalCost - (classesCost - totalDiscounts);
+            const costAdjustment = toCents(
+                enrollmentRecord.finalCost - (classesCost - totalDiscounts)
+            );
             const user = await AuthUtility.getUser(enrollmentRecord.userId);
 
             const recipient = user.email ?? enrollmentRecord.contactEmail;
@@ -154,15 +158,14 @@ export const createEnrollmentEmail = onDocumentCreated(
                         cost: opt.cost,
                     })),
                 })),
-                semesters: semestersInEnrollment.map(
-                    (s): EmailSemester => ({
-                        id: s.id,
-                        name: s.name,
-                        enrollmentEmailContent: s.enrollmentEmailContent,
-                    })
-                ),
+                semesters: semestersInEnrollment.map((s): EmailSemester => ({
+                    id: s.id,
+                    name: s.name,
+                    enrollmentEmailContent: s.enrollmentEmailContent,
+                })),
                 costAdjustment,
                 isAddendum,
+                addClassUrl: await addClassUrlFor(enrollmentRecord),
                 attachments: aggregatedAttachments,
             });
 
@@ -170,8 +173,8 @@ export const createEnrollmentEmail = onDocumentCreated(
                 ? `Enrollment addendum for ${enrollmentRecord.studentName}`
                 : `Class confirmation for ${enrollmentRecord.studentName}`;
 
-            const messageIdLocalPart =
-                enrollmentRecord.transactionId ?? `enrollment-${enrollmentId}`;
+            // Not the transaction: children paid for together share that.
+            const messageIdLocalPart = `enrollment-${enrollmentId}`;
 
             const mailDoc = await DatabaseUtility.getDatabase()
                 .collection('mail')
@@ -212,6 +215,22 @@ export const createEnrollmentEmail = onDocumentCreated(
         }
     }
 );
+
+/** Adding up dollars can leave a sliver of a cent, which isn't a cost. */
+const toCents = (amount: number) => Math.round(amount * 100) / 100;
+
+/**
+ * Doesn't sign anyone in: these emails get forwarded, and an account shows
+ * health details.
+ */
+async function addClassUrlFor({
+    studentId,
+}: ClassEnrollmentDbo): Promise<string | undefined> {
+    const portal = process.env['PORTAL_URL'];
+    return portal && studentId && (await NewEnrollmentUtility.isOpen())
+        ? `${portal}/enroll/add/${studentId}`
+        : undefined;
+}
 
 function collectSemestersInEnrollment(
     classesWithOptions: Array<SemesterClass & { isExistingClass?: boolean }>,

@@ -24,7 +24,8 @@ export interface SemesterClass {
     enrolledCount: number;
     live: boolean;
     pausedForEnrollment: boolean;
-    studentIds: Array<string>;
+    /** Left out of public answers; see `_toPublicClass`. */
+    studentIds?: Array<string>;
     semesterId: string;
     forInformationOnly: boolean;
     unitIds?: Array<string>;

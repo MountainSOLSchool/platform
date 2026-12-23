@@ -3,8 +3,10 @@ import {
     createUser,
     seedAdmin,
     seedBaseFixtures,
+    seedClassPicker,
     seedContactFamilies,
     seedExistingEnrollment,
+    seedReturningStudent,
     seedStaleStudent,
     writeAddendumEnrollmentId,
 } from './support/seed';
@@ -33,6 +35,7 @@ export default async function globalSetup(): Promise<void> {
 
     await clearAll();
     await seedBaseFixtures();
+    await seedClassPicker();
 
     // Fresh user: no students / enrollments.
     await createUser(E2E_USERS.fresh.email, E2E_USERS.fresh.password);
@@ -47,6 +50,13 @@ export default async function globalSetup(): Promise<void> {
     );
     await seedStaleStudent(stale.uid);
     await seedExistingEnrollment(stale.uid);
+
+    // Returning user: owns a complete student that needs no review.
+    const returning = await createUser(
+        E2E_USERS.returning.email,
+        E2E_USERS.returning.password
+    );
+    await seedReturningStudent(returning.uid);
 
     // Addendum user: owns an existing enrollment.
     const addendum = await createUser(
@@ -65,5 +75,5 @@ export default async function globalSetup(): Promise<void> {
     await seedAdmin(admin);
     await seedContactFamilies();
 
-    console.log('[e2e] global-setup: seeded catalog + 4 scenario users');
+    console.log('[e2e] global-setup: seeded catalog + 5 scenario users');
 }

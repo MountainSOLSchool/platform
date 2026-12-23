@@ -18,10 +18,6 @@
             ],
             "rewrites": [
                 {
-                    "source": "/classes",
-                    "function": "classes"
-                },
-                {
                     "source": "/roster",
                     "function": "roster"
                 },
@@ -44,10 +40,6 @@
                 {
                     "source": "/paymentToken",
                     "function": "paymentToken"
-                },
-                {
-                    "source": "/enroll",
-                    "function": "enroll"
                 },
                 {
                     "source": "/roles",
@@ -130,6 +122,10 @@
                     "function": "donate"
                 },
                 {
+                    "source": "/our-classes{,/**}",
+                    "function": "classPages"
+                },
+                {
                     "source": "**",
                     "destination": "/index.html"
                 }
@@ -145,7 +141,29 @@
                     ]
                 },
                 {
-                    "source": "/**",
+                    "source": "!/our-classes{,/**}",
+                    "headers": [
+                        {
+                            "key": "Cache-Control",
+                            "value": "no-cache, no-store, must-revalidate"
+                        }
+                    ]
+                },
+                {
+                    "source": "/students/**",
+                    "headers": [
+                        {
+                            "key": "X-Robots-Tag",
+                            "value": "noindex, nofollow"
+                        },
+                        {
+                            "key": "Referrer-Policy",
+                            "value": "strict-origin"
+                        }
+                    ]
+                },
+                {
+                    "source": "/enroll{,/**}",
                     "headers": [
                         {
                             "key": "Cache-Control",

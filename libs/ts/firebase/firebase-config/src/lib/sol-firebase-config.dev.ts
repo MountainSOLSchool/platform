@@ -13,3 +13,7 @@ export const solFirebaseConfig: FirebaseOptions = {
     messagingSenderId: '1062901014652',
     appId: '1:1062901014652:web:9385be3945a0cce84069f9',
 };
+
+// The reCAPTCHA Enterprise site key App Check uses. Public, like the apiKey.
+// While it's empty App Check doesn't start and calls carry no token.
+export const appCheckSiteKey = '6Lfr300uAAAAAB_82z_MQncy1KZw1Z89ajh9Ifgs';

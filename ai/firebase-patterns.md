@@ -136,18 +136,55 @@ Cloud Functions are located in `/libs/firebase/enrollment-functions/*/src/lib/`.
 **Key patterns**:
 
 - Use `Functions.endpoint` builder for function declaration
-- Chain `.usingSecrets()` and `.usingStrings()` for configuration (lines 66-89)
-- Add role restrictions with `.restrictedToRoles()` (lines 91-93)
-- Complete with `.handle()` method (lines 95-138)
-- Automatic CORS handling (lines 10-51, applied in handle method)
-- Secrets and strings passed as parameters to handler (lines 102-103)
+- Declare who may call it (see [Endpoint Access](#endpoint-access)); `.handle()` doesn't compile without this
+- Chain `.usingSecrets()` and `.usingStrings()` for configuration
+- Complete with `.handle()`; secrets and strings are passed to the handler
+- CORS is applied automatically
 - Return consistent response shapes with `success` boolean
+
+### Grouping Endpoints
+
+Every deployed function makes releases slower, so endpoints that belong together can share one. `Functions.router` puts them behind one address: `discounts/getDiscount` is the route `getDiscount` of the function `discounts` (`libs/firebase/enrollment-functions/discounts/`).
+
+- **Each route is a normal endpoint** made with `Functions.endpoint`, and still checks access, App Check and limits itself. One without access doesn't compile. The access tests cover every route.
+- **Callers use the longer name**: `declareFunction(this.#functions, 'discounts/getDiscount')`. Nothing else changes.
+- **Shared by all routes**: memory, time limit and secrets. Keep an endpoint on its own if it needs different ones, or if it takes payments.
+- **Moving existing endpoints**: export the old functions too for one release, since open tabs still call them. Removing the export doesn't delete a function; that's done by hand, with David's OK.
+- **This is a trial.** New endpoints for discounts go here. Others can stay as they are until it has proven itself.
+
+### Endpoint Access
+
+Every endpoint declares exactly one of these. The builder checks it before the handler runs, so handlers never send a 403 for identity or role themselves.
+
+- `.publicAccess(reason)` - anyone, signed in or not. The reason is for reviewers.
+- `.signedIn()` - any account, and anyone can make one. Only touch what belongs to `request.caller`.
+- `.restrictedToRoles(Role.Admin)` - the caller holds every listed role.
+- `.restrictedToStudentFamily('student.id')` - the family of the student whose ID is at that path in the request data, or an admin. Pass `{ allowNewStudent: true }` if the request may leave the ID out.
+
+If you see `The 'this' context of type 'FunctionBuilder<undefined>' is not assignable`, the endpoint is missing its declaration.
+
+**Access rules**: `libs/firebase/functions/src/lib/utilities/access.utility.ts`
+
+**Tests**: `apps/functions-integration-tests/src/tests/endpoint-access.spec.ts` reads the declarations out of the built bundle and tries each endpoint as someone who shouldn't get in. New endpoints are covered automatically, with two exceptions:
+
+- A new public endpoint needs a sample request in `PUBLIC_REQUESTS`. Its response is checked for private student, family and teacher data.
+- A `signedIn()` endpoint that takes a record's ID needs a request for another family's record in `SIGNED_IN_REQUESTS`.
+
+The tests prove a declaration is enforced, not that it's the right one. Check the choice in review.
+
+**Public class data**: return classes through `_toPublicClass` (`libs/firebase/enrollment-functions/shared/src/lib/_toPublicClass.ts`). It lists allowed fields, so new fields stay private by default.
+
+**Private links**: `StudentUnitLinkRepository` (`libs/firebase/student/repository/src/lib/utilities/student-unit-link.repository.ts`) is the pattern for a page families open without signing in: a random link ID, given only to the family, that isn't the record's own ID.
 
 ### Registering Functions
 
 **Library export**: `libs/firebase/enrollment-functions/index.ts`
 
 **App entry point**: `apps/functions/src/index.ts`
+
+### Scheduled Functions
+
+Use `onSchedule`, as in `libs/firebase/enrollment-functions/check-unfinished-checkouts/`. Deploying one needs `roles/cloudscheduler.admin` on the `github-deployer` account, in dev and production. The emulator never runs them: tests call `runScheduled` (`apps/functions-integration-tests/src/utils/endpoint-access.ts`).
 
 ### Path Mapping
 
@@ -211,11 +248,70 @@ Always use server timestamps for consistency via `FieldValue.serverTimestamp()`.
 
 **Example**: `libs/firebase/enrollment-functions/donate/src/lib/donate.ts:98-107`
 
+## Access to a Student
+
+`_userCanManageStudent()` sends a 403 and returns `false` when the user may not touch a student. **Always return when it's false.** Sending a response does not stop a handler: anything after it still runs.
+
+**Reference**: `libs/firebase/enrollment-functions/get-my-student/src/lib/get-my-student.ts`, tested in `apps/functions-integration-tests/src/tests/student-access.spec.ts`
+
+## Public Class Answers
+
+`availableEnrollmentClasses`, `classesBySemester`, `classes` and `classGroups` answer anyone. They must pass every class through `_toPublicClass()` / `_toPublicGroup()`, which list the allowed fields one by one. Never add anything that identifies a student. `classes` also includes `studentIds` when an admin asks, for recording completed units in the student portal.
+
+`classPages` serves web pages, so it's a plain `onRequest`: `Functions.endpoint` refuses visitors without an `Origin`. It declares its `access` by hand for the access tests, and sets its own `Cache-Control`, so errors aren't cached. `firebase.json` header rules replace a function's headers, so the `no-store` rule leaves `/our-classes` out. Reference: `libs/firebase/enrollment-functions/class-pages/src/lib/class-pages.ts`.
+
+**Reference**: `libs/firebase/enrollment-functions/shared/src/lib/_toPublicClass.ts`, tested in `apps/functions-integration-tests/src/tests/public-class-fields.spec.ts`
+
+## The New Enrollment Switch
+
+Endpoints that only the new enrollment uses declare `.partOfNewEnrollment()`, which refuses everyone but admins until `config/newEnrollment` has `isOpen: true`. A missing setting means off. It's read on every request, so changing it needs no release. Hiding pages isn't enough.
+
+**Reference**: `libs/firebase/functions/src/lib/utilities/new-enrollment.utility.ts`, tested in `apps/functions-integration-tests/src/tests/endpoint-access.spec.ts`
+
+## Family Details
+
+Details that brothers and sisters share (contact, address, guardians, pickup, emergency contacts, doctor, insurance) live in `families/{uid}` and are copied onto each child, so rosters, info sheets and reports keep reading only `students`.
+
+- **Children's records win.** The current enrollment and staff tools change them without knowing about the family. The stored family settles which version is the family's when children differ, and holds details entered before there are children.
+- **A child whose details differ keeps them** when the family is saved, unless the parent names that child for that section in `alsoUpdate`. The difference can matter, such as who may pick them up.
+- **Whether a guardian lives with a child** stays on the child.
+- `saveFamily` answers 200 with `problems` when something needs fixing, because callable errors can't carry details to the page.
+
+### Children and progress
+
+- **A child who hasn't enrolled yet** lives in `families/{uid}/children`, not `students`, so staff lists don't fill up with children who never enroll. `saveChild` writes to whichever record the child has.
+- **Unfinished answers and who's going** live in `families/{uid}/progress/current`. The answers are unchecked, so they're stored as text and never read as details. They can include health notes: ones older than 30 days are dropped the next time the parent opens the enrollment.
+- **Medication permission** is stored as the words `Yes` and `No`, and as a boolean on older records. `'No'` is truthy: compare the value, don't just test it.
+
+**Reference**: `libs/firebase/student/family/src/lib/child-sections.ts`, `progress.ts`
+
+**Reference**: `libs/firebase/student/family/src/lib/family.ts` (rules), `family-sections.ts` (which student fields belong to each section)
+
+### Two-year review
+
+Details have to be checked every two years, by the same rule as the current enrollment. What a parent has saved or confirmed is in `reviewed` on their progress, by section, for 30 days. Checkout refuses until the family's sections and those of each child who is due are all there, then sets `last_reviewed_student_info_timestamp`, which both enrollments read. Saving a section counts as checking it, except for sections that only changed along with another (`shown`).
+
+**Reference**: `libs/firebase/student/family/src/lib/review.ts`, tested in `apps/functions-integration-tests/src/tests/review.spec.ts`
+
+### Permissions and signatures
+
+- **Short summaries are off** until they're approved: only the full text has had a legal review. `ARE_SUMMARIES_APPROVED` in `first-wording.ts` turns them on. While it's false the server empties them before anything else sees them, including new wording an admin publishes
+- **Wording is versioned and never edited.** Version 1 is in code, word for word what the current enrollment shows: `first-wording.ts`. An admin publishes later ones to `permissions/{id}/versions/{version}`.
+- **A signature keeps a full copy of the wording** in `signatures`, with who signed, when, and for which children. Never update or delete one. The parent is emailed the same words in the same transaction.
+- **`families/{uid}/progress/current` says whether a signature still counts** for the enrollment in progress. It stops counting after 30 days, when the wording changes, or when a signed child's name or health details change, because signing says those are correct.
+- **A signature covers a semester.** Checkout keeps what a child was signed for in `families/{uid}/signed/{childId}`, so adding a class to the same semester needs no new one. It stops counting when the wording changes, or the child's name or health details do, which `fingerprintOf()` notices: `earlier-signature.ts`
+- **Checkout checks every child is signed for**, now or earlier. It keeps a new child's id when making their student record, because signatures are found by child id.
+- **The info sheet shows the newest medical release** from `signatures` or from an enrollment's `releaseSignatures`. Addendums have no signature, so never read only the latest enrollment.
+
+**Reference**: `libs/firebase/student/permissions/src/lib/permission.repository.ts`, tested in `apps/functions-integration-tests/src/tests/permissions.spec.ts`
+
 ## Email Integration
 
 The codebase uses a Firebase extension (Firestore-triggered email) via a `mail` collection.
 
 ### Sending Transactional Emails
+
+Links in emails start with `PORTAL_URL` (`.env.dev`, `.env.prod`). Never put a link in an email that signs someone in to more than its reader should see: confirmations get forwarded, and an account shows health details.
 
 Emails are sent by writing to the `mail` collection. The `PaymentHandler` does this automatically.
 
@@ -228,6 +324,8 @@ Emails are sent by writing to the `mail` collection. The `PaymentHandler` does t
 - `message.from` - Sender (must be verified in SendGrid/Firebase)
 - `message.html` - HTML version
 - `message.text` - Plain text version
+
+**Limiting how often someone can send one**: number the documents per person and day and use `create()`, so the emails are their own counter. See `emailStaff` in `libs/firebase/enrollment-functions/send-enrollment-comment/src/lib/send-enrollment-comment.ts`.
 
 ### Email Strategy Pattern
 
@@ -339,6 +437,14 @@ Non-sensitive configuration via `getStrings()`.
 Functions use environment-specific configuration loaded at runtime.
 
 **Pattern**: Call `getSecrets()` and `getStrings()` inside function handlers, not at module level
+
+### Instance Limit and Memory
+
+Every function runs on one instance at most, with 512 MiB of memory, which answers up to 80 requests at once. That is plenty for our traffic, and it keeps releases inside the project's Cloud Run CPU quota.
+
+- **Where**: `apps/functions/src/global-options.ts`
+- **Order matters**: `apps/functions/src/main.ts` imports it first, because a function takes its options when it is defined. Set later, they are silently ignored. `apps/functions/src/main.spec.ts` checks every deployed function.
+- **Exceptions**: a function's own options win. List the function as an exception in the spec, and say why it needs more.
 
 ### CORS and Security
 

@@ -1,0 +1,78 @@
+@let info = class();
+<div class="top">
+    @if (info.thumbnailUrl && !photoFailed()) {
+        <img
+            [src]="info.thumbnailUrl"
+            alt=""
+            loading="lazy"
+            decoding="async"
+            (error)="photoFailed.set(true)"
+        />
+    }
+    <div>
+        <h3>{{ info.title }}</h3>
+        <p>{{ when() }}</p>
+        <p class="muted">{{ dates() }}</p>
+        <p class="muted">
+            @for (fact of facts(); track fact) {
+                <span>{{ fact }}</span>
+            }
+        </p>
+    </div>
+</div>
+
+@if (isOpen()) {
+    <div class="details" [id]="'details-' + info.id">
+        <markdown [data]="info.description" />
+        <p><b>Where:</b> {{ info.location }}</p>
+        @if (instructors()) {
+            <p><b>Taught by:</b> {{ instructors() }}</p>
+        }
+    </div>
+}
+
+@if (isPicked()) {
+    <sol-class-extras [class]="info" />
+}
+
+<div class="actions">
+    <button
+        mat-button
+        type="button"
+        [attr.aria-expanded]="isOpen()"
+        [attr.aria-label]="
+            (isOpen() ? 'Less about ' : 'Details of ') + info.title
+        "
+        (click)="isOpen.set(!isOpen())"
+    >
+        {{ isOpen() ? 'Less' : 'Details' }}
+    </button>
+    @if (alreadyIn() && !isPicked()) {
+        <span class="full">{{ alreadyIn() }}</span>
+    } @else if (canPick()) {
+        @if (isPicked()) {
+            <button
+                mat-flat-button
+                type="button"
+                [attr.aria-label]="'Remove ' + info.title"
+                (click)="toggle()"
+            >
+                <mat-icon>check</mat-icon>
+                Added
+            </button>
+        } @else {
+            <button
+                mat-stroked-button
+                type="button"
+                [attr.aria-label]="'Add ' + info.title"
+                (click)="toggle()"
+            >
+                Add
+            </button>
+        }
+    } @else if (info.forInformationOnly) {
+        <a href="mailto:info@mountainsol.org">Email us about this class</a>
+    } @else {
+        <span class="full">Full</span>
+    }
+</div>

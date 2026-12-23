@@ -137,15 +137,7 @@
                 },
                 "defaultConfiguration": "development"
             }
-        ],
-        "@angular-devkit/build-angular:browser": {
-            "options": {
-                "allowedCommonJsDependencies": [
-                    "braintree-web",
-                    "braintree-web-drop-in"
-                ]
-            }
-        }
+        ]
     },
     "namedInputs": {
         "default": ["{projectRoot}/**/*", "sharedGlobals"],
@@ -195,6 +187,9 @@
                 "libs/angular/admin/discounts/**/*",
                 "libs/angular/admin/enrollment-messages/**/*",
                 "libs/angular/admin/enrollments/**/*",
+                "libs/angular/admin/finance/**/*",
+                "libs/angular/admin/payment-categories/**/*",
+                "libs/angular/admin/permissions/**/*",
                 "libs/angular/admin/students/**/*",
                 "libs/angular/auth/firebase/**/*",
                 "libs/angular/auth/interceptor/**/*",
@@ -208,6 +203,7 @@
                 "libs/angular/classes/class-list/**/*",
                 "libs/angular/classes/class-management/**/*",
                 "libs/angular/classes/class-semester-list/**/*",
+                "libs/angular/classes/enroll/**/*",
                 "libs/angular/dialog/**/*",
                 "libs/angular/firebase/adapter/**/*",
                 "libs/angular/firebase/api/**/*",
@@ -217,6 +213,8 @@
                 "libs/angular/request/**/*",
                 "libs/angular/skeleton/**/*",
                 "libs/angular/toast/**/*",
+                "libs/angular/error-reports/**/*",
+                "libs/angular/usage-counts/**/*",
                 "libs/firebase/braintree/**/*",
                 "libs/firebase/classes/class-enrollment-repository/**/*",
                 "libs/firebase/classes/class-repository/**/*",
@@ -226,10 +224,13 @@
                 "libs/firebase/functions-api/**/*",
                 "libs/firebase/payments/**/*",
                 "libs/firebase/remote-config-api/**/*",
+                "libs/firebase/student/family/**/*",
+                "libs/firebase/student/permissions/**/*",
                 "libs/firebase/student/reports/**/*",
                 "libs/firebase/student/repository/**/*",
                 "libs/react/auth/**/*",
                 "libs/react/request/**/*",
+                "libs/ts/classes/class-pages/**/*",
                 "libs/ts/classes/classes-domain/**/*",
                 "libs/ts/firebase/adapter/**/*",
                 "libs/ts/firebase/api-types/**/*",

@@ -10,7 +10,7 @@ This repository is configured for GitHub Codespaces, enabling development from a
 
 **What's pre-configured**:
 - Node 24 with npm (matches `package.json` `engines` — see [Development Workflow](./ai/development-workflow.md#prerequisites))
-- Java 21 (for Firebase emulators)
+- Not included: Java 25, which the Firebase emulators need
 - Firebase CLI, GitHub CLI, and ngrok installed globally
 - SSH server for terminal access from mobile apps (Termius)
 - Port forwarding for all dev servers
@@ -138,6 +138,7 @@ Comprehensive guide to Braintree payment integration:
 
 ### [Development Workflow](./ai/development-workflow.md)
 Day-to-day development practices and tooling:
+- Claude review gate on PRs and `@claude` / `up-next` builds (never merges)
 - Local development setup
 - Running dev servers and emulators
 - Code quality tools (linting, formatting)
@@ -170,6 +171,11 @@ Day-to-day development practices and tooling:
 
 **Reference**: `libs/angular/firebase/api/src/lib/services/mountain-sol-api.service.ts`
 
+**Endpoint access**:
+- Every Cloud Function declares who may call it: `publicAccess`, `signedIn`, `restrictedToRoles` or `restrictedToStudentFamily`
+
+**Reference**: [Endpoint Access](./ai/firebase-patterns.md#endpoint-access)
+
 **Conditional rendering with signals**:
 - Return `undefined` when loading
 - Wait for defined state before rendering components with inputs
@@ -199,6 +205,7 @@ apps/
 libs/
   angular/
     classes/                  # Class enrollment & admin management
+      enroll/                 # New enrollment at /enroll, replaces class-enrollment once switched on (#399)
       class-management/       # Admin class CRUD (create, list, edit)
         components/
           class-form/         # Class creation/editing form
@@ -209,25 +216,32 @@ libs/
     units/                    # Student units tree (public /students/:id/units)
     admin/
       contacts/               # Family contact lists (email audiences for Gmail)
+      payment-categories/     # Admin-configurable payment categories (finance tagging)
+      finance/                # Finance page: payments by category, copy to Sheets, CSV
     firebase/
       api/                    # MountainSolApiService (typed Firebase function calls)
     braintree-client/         # Payment UI
     auth/                     # Authentication
     request/                  # HTTP utilities, declareFunction
+    usage-counts/             # Anonymous usage counts (GoatCounter)
   react/                      # React-specific libraries
     auth/                     # React auth hooks
     request/                  # React request utilities
   firebase/
     enrollment-functions/     # Cloud Functions (one library per function!)
       contact-audiences/      # Computed family email audiences (semester/recent/class/all)
+      class-pages/            # Serves the public class pages at /our-classes
       create-class/           # Create class function
       update-class/           # Update class function
       upload-class-image/     # Upload class image to Storage
       full-units-and-paths/   # Fetch paths & units for standard classes
       get-age-group-units/    # Fetch units for Mallards/Mapaches
+      get-family/             # A parent's shared family details and children
+      save-family/            # Save them and copy to the children who share them
     functions-api/            # Low-level functions client
     config/                   # Configuration
   ts/                         # Framework-agnostic TypeScript
+    classes/class-pages/      # Public class pages for search engines (served by class-pages)
     firebase/
       api-types/              # Shared request/response types (frontend + backend)
     payments/domain/          # Shared payment types
@@ -261,6 +275,8 @@ npx nx graph
 # Deployment (automated via GitHub Actions)
 git push origin main  # Triggers deployment
 ```
+
+**PR review gate**: every non-draft PR gets a Claude review comment (`<!-- claude-review -->`) that fails only on blockers. Payments, rules, pricing, and family/student data changes need the `for:david` label. See [Claude in GitHub](./ai/development-workflow.md#claude-in-github).
 
 ### Firebase Emulator Ports
 

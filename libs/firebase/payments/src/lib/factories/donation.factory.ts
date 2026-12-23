@@ -1,4 +1,5 @@
 import {
+    SystemPaymentCategory,
     PaymentFactory,
     PaymentDbo,
     PaymentEmailStrategy,
@@ -31,6 +32,10 @@ export class DonationFactory implements PaymentFactory<DonationRequest> {
             errors.push('Donor email is required.');
         }
 
+        if ((request.purpose?.trim().length ?? 0) > 255) {
+            errors.push('Payment note must be 255 characters or fewer.');
+        }
+
         return errors.length === 0
             ? validationSuccess()
             : validationFailure(errors);
@@ -45,11 +50,13 @@ export class DonationFactory implements PaymentFactory<DonationRequest> {
             paymentMethod: isVenmo ? 'venmo' : 'card',
             paymentType: 'donation',
             status: 'pending',
+            categoryId: SystemPaymentCategory.Donation,
             source: 'donation_page',
             payerName: request.payerName,
             payerEmail: request.payerEmail,
             payerAddress: request.payerAddress,
             referralSource: request.referralSource,
+            purpose: request.purpose?.trim() || undefined,
         };
     }
 

@@ -1,12 +1,9 @@
 import { TestBed } from '@angular/core/testing';
 import { ActivatedRoute, convertToParamMap } from '@angular/router';
-import { of } from 'rxjs';
-import { MountainSolApiService } from '@sol/angular/firebase/api';
 import { RequestState } from '@sol/angular/request';
-import type {
-    FullUnitsAndPathsResponse,
-    GetStudentCompletedUnitsResponse,
-} from '@sol/ts/firebase/api-types';
+import { FirebaseFunctionsService } from '@sol/firebase/functions-api';
+import type { FullUnitsAndPathsResponse } from '@sol/ts/firebase/api-types';
+import { of } from 'rxjs';
 import { StudentUnitsPageComponent } from './student-units-page.component';
 
 const unitsAndPaths: FullUnitsAndPathsResponse = {
@@ -32,78 +29,94 @@ const unitsAndPaths: FullUnitsAndPathsResponse = {
 };
 
 describe('StudentUnitsPageComponent', () => {
-    function setup(
-        studentState:
-            GetStudentCompletedUnitsResponse | typeof RequestState.Error
-    ) {
-        const api = {
-            getStudentCompletedUnits: jest.fn(() =>
-                of(RequestState.Loading, studentState)
-            ),
-            fullUnitsAndPaths: jest.fn(() => of(unitsAndPaths)),
-        };
+    const call = jest.fn();
+    const answer = (answers: Record<string, unknown>) =>
+        call.mockImplementation((name: string) =>
+            of(RequestState.Loading, answers[name])
+        );
+
+    async function open(): Promise<{
+        el: HTMLElement;
+        settle: () => Promise<void>;
+    }> {
         TestBed.configureTestingModule({
             providers: [
-                { provide: MountainSolApiService, useValue: api },
+                { provide: FirebaseFunctionsService, useValue: { call } },
                 {
                     provide: ActivatedRoute,
                     useValue: {
-                        paramMap: of(convertToParamMap({ id: 'student-1' })),
+                        paramMap: of(convertToParamMap({ linkId: 'link-1' })),
                     },
                 },
             ],
         });
         const fixture = TestBed.createComponent(StudentUnitsPageComponent);
-        fixture.detectChanges();
-        return { fixture, api, el: fixture.nativeElement as HTMLElement };
+        const settle = async () => {
+            fixture.detectChanges();
+            await fixture.whenStable();
+            fixture.detectChanges();
+        };
+        await settle();
+        return { el: fixture.nativeElement, settle };
     }
 
-    it('loads the student from the route and draws their tree', async () => {
-        const { fixture, api, el } = setup({
-            student: { name: 'Robin', completed_units: ['fire'] },
+    beforeEach(() => {
+        call.mockReset();
+        answer({
+            getStudentCompletedUnits: {
+                student: { name: 'Robin', completed_units: ['fire'] },
+            },
+            fullUnitsAndPaths: unitsAndPaths,
         });
-        await fixture.whenStable();
-        fixture.detectChanges();
+    });
 
-        expect(api.getStudentCompletedUnits).toHaveBeenCalledWith({
-            studentId: 'student-1',
+    it('opens the private link and draws the tree', async () => {
+        const { el } = await open();
+        expect(call).toHaveBeenCalledWith('getStudentCompletedUnits', {
+            studentId: 'link-1',
         });
         expect(el.querySelector('h1')?.textContent).toContain("Robin's Units");
         expect(el.querySelector('sol-unit-tree-chart svg')).not.toBeNull();
     });
 
-    it('treats a student with no completed units as a fresh start', async () => {
-        const { fixture, el } = setup({ student: { name: 'Robin' } });
-        await fixture.whenStable();
-        fixture.detectChanges();
-
-        expect(el.querySelector('h1')?.textContent).toContain("Robin's Units");
+    it('draws the tree for a student with no completed units', async () => {
+        answer({
+            getStudentCompletedUnits: { student: { name: 'Robin' } },
+            fullUnitsAndPaths: unitsAndPaths,
+        });
+        const { el } = await open();
+        expect(el.querySelector('sol-unit-tree-chart svg')).not.toBeNull();
     });
 
-    it('says so when the student cannot be found', async () => {
-        const { fixture, el } = setup(RequestState.Error);
-        await fixture.whenStable();
-        fixture.detectChanges();
+    it.each(['getStudentCompletedUnits', 'fullUnitsAndPaths'])(
+        'says so when %s fails, and can try again',
+        async (failing) => {
+            const answers: Record<string, unknown> = {
+                getStudentCompletedUnits: { student: { name: 'Robin' } },
+                fullUnitsAndPaths: unitsAndPaths,
+            };
+            answer({ ...answers, [failing]: RequestState.Error });
+            const { el, settle } = await open();
+            expect(el.querySelector('[role=alert]')?.textContent).toContain(
+                "couldn't open this learning path"
+            );
 
-        expect(el.textContent).toContain("couldn't find units");
-        expect(el.querySelector('h1')).toBeNull();
-    });
+            answer(answers);
+            el.querySelector('button')?.click();
+            await settle();
+            expect(el.querySelector('h1')?.textContent).toContain('Robin');
+        }
+    );
 
-    it('opens the details panel when a unit is picked', async () => {
-        const { fixture, el } = setup({
-            student: { name: 'Robin', completed_units: ['fire'] },
-        });
-        await fixture.whenStable();
-        fixture.detectChanges();
-
-        fixture.componentInstance.selectedUnit.set({
-            name: 'Fire Building',
-            description: 'Build a safe fire.',
-        });
-        fixture.detectChanges();
-
-        expect(
-            el.querySelector('sol-unit-details-panel h2')?.textContent
-        ).toContain('Fire Building');
+    it('shows the details of the unit someone picks', async () => {
+        const { el, settle } = await open();
+        const unit = [...el.querySelectorAll('.node')].find(
+            (node) =>
+                node.querySelector('text')?.textContent === 'Fire Building'
+        );
+        unit?.dispatchEvent(new MouseEvent('click'));
+        await settle();
+        const panel = el.querySelector('sol-unit-details-panel');
+        expect(panel?.textContent).toContain('Build a safe fire.');
     });
 });
