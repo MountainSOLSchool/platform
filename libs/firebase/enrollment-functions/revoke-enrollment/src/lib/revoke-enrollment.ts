@@ -18,6 +18,7 @@ export const revokeEnrollment = Functions.endpoint
                 enrollmentId,
                 classIdsToRevoke,
                 refundAmount,
+                isCheckReceived,
                 removesAccess,
             } = request.body.data;
             // A 200, because callable errors don't carry details to the page.
@@ -61,7 +62,12 @@ export const revokeEnrollment = Functions.endpoint
 
             const isFullRevocation =
                 classesToRevoke.length >= allClasses.length;
-            const effectiveRefundAmount = refundAmount ?? enrollment.finalCost;
+            const { check } = enrollment;
+            const isCheckOwed = !!check && !check.received;
+            const effectiveRefundAmount =
+                isCheckOwed && isFullRevocation
+                    ? enrollment.finalCost
+                    : (refundAmount ?? enrollment.finalCost);
             if (!(
                 effectiveRefundAmount >= 0 &&
                 effectiveRefundAmount <= enrollment.finalCost
@@ -74,6 +80,16 @@ export const revokeEnrollment = Functions.endpoint
 
             if (!(await ClassEnrollmentRepository.startRefund(enrollmentId))) {
                 refuse({ reason: 'underWay' });
+                return;
+            }
+
+            // Read again, now that nobody else can record its check.
+            const current =
+                check &&
+                (await ClassEnrollmentRepository.getById(enrollmentId));
+            if (check && !!current?.check?.received !== isCheckReceived) {
+                await ClassEnrollmentRepository.cancelRefund(enrollmentId);
+                refuse({ reason: 'checkChanged' });
                 return;
             }
 
@@ -144,7 +160,8 @@ export const revokeEnrollment = Functions.endpoint
             if (isFullRevocation) {
                 await ClassEnrollmentRepository.revoke(
                     enrollmentId,
-                    refunded ? effectiveRefundAmount : 0,
+                    // Staff give back a check themselves. This records it.
+                    refunded || check?.received ? effectiveRefundAmount : 0,
                     removesAccess === true ? 'removed' : 'kept'
                 );
             } else {

@@ -44,6 +44,18 @@ export interface RenderEnrollmentEmailInput {
     /** Where to add another class for this student, when that's possible. */
     addClassUrl?: string;
     attachments?: Array<EmailAttachment>;
+    /** They're sending a check, so nothing has been paid. */
+    check?: EmailCheck;
+}
+
+export interface EmailCheck {
+    /** For every child enrolled together. */
+    total: number;
+    payTo: string;
+    mailTo: string;
+    /** `yyyy-mm-dd` */
+    dueOn: string;
+    isShared: boolean;
 }
 
 export interface EnrollmentEmailContent {
@@ -116,6 +128,38 @@ function renderAttachmentsText(attachments: Array<EmailAttachment>): string {
     return `\nAttached documents (also linked below for reference):\n${items}\n`;
 }
 
+/** Also used by the reminder, so both say the same. */
+export function describeCheck({
+    total,
+    payTo,
+    mailTo,
+    dueOn,
+    isShared,
+}: EmailCheck): Array<string> {
+    const due = new Date(`${dueOn}T12:00:00Z`).toLocaleDateString('en-US', {
+        weekday: 'long',
+        month: 'long',
+        day: 'numeric',
+        year: 'numeric',
+        timeZone: 'UTC',
+    });
+    return [
+        `Check due by ${due}: $${total.toFixed(2)}`,
+        ...(isShared
+            ? ['One check covers everyone you enrolled together.']
+            : []),
+        `Make it out to: ${payTo}`,
+        `Mail it to:\n${mailTo}`,
+    ];
+}
+
+const escapeHtml = (text: string) =>
+    text
+        .replace(/&/g, '&amp;')
+        .replace(/</g, '&lt;')
+        .replace(/>/g, '&gt;')
+        .replace(/\n/g, '<br>');
+
 export function renderEnrollmentEmail(
     input: RenderEnrollmentEmailInput
 ): EnrollmentEmailContent {
@@ -130,6 +174,7 @@ export function renderEnrollmentEmail(
         isAddendum,
         addClassUrl,
         attachments = [],
+        check,
     } = input;
 
     const semesterNamesById = semesters.reduce(
@@ -165,8 +210,15 @@ export function renderEnrollmentEmail(
 
     const attachmentsHtml = renderAttachmentsHtml(attachments);
 
-    const receiptLabel = isAddendum ? 'Additional charges' : 'receipt';
-    const totalLabel = isAddendum ? 'Amount Due' : 'Total';
+    const receiptIntro = check
+        ? `Here's what ${studentName}'s classes cost. Nothing has been paid yet:`
+        : `Here's your ${isAddendum ? 'Additional charges' : 'receipt'}:`;
+    const totalLabel = check
+        ? `Due for ${studentName}`
+        : isAddendum
+          ? 'Amount Due'
+          : 'Total';
+    const [checkDue, ...checkDetails] = check ? describeCheck(check) : [];
 
     const html = `
         <!DOCTYPE html>
@@ -177,6 +229,15 @@ export function renderEnrollmentEmail(
             </head>
             <body>
                 ${introText}
+                ${
+                    checkDue
+                        ? `
+                <div style="margin: 20px 0; padding: 14px; border: 2px solid #006633; border-radius: 10px;">
+                    <p style="margin: 0;"><b>${checkDue}</b></p>
+                    ${checkDetails.map((line) => `<p style="margin: 8px 0 0;">${escapeHtml(line)}</p>`).join('')}
+                </div>`
+                        : ''
+                }
 
                 <p>You can check out all your enrollments anytime by logging in here:
                     <a href="https://enrollment.mountainsol.org/account/enrollments">https://enrollment.mountainsol.org/account/enrollments</a>
@@ -195,7 +256,7 @@ export function renderEnrollmentEmail(
                         : ''
                 }
 
-                <p>Here's your ${receiptLabel}:</p>
+                <p>${receiptIntro}</p>
 
                 <table style="width: 100%; border-collapse: collapse; margin: 20px 0;">
                 <thead>
@@ -263,7 +324,7 @@ export function renderEnrollmentEmail(
                 </tbody>
                 </table>
 
-                <p>Transaction ID: ${transactionId || 'N/A'}</p>
+                ${check ? '' : `<p>Transaction ID: ${transactionId || 'N/A'}</p>`}
             </body>
         </html>`;
 
@@ -286,7 +347,7 @@ Got questions? Just reply to this email or reach out to your instructor directly
     const attachmentsTextSection = renderAttachmentsText(attachments);
 
     const text = `${introTextPlain}
-
+${checkDue ? `\n${[checkDue, ...checkDetails].join('\n')}\n` : ''}
 You can check out all your enrollments anytime by logging in here:
 https://enrollment.mountainsol.org/account/enrollments
 ${backpackSectionPlain}${attachmentsTextSection}${
@@ -294,7 +355,7 @@ ${backpackSectionPlain}${attachmentsTextSection}${
             ? `\nWant to add another class for ${studentName}? Everything is on file. Just pick and pay:\n${addClassUrl}\n`
             : ''
     }
-Here's your ${receiptLabel}:
+${receiptIntro}
 
 ${classesContent
     .map(
@@ -315,8 +376,12 @@ ${
 }
 
 ${totalLabel}: $${finalCost.toFixed(2)}
-
-Transaction ID: ${transactionId || 'N/A'}`;
+${
+    check
+        ? ''
+        : `
+Transaction ID: ${transactionId || 'N/A'}`
+}`;
 
     return { html, text };
 }

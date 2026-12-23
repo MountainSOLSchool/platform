@@ -4,7 +4,9 @@ export type DiscountType =
     | 'amount-before-date'
     | 'classes-percent'
     | 'free-classes'
-    | 'buy-x-class-type-percent';
+    | 'buy-x-class-type-percent'
+    /** Takes nothing off, and lets a family pay by check. */
+    | 'pay-by-check';
 
 export interface DiscountAdmin {
     id: string;
