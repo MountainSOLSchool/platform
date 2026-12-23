@@ -162,6 +162,11 @@ export const createEnrollmentEmail = onDocumentCreated(
                     semesterId: c.semesterId,
                     baseCost: c.cost,
                     isExistingClass: c.isExistingClass ?? false,
+                    weekday: c.weekday,
+                    dailyTimes: c.dailyTimes,
+                    startMs: c.startMs,
+                    endMs: c.endMs,
+                    location: c.location,
                     options: c.additionalOptions.map((opt) => ({
                         description: opt.description,
                         cost: opt.cost,
