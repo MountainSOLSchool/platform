@@ -35,13 +35,13 @@ Because anyone can find a published class, check it over while it's still a **Dr
 | The class is | Its page shows |
 | --- | --- |
 | Open | An **Enroll** button |
-| Full | *This class is full*, and a link to the other classes |
+| Full, or **Paused** | *This class is full*, and a link to the other classes |
 | Past its registration end date | *Enrollment for this class is closed*, and a link to the other classes |
 | **Information only** | An **Email us about this class** button |
 | Finished | *This class is over*, and a link to the other classes |
 | A **Draft**, or unpublished | *We can't find that class* |
 
-Full and closed classes move to the end of their semester's list. Finished classes leave
+Full, paused and closed classes move to the end of their semester's list. Finished classes leave
 the list, but links to them still work.
 
 ## Sharing a link
@@ -58,5 +58,5 @@ class later, the old link still works.
   - Public route: /our-classes, served by the classPages function, not the Angular portal.
   - Statuses: libs/ts/classes/class-pages/src/lib/class-status.ts. Notices: class-page.ts there.
   - 10 minutes is the s-maxage in respond.ts there.
-  - "Pause enrollment" is left out on purpose: a class with a maximum size ignores it.
+  - Paused classes read as full: both arrive as pausedForEnrollment.
 */}
