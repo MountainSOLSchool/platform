@@ -134,6 +134,11 @@
             } @else if ((total() ?? 0) > 0) {
                 <section aria-labelledby="pay-with">
                     <h2 id="pay-with">Pay with</h2>
+                    <sol-wallet-button
+                        [total]="total()"
+                        [charge]="payWithWallet"
+                        [disabled]="isPaying()"
+                    />
                     <sol-payment-collector
                         [randomValueThatResetsPaymentCollector]="
                             attempt().toString()
