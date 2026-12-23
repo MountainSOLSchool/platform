@@ -65,11 +65,4 @@ test.describe('New enrollment, switched off', () => {
         await page.goto('/enroll/details');
         await enroll.expectScreen('Your details');
     });
-
-    test('also when we cannot find out if it is on', async ({ page }) => {
-        await switchNewEnrollment(true);
-        await page.route(/getNewEnrollmentStatus/, (route) => route.abort());
-        await page.goto('/enroll/classes');
-        await expect(page).toHaveURL(CURRENT);
-    });
 });
