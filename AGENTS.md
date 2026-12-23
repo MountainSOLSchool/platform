@@ -231,6 +231,7 @@ libs/
     enrollment-functions/     # Cloud Functions (one library per function!)
       checks/                 # Router for the staff Checks page
       contact-audiences/      # Computed family email audiences (semester/recent/class/all)
+      class-pages/            # Serves the public class pages at /our-classes
       create-class/           # Create class function
       update-class/           # Update class function
       upload-class-image/     # Upload class image to Storage
@@ -241,6 +242,7 @@ libs/
     functions-api/            # Low-level functions client
     config/                   # Configuration
   ts/                         # Framework-agnostic TypeScript
+    classes/class-pages/      # Public class pages for search engines (served by class-pages)
     firebase/
       api-types/              # Shared request/response types (frontend + backend)
     payments/domain/          # Shared payment types

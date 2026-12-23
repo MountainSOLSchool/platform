@@ -162,7 +162,7 @@ export const revokeEnrollment = Functions.endpoint
                     enrollmentId,
                     // Staff give back a check themselves. This records it.
                     refunded || check?.received ? effectiveRefundAmount : 0,
-                    removesAccess ? 'removed' : 'kept'
+                    removesAccess === true ? 'removed' : 'kept'
                 );
             } else {
                 const remainingClasses = allClasses.filter(

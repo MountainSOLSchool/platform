@@ -146,8 +146,7 @@ test.describe('New enrollment: review and pay', () => {
         await send.click();
         await expect(page.getByText('Thank you for telling us')).toBeVisible();
         const comments = (await listFirestoreCollection('mail')).filter(
-            ({ fields }) =>
-                (fields['message'] as { replyTo?: string }).replyTo === email
+            ({ fields }) => fields['replyTo'] === email
         );
         expect(comments).toHaveLength(1);
         await page.getByRole('button', { name: '6', exact: true }).click();
