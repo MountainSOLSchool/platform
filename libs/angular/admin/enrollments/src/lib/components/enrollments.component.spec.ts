@@ -172,12 +172,14 @@ describe('EnrollmentsComponent', () => {
             dialogClosed = of({
                 classIdsToRevoke: ['class-1'],
                 refundAmount: 50,
+                removesAccess: true,
             });
             await component.confirmRevoke(component.dataSource.data[0]);
             expect(revokeEnrollment).toHaveBeenCalledWith({
                 enrollmentId: 'enrollment-1',
                 classIdsToRevoke: ['class-1'],
                 refundAmount: 50,
+                removesAccess: true,
             });
         });
     });

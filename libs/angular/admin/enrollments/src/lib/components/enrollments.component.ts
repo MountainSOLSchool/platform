@@ -180,6 +180,7 @@ export class EnrollmentsComponent {
                         enrollmentId: enrollment.id,
                         classIdsToRevoke: result.classIdsToRevoke,
                         refundAmount: result.refundAmount,
+                        removesAccess: result.removesAccess,
                     })
                 );
                 if ('refused' in answer) {

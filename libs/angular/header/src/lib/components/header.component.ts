@@ -48,7 +48,8 @@ import { StaffBarComponent } from './staff-bar.component';
                 padding: 0 12px;
             }
             .programs {
-                padding: 0 14px 12px;
+                justify-content: flex-end;
+                padding: 0 14px;
                 background: var(--sol-header-bg, rgb(20, 51, 0));
             }
             .toolbar-left {
@@ -166,7 +167,7 @@ import { StaffBarComponent } from './staff-bar.component';
                 </div>
             </mat-toolbar>
             @if (!isDesktop() && showProgramTabs()) {
-                <sol-program-tabs class="programs" variant="bar" />
+                <sol-program-tabs class="programs" variant="link" />
             }
         </header>
 

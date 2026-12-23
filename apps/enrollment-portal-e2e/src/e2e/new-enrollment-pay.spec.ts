@@ -257,6 +257,13 @@ test.describe('New enrollment: review and pay', () => {
             `Code ${SEED.discountCode} -$10`
         );
 
+        await page.reload();
+        await expect(pay).toHaveText('Pay $180');
+        await page.getByRole('link', { name: 'Change classes' }).click();
+        await expect(page).toHaveURL(/\/enroll\/classes$/);
+        await page.goBack();
+        await expect(pay).toHaveText('Pay $180');
+
         await pay.click();
         await expect(page.getByRole('alert')).toContainText(
             'Choose how to pay'

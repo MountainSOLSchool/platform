@@ -45,7 +45,7 @@ describe('Discount Functions', () => {
     describe('Auth guard', () => {
         it('should reject unauthenticated requests', async () => {
             const result = await callFunction<CreateDiscountRequest>({
-                functionName: 'createDiscount',
+                functionName: 'discounts/createDiscount',
                 data: AMOUNT_DISCOUNT,
             });
             expect(result.status).toBe(403);
@@ -53,7 +53,7 @@ describe('Discount Functions', () => {
 
         it('should reject non-admin users', async () => {
             const result = await callFunction<CreateDiscountRequest>({
-                functionName: 'createDiscount',
+                functionName: 'discounts/createDiscount',
                 data: AMOUNT_DISCOUNT,
                 idToken: nonAdminUser.idToken,
             });
@@ -69,7 +69,7 @@ describe('Discount Functions', () => {
                 CreateDiscountRequest,
                 CreateDiscountResponse
             >({
-                functionName: 'createDiscount',
+                functionName: 'discounts/createDiscount',
                 data: AMOUNT_DISCOUNT,
                 idToken: adminUser.idToken,
             });
@@ -85,7 +85,7 @@ describe('Discount Functions', () => {
                 { id: string },
                 GetDiscountResponse
             >({
-                functionName: 'getDiscount',
+                functionName: 'discounts/getDiscount',
                 data: { id: discountId },
                 idToken: adminUser.idToken,
             });
@@ -103,7 +103,7 @@ describe('Discount Functions', () => {
 
         it('should list all discounts', async () => {
             const result = await callFunction<void, GetDiscountsResponse>({
-                functionName: 'getDiscounts',
+                functionName: 'discounts/getDiscounts',
                 idToken: adminUser.idToken,
             });
 
@@ -130,7 +130,7 @@ describe('Discount Functions', () => {
                 UpdateDiscountRequest,
                 UpdateDiscountResponse
             >({
-                functionName: 'updateDiscount',
+                functionName: 'discounts/updateDiscount',
                 data: updateData,
                 idToken: adminUser.idToken,
             });
@@ -144,7 +144,7 @@ describe('Discount Functions', () => {
                 { id: string },
                 GetDiscountResponse
             >({
-                functionName: 'getDiscount',
+                functionName: 'discounts/getDiscount',
                 data: { id: discountId },
                 idToken: adminUser.idToken,
             });
@@ -161,7 +161,7 @@ describe('Discount Functions', () => {
                 { id: string },
                 DeleteDiscountResponse
             >({
-                functionName: 'deleteDiscount',
+                functionName: 'discounts/deleteDiscount',
                 data: { id: discountId },
                 idToken: adminUser.idToken,
             });
@@ -175,7 +175,7 @@ describe('Discount Functions', () => {
                 { id: string },
                 GetDiscountResponse
             >({
-                functionName: 'getDiscount',
+                functionName: 'discounts/getDiscount',
                 data: { id: discountId },
                 idToken: adminUser.idToken,
             });
@@ -188,7 +188,7 @@ describe('Discount Functions', () => {
     describe('Validation', () => {
         it('should reject create without code', async () => {
             const result = await callFunction<Partial<CreateDiscountRequest>>({
-                functionName: 'createDiscount',
+                functionName: 'discounts/createDiscount',
                 data: { type: 'amount', active: true },
                 idToken: adminUser.idToken,
             });
@@ -199,7 +199,7 @@ describe('Discount Functions', () => {
 
         it('should reject create without type', async () => {
             const result = await callFunction<Partial<CreateDiscountRequest>>({
-                functionName: 'createDiscount',
+                functionName: 'discounts/createDiscount',
                 data: { code: 'TEST', active: true } as CreateDiscountRequest,
                 idToken: adminUser.idToken,
             });
@@ -210,7 +210,7 @@ describe('Discount Functions', () => {
 
         it('should return 404 when updating nonexistent discount', async () => {
             const result = await callFunction<UpdateDiscountRequest>({
-                functionName: 'updateDiscount',
+                functionName: 'discounts/updateDiscount',
                 data: {
                     id: 'nonexistent-id',
                     code: 'TEST',
@@ -226,7 +226,7 @@ describe('Discount Functions', () => {
 
         it('should return 404 when deleting nonexistent discount', async () => {
             const result = await callFunction<{ id: string }>({
-                functionName: 'deleteDiscount',
+                functionName: 'discounts/deleteDiscount',
                 data: { id: 'nonexistent-id' },
                 idToken: adminUser.idToken,
             });
@@ -237,7 +237,7 @@ describe('Discount Functions', () => {
 
         it('should return 400 when getting discount without id', async () => {
             const result = await callFunction<{ id: string }>({
-                functionName: 'getDiscount',
+                functionName: 'discounts/getDiscount',
                 data: {} as unknown as { id: string },
                 idToken: adminUser.idToken,
             });
@@ -255,7 +255,7 @@ describe('Discount Functions', () => {
                 CreateDiscountRequest,
                 CreateDiscountResponse
             >({
-                functionName: 'createDiscount',
+                functionName: 'discounts/createDiscount',
                 data: {
                     code: 'UNIQUECODE',
                     type: 'amount',
@@ -269,7 +269,7 @@ describe('Discount Functions', () => {
 
         afterAll(async () => {
             await callFunction<{ id: string }>({
-                functionName: 'deleteDiscount',
+                functionName: 'discounts/deleteDiscount',
                 data: { id: existingId },
                 idToken: adminUser.idToken,
             });
@@ -280,7 +280,7 @@ describe('Discount Functions', () => {
                 CreateDiscountRequest,
                 CreateDiscountResponse
             >({
-                functionName: 'createDiscount',
+                functionName: 'discounts/createDiscount',
                 data: {
                     code: 'UNIQUECODE',
                     type: 'percent',
@@ -300,7 +300,7 @@ describe('Discount Functions', () => {
                 CreateDiscountRequest,
                 CreateDiscountResponse
             >({
-                functionName: 'createDiscount',
+                functionName: 'discounts/createDiscount',
                 data: {
                     code: 'uniquecode',
                     type: 'percent',
@@ -320,7 +320,7 @@ describe('Discount Functions', () => {
                 CreateDiscountRequest,
                 CreateDiscountResponse
             >({
-                functionName: 'createDiscount',
+                functionName: 'discounts/createDiscount',
                 data: {
                     code: 'SECONDCODE',
                     type: 'amount',
@@ -334,7 +334,7 @@ describe('Discount Functions', () => {
                 UpdateDiscountRequest,
                 UpdateDiscountResponse
             >({
-                functionName: 'updateDiscount',
+                functionName: 'discounts/updateDiscount',
                 data: {
                     id: second.data!.discountId,
                     code: 'UNIQUECODE',
@@ -350,7 +350,7 @@ describe('Discount Functions', () => {
             expect(result.data?.error).toBe('DUPLICATE_CODE');
 
             await callFunction<{ id: string }>({
-                functionName: 'deleteDiscount',
+                functionName: 'discounts/deleteDiscount',
                 data: { id: second.data!.discountId },
                 idToken: adminUser.idToken,
             });
@@ -361,7 +361,7 @@ describe('Discount Functions', () => {
                 UpdateDiscountRequest,
                 UpdateDiscountResponse
             >({
-                functionName: 'updateDiscount',
+                functionName: 'discounts/updateDiscount',
                 data: {
                     id: existingId,
                     code: 'UNIQUECODE',
@@ -383,7 +383,7 @@ describe('Discount Functions', () => {
         afterAll(async () => {
             for (const id of createdIds) {
                 await callFunction<{ id: string }>({
-                    functionName: 'deleteDiscount',
+                    functionName: 'discounts/deleteDiscount',
                     data: { id },
                     idToken: adminUser.idToken,
                 });
@@ -408,7 +408,7 @@ describe('Discount Functions', () => {
                     CreateDiscountRequest,
                     CreateDiscountResponse
                 >({
-                    functionName: 'createDiscount',
+                    functionName: 'discounts/createDiscount',
                     data: discount,
                     idToken: adminUser.idToken,
                 });
@@ -417,7 +417,7 @@ describe('Discount Functions', () => {
             }
 
             const listResult = await callFunction<void, GetDiscountsResponse>({
-                functionName: 'getDiscounts',
+                functionName: 'discounts/getDiscounts',
                 idToken: adminUser.idToken,
             });
 
@@ -430,5 +430,15 @@ describe('Discount Functions', () => {
                 ).toBeDefined();
             }
         });
+    });
+
+    it.each([
+        'discounts',
+        'discounts/',
+        'discounts/missing',
+        'discounts/constructor',
+        'discounts/getDiscounts/extra',
+    ])('answers 404 for %s', async (functionName) => {
+        expect((await callFunction({ functionName })).status).toBe(404);
     });
 });

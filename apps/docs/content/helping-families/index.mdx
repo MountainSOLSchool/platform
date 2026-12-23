@@ -9,37 +9,46 @@ section is your cheat sheet for answering them. Each entry says what the family 
 seeing and how to help. Payment-specific questions are on
 [Payments & donations](/helping-families/payments-donations).
 
+For a parent who is enrolling right now, start with
+[What parents see & what to say](/how-families-enroll/what-parents-see).
+
 ## "Can I add classes to a registration I already paid for?"
 
-Yes — through an **addendum**. The family signs back in, opens their existing
-enrollment under their <Portal path="/account">account</Portal>, and adds the new
-classes. The classes they're already enrolled in are shown locked (they can't be
-removed or re-paid), and they're only charged for the **new** classes they add.
+Yes. They use the **Add a class** button in their confirmation email, or **Add a
+Class** next to the enrollment under
+<Portal path="/account/enrollments">Enrollments</Portal> in their account. They
+pick the new class and pay for that one only. There's no need to redo the
+enrollment. See [Adding a class later](/how-families-enroll#adding-a-class-later).
 
-So: there's no need to redo the whole enrollment or pay again for existing
-classes — just add the new ones.
+To add an **extra** such as early dropoff to a class they already have, they use
+**Add Extras to These Classes** in the same place. The classes they're already in
+are shown locked, and they only pay for what they add.
 
-<Shot slug="addendum-enrollment" caption="Adding classes to an existing enrollment (addendum)." />
+<Shot slug="addendum-enrollment" caption="Adding extras to an existing enrollment." />
 
-## "How do I get a lower price?" — sliding scale vs discount codes
+## "How do I get a lower price?"
 
-Two different things can lower what a family pays:
+It could be a sliding scale, a discount code, or a scholarship.
 
 - **Sliding scale** — set on a class by an admin (see [Pricing](/class-management/creating-a-class#pricing)).
   When a class has it, the family **chooses what they pay** within a set range at
   enrollment. It's built into the class — nothing to enter.
 - **Discount codes** — a code the family types at checkout. You create and manage
   these (see [Discounts](/enrollment-discounts/discounts)).
+- **Scholarships** — the payment page links to the
+  [scholarships page](https://www.mountainsol.org/scholarships/). They should ask
+  before they pay.
+- **Brothers and sisters** — an active multi-class discount counts everyone in the
+  same enrollment. Nothing to enter.
 
 If a family needs help affording a class: point them to the **sliding scale** if
-the class has one; otherwise a **discount code** is the tool.
+the class has one, then a **discount code** or a **scholarship**.
 
-## "It's asking me to confirm my student's info is up to date"
+## "It's asking me to check everything on file"
 
-During enrollment the portal asks the family to confirm previously-saved student
-and medical information is still accurate. This is normal — it just makes sure
-emergency and health details are current each term. They review it and either
-confirm it's still correct or update what's changed, then continue.
+About every two years we show a family everything we have, because staff rely on it
+in an emergency. They tap **Still correct** or **Change** on each part, then carry
+on. See [Checking what's on file](/how-families-enroll#every-two-years-checking-whats-on-file).
 
 ## Account help
 
@@ -50,6 +59,9 @@ confirm it's still correct or update what's changed, then continue.
 - **Their old password stopped working** — this can happen after using a link or
   Google, and nothing is lost. They can keep using a link or Google, or set a new
   password under **Manage Account**.
+- **Can't get into the student portal** — it only takes a password. On its sign-in
+  page they enter their email and tap **Forgot your password? Set a new one**. It's
+  the same account, so their children and enrollments don't change.
 - **"Is this your first time?"** — shown when an email has no account yet. A family
   that has enrolled before should choose **No, I've enrolled before** and use the
   email they used last time.
@@ -67,9 +79,8 @@ confirm it's still correct or update what's changed, then continue.
 
 {/*
   Doc-maintainer notes (not shown to readers):
-  - Addendum: account enrollments -> "Add to existing enrollment" (class-enrollment
-    addendum mode); locked existing classes, only new charges.
-  - Accuracy check: confirm-accuracy / medical components.
+  - Extras: account enrollments -> addendum mode of the older class-enrollment flow,
+    the only place to add options to a class someone already has.
   - Account: libs/angular/account/ (manage account, enrollments, students).
   - Signing in: libs/angular/auth/login/ (shared by every sign-in page).
 */}
