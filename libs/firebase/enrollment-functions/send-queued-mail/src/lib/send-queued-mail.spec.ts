@@ -1,4 +1,8 @@
 const deliverMail = jest.fn();
+const alertStaff = jest.fn();
+jest.mock('./alert-staff', () => ({
+    alertStaff: (...args: Array<unknown>) => alertStaff(...args),
+}));
 const createTransport = jest.fn((..._options: Array<unknown>) => 'server');
 jest.mock('./deliver-mail', () => ({
     deliverMail: (...args: Array<unknown>) => deliverMail(...args),
@@ -49,6 +53,7 @@ describe('sendQueuedMail', () => {
             }),
             { from: 'Mountain SOL School <info@mountainsol.org>' }
         );
+        expect(alertStaff).not.toHaveBeenCalled();
         expect(info.mock.calls).toEqual([['[sendQueuedMail] mail/m1: sent']]);
     });
 
@@ -57,23 +62,25 @@ describe('sendQueuedMail', () => {
         expect(maySendTo('robin@test.com')).toBe(true);
     });
 
-    it.each(['staff', ''])(
-        'sends only to staff when the setting is "%s"',
+    it.each(['david+dev@mountainsol.org', 'nobody', ''])(
+        'emails no family or staff inbox when the setting is "%s"',
         async (setting) => {
             process.env['EMAIL_RECIPIENTS'] = setting;
             await run();
-            expect(maySendTo('david@mountainsol.org')).toBe(true);
-            expect(maySendTo('School <info@mountainsol.org>')).toBe(true);
+            expect(maySendTo('david+dev@mountainsol.org')).toBe(
+                setting === 'david+dev@mountainsol.org'
+            );
+            expect(maySendTo('david@mountainsol.org')).toBe(false);
+            expect(maySendTo('School <info@mountainsol.org>')).toBe(false);
             expect(maySendTo('robin@test.com')).toBe(false);
-            expect(maySendTo('robin@notmountainsol.org')).toBe(false);
-            expect(maySendTo('robin@mountainsol.org.test.com')).toBe(false);
         }
     );
 
-    it('logs a failure as an error', async () => {
+    it('logs a failure as an error, and tells staff', async () => {
         deliverMail.mockResolvedValue('failed');
         await run();
         expect(error).toHaveBeenCalledWith('[sendQueuedMail] mail/m1: failed');
+        expect(alertStaff).toHaveBeenCalledWith('ref');
     });
 
     it('lets a failed login through, which is what tries again', async () => {

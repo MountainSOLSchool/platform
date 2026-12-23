@@ -131,7 +131,7 @@ describe('deliverMail', () => {
     it('does not send again after a failure that may have gone through', async () => {
         transport.sendMail.mockRejectedValue(new Error('socket closed'));
         await expect(deliver()).resolves.toBe('failed');
-        await expect(deliver()).resolves.toBe('skipped');
+        await expect(deliver()).resolves.toBe('failed');
         expect(transport.sendMail).toHaveBeenCalledTimes(1);
     });
 
@@ -150,6 +150,39 @@ describe('deliverMail', () => {
             expect(transport.sendMail).not.toHaveBeenCalled();
         }
     );
+
+    describe('when an earlier run of ours stopped partway', () => {
+        const claimedUntil = (time: number) =>
+            queue({
+                to: 'robin@test.com',
+                delivery: {
+                    state: 'PROCESSING',
+                    sender: 'sendQueuedMail',
+                    leaseExpireTime: { toMillis: () => time },
+                },
+            });
+
+        beforeEach(() =>
+            jest
+                .spyOn(global, 'structuredClone')
+                .mockImplementation((value) => value)
+        );
+        afterEach(() => jest.restoreAllMocks());
+
+        it('looks again later while that run may still be sending', async () => {
+            claimedUntil(Date.now() + 1000);
+            await expect(deliver()).rejects.toThrow('may still be sending');
+            expect(delivery()['state']).toBe('PROCESSING');
+        });
+
+        it('then records an error, and never sends again', async () => {
+            claimedUntil(Date.now() - 1000);
+            await expect(deliver()).resolves.toBe('failed');
+            await expect(deliver()).resolves.toBe('failed');
+            expect(delivery()['state']).toBe('ERROR');
+            expect(transport.sendMail).not.toHaveBeenCalled();
+        });
+    });
 
     it('does nothing when the document is gone', async () => {
         stored.data = undefined;

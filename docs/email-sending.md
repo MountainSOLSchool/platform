@@ -4,18 +4,20 @@ Code adds a document to the `mail` collection. `sendQueuedMail` sends it through
 
 Put `to` at the top and everything else in `message`: `subject`, `html`, `text`, `from`, `replyTo`, `headers`, `messageId`, `attachments`.
 
-Only production emails families. Dev sends to mountainsol.org addresses and ignores the rest (`EMAIL_RECIPIENTS` in `.env.dev`), and the emulator sends nothing.
+Only production emails families and staff. Dev emails one address, `david+dev@mountainsol.org` (`EMAIL_RECIPIENTS` in `.env.dev`), which arrives in david@'s inbox. Tests don't use it, so test runs email nobody. The emulator sends nothing.
 
 ## When an email doesn't arrive
 
+When an email fails, info@mountainsol.org gets one saying who it was for and its subject. If the login fails, no email can go out, that one included: look for errors from `sendQueuedMail` in the Google Cloud logs.
+
 Look at `delivery` on its `mail` document.
 
-| `delivery.state` | Meaning                                                                                                              |
-| ---------------- | -------------------------------------------------------------------------------------------------------------------- |
-| missing          | Not picked up. The login may be failing, which is tried again for up to a day. On dev, the address may not be staff. |
-| `PROCESSING`     | Sending now. If it stays, the function stopped partway, and the email may or may not have gone.                      |
-| `SUCCESS`        | Amazon accepted it. It can still bounce.                                                                             |
-| `ERROR`          | Not sent, or not confirmed. `delivery.error` says why. It isn't tried again, because it may have gone.               |
+| `delivery.state` | Meaning                                                                                                            |
+| ---------------- | ------------------------------------------------------------------------------------------------------------------ |
+| missing          | Not picked up. The login may be failing, which is tried again for up to a day. On dev, it was for another address. |
+| `PROCESSING`     | Sending now. If the function stops partway, this becomes `ERROR` within a few minutes.                             |
+| `SUCCESS`        | Amazon accepted it. It can still bounce.                                                                           |
+| `ERROR`          | Not sent, or not confirmed. `delivery.error` says why. It isn't tried again, because it may have gone.             |
 
 To send one again, add a new document with the same contents.
 
@@ -33,7 +35,7 @@ Google freezes Firebase Extensions on **March 31, 2027**. Both senders can run a
     ```bash
     bash tools/copy-smtp-login.sh
     ```
-2. **Merge.** On dev, queue an email to yourself and check that it arrives.
+2. **Merge.** On dev, queue an email to `david+dev@mountainsol.org` and check that it arrives.
 3. **Release to production.** Check for a few days that emails arrive once.
 4. **Uninstall the extension:** `firebase ext:uninstall firestore-send-email --project prod`. Check that one more email arrives.
 5. **Change the Amazon key** (above). The old one is part of the extension's settings.

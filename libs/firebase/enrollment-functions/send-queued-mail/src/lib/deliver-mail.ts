@@ -6,7 +6,10 @@ import {
 } from 'firebase-admin/firestore';
 import type { SendMailOptions } from 'nodemailer';
 
-/** How long a sender has to finish before its claim counts as abandoned. */
+/** Marks our claims, to tell them from the extension's. */
+const SENDER = 'sendQueuedMail';
+
+/** Longer than the function may run, so a claim this old was abandoned. */
 const LEASE_MS = 120_000;
 
 type Details = Pick<SendMailOptions, 'from' | 'replyTo' | 'headers'>;
@@ -40,7 +43,8 @@ export interface MailTransport {
  * sends, so both can run without a family getting two copies.
  *
  * It checks the mail server before claiming. If that throws, nothing has been
- * claimed or sent, so it's safe to try again.
+ * claimed or sent, so it's safe to try again. It also throws while an earlier
+ * run of ours may still be sending, to look again once that must be over.
  */
 export async function deliverMail(
     ref: DocumentReference,
@@ -48,6 +52,7 @@ export async function deliverMail(
     maySendTo: (address: string) => boolean
 ): Promise<'sent' | 'failed' | 'skipped' | 'held'> {
     const waiting = (await ref.get()).data();
+    if (isOurs(waiting)) return giveUp(ref);
     if (!isWaiting(waiting)) return 'skipped';
     if (!recipientsOf(waiting).every(maySendTo)) return 'held';
 
@@ -90,6 +95,28 @@ export async function deliverMail(
     return 'sent';
 }
 
+const isOurs = (data: DocumentData | undefined): boolean =>
+    ['PROCESSING', 'ERROR'].includes(data?.['delivery']?.state) &&
+    data?.['delivery'].sender === SENDER;
+
+/** An earlier run failed or stopped partway. The email may have gone, so never resend. */
+function giveUp(ref: DocumentReference): Promise<'failed' | 'skipped'> {
+    return ref.firestore.runTransaction(async (transaction) => {
+        const data = (await transaction.get(ref)).data();
+        if (!isOurs(data)) return 'skipped';
+        // Failed before. Says so again, in case telling staff didn't work.
+        if (data?.['delivery'].state === 'ERROR') return 'failed';
+        if (data?.['delivery'].leaseExpireTime.toMillis() > Date.now()) {
+            throw new Error('An earlier run may still be sending this email');
+        }
+        transaction.update(ref, {
+            'delivery.state': 'ERROR',
+            'delivery.error': 'Stopped partway, so it may not have been sent',
+        });
+        return 'failed';
+    });
+}
+
 function toMessage(mail: QueuedMail): SendMailOptions {
     const to = recipientsOf(mail);
     if (to.length === 0) throw new Error('The mail has no recipient');
@@ -129,6 +156,7 @@ function claim(ref: DocumentReference): Promise<QueuedMail | undefined> {
         if (!isWaiting(data)) return undefined;
         transaction.update(ref, {
             'delivery.state': 'PROCESSING',
+            'delivery.sender': SENDER,
             'delivery.startTime':
                 (data as DocumentData)['delivery']?.startTime ??
                 Timestamp.now(),
