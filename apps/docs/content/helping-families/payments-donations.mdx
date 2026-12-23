@@ -10,19 +10,15 @@ Answers to the money questions families ask. For discount codes and refunds, see
 ## Making a one-off payment
 
 For payments outside of class enrollment, families use the
+<Portal path="/make-payment">Make a Payment</Portal> page. They enter their name,
+email, billing address and the amount. Under **What is this payment for?** they
+pick a category, such as outfitter or merch, a medical class, or a fundraiser
+event, and add **Details**, such as which event or item it was for. Both are
+required, so every payment shows up correctly on the [Finance page](/finance).
+An **Invoice Number** field is optional: only fill it in if they're paying
+against a specific invoice.
 
-<Portal path="/make-payment">Make a Payment</Portal> page. They enter their
-name, email, billing address and the amount. Under **What is this payment for?**
-they pick a category, such as outfitter or merch, a medical class, or a
-fundraiser event, and add **Details**, such as which event or item it was for.
-Both are required, so every payment shows up correctly on the [Finance
-page](/finance). An **Invoice Number** field is optional: only fill it in if
-they're paying against a specific invoice.
-
-<Shot
-    slug="make-payment-category"
-    caption="Make a Payment: the category and details fields."
-/>
+<Shot slug="make-payment-category" caption="Make a Payment: the category and details fields." />
 
 If a family isn't sure which category to pick, **Other service** is fine; you can
 change the category later on the Finance page. Admins choose which categories
@@ -66,25 +62,23 @@ Safari — or pay by card instead.
 ## Donations
 
 Families can support Mountain SOL from the
-
 <Portal path="/make-donation">donation page</Portal> — they enter a name, email,
-optional address, and an amount (**minimum $1**), then pay by card or Venmo (or
-[Apple Pay or Google Pay](#apple-pay-and-google-pay), once they're on). There's
-also a<Portal path="/donate-venmo">Venmo donation</Portal> option. After
-donating they get a confirmation with a transaction ID.
+optional address, and an amount (**minimum $1**), then pay by card or Venmo
+(or [Apple Pay or Google Pay](#apple-pay-and-google-pay), once they're on). There's
+also a <Portal path="/donate-venmo">Venmo donation</Portal> option. After donating
+they get a confirmation with a transaction ID.
 
 > The same **Safari-on-iPhone** rule applies to Venmo donations.
 
-{/\*
-Doc-maintainer notes (not shown to readers):
-
-- Payment: /make-payment (PaymentComponent). Amount 1–9,999; over 9,999 -> contact
-  info@mountainsol.org (exact in-app copy). Optional invoiceNumber. Required
-  categoryId (categories with showOnPaymentForm) + details (sent to Braintree
-  as custom fields purpose / note).
-- Venmo iOS: isIosButNotSafari() -> "Please use Safari on iOS to use Venmo".
-- Donations: /make-donation (DonateFullComponent, min $1), /donate-venmo (DonateComponent).
-- Apple Pay / Google Pay: WalletButtonComponent in libs/angular/braintree-client. Not on
-  /donate-venmo or the older enrollment.
-- Braintree vault / guest checkout in libs/angular/braintree-client.
-  \*/}
+{/*
+  Doc-maintainer notes (not shown to readers):
+  - Payment: /make-payment (PaymentComponent). Amount 1–9,999; over 9,999 -> contact
+    info@mountainsol.org (exact in-app copy). Optional invoiceNumber. Required
+    categoryId (categories with showOnPaymentForm) + details (sent to Braintree
+    as custom fields purpose / note).
+  - Venmo iOS: isIosButNotSafari() -> "Please use Safari on iOS to use Venmo".
+  - Donations: /make-donation (DonateFullComponent, min $1), /donate-venmo (DonateComponent).
+  - Apple Pay / Google Pay: WalletButtonComponent in libs/angular/braintree-client.
+    Not on /donate-venmo or the older enrollment.
+  - Braintree vault / guest checkout in libs/angular/braintree-client.
+*/}

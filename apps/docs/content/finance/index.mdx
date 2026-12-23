@@ -9,10 +9,7 @@ came in through the portal: class tuition, donations, and Make a Payment
 payments. Each one is tagged with what it was for. You can filter the list, copy
 any part of it into Google Sheets, or download it as a CSV.
 
-<Shot
-    slug="finance-overview"
-    caption="The Finance page for the year to date, with a total for each category."
-/>
+<Shot slug="finance-overview" caption="The Finance page for the year to date, with a total for each category." />
 
 ## Who can see it
 
@@ -52,27 +49,24 @@ You can also narrow the list with:
 
 **Net shown**, next to the buttons, is the total for the rows you can see.
 
-<Clip
-    slug="finance-filter"
-    caption="Click category totals to filter, then search for a family by name."
-/>
+<Clip slug="finance-filter" caption="Click category totals to filter, then search for a family by name." />
 
 ## What the columns mean
 
-| Column               | What it shows                                                                                                             |
-| -------------------- | ------------------------------------------------------------------------------------------------------------------------- |
-| **Date**             | When the payment was made                                                                                                 |
-| **Amount**           | What was charged                                                                                                          |
-| **Refunded**         | Any part of it that was refunded                                                                                          |
-| **Net**              | What Mountain SOL kept: the amount minus refunds                                                                          |
-| **Category**         | What the payment was for (see [Payment categories](/finance/payment-categories))                                          |
-| **Payer**, **Email** | Who paid                                                                                                                  |
-| **Details**          | What the payer wrote, or the student's name for class tuition                                                             |
-| **Method**           | Card, Venmo, Apple Pay or Google Pay                                                                                      |
-| **Source**           | Where it came from: class enrollment, Make a Payment, a donation page, a medic sign-up, or **Braintree only** (see below) |
-| **Status**           | Braintree's status for the payment, such as settled, refunded, or voided                                                  |
-| **Invoice #**        | The invoice number, if the payer entered one                                                                              |
-| **Braintree ID**     | The transaction ID, for looking the payment up in Braintree                                                               |
+| Column | What it shows |
+| --- | --- |
+| **Date** | When the payment was made |
+| **Amount** | What was charged |
+| **Refunded** | Any part of it that was refunded |
+| **Net** | What Mountain SOL kept: the amount minus refunds |
+| **Category** | What the payment was for (see [Payment categories](/finance/payment-categories)) |
+| **Payer**, **Email** | Who paid |
+| **Details** | What the payer wrote, or the student's name for class tuition |
+| **Method** | Card, Venmo, Apple Pay or Google Pay |
+| **Source** | Where it came from: class enrollment, Make a Payment, a donation page, a medic sign-up, or **Braintree only** (see below) |
+| **Status** | Braintree's status for the payment, such as settled, refunded, or voided |
+| **Invoice #** | The invoice number, if the payer entered one |
+| **Braintree ID** | The transaction ID, for looking the payment up in Braintree |
 
 ### Braintree-only rows
 
@@ -91,10 +85,7 @@ A row that is crossed out is a payment where **no money was collected**: it was
 voided, declined, or never reached Braintree. Its Net is $0.00, and it doesn't
 count toward any total. Hover over the row to see why.
 
-<Shot
-    slug="finance-uncollected"
-    caption="A voided payment, crossed out and counted as $0."
-/>
+<Shot slug="finance-uncollected" caption="A voided payment, crossed out and counted as $0." />
 
 > If a red warning says Braintree couldn't be reached, the Refunded,
 > Method and Status columns may be missing, and totals won't subtract refunds.
@@ -116,10 +107,7 @@ value per cell.
 
 A message at the bottom of the screen confirms what was copied.
 
-<Clip
-    slug="finance-copy"
-    caption="Drag to select cells, copy them, copy a single row, then copy every row."
-/>
+<Clip slug="finance-copy" caption="Drag to select cells, copy them, copy a single row, then copy every row." />
 
 ## Download a CSV
 
@@ -139,33 +127,29 @@ category the payer chose.
 
 To put a row back, click its category again and choose **Undo change**.
 
-<Clip
-    slug="finance-recategorize"
-    caption="Change a payment's category, then undo the change."
-/>
+<Clip slug="finance-recategorize" caption="Change a payment's category, then undo the change." />
 
-{/\*
-Doc-maintainer notes (not shown to readers):
-
-- Route /admin/finance, guarded by financeGuard (Role.Finance = users with a
-  `finance_users` doc `{ userId }`; admin does NOT imply it). Lib:
-  libs/angular/admin/finance.
-- Data: getFinanceTransactions reads `payments`, `donations` (legacy Venmo) and
-  `enrollment` in the range (max 400 days), then Braintree statuses/refunds.
-- "Braintree only" rows (#378): sales Braintree created in the range that no
-  payments/donations/enrollment doc references by transactionId (any date).
-  Only money-in statuses; category from customFields.purpose when it's a
-  category id, `charitable_donation` → donation, else Uncategorized. Row id
-  `braintree/<transactionId>`, so overrides work the same way.
-  Payer name/email fall back to the Braintree customer when the record has none.
-- Uncollected (strike-through, $0): voided, failed, gateway_rejected,
-  processor_declined, settlement_declined, authorization_expired, or
-  not_in_braintree — UNCOLLECTED_STATUSES / netAmount in
-  libs/ts/firebase/api-types/src/lib/finance.types.ts.
-- Category edits: setTransactionCategory writes `finance_overrides`;
-  categoryId '' clears the override (Undo). Braintree's `purpose` custom field
-  is not changed.
-- Clips/screenshots were recorded with Playwright against local emulators in
-  Braintree sandbox mode (BRAINTREE_SANDBOX_IN_EMULATOR=true) with fictional
-  demo payments; <Clip> plays public/clips/<slug>.mp4 with <slug>.jpg poster.
-  \*/}
+{/*
+  Doc-maintainer notes (not shown to readers):
+  - Route /admin/finance, guarded by financeGuard (Role.Finance = users with a
+    `finance_users` doc `{ userId }`; admin does NOT imply it). Lib:
+    libs/angular/admin/finance.
+  - Data: getFinanceTransactions reads `payments`, `donations` (legacy Venmo) and
+    `enrollment` in the range (max 400 days), then Braintree statuses/refunds.
+  - "Braintree only" rows (#378): sales Braintree created in the range that no
+    payments/donations/enrollment doc references by transactionId (any date).
+    Only money-in statuses; category from customFields.purpose when it's a
+    category id, `charitable_donation` → donation, else Uncategorized. Row id
+    `braintree/<transactionId>`, so overrides work the same way.
+    Payer name/email fall back to the Braintree customer when the record has none.
+  - Uncollected (strike-through, $0): voided, failed, gateway_rejected,
+    processor_declined, settlement_declined, authorization_expired, or
+    not_in_braintree — UNCOLLECTED_STATUSES / netAmount in
+    libs/ts/firebase/api-types/src/lib/finance.types.ts.
+  - Category edits: setTransactionCategory writes `finance_overrides`;
+    categoryId '' clears the override (Undo). Braintree's `purpose` custom field
+    is not changed.
+  - Clips/screenshots were recorded with Playwright against local emulators in
+    Braintree sandbox mode (BRAINTREE_SANDBOX_IN_EMULATOR=true) with fictional
+    demo payments; <Clip> plays public/clips/<slug>.mp4 with <slug>.jpg poster.
+*/}

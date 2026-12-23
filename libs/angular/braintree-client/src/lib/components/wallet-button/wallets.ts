@@ -182,6 +182,8 @@ async function findGooglePay(
                 throw error;
             }
             const { nonce, type } = await googlePay.parseResponse(approved);
+            // Google's sheet has closed by now, so there's no result to show in
+            // it, as there is in Apple's. The page says how it went.
             await charge({ nonce, deviceData, type }, total);
         },
     };
