@@ -72,9 +72,10 @@ describe('HeaderComponent', () => {
         fixture.detectChanges();
     }
 
+    /** A button for the drawer, or on phones a link to the staff pages. */
     const adminMenuButton = () =>
         fixture.nativeElement.querySelector(
-            'button[aria-label="Toggle admin menu"]'
+            'button[aria-label="Toggle admin menu"], a.staff'
         );
     const adminDrawer = () =>
         fixture.nativeElement.querySelector('sol-admin-drawer-nav');

@@ -15,6 +15,7 @@ import {
     SemesterClassGroup,
 } from '@sol/classes/domain';
 import { FirebaseFunctionsService } from '@sol/firebase/functions-api';
+import type { CheckDue } from '@sol/ts/firebase/api-types';
 import { map, Observable, of, switchMap, timer } from 'rxjs';
 import {
     allClasses,
@@ -38,11 +39,13 @@ export interface BasketCosts {
     originalTotal: number;
 }
 
-/** What was just paid for, to show once. */
+/** What they just enrolled in, to show once. */
 export interface Enrolled {
     total: number;
     email: string;
     children: Array<{ firstName: string; classes: Array<SemesterClass> }>;
+    /** Still to be paid, by check. */
+    check?: CheckDue;
 }
 
 /** State shared by every step of the new enrollment. Provided on its route. */

@@ -58,6 +58,9 @@ async function getClassRosterStudents(
                 lastName: student.last_name,
                 age: ageFromBirthDate(student.birth_date),
                 guardians: (student.guardians ?? []).map(contactToDto),
+                emergencyContacts: (student.emergency_contacts ?? []).map(
+                    contactToDto
+                ),
                 authorizedPickUp: (
                     student.authorized_pick_up_contacts ?? []
                 ).map(contactToDto),
@@ -80,11 +83,10 @@ async function getClassRosterStudents(
 
 export const classRoster = Functions.endpoint
     .restrictedToRoles(Role.Admin)
-    .handle<
-        unknown,
-        { classId: string; semesterId: string }
-    >(async (request, response) => {
-        const { classId, semesterId } = request.query;
-        const students = await getClassRosterStudents(classId, semesterId);
-        response.send({ students });
-    });
+    .handle<unknown, { classId: string; semesterId: string }>(
+        async (request, response) => {
+            const { classId, semesterId } = request.query;
+            const students = await getClassRosterStudents(classId, semesterId);
+            response.send({ students });
+        }
+    );
