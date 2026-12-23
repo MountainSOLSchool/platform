@@ -5,7 +5,11 @@ import {
 } from '@sol/firebase/enrollment-functions/shared';
 import { SemesterClass, SemesterClassGroup } from '@sol/classes/domain';
 import { DatabaseUtility } from '@sol/firebase/database';
-import { ClassDbo, SemesterClassGroupDbo } from '@sol/classes/repository';
+import {
+    ClassDbo,
+    SemesterClassGroupDbo,
+    takesNobodyElse,
+} from '@sol/classes/repository';
 import { DocumentReference, Timestamp } from 'firebase-admin/firestore';
 
 interface InstructorDbo {
@@ -154,7 +158,7 @@ async function transformClass(
         weekday: classDbo.weekday,
         thumbnailUrl: classDbo.thumbnailUrl,
         studentIds: (classDbo.students || []).map(extractIdFromReference),
-        pausedForEnrollment: classDbo.paused_for_enrollment || false,
+        pausedForEnrollment: takesNobodyElse(classDbo),
         semesterId: semesterId,
         forInformationOnly: classDbo.for_information_only || false,
         unitIds: (classDbo.units || []).map(extractIdFromReference),
@@ -385,10 +389,7 @@ export async function _getCategorizedClassesOptimizedBatched(
                 studentIds: (classDbo.students || []).map(
                     extractIdFromReference
                 ),
-                pausedForEnrollment: classDbo.max_student_size
-                    ? (classDbo.students ?? []).length >=
-                      classDbo.max_student_size
-                    : classDbo.paused_for_enrollment || false,
+                pausedForEnrollment: takesNobodyElse(classDbo),
                 semesterId: semesterId,
                 forInformationOnly: classDbo.for_information_only || false,
                 unitIds: (classDbo.units || []).map(extractIdFromReference),
