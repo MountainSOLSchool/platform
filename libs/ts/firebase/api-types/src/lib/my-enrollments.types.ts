@@ -30,7 +30,7 @@ export interface EnrolledClass {
     hasMoreExtras: boolean;
 }
 
-/** One charge, for every child enrolled at once. */
+/** One charge or check, for every child enrolled at once. */
 export interface FamilyPayment {
     id: string;
     paidAtMs: number;
@@ -39,6 +39,8 @@ export interface FamilyPayment {
     /** What discounts took off. */
     saved: number;
     refunded: number;
+    /** Paid by check. Until there's a `receivedOn`, `total` is still owed. */
+    check?: { dueOn: string; receivedOn?: string };
     children: Array<{
         name: string;
         classTitles: Array<string>;

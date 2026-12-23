@@ -15,6 +15,7 @@ import { PaymentCollectorComponent } from '@sol/payments/braintree-client';
 import type {
     CheckoutRequest,
     CheckoutResponse,
+    PriceCheckoutResponse,
 } from '@sol/ts/firebase/api-types';
 import { of } from 'rxjs';
 import { FamilyStore } from '../details/family.store';
@@ -66,6 +67,7 @@ const resource = <T>(value: T) => ({
 describe('PayComponent', () => {
     let answers: Array<CheckoutResponse>;
     let sent: Array<CheckoutRequest>;
+    let check: PriceCheckoutResponse['check'];
     const finish = jest.fn();
 
     const setUp = async () => {
@@ -88,6 +90,7 @@ describe('PayComponent', () => {
                             }
                             return of({
                                 total: 100,
+                                check,
                                 children: [
                                     {
                                         total: 100,
@@ -143,6 +146,7 @@ describe('PayComponent', () => {
             .spyOn(TestBed.inject(Router), 'navigate')
             .mockResolvedValue(true);
         await fixture.whenStable();
+        fixture.detectChanges();
         const page: HTMLElement = fixture.nativeElement;
         const tap = (text: string) => {
             fixture.detectChanges();
@@ -167,6 +171,7 @@ describe('PayComponent', () => {
         window.scrollTo = jest.fn();
         finish.mockClear();
         sent = [];
+        check = undefined;
         answers = [{ enrolled: { total: 100, email: 'robin@test.com' } }];
     });
 
@@ -199,6 +204,24 @@ describe('PayComponent', () => {
         expect(sent).toEqual([
             expect.objectContaining({ paymentMethod: CARD }),
         ]);
+        expect(finish).toHaveBeenCalled();
+    });
+
+    it('sends no card, and says so, when they pay by check', async () => {
+        check = {
+            code: 'MAILIT',
+            payTo: 'Sample School',
+            mailTo: 'PO Box 1',
+            dueOn: '2027-01-05',
+        };
+        const { page, click } = await setUp();
+        expect(page.querySelector('sol-payment-collector')).toBeNull();
+        expect(page.textContent).toContain('Tuesday, January 5');
+        await click('Enroll and send a check');
+        expect(sent).toEqual([
+            expect.objectContaining({ expectedTotal: 100, isByCheck: true }),
+        ]);
+        expect(sent[0]).not.toHaveProperty('paymentMethod');
         expect(finish).toHaveBeenCalled();
     });
 
