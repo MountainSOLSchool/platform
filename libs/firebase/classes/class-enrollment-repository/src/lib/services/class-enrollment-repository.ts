@@ -244,6 +244,21 @@ export class ClassEnrollmentRepository {
         return results;
     }
 
+    /** Cancelled ones too. Unpaid attempts aren't enrollments. */
+    static async getAllOfUser(
+        userId: string
+    ): Promise<Array<ClassEnrollmentDbo & { id: string }>> {
+        const { docs } = await this.database
+            .collection('enrollment')
+            .where('userId', '==', userId)
+            .where('status', 'in', ['enrolled', 'revoked'])
+            .get();
+        return docs.map((doc) => ({
+            ...(doc.data() as ClassEnrollmentDbo),
+            id: doc.id,
+        }));
+    }
+
     static async getCompletedEnrollmentsOfUser(
         userId: string
     ): Promise<Array<SemesterEnrollment>> {

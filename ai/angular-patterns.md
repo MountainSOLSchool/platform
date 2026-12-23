@@ -498,6 +498,10 @@ Built next to the older flow, and takes over from it when switched on (epic #399
 - **Sizes are in px** because the app's root font size is 14px. Text fields need at least 16px or iPhones zoom in. Shared colors and Material sizes are set once on the shell: `shell/enroll-shell.component.css`
 - **Browser tests** use `NewEnrollmentPage` and run at 320, 390 and 1280px: `apps/enrollment-portal-e2e/src/e2e/new-enrollment-classes.spec.ts`
 
+### Account Pages (`/account`)
+
+`AccountShellComponent` holds the tabs and Material sizes; pages share `account.css` (`libs/angular/account/src/lib/`). Enrollments shows what each child is in first, then one payment per checkout. `getMyEnrollments` works all of that out on the server (`describe-enrollments.ts`), cancelled enrollments included, so the page never pieces records together. Class wording such as "Tuesdays" and "Mar 2 to May 11" comes from `describe-class.ts` in `@sol/classes/domain`, shared with the new enrollment.
+
 ## Component Communication
 
 ### Payment Collector Pattern
