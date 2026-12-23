@@ -10,7 +10,6 @@ import {
     inject,
     provideAppInitializer,
     provideBrowserGlobalErrorListeners,
-    provideZoneChangeDetection,
 } from '@angular/core';
 import { bootstrapApplication, BrowserModule } from '@angular/platform-browser';
 import { provideAnimations } from '@angular/platform-browser/animations';
@@ -50,7 +49,6 @@ const getPortalApp = () => {
 
 bootstrapApplication(AppComponent, {
     providers: [
-        provideZoneChangeDetection(),
         importProvidersFrom(BrowserModule),
         provideAnimations(),
         ...environment.devProviders,

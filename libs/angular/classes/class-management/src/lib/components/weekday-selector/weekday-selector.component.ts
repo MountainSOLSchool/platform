@@ -73,7 +73,7 @@ const DAY_ORDER = ['Su', 'M', 'Tu', 'W', 'Th', 'F', 'Sa'];
             }
         </div>
     `,
-    changeDetection: ChangeDetectionStrategy.Eager,
+    changeDetection: ChangeDetectionStrategy.OnPush,
     styles: [
         `
             .weekday-section {

@@ -224,7 +224,7 @@ let nextId = 0;
             }
         </div>
     `,
-    changeDetection: ChangeDetectionStrategy.Eager,
+    changeDetection: ChangeDetectionStrategy.OnPush,
     styles: [
         `
             .page-container {

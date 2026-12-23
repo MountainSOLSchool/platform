@@ -62,7 +62,7 @@ export interface TimeRange {
             }
         </div>
     `,
-    changeDetection: ChangeDetectionStrategy.Eager,
+    changeDetection: ChangeDetectionStrategy.OnPush,
     styles: [
         `
             .time-section {

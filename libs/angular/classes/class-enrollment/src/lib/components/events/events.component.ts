@@ -16,7 +16,7 @@ import { FormsModule } from '@angular/forms';
 import 'add-to-calendar-button';
 
 @Component({
-    changeDetection: ChangeDetectionStrategy.Eager,
+    changeDetection: ChangeDetectionStrategy.OnPush,
     imports: [
         NgStyle,
         MatCheckboxModule,

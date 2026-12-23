@@ -234,7 +234,7 @@ import { rxMethod } from '@ngrx/signals/rxjs-interop';
                     mat-raised-button
                     color="primary"
                     (click)="save()"
-                    [disabled]="saving() || loading() || !activeSemesterId"
+                    [disabled]="saving() || loading() || !activeSemesterId()"
                 >
                     <mat-spinner
                         diameter="20"
@@ -245,7 +245,7 @@ import { rxMethod } from '@ngrx/signals/rxjs-interop';
             </div>
         </div>
     `,
-    changeDetection: ChangeDetectionStrategy.Eager,
+    changeDetection: ChangeDetectionStrategy.OnPush,
     styles: [
         `
             .dialog-container {
@@ -386,7 +386,7 @@ export class ActiveSemesterDialogComponent {
     readonly archivingId = signal<string | null>(null);
     readonly saving = signal(false);
 
-    activeSemesterId = '';
+    readonly activeSemesterId = signal('');
     readonly otherSemesterIds = signal<string[]>([]);
 
     // rxResource for loading config data
@@ -409,7 +409,7 @@ export class ActiveSemesterDialogComponent {
         const data = this.configData();
         if (!data) return [];
         return data.semesters
-            .filter((s) => s.id !== this.activeSemesterId)
+            .filter((s) => s.id !== this.activeSemesterId())
             .filter((s) => !s.archived);
     });
 
@@ -507,7 +507,7 @@ export class ActiveSemesterDialogComponent {
         effect(() => {
             const data = this.configData();
             if (data) {
-                this.activeSemesterId = data.activeSemesterId;
+                this.activeSemesterId.set(data.activeSemesterId);
                 this.otherSemesterIds.set([...data.otherEnrollableSemesterIds]);
             }
         });
@@ -537,14 +537,15 @@ export class ActiveSemesterDialogComponent {
     }
 
     save() {
-        if (!this.activeSemesterId) return;
+        const activeSemesterId = this.activeSemesterId();
+        if (!activeSemesterId) return;
 
         const filteredOtherIds = this.otherSemesterIds().filter(
-            (id) => id !== this.activeSemesterId
+            (id) => id !== activeSemesterId
         );
 
         this.#performSave({
-            activeSemesterId: this.activeSemesterId,
+            activeSemesterId,
             otherEnrollableSemesterIds: filteredOtherIds,
         });
     }

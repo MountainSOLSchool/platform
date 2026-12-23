@@ -211,7 +211,7 @@ const DISCOUNT_TYPE_LABELS: Record<string, string> = {
             }
         </div>
     `,
-    changeDetection: ChangeDetectionStrategy.Eager,
+    changeDetection: ChangeDetectionStrategy.OnPush,
     styles: [
         `
             .page-container {

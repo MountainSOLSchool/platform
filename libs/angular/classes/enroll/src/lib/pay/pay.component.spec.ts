@@ -153,7 +153,11 @@ describe('PayComponent', () => {
         };
         const click = async (text: string) => {
             tap(text);
-            await fixture.whenStable();
+            // Paying is a promise, which Angular doesn't wait for.
+            do {
+                await new Promise((done) => setTimeout(done, 5));
+                await fixture.whenStable();
+            } while (page.textContent?.includes('Working on it'));
             fixture.detectChanges();
         };
         return { page, tap, click, navigate };

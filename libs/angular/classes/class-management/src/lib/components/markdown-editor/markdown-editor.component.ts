@@ -122,7 +122,7 @@ import { MarkdownModule } from 'ngx-markdown';
             </div>
         </div>
     `,
-    changeDetection: ChangeDetectionStrategy.Eager,
+    changeDetection: ChangeDetectionStrategy.OnPush,
     styles: [
         `
             .markdown-editor {
