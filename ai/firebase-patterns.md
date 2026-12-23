@@ -325,6 +325,8 @@ Emails are sent by writing to the `mail` collection. The `PaymentHandler` does t
 - `message.html` - HTML version
 - `message.text` - Plain text version
 
+**Limiting how often someone can send one**: number the documents per person and day and use `create()`, so the emails are their own counter. See `emailStaff` in `libs/firebase/enrollment-functions/send-enrollment-comment/src/lib/send-enrollment-comment.ts`.
+
 ### Email Strategy Pattern
 
 Email content is generated using the **Strategy Pattern** for flexibility.

@@ -2,6 +2,11 @@ export type RevokeEnrollmentRequest = {
     enrollmentId: string;
     classIdsToRevoke?: string[];
     refundAmount?: number;
+    /**
+     * The account stops seeing the child, whatever else it enrolled them in.
+     * Only when the whole enrollment is cancelled.
+     */
+    removesAccess?: boolean;
 };
 
 export type RevokeEnrollmentResponse =
