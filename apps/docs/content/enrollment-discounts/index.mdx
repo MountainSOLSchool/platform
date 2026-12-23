@@ -20,6 +20,7 @@ Each row is one enrollment:
 | **Date** | When they enrolled |
 | **Classes** | The classes in the enrollment |
 | **Final Cost** | Total paid after any discounts |
+| **Paid With** | Other children the same payment was for. Only shown when there are any. |
 | **Status** | **Enrolled**, or **Revoked** (shown in red) |
 | **Discount columns** | If discounts were applied, each one's name and amount |
 
@@ -53,10 +54,16 @@ In the **Revoke Enrollment** dialog:
 
 ### If a refund fails
 
-If something goes wrong, a red banner appears warning that **the refund may not
-have gone through** — don't simply retry, because you could double-refund. Verify
-the payment status first; if you're unsure, contact **david@mountainsol.org**
-before trying again. Dismiss the banner with **Dismiss**.
+A red message at the top says what happened:
+
+| The message says | What to do |
+| --- | --- |
+| **It's too soon to refund** | Nothing was refunded. Part of a payment can only be refunded about two days after it was made. Try again then. |
+| **Braintree didn't accept the refund** | Nothing was refunded. The message gives the reason. If it isn't clear, contact **david@mountainsol.org**. |
+| **Someone is already revoking this enrollment** | Reload the page in a minute to see the result. |
+| **Revocation failed. The refund may not have been processed** | We can't tell if it went through, so don't simply retry: you could refund twice. Contact **david@mountainsol.org** first. |
+
+Close it with **Dismiss**.
 
 {/*
   Doc-maintainer notes (not shown to readers):
