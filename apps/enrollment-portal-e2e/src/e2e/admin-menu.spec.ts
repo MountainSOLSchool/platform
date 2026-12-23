@@ -15,16 +15,16 @@ test.describe('Header admin menu', () => {
         );
         await page.goto('/admin');
 
-        const adminMenu = page.getByRole('button', {
-            name: 'Toggle admin menu',
+        const adminMenu = page.getByRole('link', {
+            name: 'Student Info Sheets',
         });
-        await expect(adminMenu).toBeVisible();
+        await expect(adminMenu.first()).toBeVisible();
 
         await page.getByRole('button', { name: 'User menu' }).click();
         await page.getByRole('menuitem', { name: 'Sign Out' }).click();
 
         await expect(page).toHaveURL(/\/user\/login$/);
-        await expect(adminMenu).toBeHidden();
+        await expect(adminMenu).toHaveCount(0);
         await expect(page.getByRole('link', { name: 'Sign In' })).toBeVisible();
     });
 });

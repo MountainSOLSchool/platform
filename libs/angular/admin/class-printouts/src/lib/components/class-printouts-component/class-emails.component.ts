@@ -9,7 +9,7 @@ import { SolToastService } from '@sol/angular/toast';
     imports: [MatButtonModule, MatIconModule],
     changeDetection: ChangeDetectionStrategy.Eager,
     template: `
-        <div class="min-w-[400px]">
+        <div style="min-width: min(400px, 80vw)">
             <div class="mt-2">
                 <button mat-flat-button color="primary" (click)="copyEmails()">
                     <mat-icon>content_copy</mat-icon>

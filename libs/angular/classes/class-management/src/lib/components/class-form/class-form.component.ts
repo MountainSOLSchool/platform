@@ -831,7 +831,10 @@ const WEEKDAY_OPTIONS = [
                                         type="submit"
                                         [disabled]="
                                             !canSubmit() ||
-                                            formState().status === 'submitting'
+                                            formState().status ===
+                                                'submitting' ||
+                                            imageUploadState().status ===
+                                                'preparing'
                                         "
                                     >
                                         <mat-spinner

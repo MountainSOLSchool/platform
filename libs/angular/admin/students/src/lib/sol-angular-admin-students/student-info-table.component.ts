@@ -55,7 +55,7 @@ export class StudentInfoTableComponent implements OnInit {
                     container: DialogContainerComponent,
                     data: {
                         studentId: student.id,
-                        studentName: `${student.firstName} ${student.lastName}`,
+                        title: `${student.firstName} ${student.lastName}`,
                         fullscreen: true,
                     },
                 });
