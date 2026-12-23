@@ -1,6 +1,6 @@
 import { test, expect } from '@playwright/test';
 import { NewEnrollmentPage } from '../support/new-enrollment-page';
-import { SEED } from '../support/seed';
+import { SEED, seedClass } from '../support/seed';
 
 const [morning, afternoon] = SEED.bundleClassNames;
 
@@ -118,6 +118,51 @@ test.describe('New enrollment: picking classes', () => {
         await page.goBack();
         await expect(page).toHaveURL(/\/enroll\/classes$/);
         await enroll.expectTotal('$140');
+    });
+
+    test.describe('photos', () => {
+        const PHOTO = { id: 'e2e-photo', name: 'E2E Photo Class' };
+        const URL = 'https://photos.e2e.test/creek.svg';
+
+        test.beforeAll(() =>
+            seedClass(PHOTO.id, { name: PHOTO.name, thumbnailUrl: URL })
+        );
+        test.afterAll(() =>
+            seedClass(PHOTO.id, { name: PHOTO.name, live: false })
+        );
+
+        test('are on the card before anything is opened', async ({ page }) => {
+            await page.route(URL, (route) =>
+                route.fulfill({
+                    contentType: 'image/svg+xml',
+                    body: '<svg xmlns="http://www.w3.org/2000/svg" width="1200" height="400"/>',
+                })
+            );
+            const enroll = new NewEnrollmentPage(page);
+            await enroll.goto();
+            const card = enroll.card(PHOTO.name);
+            await card.scrollIntoViewIfNeeded();
+            await expect(card.locator('img')).toBeVisible();
+            const widths = await card.evaluate((element) => [
+                element.clientWidth,
+                element.querySelector('img')!.clientWidth,
+            ]);
+            expect(widths[1]).toBe(widths[0]);
+            await expect(enroll.card(SEED.paidClassName)).toBeVisible();
+            await expect(
+                enroll.card(SEED.paidClassName).locator('img')
+            ).toHaveCount(0);
+        });
+
+        test('that fail to load leave a plain card', async ({ page }) => {
+            await page.route(URL, (route) => route.abort());
+            const enroll = new NewEnrollmentPage(page);
+            await enroll.goto();
+            const card = enroll.card(PHOTO.name);
+            await card.scrollIntoViewIfNeeded();
+            await expect(card.locator('img')).toHaveCount(0);
+            await enroll.add(PHOTO.name);
+        });
     });
 
     test('offers another try when classes fail to load', async ({ page }) => {
