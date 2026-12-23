@@ -95,6 +95,11 @@ import { CheckInstructionsComponent } from './check-instructions.component';
             max-width: 800px;
             margin: 2rem auto;
             padding: 0 1rem;
+            /* Big enough to tap, on every button in the page. */
+            --mat-button-filled-container-height: 44px;
+            --mat-button-outlined-container-height: 44px;
+            --mat-button-text-container-height: 44px;
+            --mat-button-toggle-height: 44px;
         }
         sol-check-card,
         sol-check-instructions {

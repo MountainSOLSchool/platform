@@ -81,7 +81,7 @@ const REFUSALS = {
                 </ul>
                 <p class="small">
                     Enrolled {{ check().enrolledAt | date }}.
-                    <a [href]="'mailto:' + check().email">{{
+                    <a class="email" [href]="'mailto:' + check().email">{{
                         check().email
                     }}</a>
                     @if (check().remindedAt; as remindedAt) {
@@ -235,12 +235,18 @@ const REFUSALS = {
             color: var(--sol-on-surface-variant);
             overflow-wrap: anywhere;
         }
+        .email {
+            display: inline-block;
+            align-content: center;
+            min-height: 44px;
+        }
         mat-form-field {
+            max-width: 100%;
             margin-right: 0.75rem;
         }
         button,
         a[mat-button] {
-            margin-right: 0.5rem;
+            margin: 0 0.5rem 0.5rem 0;
         }
     `,
 })

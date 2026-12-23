@@ -328,23 +328,43 @@ test.describe('New enrollment: review and pay', () => {
         await expect(payment).not.toContainText('Paid by check');
 
         const office = await browser.newContext({
-            viewport: { width: 390, height: 844 },
+            viewport: { width: 320, height: 700 },
         });
         const staff = await office.newPage();
         await new EnrollmentPage(staff).loginStandalone(
             E2E_USERS.admin.email,
             E2E_USERS.admin.password
         );
-        await staff.goto('/admin/checks');
+        await staff.goto('/admin');
+        await staff
+            .getByRole('navigation', { name: 'Staff' })
+            .getByRole('button', { name: 'Menu' })
+            .click();
+        await staff
+            .getByRole('link', { name: 'Checks', exact: true })
+            .last()
+            .click();
+        await expect(staff).toHaveURL(/\/admin\/checks$/);
         const card = staff
             .getByRole('group', { name: /^Check from / })
             .filter({ hasText: 'Juniper Alder' });
         await expect(card).toContainText('$200.00');
         await expect(card).toContainText(`Wren Alder: ${LAND.name}`);
-        const wide = await staff.evaluate(
-            () => document.documentElement.scrollWidth - window.innerWidth
-        );
-        expect(wide).toBeLessThanOrEqual(0);
+        const problems = await staff.evaluate(() => [
+            ...(document.documentElement.scrollWidth > window.innerWidth
+                ? ['scrolls sideways']
+                : []),
+            ...[
+                ...document.querySelectorAll<HTMLElement>(
+                    'sol-checks :is(a, button)'
+                ),
+            ]
+                .filter(
+                    (element) => element.getBoundingClientRect().height < 43.5
+                )
+                .map((element) => `too small: ${element.textContent?.trim()}`),
+        ]);
+        expect(problems).toEqual([]);
 
         await card.getByRole('button', { name: 'Send reminder' }).click();
         await card.getByRole('button', { name: 'Yes, send it' }).click();
