@@ -10,9 +10,15 @@ export const sendCheckReminder = Functions.endpoint
     .restrictedToRoles(Role.Admin)
     .handle<CheckRequest>(async (request, response) => {
         const checkoutId = readCheckoutId(request.body.data?.checkoutId);
+        if (!checkoutId) {
+            response.status(400).send({ error: 'checkoutId is required' });
+            return;
+        }
         const instructions = await CheckRepository.getInstructions();
-        if (!checkoutId || !instructions) {
-            response.status(400).send();
+        if (!instructions) {
+            response
+                .status(400)
+                .send({ error: 'Write where to send checks first' });
             return;
         }
         const [first] = await CheckRepository.getByCheckout(checkoutId);

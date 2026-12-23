@@ -25,14 +25,14 @@ export class CheckRepository {
         const { docs } = await this.enrollments
             .where('check.dueOn', '>', '')
             .get();
-        return docs.map(read);
+        return readChecks(docs);
     }
 
     static async getByCheckout(
         checkoutId: string
     ): Promise<Array<CheckEnrollment>> {
         const { docs } = await this.ofCheckout(checkoutId).get();
-        return docs.map(read).filter(({ check }) => check);
+        return readChecks(docs);
     }
 
     static async receive(
@@ -148,7 +148,7 @@ export class CheckRepository {
         return await this.database.runTransaction(async (transaction) => {
             const { docs } = await transaction.get(this.ofCheckout(checkoutId));
             return decide(
-                docs.map(read).filter(({ check }) => check),
+                readChecks(docs),
                 (id, change) =>
                     transaction.update(this.enrollments.doc(id), change),
                 transaction
@@ -171,8 +171,16 @@ export class CheckRepository {
 
 const INSTRUCTIONS = 'config/checkInstructions';
 
-const read = (doc: QueryDocumentSnapshot) =>
-    ({ ...doc.data(), id: doc.id }) as CheckEnrollment;
+/** Leaves out any that weren't paid by check. */
+const readChecks = (
+    docs: Array<QueryDocumentSnapshot>
+): Array<CheckEnrollment> =>
+    docs
+        .map((doc) => ({ ...(doc.data() as ClassEnrollmentDbo), id: doc.id }))
+        .filter(
+            (enrollment): enrollment is CheckEnrollment =>
+                !!enrollment.check && !!enrollment.checkoutId
+        );
 
 export const isOwed = ({
     status,
