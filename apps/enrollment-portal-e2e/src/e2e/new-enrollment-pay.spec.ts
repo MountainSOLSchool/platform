@@ -1,5 +1,10 @@
 import { test, expect, Page } from '@playwright/test';
-import { getFirestoreDoc, listFirestoreCollection } from '../support/emulator';
+import {
+    getFirestoreDoc,
+    listFirestoreCollection,
+    setFirestoreDoc,
+} from '../support/emulator';
+import { EnrollmentPage } from '../support/enrollment-page';
 import { NewEnrollmentPage } from '../support/new-enrollment-page';
 import {
     answerEverything,
@@ -8,6 +13,7 @@ import {
     seedClass,
     seedSiblings,
 } from '../support/seed';
+import { E2E_USERS } from '../support/test-users';
 
 const PASSWORD = 'E2eTester!1';
 const CREEK = { id: 'e2e-pay-creek', name: 'E2E Creek Walk' };
@@ -269,6 +275,86 @@ test.describe('New enrollment: review and pay', () => {
             'Choose how to pay'
         );
         expect(await enrollmentsOf(uid)).toEqual([]);
+    });
+
+    test('a family with the code pays by check, and staff see it arrive', async ({
+        page,
+        browser,
+    }) => {
+        await setFirestoreDoc('discounts', 'e2e-by-check', {
+            code: 'E2EMAILIT',
+            type: 'pay-by-check',
+            active: true,
+        });
+        await setFirestoreDoc('config', 'checkInstructions', {
+            payTo: 'Sample School',
+            mailTo: 'PO Box 1\nSampletown, WV 00000',
+        });
+        const { uid, enroll } = await goToPay(page, [LAND.name]);
+        await expect(
+            page.getByRole('button', { name: 'Pay $200' })
+        ).toBeVisible();
+        await expect(page.getByText(/check for|by check/i)).toHaveCount(0);
+
+        await page
+            .getByRole('button', { name: 'I have a discount code' })
+            .click();
+        await page.getByLabel('Discount code').fill('e2emailit');
+        await page.getByRole('button', { name: 'Apply' }).click();
+        await expect(page.getByText('You can pay by check')).toBeVisible();
+        const byCheck = page.getByRole('region', { name: 'Pay by check' });
+        await expect(byCheck).toContainText('Send one check for $200 by');
+        await expect(byCheck).toContainText('Sampletown, WV 00000');
+        await enroll.expectFits('Review and pay');
+        await page
+            .getByRole('button', { name: 'Enroll and send a check' })
+            .click();
+
+        await enroll.expectScreen('Juniper and Wren are in!');
+        await expect(
+            page.getByRole('region', { name: 'Now send your check' })
+        ).toContainText('Sample School');
+        await enroll.expectFits('Done');
+        expect(await enrollmentsOf(uid)).toEqual([
+            expect.objectContaining({ finalCost: 100, transactionId: '' }),
+            expect.objectContaining({ finalCost: 100, transactionId: '' }),
+        ]);
+
+        const office = await browser.newContext({
+            viewport: { width: 390, height: 844 },
+        });
+        const staff = await office.newPage();
+        await new EnrollmentPage(staff).loginStandalone(
+            E2E_USERS.admin.email,
+            E2E_USERS.admin.password
+        );
+        await staff.goto('/admin/checks');
+        const card = staff
+            .getByRole('group', { name: /^Check from / })
+            .filter({ hasText: 'Juniper Alder' });
+        await expect(card).toContainText('$200.00');
+        await expect(card).toContainText(`Wren Alder: ${LAND.name}`);
+        const wide = await staff.evaluate(
+            () => document.documentElement.scrollWidth - window.innerWidth
+        );
+        expect(wide).toBeLessThanOrEqual(0);
+
+        await card.getByRole('button', { name: 'Send reminder' }).click();
+        await card.getByRole('button', { name: 'Yes, send it' }).click();
+        await expect(card).toContainText('Last reminder sent');
+
+        await card.getByRole('button', { name: 'Mark received' }).click();
+        await card.getByLabel('Check number').fill('1042');
+        await card
+            .getByRole('button', { name: 'Save $200.00 as received' })
+            .click();
+        await expect(card).toHaveCount(0);
+        await staff.getByRole('radio', { name: /^Received/ }).click();
+        await expect(card).toContainText('check 1042');
+        await expect(card).toContainText(
+            `Recorded by ${E2E_USERS.admin.email}`
+        );
+        await office.close();
     });
 
     test('brothers and sisters in one class reach the discount together', async ({

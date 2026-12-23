@@ -6,6 +6,12 @@ import { SemesterEnrollment } from '@sol/classes/domain';
 /** Longer than a refund can take, in case one stopped halfway. */
 const REFUND_TAKES_MS = 2 * 60 * 1000;
 
+export const isRefundUnderWay = ({
+    refundStartedAt,
+}: Pick<ClassEnrollmentDbo, 'refundStartedAt'>): boolean =>
+    !!refundStartedAt &&
+    Date.now() - Date.parse(refundStartedAt) < REFUND_TAKES_MS;
+
 export class ClassEnrollmentRepository {
     static async create(enrollment: ClassEnrollmentDbo): Promise<string> {
         const { id } = await this.database
@@ -75,10 +81,12 @@ export class ClassEnrollmentRepository {
             const { status, refundStartedAt } = ((
                 await transaction.get(ref)
             ).data() ?? {}) as Partial<ClassEnrollmentDbo>;
-            const isUnderWay =
-                !!refundStartedAt &&
-                Date.now() - Date.parse(refundStartedAt) < REFUND_TAKES_MS;
-            if (status !== 'enrolled' || isUnderWay) return false;
+            if (
+                status !== 'enrolled' ||
+                isRefundUnderWay({ refundStartedAt })
+            ) {
+                return false;
+            }
             transaction.update(ref, {
                 refundStartedAt: new Date().toISOString(),
             });
@@ -125,7 +133,7 @@ export class ClassEnrollmentRepository {
 
     static async revokeClasses(
         enrollmentId: string,
-        { finalCost, paidAmount = finalCost }: ClassEnrollmentDbo,
+        { finalCost, paidAmount = finalCost, check }: ClassEnrollmentDbo,
         refundedAmount: number,
         remaining: Pick<ClassEnrollmentDbo, 'additionalOptionIdsByClassId'> & {
             classes: Array<{ id: string; semesterId: string }>;
@@ -137,8 +145,11 @@ export class ClassEnrollmentRepository {
             .update({
                 ...remaining,
                 finalCost: Math.round((finalCost - refundedAmount) * 100) / 100,
-                paidAmount,
-                refundedAmount: FieldValue.increment(refundedAmount),
+                // Before a check arrives they only owe less.
+                ...(!isUnpaid(check) && {
+                    paidAmount,
+                    refundedAmount: FieldValue.increment(refundedAmount),
+                }),
                 refundStartedAt: FieldValue.delete(),
             });
     }
@@ -185,6 +196,7 @@ export class ClassEnrollmentRepository {
                     classIds: dbo.classIds,
                     classes: dbo.classes,
                     transactionId: dbo.transactionId,
+                    ...checkOf(dbo as ClassEnrollmentDbo),
                     checkoutId: dbo.checkoutId,
                     timestamp: dbo.timestamp,
                     discounts: dbo.discounts,
@@ -229,6 +241,7 @@ export class ClassEnrollmentRepository {
                     classIds: dbo.classIds,
                     classes: dbo.classes,
                     transactionId: dbo.transactionId,
+                    ...checkOf(dbo as ClassEnrollmentDbo),
                     timestamp: dbo.timestamp,
                     discounts: dbo.discounts,
                     enrollmentType: dbo.enrollmentType,
@@ -262,6 +275,7 @@ export class ClassEnrollmentRepository {
                     classIds: dbo.classIds,
                     classes: dbo.classes,
                     transactionId: dbo.transactionId,
+                    ...checkOf(dbo as ClassEnrollmentDbo),
                     timestamp: dbo.timestamp,
                     discounts: dbo.discounts,
                     enrollmentType: dbo.enrollmentType,
@@ -273,3 +287,19 @@ export class ClassEnrollmentRepository {
         );
     }
 }
+
+const isUnpaid = (check: ClassEnrollmentDbo['check']): boolean =>
+    !!check && !check.received;
+
+/** Without who recorded it, since families get this too. */
+const checkOf = ({
+    check,
+}: Pick<ClassEnrollmentDbo, 'check'>): Pick<SemesterEnrollment, 'check'> =>
+    check
+        ? {
+              check: {
+                  dueOn: check.dueOn,
+                  ...(check.received && { receivedOn: check.received.on }),
+              },
+          }
+        : {};

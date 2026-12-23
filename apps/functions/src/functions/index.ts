@@ -76,6 +76,7 @@ export { getMedicClassesAdmin } from '@sol/firebase/enrollment-functions/get-med
 export { enrollMedic } from '@sol/firebase/enrollment-functions/enroll-medic';
 export { getMedicEnrollments } from '@sol/firebase/enrollment-functions/get-medic-enrollments';
 export { getActiveMultiClassDiscount } from '@sol/firebase/enrollment-functions/get-active-multi-class-discount';
+export { checks } from '@sol/firebase/enrollment-functions/checks';
 export { discounts } from '@sol/firebase/enrollment-functions/discounts';
 // Until no open tab from before `discounts` can still call these.
 export { getDiscounts } from '@sol/firebase/enrollment-functions/get-discounts';

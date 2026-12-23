@@ -50,14 +50,26 @@ import { RouterLink } from '@angular/router';
                             | date: 'short'
                     }}
                 </p>
-                <p>
-                    <b>Transaction ID:</b>
-                    {{
-                        enrollmentValue.transactionId === ''
-                            ? 'Paid by Check'
-                            : enrollmentValue.transactionId
-                    }}
-                </p>
+                @if (enrollmentValue.check; as check) {
+                    <p>
+                        <b>Check:</b>
+                        @if (check.receivedOn) {
+                            received {{ check.receivedOn | date }}
+                        } @else {
+                            due by {{ check.dueOn | date }}. We haven't received
+                            it yet.
+                        }
+                    </p>
+                } @else {
+                    <p>
+                        <b>Transaction ID:</b>
+                        {{
+                            enrollmentValue.transactionId === ''
+                                ? 'Paid by Check'
+                                : enrollmentValue.transactionId
+                        }}
+                    </p>
+                }
                 <p>
                     <b>{{
                         enrollmentValue.enrollmentType === 'addendum'

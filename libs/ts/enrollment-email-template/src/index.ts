@@ -1,5 +1,6 @@
 export {
     renderEnrollmentEmail,
+    describeCheck,
     previewEnrollmentEmail,
 } from './lib/render-enrollment-email';
 export type {

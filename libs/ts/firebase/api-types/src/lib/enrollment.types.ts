@@ -2,6 +2,8 @@ export type RevokeEnrollmentRequest = {
     enrollmentId: string;
     classIdsToRevoke?: string[];
     refundAmount?: number;
+    /** What the page showed for one paid by check, in case that changed. */
+    isCheckReceived?: boolean;
 };
 
 export type RevokeEnrollmentResponse =
@@ -17,7 +19,9 @@ export type RevokeRefusal =
     /** Part of a payment can only be refunded about two days after paying. */
     | { reason: 'notSettled'; isPaymentShared: boolean }
     | { reason: 'refundDeclined'; details: string }
-    | { reason: 'underWay' };
+    | { reason: 'underWay' }
+    /** Its check arrived, or didn't after all, since the page loaded. */
+    | { reason: 'checkChanged' };
 
 export type PreviewPartialRevokeRequest = {
     enrollmentId: string;
