@@ -25,10 +25,6 @@
             "@angular/core": "^21.0.0",
             "rxjs": "^7.5.0"
         },
-        "@ngrx/entity": {
-            "@angular/core": "^21.0.0",
-            "rxjs": "^7.5.0"
-        },
         "@ngrx/operators": {
             "@angular/core": "^21.0.0",
             "rxjs": "^7.5.0"
