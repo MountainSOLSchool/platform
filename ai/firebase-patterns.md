@@ -305,7 +305,7 @@ Details have to be checked every two years, by the same rule as the current enro
 
 ## Email Integration
 
-The codebase uses a Firebase extension (Firestore-triggered email) via a `mail` collection.
+Code queues an email by adding a document to the `mail` collection, and `sendQueuedMail` sends it. Never send any other way. How it works, what to check when one doesn't arrive, and the move off the Trigger Email extension: `docs/email-sending.md`.
 
 ### Sending Transactional Emails
 
@@ -319,9 +319,13 @@ Emails are sent by writing to the `mail` collection. The `PaymentHandler` does t
 
 - `to` - Recipient email
 - `message.subject` - Email subject
-- `message.from` - Sender (must be verified in SendGrid/Firebase)
+- `message.from` - Sender (must be verified in Amazon SES)
 - `message.html` - HTML version
 - `message.text` - Plain text version
+
+Until the extension is uninstalled, a `replyTo` that has to work goes at the top of the document, next to `to`. The extension ignores the one in `message`.
+
+**Reference**: `libs/firebase/enrollment-functions/send-queued-mail/src/lib/deliver-mail.ts`
 
 ### Email Strategy Pattern
 
