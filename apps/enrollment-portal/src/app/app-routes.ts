@@ -137,6 +137,13 @@ export const appRoutes: Routes = [
                                             ),
                                     },
                                     {
+                                        path: 'units',
+                                        loadChildren: () =>
+                                            import('@sol/angular/admin/units').then(
+                                                (m) => m.updateUnitsRoutes
+                                            ),
+                                    },
+                                    {
                                         path: 'messages',
                                         loadComponent: () =>
                                             import('@sol/angular/admin/enrollment-messages').then(

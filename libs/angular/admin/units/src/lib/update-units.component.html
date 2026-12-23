@@ -1,0 +1,209 @@
+<h1>Student units</h1>
+@if (page.error()) {
+    <div role="alert">
+        <p>We couldn't load this page. Check your connection and try again.</p>
+        <button mat-button type="button" (click)="page.reload()">
+            Try again
+        </button>
+    </div>
+} @else if (page.value(); as page) {
+    <div class="pickers">
+        <mat-button-toggle-group
+            aria-label="Choose from"
+            [value]="choosing()"
+            [disabled]="isChoiceLocked()"
+            (change)="chooseFrom($event.value)"
+        >
+            <mat-button-toggle value="all">All students</mat-button-toggle>
+            <mat-button-toggle value="byClass">By class</mat-button-toggle>
+        </mat-button-toggle-group>
+
+        @if (choosing() === 'byClass') {
+            <mat-form-field subscriptSizing="dynamic">
+                <mat-label>Semester</mat-label>
+                <mat-select
+                    [value]="semesterId()"
+                    [disabled]="isChoiceLocked()"
+                    (valueChange)="pickSemester($event)"
+                >
+                    @for (semester of page.semesters; track semester.id) {
+                        <mat-option [value]="semester.id">{{
+                            semester.name
+                        }}</mat-option>
+                    }
+                </mat-select>
+            </mat-form-field>
+            <mat-form-field subscriptSizing="dynamic">
+                <mat-label>{{
+                    classes.isLoading() ? 'Loading classes…' : 'Class'
+                }}</mat-label>
+                <mat-select
+                    [value]="classId()"
+                    [disabled]="isChoiceLocked() || !classes.hasValue()"
+                    (valueChange)="pickClass($event)"
+                >
+                    @if (classes.hasValue()) {
+                        @for (class of classes.value(); track class.id) {
+                            <mat-option [value]="class.id">{{
+                                class.title
+                            }}</mat-option>
+                        }
+                    }
+                </mat-select>
+            </mat-form-field>
+        }
+
+        <mat-form-field subscriptSizing="dynamic">
+            <mat-label>Student</mat-label>
+            <input
+                #studentInput
+                matInput
+                type="text"
+                [value]="search()"
+                [disabled]="
+                    isChoiceLocked() ||
+                    (choosing() === 'byClass' && !pickedClass())
+                "
+                [matAutocomplete]="names"
+                (focus)="studentInput.select()"
+                (input)="search.set(studentInput.value)"
+            />
+            <mat-autocomplete
+                #names="matAutocomplete"
+                autoActiveFirstOption
+                [displayWith]="nameOf"
+                (optionSelected)="pickStudent($event.option.value)"
+            >
+                @for (match of matches(); track match.id) {
+                    <mat-option [value]="match">{{ match.name }}</mat-option>
+                } @empty {
+                    <mat-option disabled>No students found</mat-option>
+                }
+            </mat-autocomplete>
+        </mat-form-field>
+    </div>
+    @if (classes.error()) {
+        <p role="alert">
+            We couldn't load the classes.
+            <button mat-button type="button" (click)="classes.reload()">
+                Try again
+            </button>
+        </p>
+    }
+    @if (hasChanges()) {
+        <p class="hint">Save or undo your changes to pick someone else.</p>
+    }
+
+    @if (!student()) {
+        <p>Pick a student to update their units.</p>
+    } @else if (saved.error()) {
+        <div role="alert">
+            <p>We couldn't load this student's units.</p>
+            <button mat-button type="button" (click)="saved.reload()">
+                Try again
+            </button>
+        </div>
+    } @else if (draft(); as draft) {
+        @if (saved.value()?.unitLinkId; as linkId) {
+            <a
+                mat-stroked-button
+                target="_blank"
+                rel="noopener"
+                [routerLink]="['/students', linkId, 'units']"
+                [attr.aria-label]="
+                    student()?.name + '’s learning path, opens a new tab'
+                "
+                >See learning path</a
+            >
+        }
+        <mat-tab-group mat-stretch-tabs="false" animationDuration="0">
+            @if (pickedClass()?.unitIds; as only) {
+                @if (only.length > 0) {
+                    <mat-tab label="Class units">
+                        <sol-units-checklist
+                            [curriculum]="page.curriculum"
+                            [progress]="draft"
+                            [only]="only"
+                            [disabled]="isSaving()"
+                            (unitChange)="
+                                setUnit($event.unitId, $event.isComplete)
+                            "
+                        />
+                    </mat-tab>
+                }
+            }
+            <mat-tab label="All units">
+                <sol-units-checklist
+                    [curriculum]="page.curriculum"
+                    [progress]="draft"
+                    [disabled]="isSaving()"
+                    (unitChange)="setUnit($event.unitId, $event.isComplete)"
+                />
+            </mat-tab>
+            <mat-tab label="Unit descriptions">
+                @for (group of descriptions(); track group.category) {
+                    <h2 class="category">{{ group.category }}</h2>
+                    <dl>
+                        @for (unit of group.units; track unit.id) {
+                            <dt>{{ unit.name }}</dt>
+                            <dd>{{ unit.description }}</dd>
+                        }
+                    </dl>
+                }
+            </mat-tab>
+        </mat-tab-group>
+        <sol-give-backs
+            [curriculum]="page.curriculum"
+            [giveBacks]="draft.giveBacks"
+            [disabled]="isSaving()"
+            (giveBacksChange)="setGiveBacks($event)"
+        />
+
+        <div class="save-bar">
+            @if (hasChanges()) {
+                <details>
+                    <summary>
+                        {{ changes().length }}
+                        {{ changes().length === 1 ? 'change' : 'changes' }}
+                        to save
+                    </summary>
+                    <ul>
+                        @for (change of changes(); track $index) {
+                            <li>
+                                <b>{{ changeLabels[change.kind] }}</b>
+                                {{ change.text }}
+                            </li>
+                        }
+                    </ul>
+                </details>
+            }
+            @if (saveState() === 'failed') {
+                <p class="problem" role="alert">
+                    That didn't save. Your changes are still here, so try again.
+                </p>
+            }
+            <div class="actions">
+                <button
+                    mat-flat-button
+                    type="button"
+                    [disabled]="!hasChanges() || isSaving()"
+                    (click)="save()"
+                >
+                    {{ isSaving() ? 'Saving…' : 'Save' }}
+                </button>
+                @if (hasChanges() && !isSaving()) {
+                    <button mat-button type="button" (click)="undo()">
+                        Undo changes
+                    </button>
+                }
+                <span role="status">{{
+                    saveState() === 'saved' ? 'Saved' : ''
+                }}</span>
+            </div>
+        </div>
+    } @else {
+        <mat-spinner diameter="40" aria-label="Loading units" />
+    }
+} @else {
+    <mat-spinner diameter="40" aria-label="Loading" />
+}

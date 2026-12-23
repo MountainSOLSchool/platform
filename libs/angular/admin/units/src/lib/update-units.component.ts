@@ -1,0 +1,330 @@
+import {
+    ChangeDetectionStrategy,
+    Component,
+    computed,
+    inject,
+    linkedSignal,
+    signal,
+} from '@angular/core';
+import { rxResource } from '@angular/core/rxjs-interop';
+import {
+    MatAutocomplete,
+    MatAutocompleteTrigger,
+    MatOption,
+} from '@angular/material/autocomplete';
+import { MatAnchor, MatButton } from '@angular/material/button';
+import {
+    MatButtonToggle,
+    MatButtonToggleGroup,
+} from '@angular/material/button-toggle';
+import { MatFormField, MatLabel } from '@angular/material/form-field';
+import { MatInput } from '@angular/material/input';
+import { MatProgressSpinner } from '@angular/material/progress-spinner';
+import { MatSelect } from '@angular/material/select';
+import { MatTab, MatTabGroup } from '@angular/material/tabs';
+import { RouterLink } from '@angular/router';
+import { requestOrThrow } from '@sol/angular/request';
+import { FirebaseFunctionsService } from '@sol/firebase/functions-api';
+import type {
+    FullUnitsAndPathsResponse,
+    GetCompletedUnitsResponse,
+} from '@sol/ts/firebase/api-types';
+import { firstValueFrom, forkJoin, map } from 'rxjs';
+import { GiveBacksComponent } from './give-backs.component';
+import {
+    describeChanges,
+    setUnit,
+    toProgress,
+    toRequest,
+    type Change,
+    type GiveBack,
+} from './progress';
+import { UnitsChecklistComponent } from './units-checklist.component';
+
+interface Student {
+    id: string;
+    name: string;
+}
+
+interface SemesterClass {
+    id: string;
+    title: string;
+    studentIds?: Array<string>;
+    unitIds?: Array<string>;
+}
+
+type SaveState = 'idle' | 'saving' | 'saved' | 'failed';
+
+/**
+ * Staff record which units a student has completed. Saving replaces the whole
+ * list, so nothing can be saved until the current one has loaded.
+ */
+@Component({
+    changeDetection: ChangeDetectionStrategy.OnPush,
+    selector: 'sol-update-units',
+    imports: [
+        GiveBacksComponent,
+        MatAnchor,
+        MatAutocomplete,
+        MatAutocompleteTrigger,
+        MatButton,
+        MatButtonToggle,
+        MatButtonToggleGroup,
+        MatFormField,
+        MatInput,
+        MatLabel,
+        MatOption,
+        MatProgressSpinner,
+        MatSelect,
+        MatTab,
+        MatTabGroup,
+        RouterLink,
+        UnitsChecklistComponent,
+    ],
+    host: { '(window:beforeunload)': 'warnBeforeClosing($event)' },
+    templateUrl: './update-units.component.html',
+    styleUrl: './update-units.component.css',
+})
+export class UpdateUnitsComponent {
+    private readonly functions = inject(FirebaseFunctionsService);
+
+    protected readonly page = rxResource({
+        stream: () =>
+            forkJoin({
+                curriculum:
+                    this.request<FullUnitsAndPathsResponse>(
+                        'fullUnitsAndPaths'
+                    ),
+                students: this.request<{
+                    students: Array<{
+                        id: string;
+                        first_name?: string;
+                        last_name?: string;
+                    }>;
+                }>('allStudents', {
+                    fields: ['id', 'first_name', 'last_name'],
+                }).pipe(map(({ students }) => toStudents(students))),
+                semesters: this.request<{
+                    semesters: Array<{
+                        id: string;
+                        name: string;
+                        archived: boolean;
+                    }>;
+                }>('historicalSemesters').pipe(
+                    map(({ semesters }) =>
+                        semesters
+                            .filter(({ archived }) => !archived)
+                            .sort((a, b) => newestFirst(a.id, b.id))
+                    )
+                ),
+            }),
+    });
+
+    protected readonly choosing = signal<'all' | 'byClass'>('all');
+    protected readonly semesterId = signal<string | undefined>(undefined);
+
+    protected readonly classes = rxResource({
+        params: () => this.semesterId(),
+        stream: ({ params: semesterId }) =>
+            this.request<{ classes: Array<SemesterClass> }>('classes', {
+                query: { semesterId },
+            }).pipe(
+                map(({ classes }) =>
+                    classes.sort((a, b) => a.title.localeCompare(b.title))
+                )
+            ),
+    });
+
+    private readonly pickedClassId = linkedSignal<
+        string | undefined,
+        string | undefined
+    >({ source: this.semesterId, computation: () => undefined });
+
+    protected readonly classId = this.pickedClassId.asReadonly();
+
+    protected readonly pickedClass = computed(() =>
+        this.classes.hasValue()
+            ? this.classes.value().find(({ id }) => id === this.classId())
+            : undefined
+    );
+
+    private readonly students = computed((): Array<Student> => {
+        if (!this.page.hasValue()) return [];
+        const { students } = this.page.value();
+        if (this.choosing() === 'all') return students;
+        const inClass = this.pickedClass()?.studentIds ?? [];
+        return students.filter(({ id }) => inClass.includes(id));
+    });
+
+    protected readonly student = signal<Student | undefined>(undefined);
+    protected readonly search = linkedSignal(() => this.student()?.name ?? '');
+
+    protected readonly matches = computed(() => {
+        const search = this.search().trim().toLowerCase();
+        return search === this.student()?.name.toLowerCase()
+            ? this.students()
+            : this.students().filter(({ name }) =>
+                  name.toLowerCase().includes(search)
+              );
+    });
+
+    protected readonly saved = rxResource({
+        params: () => this.student()?.id,
+        stream: ({ params: studentId }) =>
+            this.request<GetCompletedUnitsResponse>('getCompletedUnits', {
+                studentId,
+            }).pipe(
+                map((response) => ({
+                    unitLinkId: response.unitLinkId,
+                    progress: toProgress(response),
+                }))
+            ),
+    });
+
+    protected readonly draft = linkedSignal(() =>
+        this.saved.hasValue() ? this.saved.value().progress : undefined
+    );
+
+    protected readonly changes = computed(() => {
+        const draft = this.draft();
+        return draft && this.saved.hasValue() && this.page.hasValue()
+            ? describeChanges(
+                  this.saved.value().progress,
+                  draft,
+                  this.page.value().curriculum.units
+              )
+            : [];
+    });
+
+    readonly hasChanges = computed(() => this.changes().length > 0);
+
+    protected readonly saveState = signal<SaveState>('idle');
+    protected readonly isSaving = computed(() => this.saveState() === 'saving');
+    /** Changing the student would lose what's been checked off. */
+    protected readonly isChoiceLocked = computed(
+        () => this.hasChanges() || this.isSaving()
+    );
+
+    protected readonly descriptions = computed(() => {
+        if (!this.page.hasValue()) return [];
+        const units = Object.values(this.page.value().curriculum.units);
+        return [...new Set(units.map(({ category }) => category))]
+            .filter(Boolean)
+            .sort()
+            .map((category) => ({
+                category,
+                units: units
+                    .filter((unit) => unit.category === category)
+                    .sort((a, b) => a.name.localeCompare(b.name)),
+            }));
+    });
+
+    protected readonly changeLabels: Record<Change['kind'], string> = {
+        added: 'Added:',
+        removed: 'Removed:',
+        changed: 'Moved:',
+    };
+
+    protected readonly nameOf = (student: Student | string | null): string =>
+        typeof student === 'string' ? student : (student?.name ?? '');
+
+    protected chooseFrom(choosing: 'all' | 'byClass'): void {
+        this.choosing.set(choosing);
+        this.semesterId.set(undefined);
+        this.pickStudent(undefined);
+    }
+
+    protected pickSemester(semesterId: string): void {
+        this.semesterId.set(semesterId);
+        this.pickStudent(undefined);
+    }
+
+    protected pickClass(classId: string): void {
+        this.pickedClassId.set(classId);
+        this.pickStudent(undefined);
+    }
+
+    protected pickStudent(student: Student | undefined): void {
+        this.student.set(student);
+        this.search.set(student?.name ?? '');
+        this.saveState.set('idle');
+    }
+
+    protected setUnit(unitId: string, isComplete: boolean): void {
+        this.draft.update(
+            (draft) => draft && setUnit(draft, unitId, isComplete)
+        );
+        this.saveState.set('idle');
+    }
+
+    protected setGiveBacks(giveBacks: ReadonlyArray<GiveBack>): void {
+        this.draft.update((draft) => draft && { ...draft, giveBacks });
+        this.saveState.set('idle');
+    }
+
+    protected undo(): void {
+        if (this.saved.hasValue()) this.draft.set(this.saved.value().progress);
+        this.saveState.set('idle');
+    }
+
+    protected async save(): Promise<void> {
+        const student = this.student();
+        const progress = this.draft();
+        if (!student || !progress || !this.saved.hasValue()) return;
+        const { unitLinkId } = this.saved.value();
+        this.saveState.set('saving');
+        try {
+            await firstValueFrom(
+                this.request(
+                    'updateCompletedUnits',
+                    toRequest(student.id, progress)
+                )
+            );
+            this.saved.set({ unitLinkId, progress });
+            this.saveState.set('saved');
+        } catch {
+            this.saveState.set('failed');
+        }
+    }
+
+    protected warnBeforeClosing(event: BeforeUnloadEvent): void {
+        if (this.hasChanges()) event.preventDefault();
+    }
+
+    private request<T>(name: string, body?: unknown) {
+        return requestOrThrow<T>(this.functions, name, body);
+    }
+}
+
+/** By name, numbering students who share one. */
+function toStudents(
+    students: Array<{ id: string; first_name?: string; last_name?: string }>
+): Array<Student> {
+    const seen = new Map<string, number>();
+    return students
+        .map(({ id, first_name = '', last_name = '' }) => ({
+            id,
+            name: `${first_name} ${last_name}`.trim() || 'No name',
+        }))
+        .sort((a, b) => a.name.localeCompare(b.name))
+        .map(({ id, name }) => {
+            const count = (seen.get(name) ?? 0) + 1;
+            seen.set(name, count);
+            return { id, name: count > 1 ? `${name} (${count})` : name };
+        });
+}
+
+/** IDs look like `fall2026`. Any others go last. */
+function newestFirst(a: string, b: string): number {
+    const order = (id: string) => {
+        const [, season, year] =
+            /^(winter|spring|summer|fall)(\d{4})$/i.exec(id) ?? [];
+        return season
+            ? Number(year) * 4 +
+                  ['winter', 'spring', 'summer', 'fall'].indexOf(
+                      season.toLowerCase()
+                  )
+            : 0;
+    };
+    return order(b) - order(a);
+}

@@ -216,6 +216,7 @@ libs/
     units/                    # Student units tree (public /students/:id/units)
     admin/
       contacts/               # Family contact lists (email audiences for Gmail)
+      units/                  # Staff record completed units (/admin/units)
       payment-categories/     # Admin-configurable payment categories (finance tagging)
       finance/                # Finance page: payments by category, copy to Sheets, CSV
     firebase/

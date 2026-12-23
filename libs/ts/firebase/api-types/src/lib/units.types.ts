@@ -39,3 +39,32 @@ export interface GetStudentCompletedUnitsResponse {
         completed_units?: Array<string>;
     };
 }
+
+// getCompletedUnits
+export interface GetCompletedUnitsRequest {
+    studentId: string;
+}
+
+/** A unit that can be done again, each time for one path. */
+export interface RepeatableCompletion {
+    unitId: string;
+    recordedDate: string;
+    /** The path's name, not its ID. */
+    appliedToPath?: string;
+}
+
+export interface GetCompletedUnitsResponse {
+    completedUnits: Array<
+        | { type: 'regular'; unitId: string }
+        | ({ type: 'repeatable' } & RepeatableCompletion)
+    >;
+    unitLinkId?: string;
+}
+
+// updateCompletedUnits
+/** Replaces everything the student has completed. */
+export interface UpdateCompletedUnitsRequest {
+    studentId: string;
+    completedUnitIds: Array<string>;
+    repeatableCompletions: Array<RepeatableCompletion>;
+}
