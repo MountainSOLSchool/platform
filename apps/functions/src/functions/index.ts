@@ -26,6 +26,7 @@ export { saveChild } from '@sol/firebase/enrollment-functions/save-child';
 export { removeChild } from '@sol/firebase/enrollment-functions/remove-child';
 export { getPermissions } from '@sol/firebase/enrollment-functions/get-permissions';
 export { signPermissions } from '@sol/firebase/enrollment-functions/sign-permissions';
+export { getMyEnrollments } from '@sol/firebase/enrollment-functions/get-my-enrollments';
 export { sendEnrollmentComment } from '@sol/firebase/enrollment-functions/send-enrollment-comment';
 export { publishPermission } from '@sol/firebase/enrollment-functions/publish-permission';
 export { getNewEnrollmentStatus } from '@sol/firebase/enrollment-functions/get-new-enrollment-status';
@@ -97,3 +98,4 @@ export { updateEnrollmentMessages } from '@sol/firebase/enrollment-functions/upd
 export { revokeEnrollment } from '@sol/firebase/enrollment-functions/revoke-enrollment';
 export { previewPartialRevoke } from '@sol/firebase/enrollment-functions/preview-partial-revoke';
 export { reportBrowserError } from '@sol/firebase/enrollment-functions/report-browser-error';
+export { classPages } from '@sol/firebase/enrollment-functions/class-pages';

@@ -28,6 +28,22 @@ test.describe('New enrollment: picking classes', () => {
         ).toHaveCount(0);
     });
 
+    test('a class page link opens with that class picked, once', async ({
+        page,
+    }) => {
+        const enroll = new NewEnrollmentPage(page);
+        await page.goto(`/enroll/classes?add=${SEED.paidClassId}`);
+        await enroll.expectTotal('$100');
+        await expect(page).toHaveURL(/\/enroll\/classes$/);
+
+        await enroll.remove(SEED.paidClassName);
+        await page.reload();
+        await expect(enroll.cards().first()).toBeVisible();
+        await expect(
+            page.getByRole('button', { name: 'Continue' })
+        ).toHaveCount(0);
+    });
+
     test('prices a sliding scale by a tap or a typed amount', async ({
         page,
     }) => {

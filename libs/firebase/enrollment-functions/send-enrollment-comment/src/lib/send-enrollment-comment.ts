@@ -36,9 +36,9 @@ export const sendEnrollmentComment = Functions.endpoint
         const answer: SendEnrollmentCommentResponse = {
             isSent: await emailStaff(uid, {
                 to: SCHOOL,
+                ...(email && { replyTo: email }),
                 message: {
                     from: SCHOOL,
-                    ...(email && { replyTo: email }),
                     subject: 'A parent said what made enrolling hard',
                     // Plain text, so nothing they typed can act as HTML.
                     text: [

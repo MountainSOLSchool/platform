@@ -389,6 +389,20 @@ describe('Checkout', () => {
         );
     });
 
+    it('refuses a class staff paused, with room left in it, and charges nothing', async () => {
+        await seedClass('creek', { paused_for_enrollment: true });
+        expect(await pay({ children: bothTakeCreek() })).toEqual({
+            refused: {
+                reason: 'classesUnavailable',
+                classes: [
+                    expect.objectContaining({ id: 'creek', isClosed: true }),
+                ],
+            },
+        });
+        expect(await enrollments()).toEqual([]);
+        expect(await rosterOf('creek')).toEqual([]);
+    });
+
     it('refuses a class the child is already in', async () => {
         await pay({ children: bothTakeCreek() });
         await call(parent, 'signPermissions', {

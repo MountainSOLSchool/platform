@@ -1,0 +1,63 @@
+/* px, because the app's root font size is too small for phones. */
+:host {
+    display: flex;
+    flex-direction: column;
+    gap: 16px;
+    color: #14290a;
+    font-size: 16px;
+    line-height: 1.5;
+}
+h1,
+h2,
+h3,
+p,
+ul {
+    margin: 0;
+}
+h1 {
+    font: 600 32px/1.1 var(--sol-font-heading);
+}
+h2 {
+    font: 600 24px/1.2 var(--sol-font-heading);
+}
+h3 {
+    font: 700 17px/1.4 var(--sol-font-body);
+}
+ul {
+    display: flex;
+    flex-direction: column;
+    gap: 16px;
+    padding: 0;
+    list-style: none;
+}
+.card {
+    display: flex;
+    flex-direction: column;
+    gap: 14px;
+    padding: 18px 16px;
+    border: 1px solid #d5dfd0;
+    border-radius: 14px;
+    background: #fff;
+}
+.muted {
+    color: #4b5a45;
+    font-size: 15px;
+}
+.notice {
+    padding: 14px 16px;
+    border-radius: 14px;
+    background: #f1f5ee;
+}
+.problem {
+    padding: 14px 16px;
+    border: 2px solid var(--sol-error);
+    border-radius: 14px;
+}
+.actions {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 8px;
+}
+p a {
+    color: var(--sol-primary);
+}

@@ -2,16 +2,19 @@ import {
     ChangeDetectionStrategy,
     Component,
     computed,
+    effect,
     inject,
     linkedSignal,
     signal,
+    untracked,
 } from '@angular/core';
 import { MatButton } from '@angular/material/button';
 import { MatFormField, MatLabel } from '@angular/material/form-field';
 import { MatInput } from '@angular/material/input';
-import { Router, RouterLink } from '@angular/router';
+import { ActivatedRoute, Router, RouterLink } from '@angular/router';
 import { SemesterClass } from '@sol/classes/domain';
 import { MarkdownComponent } from 'ngx-markdown';
+import { findLinked } from '../basket';
 import { describeGrade, money } from '../describe-class';
 import { FamilyStore } from '../details/family.store';
 import { EnrollSteps } from '../enroll-steps';
@@ -48,6 +51,7 @@ export class ClassPickerComponent {
     protected readonly store = inject(EnrollStore);
     protected readonly family = inject(FamilyStore);
     protected readonly steps = inject(EnrollSteps);
+    private readonly route = inject(ActivatedRoute);
     private readonly router = inject(Router);
 
     protected readonly describeGrade = describeGrade;
@@ -101,6 +105,30 @@ export class ClassPickerComponent {
         () =>
             this.shownClasses().length === 0 && this.shownGroups().length === 0
     );
+
+    constructor() {
+        const linkedId = this.route.snapshot.queryParamMap.get('add');
+        if (linkedId === null) return;
+        const adding = effect(() => {
+            const semesters = this.store.semesters();
+            if (semesters.length === 0) return;
+            untracked(() => {
+                const linked = findLinked(linkedId, semesters);
+                if (linked) {
+                    this.store.add([linked]);
+                    this.semesterId.set(linked.semesterId);
+                }
+                // Or going back here would add it again after it's removed.
+                this.router.navigate([], {
+                    relativeTo: this.route,
+                    queryParams: { add: null },
+                    queryParamsHandling: 'merge',
+                    replaceUrl: true,
+                });
+            });
+            adding.destroy();
+        });
+    }
 
     private matches(aClass: SemesterClass): boolean {
         const grade = this.grade();
