@@ -19,6 +19,15 @@ const baseURL =
     process.env['E2E_BASE_URL'] ??
     (target === 'dev' ? DEFAULT_DEV_URL : 'http://localhost:4200');
 
+/** CI runs the two groups at once. Without one, everything runs. */
+const NEW_ENROLLMENT = '**/new-enrollment-*.spec.ts';
+const GROUPS: Record<string, { testMatch?: string; testIgnore?: string }> = {
+    'new enrollment': { testMatch: NEW_ENROLLMENT },
+    'everything else': { testIgnore: NEW_ENROLLMENT },
+};
+const group = process.env['E2E_GROUP'];
+if (group && !GROUPS[group]) throw new Error(`No such E2E_GROUP: ${group}`);
+
 export default defineConfig({
     testDir: './src/e2e',
     // Against deployed dev, run the core enrollment paths: the basic $0 flow
@@ -26,6 +35,7 @@ export default defineConfig({
     // the emulator PR job (the regex excludes enrollment-variations.spec.ts).
     testMatch:
         target === 'dev' ? /enrollment(-payment)?\.spec\.ts$/ : '**/*.spec.ts',
+    ...(group && GROUPS[group]),
     globalSetup: './src/global-setup.ts',
     globalTeardown: './src/global-teardown.ts',
     outputDir: './test-results',
