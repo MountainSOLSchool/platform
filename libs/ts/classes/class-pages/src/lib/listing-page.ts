@@ -3,8 +3,9 @@ import {
     describeGrades,
     describePrice,
     SemesterClass,
+    describeWhen,
 } from '@sol/classes/domain';
-import { describeWhen, photoOf } from './class-page';
+import { photoOf } from './class-page';
 import { ClassStatus, classStatus } from './class-status';
 import { html, Html } from './html';
 import { EMAIL, layout } from './layout';
