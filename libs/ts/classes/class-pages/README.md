@@ -26,7 +26,7 @@ Teachers, enrolled counts and units are never printed; a test checks.
 ## Serving them
 
 - `classPages` loads the classes, calls `respond` and sends the result. It's a plain `onRequest`, because `Functions.endpoint` refuses visitors without an `Origin` header.
-- `firebase.json` sends `/our-classes` and everything under it to the function. Its `Cache-Control` rule for those addresses must stay after the portal's `no-store` rule for `/**`, or every visit would run the function.
+- `firebase.json` sends `/our-classes` and everything under it to the function. The portal's `no-store` rule leaves those addresses out, and no other `Cache-Control` rule may cover them: a rule there replaces what the function sends, so an error page would be cached too.
 - Hosting keeps each page for 10 minutes, so an edited class can take that long to change.
 - The portal's `robots.txt` names the sitemap.
 - When a class changes shape, check a real page in Google's Rich Results Test.

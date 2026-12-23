@@ -141,7 +141,7 @@
                     ]
                 },
                 {
-                    "source": "/**",
+                    "source": "!/our-classes{,/**}",
                     "headers": [
                         {
                             "key": "Cache-Control",
@@ -155,15 +155,6 @@
                         {
                             "key": "Cache-Control",
                             "value": "max-age=3600"
-                        }
-                    ]
-                },
-                {
-                    "source": "/our-classes{,/**}",
-                    "headers": [
-                        {
-                            "key": "Cache-Control",
-                            "value": "public, max-age=300, s-maxage=600"
                         }
                     ]
                 }
