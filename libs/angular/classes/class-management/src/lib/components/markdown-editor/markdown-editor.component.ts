@@ -52,6 +52,7 @@ import { MarkdownModule } from 'ngx-markdown';
                                 type="button"
                                 mat-icon-button
                                 matTooltip="Bold"
+                                aria-label="Bold"
                                 (click)="insertFormatting('**', '**')"
                             >
                                 <mat-icon>format_bold</mat-icon>
@@ -60,6 +61,7 @@ import { MarkdownModule } from 'ngx-markdown';
                                 type="button"
                                 mat-icon-button
                                 matTooltip="Italic"
+                                aria-label="Italic"
                                 (click)="insertFormatting('*', '*')"
                             >
                                 <mat-icon>format_italic</mat-icon>
@@ -68,6 +70,7 @@ import { MarkdownModule } from 'ngx-markdown';
                                 type="button"
                                 mat-icon-button
                                 matTooltip="Bulleted list"
+                                aria-label="Bulleted list"
                                 (click)="insertListItem('- ')"
                             >
                                 <mat-icon>format_list_bulleted</mat-icon>
@@ -76,6 +79,7 @@ import { MarkdownModule } from 'ngx-markdown';
                                 type="button"
                                 mat-icon-button
                                 matTooltip="Numbered list"
+                                aria-label="Numbered list"
                                 (click)="insertListItem('1. ')"
                             >
                                 <mat-icon>format_list_numbered</mat-icon>
@@ -84,6 +88,7 @@ import { MarkdownModule } from 'ngx-markdown';
                                 type="button"
                                 mat-icon-button
                                 matTooltip="Link"
+                                aria-label="Link"
                                 (click)="insertLink()"
                             >
                                 <mat-icon>link</mat-icon>

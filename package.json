@@ -8,6 +8,7 @@
         "build": "ng build",
         "test": "ng test",
         "typecheck": "ngc -p tsconfig.typecheck.json",
+        "test:stories": "vitest run --config vitest.storybook.config.ts",
         "lint": "nx workspace-lint && ng lint",
         "e2e": "ng e2e",
         "affected:apps": "nx affected:apps",
@@ -36,28 +37,19 @@
         "@xmldom/xmldom": "speech-rule-engine 4.1.4 (nextra > better-react-mathjax > mathjax-full, docs site only) pins 0.9.10 exactly. Remove once it pins >=0.9.12.",
         "@firebase/firestore > @grpc/grpc-js": "@firebase/firestore (firebase 12 and 13) pins @grpc/grpc-js ~1.9 (GHSA advisories fixed in 1.13.6). Only the Node build uses gRPC; same-major upgrade. Remove once Firestore allows >=1.13.6.",
         "katex": "ngx-markdown, nextra, rehype-katex and micromark-extension-math allow katex ^0.16 only (prototype-pollution trust bypass, fixed in 0.18.2). Remove once they allow >=0.18.2.",
-        "@storybook/builder-webpack5 > webpack-dev-middleware": "@storybook/builder-webpack5 10.6.3 wants webpack-dev-middleware ^6 (path traversal, fixed in 7.4.5). Storybook dev server only. Remove once Storybook moves to >=7.4.5.",
-        "uuid (scoped)": "gaxios 6 (firebase-tools), jest-junit 16, istanbul-lib-processinfo and @storybook/test-runner want uuid 8/9 (buffer bounds check, fixed in 11.1.1). All dev only; they only call v4(). Remove once those parents move to >=11.1.1.",
+        "uuid (scoped)": "gaxios 6 (firebase-tools), jest-junit 16 and istanbul-lib-processinfo want uuid 8/9 (buffer bounds check, fixed in 11.1.1). All dev only; they only call v4(). Remove once those parents move to >=11.1.1.",
         "nextra > zod, nextra-theme-docs > zod": "nextra 4.6.1 fails to prerender docs pages with zod >=4.4 (\"expected nonoptional\" on the Layout children schema; still fails on 4.6.7), so keep nextra on 4.3.x. This leaves GHSA-mrhx-c7xc-m3w5 (zod <4.6.6, memory DoS on oversized input) open, which is acceptable (listed in ACCEPTED_ADVISORIES in tools/security-autofix.ts so the audit ignores it at these paths only): zod only validates our own docs layout props at build time for a static export. Remove once nextra works with zod >=4.6.6 (nextra 5).",
-        "@angular-devkit/build-angular > terser": "@angular-devkit/build-angular 22.3.2 pins terser 5.51.2 exactly (source map leak, fixed in 5.51.3). Remove once it pins >=5.51.3.",
         "parse5 (scoped)": "hast-util-from-html and hast-util-raw (nextra, docs build), and jest-environment-jsdom 30 with @types/jsdom (tests) want parse5 7 (denial of service, fixed only in 8.1.1). None of them runs in production. Remove once those parents allow >=8.1.1."
     },
     "//dependencies": {
-        "marked-katex-extension": "Not imported by our code: ngx-markdown 22 dynamically imports it (optional peer) and Storybook's webpack build resolves that import, so it fails without it. Remove if ngx-markdown stops importing it or Storybook leaves webpack."
+        "marked-katex-extension": "Not imported by our code: ngx-markdown 22 dynamically imports it (optional peer). Builds work without it, but the story tests (vitest.storybook.config.ts) can't start. Remove if ngx-markdown stops importing it."
     },
     "overrides": {
-        "@angular-devkit/build-angular": {
-            "http-proxy-middleware": "^4.2.2",
-            "terser": "^5.51.4"
-        },
         "@xmldom/xmldom": "^0.9.12",
         "@firebase/firestore": {
             "@grpc/grpc-js": "^1.14.5"
         },
         "katex": "^0.18.2",
-        "@storybook/builder-webpack5": {
-            "webpack-dev-middleware": "^7.4.5"
-        },
         "gaxios": {
             "uuid": "^11.1.1"
         },
@@ -65,9 +57,6 @@
             "uuid": "^11.1.1"
         },
         "istanbul-lib-processinfo": {
-            "uuid": "^11.1.1"
-        },
-        "@storybook/test-runner": {
             "uuid": "^11.1.1"
         },
         "nextra": {
@@ -143,7 +132,6 @@
     },
     "devDependencies": {
         "@angular-devkit/architect": "0.2203.2",
-        "@angular-devkit/build-angular": "22.3.2",
         "@angular-devkit/core": "22.3.2",
         "@angular-eslint/eslint-plugin": "22.9.0",
         "@angular-eslint/eslint-plugin-template": "22.9.0",
@@ -166,13 +154,12 @@
         "@nx/next": "24.1.1",
         "@nx/node": "24.1.1",
         "@nx/react": "24.1.1",
-        "@nx/storybook": "24.1.1",
         "@nx/workspace": "24.1.1",
         "@playwright/test": "^1.64.1",
         "@schematics/angular": "22.3.2",
-        "@storybook/addon-a11y": "^10.6.3",
-        "@storybook/angular": "^10.6.3",
-        "@storybook/test-runner": "^0.26.0",
+        "@storybook/addon-a11y": "^11.1.0",
+        "@storybook/addon-vitest": "^11.1.0",
+        "@storybook/angular-vite": "^11.1.0",
         "@swc-node/register": "1.12.1",
         "@swc/core": "1.16.20",
         "@swc/helpers": "0.5.23",
@@ -190,6 +177,7 @@
         "@typescript-eslint/eslint-plugin": "8.77.0",
         "@typescript-eslint/parser": "8.77.0",
         "@typescript-eslint/utils": "8.77.0",
+        "@vitest/browser-playwright": "^5.1.2",
         "angular-eslint": "22.9.0",
         "babel-jest": "30.5.2",
         "concurrently": "^10.0.6",
@@ -217,10 +205,11 @@
         "pagefind": "^1.5.2",
         "postcss": "^8.5.31",
         "prettier": "^3.9.10",
-        "storybook": "^10.6.3",
+        "storybook": "^11.1.0",
         "ts-jest": "29.4.15",
         "ts-node": "10.9.2",
         "typescript": "6.0.3",
-        "typescript-eslint": "8.77.0"
+        "typescript-eslint": "8.77.0",
+        "vitest": "^5.1.2"
     }
 }
