@@ -126,11 +126,8 @@ jobs:
               run: npx playwright install --with-deps chromium
             - name: Build Storybook
               run: npx nx run enrollment-portal:build-storybook
-            - name: Serve Storybook and run interaction tests
-              run: |
-                  npx concurrently -k -s first -n "SB,TEST" \
-                    "npx http-server dist/storybook/enrollment-portal --port 6006 --silent" \
-                    "npx wait-on tcp:6006 && npx test-storybook --config-dir apps/enrollment-portal/.storybook --url http://localhost:6006 --ci"
+            - name: Open every story and check its accessibility
+              run: npm run test:stories
 
     integration-tests:
         name: Firebase Integration Tests

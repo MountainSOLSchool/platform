@@ -35,9 +35,6 @@
             "library": {
                 "linter": "eslint"
             },
-            "storybook-configuration": {
-                "linter": "eslint"
-            },
             "directive": {
                 "type": "directive"
             },
@@ -161,15 +158,6 @@
             "plugin": "@nx/eslint/plugin",
             "options": {
                 "targetName": "eslint:lint"
-            }
-        },
-        {
-            "plugin": "@nx/storybook/plugin",
-            "options": {
-                "buildStorybookTargetName": "build-storybook",
-                "serveStorybookTargetName": "storybook",
-                "testStorybookTargetName": "test-storybook",
-                "staticStorybookTargetName": "static-storybook"
             }
         },
         {

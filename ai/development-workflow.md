@@ -201,6 +201,10 @@ Husky 9 and lint-staged 17 run on commit. `npm install` runs the `prepare` scrip
 - **Not covered**: the student portal, `libs/react` and the docs site. Next.js type-checks its apps when it builds them.
 - **Template errors show up last**: Angular skips templates while other type errors remain.
 
+### Story Tests
+
+`npm run test:stories` opens every Storybook story in a real browser (`vitest.storybook.config.ts`). A story fails if it can't render or breaks an accessibility rule, like a button with no name. It runs in the **Storybook Build & Tests** PR check. Stories live beside their components in `libs/angular/admin/*`, and import from `@storybook/angular-vite`, not `@storybook/angular`; add one and it's tested.
+
 ## Usage Counts
 
 The portal sends anonymous counts to GoatCounter: page views by route pattern (staff pages skipped) and one event per enrollment step. There are no cookies or per-person records, and no third-party script is loaded.
@@ -256,7 +260,7 @@ nx test enrollment-portal --watch
 nx build enrollment-portal --configuration=production
 
 # Build output: dist/apps/enrollment-portal
-# Uses Angular's esbuild builder (@angular/build). Storybook still uses webpack (build-angular).
+# Uses Angular's esbuild builder (@angular/build).
 ```
 
 ### Build Functions
