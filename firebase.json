@@ -126,6 +126,10 @@
                     "destination": "/assets/apple-pay/domain-association"
                 },
                 {
+                    "source": "/our-classes{,/**}",
+                    "function": "classPages"
+                },
+                {
                     "source": "**",
                     "destination": "/index.html"
                 }
@@ -150,7 +154,16 @@
                     ]
                 },
                 {
-                    "source": "/**",
+                    "source": "!/our-classes{,/**}",
+                    "headers": [
+                        {
+                            "key": "Cache-Control",
+                            "value": "no-cache, no-store, must-revalidate"
+                        }
+                    ]
+                },
+                {
+                    "source": "/enroll{,/**}",
                     "headers": [
                         {
                             "key": "Cache-Control",

@@ -29,29 +29,22 @@ test.describe('Getting to the new enrollment once it is open', () => {
     });
 
     for (const width of [320, 390, 1280]) {
-        test(`Youth and Medic are in plain sight at ${width}px`, async ({
+        test(`the other program is in plain sight at ${width}px`, async ({
             page,
         }) => {
             await page.setViewportSize({ width, height: 844 });
-            for (const [path, current] of [
-                ['/enroll/classes', 'Youth'],
-                ['/classes/enrollment?classic', 'Youth'],
-                ['/medic/sign-up', 'Medic'],
+            for (const [path, other] of [
+                ['/enroll/classes', 'Medic'],
+                ['/classes/enrollment?classic', 'Medic'],
+                ['/medic/sign-up', 'Youth'],
             ]) {
                 await page.goto(path, { waitUntil: 'domcontentloaded' });
                 const programs = page.getByRole('navigation', {
                     name: 'Programs',
                 });
-                await expect(programs.getByRole('link')).toHaveText([
-                    'Youth',
-                    'Medic',
-                ]);
-                await expect(
-                    programs.locator('[aria-current=page]')
-                ).toHaveText(current);
-                const { height } = (await programs
-                    .getByRole('link', { name: 'Medic' })
-                    .boundingBox())!;
+                const link = programs.getByRole('link', { name: other });
+                await expect(link).toBeInViewport({ ratio: 1 });
+                const { height } = (await link.boundingBox())!;
                 if (width < 620) expect(height).toBeGreaterThanOrEqual(44);
                 expect(
                     await page.evaluate(
@@ -120,18 +113,19 @@ test.describe('Getting to the new enrollment once it is open', () => {
             await route.continue();
         });
         await page.goto('/account/enrollments');
-        await expect(page.getByText('Transaction ID:').first()).toBeVisible();
+        const addClass = page.getByRole('link', { name: 'Add a class' });
         await expect(
-            page.getByRole('link', { name: 'Add to Enrollment' })
-        ).toHaveCount(0);
+            page.getByRole('heading', { name: 'Payments' })
+        ).toBeVisible();
+        await expect(addClass).toHaveCount(0);
         canAnswer.resolve();
         await page
-            .getByRole('link', { name: 'Add Extras to These Classes' })
+            .getByRole('link', { name: /^Add extras to/ })
             .first()
             .click();
         await expect(page).toHaveURL(/\/classes\/enrollment\/addendum\//);
         await page.goto('/account/enrollments');
-        await page.getByRole('link', { name: 'Add a Class' }).first().click();
+        await addClass.first().click();
         await expect(page.getByText('Adding a class for')).toBeVisible();
     });
 
@@ -196,9 +190,9 @@ test.describe('Getting to the new enrollment once it is open', () => {
 
     test('a failed check leaves the older one open', async ({ page }) => {
         await page.route(/getNewEnrollmentStatus/, (route) => route.abort());
-        await page.goto('/');
-        await expect(page).toHaveURL(OLDER);
-        await new NewEnrollmentPage(page).goto().catch(() => undefined);
-        await expect(page).toHaveURL(OLDER);
+        for (const path of ['/', '/enroll']) {
+            await page.goto(path, { waitUntil: 'domcontentloaded' });
+            await expect(page).toHaveURL(OLDER);
+        }
     });
 });

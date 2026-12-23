@@ -21,6 +21,7 @@
                 "tsConfig": "apps/enrollment-portal/tsconfig.app.json",
                 "assets": [
                     "apps/enrollment-portal/src/favicon.ico",
+                    "apps/enrollment-portal/src/robots.txt",
                     "apps/enrollment-portal/src/assets",
                     {
                         "glob": "**/*",

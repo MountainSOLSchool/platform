@@ -111,13 +111,15 @@ export class ClassEnrollmentRepository {
 
     static async revoke(
         enrollmentId: string,
-        refundedAmount: number
+        refundedAmount: number,
+        childAccess: NonNullable<ClassEnrollmentDbo['childAccess']>
     ): Promise<void> {
         await this.database
             .collection('enrollment')
             .doc(enrollmentId)
             .update({
                 status: 'revoked',
+                childAccess,
                 refundedAmount: FieldValue.increment(refundedAmount),
                 refundStartedAt: FieldValue.delete(),
             });
@@ -240,6 +242,21 @@ export class ClassEnrollmentRepository {
         }
 
         return results;
+    }
+
+    /** Cancelled ones too. Unpaid attempts aren't enrollments. */
+    static async getAllOfUser(
+        userId: string
+    ): Promise<Array<ClassEnrollmentDbo & { id: string }>> {
+        const { docs } = await this.database
+            .collection('enrollment')
+            .where('userId', '==', userId)
+            .where('status', 'in', ['enrolled', 'revoked'])
+            .get();
+        return docs.map((doc) => ({
+            ...(doc.data() as ClassEnrollmentDbo),
+            id: doc.id,
+        }));
     }
 
     static async getCompletedEnrollmentsOfUser(

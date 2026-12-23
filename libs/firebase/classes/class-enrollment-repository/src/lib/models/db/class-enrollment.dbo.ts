@@ -39,6 +39,11 @@ export type ClassEnrollmentDbo = {
     paidAmount?: number;
     /** Everything given back from this enrollment. */
     refundedAmount?: number;
+    /**
+     * Staff's choice on cancelling: whether the account still sees the child.
+     * Cancelled ones without it are older, and don't give access.
+     */
+    childAccess?: 'kept' | 'removed';
     /** A refund is under way, so another can't start. */
     refundStartedAt?: string;
 } & (

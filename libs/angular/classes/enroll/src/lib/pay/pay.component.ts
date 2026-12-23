@@ -228,18 +228,23 @@ export class PayComponent {
         if (!collector) return;
         this.problem.set(undefined);
         this.isPaying.set(true);
-        await firstValueFrom(
-            this.paymentMethodChanges.pipe(
-                filter(Boolean),
-                timeout({
-                    first: collector.hasDetails()
-                        ? LONGEST_CARD_WAIT_MS
-                        : SAVED_CARD_TAP_MS,
-                    with: () => of(null),
-                })
-            )
-        );
-        this.isPaying.set(false);
+        try {
+            await firstValueFrom(
+                this.paymentMethodChanges.pipe(
+                    filter(Boolean),
+                    timeout({
+                        first: collector.hasDetails()
+                            ? LONGEST_CARD_WAIT_MS
+                            : SAVED_CARD_TAP_MS,
+                        with: () => of(null),
+                    })
+                ),
+                // Leaving the page ends it without a value.
+                { defaultValue: null }
+            );
+        } finally {
+            this.isPaying.set(false);
+        }
     }
 
     private async finish(enrolled: {
