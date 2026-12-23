@@ -102,7 +102,11 @@ export const createEnrollmentEmail = onDocumentCreated(
                         ? 0
                         : (enrollmentRecord.userCostsToClassIds?.[c.id] ??
                           c.cost),
-                    additionalOptions: optionDetails,
+                    // Some older ones were typed into the database as text.
+                    additionalOptions: optionDetails.map((option) => ({
+                        ...option,
+                        cost: Number(option.cost) || 0,
+                    })),
                     isExistingClass,
                 };
             });
