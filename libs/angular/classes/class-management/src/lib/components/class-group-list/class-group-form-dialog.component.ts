@@ -240,9 +240,9 @@ export class ClassGroupFormDialogComponent {
     readonly isEditing = !!this.data.existingGroup;
 
     readonly groupName = signal(this.data.existingGroup?.name ?? '');
-    // A cleared number input emits null through ngModel
+    // Empty until staff type one, so a missed price can't make a group free.
     readonly groupCost = signal<number | null>(
-        this.data.existingGroup?.cost ?? 0
+        this.data.existingGroup?.cost ?? null
     );
     readonly selectedIds = signal(
         new Set(this.data.existingGroup?.classIds ?? [])

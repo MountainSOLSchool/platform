@@ -92,8 +92,19 @@ describe('ClassGroupFormDialogComponent', () => {
             );
         });
 
+        it('waits for a price, though it can be 0', async () => {
+            await typeInto(0, 'Full Day');
+            checkClass(0);
+            checkClass(1);
+            expect(submitButton().disabled).toBe(true);
+
+            await typeInto(1, '0');
+            expect(submitButton().disabled).toBe(false);
+        });
+
         it('disables save again when a class is unchecked', async () => {
             await typeInto(0, 'Full Day');
+            await typeInto(1, '500');
             checkClass(0);
             checkClass(1);
             expect(component.canSave()).toBe(true);
