@@ -19,6 +19,7 @@ export const revokeEnrollment = Functions.endpoint
                 classIdsToRevoke,
                 refundAmount,
                 isCheckReceived,
+                removesAccess,
             } = request.body.data;
             // A 200, because callable errors don't carry details to the page.
             const refuse = (refused: RevokeRefusal) => {
@@ -160,7 +161,8 @@ export const revokeEnrollment = Functions.endpoint
                 await ClassEnrollmentRepository.revoke(
                     enrollmentId,
                     // Staff give back a check themselves. This records it.
-                    refunded || check?.received ? effectiveRefundAmount : 0
+                    refunded || check?.received ? effectiveRefundAmount : 0,
+                    removesAccess ? 'removed' : 'kept'
                 );
             } else {
                 const remainingClasses = allClasses.filter(

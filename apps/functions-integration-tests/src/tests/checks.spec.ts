@@ -4,6 +4,7 @@ import type {
     CheckoutRequest,
     CheckoutResponse,
     FinanceTransaction,
+    GetFamilyResponse,
     GetChecksResponse,
     PriceCheckoutResponse,
     RevokeEnrollmentRequest,
@@ -440,6 +441,37 @@ describe('Paying by check', () => {
             expect(await checks()).toEqual([]);
             expect(await finance()).toEqual([]);
         });
+
+        it.each([
+            ['kept', 'before it arrives', false, false],
+            ['removed', 'before it arrives', false, true],
+            ['kept', 'after it arrives', true, false],
+            ['removed', 'after it arrives', true, true],
+        ])(
+            "the family's access is %s when cancelled %s",
+            async (access, _, isCheckReceived, removesAccess) => {
+                if (isCheckReceived) await receive();
+                expect(
+                    await cancel(wren, {
+                        refundAmount: 100,
+                        isCheckReceived,
+                        removesAccess,
+                    })
+                ).toMatchObject({ success: true, refunded: false });
+                expect(await enrollmentOf(wren)).toMatchObject({
+                    status: 'revoked',
+                    childAccess: access,
+                    refundedAmount: isCheckReceived ? 100 : 0,
+                });
+                const { data } = await call<GetFamilyResponse>(
+                    parent,
+                    'getFamily'
+                );
+                const ids = data!.children.map(({ id }) => id);
+                expect(ids).toContain(fern);
+                expect(ids.includes(wren)).toBe(!removesAccess);
+            }
+        );
 
         it('for one class before it arrives, they owe less', async () => {
             await cancel(fern, {

@@ -28,6 +28,7 @@ export interface ConfirmRevokeDialogData {
 export interface ConfirmRevokeDialogResult {
     classIdsToRevoke: string[];
     refundAmount: number;
+    removesAccess: boolean;
 }
 
 interface ClassSelection {
@@ -125,6 +126,21 @@ interface ClassSelection {
                                 <p class="revoke-note">
                                     All classes selected — enrollment will be
                                     fully revoked.
+                                </p>
+                                <mat-checkbox
+                                    class="access"
+                                    [checked]="removesAccess()"
+                                    (change)="removesAccess.set($event.checked)"
+                                >
+                                    Also remove this account's access to
+                                    {{ data.studentName }}
+                                </mat-checkbox>
+                                <p class="revoke-note">
+                                    Leave this off for an ordinary cancellation,
+                                    so the family can enroll again. Turn it on
+                                    if this account shouldn't see
+                                    {{ data.studentName }}'s details, such as
+                                    when the wrong person enrolled them.
                                 </p>
                             } @else {
                                 <p class="revoke-note">
@@ -226,6 +242,10 @@ interface ClassSelection {
                 font-size: 13px;
                 color: #666;
             }
+            .access {
+                display: block;
+                margin-top: 0.75rem;
+            }
             .dialog-actions {
                 display: flex;
                 justify-content: flex-end;
@@ -253,6 +273,7 @@ export class ConfirmRevokeDialogComponent {
     readonly previewLoading = signal(false);
     readonly classSelections = signal<ClassSelection[]>([]);
     readonly refundAmountInput = signal<number>(0);
+    readonly removesAccess = signal(false);
 
     readonly selectedCount = computed(
         () => this.classSelections().filter((c) => c.selected).length
@@ -329,6 +350,8 @@ export class ConfirmRevokeDialogComponent {
         this.dialogRef.close({
             classIdsToRevoke: selected.map((c) => c.id),
             refundAmount: this.refundAmountInput(),
+            // The tick is only on screen when every class is cancelled.
+            removesAccess: this.isFullRevocation() && this.removesAccess(),
         });
     }
 }

@@ -204,6 +204,7 @@ export class EnrollmentsComponent {
                         ...(enrollment.check && {
                             isCheckReceived: !!enrollment.check.receivedOn,
                         }),
+                        removesAccess: result.removesAccess,
                     })
                 );
                 if ('refused' in answer) {

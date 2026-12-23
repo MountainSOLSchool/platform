@@ -61,6 +61,11 @@ export type ClassEnrollmentDbo = {
         remindedAt?: string;
         remindedBy?: string;
     };
+    /**
+     * Staff's choice on cancelling: whether the account still sees the child.
+     * Cancelled ones without it are older, and don't give access.
+     */
+    childAccess?: 'kept' | 'removed';
     /** A refund is under way, so another can't start. */
     refundStartedAt?: string;
 } & (

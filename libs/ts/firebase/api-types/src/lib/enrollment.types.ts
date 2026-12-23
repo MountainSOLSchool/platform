@@ -4,6 +4,11 @@ export type RevokeEnrollmentRequest = {
     refundAmount?: number;
     /** What the page showed for one paid by check, in case that changed. */
     isCheckReceived?: boolean;
+    /**
+     * The account stops seeing the child, whatever else it enrolled them in.
+     * Only when the whole enrollment is cancelled.
+     */
+    removesAccess?: boolean;
 };
 
 export type RevokeEnrollmentResponse =

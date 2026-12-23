@@ -119,13 +119,15 @@ export class ClassEnrollmentRepository {
 
     static async revoke(
         enrollmentId: string,
-        refundedAmount: number
+        refundedAmount: number,
+        childAccess: NonNullable<ClassEnrollmentDbo['childAccess']>
     ): Promise<void> {
         await this.database
             .collection('enrollment')
             .doc(enrollmentId)
             .update({
                 status: 'revoked',
+                childAccess,
                 refundedAmount: FieldValue.increment(refundedAmount),
                 refundStartedAt: FieldValue.delete(),
             });
