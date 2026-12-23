@@ -1,4 +1,5 @@
 import { ChangeDetectionStrategy, Component, input } from '@angular/core';
+import { callLink } from '@sol/student/domain';
 import type {
     RosterStudent,
     RosterStudentContact,
@@ -56,9 +57,9 @@ import type {
                                     >({{ person.relationship }})</span
                                 >
                             }
-                            @if (person.phone) {
+                            @if (callLink(person.phone); as link) {
                                 <a
-                                    [href]="'tel:' + digitsOf(person.phone)"
+                                    [href]="link"
                                     [attr.aria-label]="
                                         'Call ' +
                                         person.name +
@@ -67,6 +68,8 @@ import type {
                                     "
                                     >{{ person.phone }}</a
                                 >
+                            } @else if (person.phone) {
+                                <span>{{ person.phone }}</span>
                             }
                             @if (person.email) {
                                 <a [href]="'mailto:' + person.email">{{
@@ -180,7 +183,5 @@ export class RosterStudentComponent {
         ];
     }
 
-    protected digitsOf(phone: string): string {
-        return phone.replace(/[^\d+]/g, '');
-    }
+    protected readonly callLink = callLink;
 }

@@ -27,6 +27,9 @@
             "@sol/angular/admin/enrollments": [
                 "libs/angular/admin/enrollments/src/index.ts"
             ],
+            "@sol/angular/admin/checks": [
+                "libs/angular/admin/checks/src/index.ts"
+            ],
             "@sol/angular/admin/contacts": [
                 "libs/angular/admin/contacts/src/index.ts"
             ],
@@ -190,6 +193,9 @@
             ],
             "@sol/firebase/enrollment-functions/get-medic-enrollments": [
                 "libs/firebase/enrollment-functions/get-medic-enrollments/src/index.ts"
+            ],
+            "@sol/firebase/enrollment-functions/checks": [
+                "libs/firebase/enrollment-functions/checks/src/index.ts"
             ],
             "@sol/firebase/enrollment-functions/class-groups": [
                 "libs/firebase/enrollment-functions/class-groups/src/index.ts"

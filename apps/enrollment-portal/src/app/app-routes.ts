@@ -114,6 +114,13 @@ export const appRoutes: Routes = [
                                         ],
                                     },
                                     {
+                                        path: 'checks',
+                                        loadComponent: () =>
+                                            import('@sol/angular/admin/checks').then(
+                                                (m) => m.ChecksComponent
+                                            ),
+                                    },
+                                    {
                                         path: 'discounts',
                                         loadChildren: () =>
                                             import('@sol/angular/admin/discounts').then(

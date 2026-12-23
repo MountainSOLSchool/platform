@@ -156,6 +156,17 @@ export type {
     PriceCheckoutResponse,
 } from './lib/checkout.types';
 
+// Checks (paying by check)
+export type {
+    CheckAnswer,
+    CheckDue,
+    CheckInstructions,
+    CheckRequest,
+    FamilyCheck,
+    GetChecksResponse,
+    MarkCheckReceivedRequest,
+} from './lib/check.types';
+
 // Family (shared details for all of a parent's children)
 export { LONGEST_ENROLLMENT_COMMENT } from './lib/family.types';
 export type {

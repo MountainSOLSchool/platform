@@ -36,6 +36,7 @@ const DISCOUNT_TYPE_LABELS: Record<string, string> = {
     'classes-percent': 'Classes %',
     'free-classes': 'Free Classes',
     'buy-x-class-type-percent': 'Buy X Get %',
+    'pay-by-check': 'Pay by Check',
 };
 
 @Component({
@@ -391,6 +392,8 @@ export class DiscountListComponent {
                 return `${d.classOrGroupIds?.length ?? 0} free class(es)`;
             case 'buy-x-class-type-percent':
                 return `${d.percent}% off when buying ${d.minimum}+ of ${d.classTypes?.length ?? 0} type(s)`;
+            case 'pay-by-check':
+                return 'Nothing off. Lets families pay by check';
             default:
                 return '';
         }
