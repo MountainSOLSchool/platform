@@ -58,11 +58,25 @@ test.describe('Enrollments paid for together', () => {
         await expect(
             page.getByText("One payment also covered Fern Shared, who won't")
         ).toBeVisible();
+        const access = page.getByRole('checkbox', {
+            name: "Also remove this account's access to Wren Shared",
+        });
+        await expect(access).toHaveCount(0);
         await page.getByRole('checkbox', { name: CLASS.name }).check();
+        await expect(access).not.toBeChecked();
+        await access.check();
+        const sent = page.waitForRequest(
+            (request) =>
+                /revokeEnrollment/.test(request.url()) &&
+                request.method() === 'POST'
+        );
         await page
             .getByRole('dialog')
             .getByRole('button', { name: 'Revoke & Refund' })
             .click();
+        expect((await sent).postDataJSON().data).toMatchObject({
+            removesAccess: true,
+        });
         await expect(page.getByRole('alert')).toContainText(
             'Nothing was refunded, and Wren Shared is still enrolled.'
         );

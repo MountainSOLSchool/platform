@@ -124,6 +124,7 @@ describe('PayComponent', () => {
                             creek: { semesterId: 's', optionIds: [] },
                         }),
                         pickCount: signal(1),
+                        codes: signal([]),
                         pickedClasses: signal([creek]),
                         semesters: signal([]),
                         multiClassDiscount: signal(undefined),

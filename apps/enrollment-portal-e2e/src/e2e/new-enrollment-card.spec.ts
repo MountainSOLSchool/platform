@@ -155,7 +155,7 @@ test.describe('New enrollment: paying with a real card form', () => {
             await office.goto('/admin/enrollments');
             const row = office
                 .getByRole('row')
-                .filter({ hasText: 'Wren Alder' })
+                .filter({ hasText: /^\s*Wren Alder/ })
                 .filter({ hasText: each.toFixed(2) });
             await row.getByRole('button', { name: /revoke/i }).click();
             const dialog = office.getByRole('dialog');
@@ -171,16 +171,23 @@ test.describe('New enrollment: paying with a real card form', () => {
             await dialog
                 .getByRole('button', { name: /revoke & refund/i })
                 .click();
-            return (await answered).status();
+            return (await (await answered).json()).data;
         };
-        expect(await refundWren()).toBe(400);
-        await expect(office.getByText(/Revocation failed/)).toBeVisible();
+        expect(await refundWren()).toEqual({
+            refused: { reason: 'notSettled', isPaymentShared: true },
+        });
+        await expect(office.getByRole('alert')).toContainText(
+            "It's too soon to refund this"
+        );
         expect(
             (await enrollmentsOf(uid)).every((e) => e['status'] === 'enrolled')
         ).toBe(true);
 
         await gateway.testing.settle(transactionId);
-        expect(await refundWren()).toBe(200);
+        expect(await refundWren()).toMatchObject({
+            success: true,
+            refunded: true,
+        });
         const [refundId] = (await gateway.transaction.find(transactionId))
             .refundIds as Array<string>;
         const refund = await gateway.transaction.find(refundId);
