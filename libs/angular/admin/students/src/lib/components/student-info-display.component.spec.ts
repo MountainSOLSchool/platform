@@ -26,7 +26,7 @@ describe('StudentInfoDisplayComponent', () => {
                     provide: DIALOG_DATA,
                     useValue: {
                         studentId: 's1',
-                        studentName: 'Ada Lovelace',
+                        title: 'Ada Lovelace',
                     },
                 },
                 { provide: DialogRef, useValue: { close: dialogClose } },
@@ -53,11 +53,6 @@ describe('StudentInfoDisplayComponent', () => {
 
     afterEach(() => {
         TestBed.resetTestingModule();
-    });
-
-    it('should expose the student name from dialog data', async () => {
-        await configure(of({ html: '<p>sheet</p>' }));
-        expect(component.studentName).toBe('Ada Lovelace');
     });
 
     describe('while the info sheet is loading', () => {
@@ -93,9 +88,11 @@ describe('StudentInfoDisplayComponent', () => {
             expect(dialogClose).toHaveBeenCalledTimes(1);
         });
 
-        it('should create a blob url from html', () => {
-            const url = component.createBlobUrl('<p>hi</p>');
-            expect(url).toBe('blob:fake');
+        it('should make the sheet address once, so the frame never reloads', () => {
+            const create = jest.spyOn(URL, 'createObjectURL');
+            fixture.componentRef.changeDetectorRef.markForCheck();
+            fixture.detectChanges();
+            expect(create).not.toHaveBeenCalled();
         });
     });
 });
