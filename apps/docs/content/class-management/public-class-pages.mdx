@@ -1,0 +1,62 @@
+---
+title: Public class pages
+---
+
+# Public class pages
+
+Every published class has its own web page that anyone can open without signing in.
+Families can find these pages through Google, and you can share them by email, text or
+social media.
+
+See them all at <Portal path="/our-classes">enrollment.mountainsol.org/our-classes</Portal>.
+Classes are listed by semester, for the semesters families can enroll in now.
+
+## What's on a class page
+
+The photo, description, days, times, dates, grades, price and place, all taken from the
+[class form](/class-management/creating-a-class), and an **Enroll** button. The button
+opens enrollment with that class already added.
+
+Instructors, and how many students are enrolled, are not shown.
+
+## Putting a class there, or taking it down
+
+There's nothing extra to do. Turn on
+[**Publish class**](/class-management/creating-a-class#visibility) and the class gets its
+page. Turn it off and the page comes down.
+
+> **Changes can take about 10 minutes to show**, whether you publish, edit or unpublish a
+> class. Google can take days or longer to catch up.
+
+Because anyone can find a published class, check it over while it's still a **Draft**.
+
+## What families see
+
+| The class is | Its page shows |
+| --- | --- |
+| Open | An **Enroll** button |
+| Full | *This class is full*, and a link to the other classes |
+| Past its registration end date | *Enrollment for this class is closed*, and a link to the other classes |
+| **Information only** | An **Email us about this class** button |
+| Finished | *This class is over*, and a link to the other classes |
+| A **Draft**, or unpublished | *We can't find that class* |
+
+Full and closed classes move to the end of their semester's list. Finished classes leave
+the list, but links to them still work.
+
+## Sharing a link
+
+1. Open the <Portal path="/our-classes">list of classes</Portal>.
+2. Click the class.
+3. Copy the address from the top of your browser, or tap **Share** on a phone.
+
+When you share a link, most apps show the class name and photo with it. If you rename the
+class later, the old link still works.
+
+{/*
+  Doc-maintainer notes (not shown to readers):
+  - Public route: /our-classes, served by the classPages function, not the Angular portal.
+  - Statuses: libs/ts/classes/class-pages/src/lib/class-status.ts. Notices: class-page.ts there.
+  - 10 minutes is the s-maxage in respond.ts there.
+  - "Pause enrollment" is left out on purpose: a class with a maximum size ignores it.
+*/}
