@@ -69,6 +69,7 @@ const PUBLIC_REQUESTS: Record<string, [data: unknown, status: number]> = {
     historicalSemesters: [undefined, 200],
     payment: [{}, 400],
     paymentToken: [{ anonymous: true }, 200],
+    reportBrowserError: [{ message: 'Broken', page: '/', places: [] }, 200],
     semestersAvailableToEnroll: [undefined, 200],
 };
 
@@ -94,6 +95,7 @@ const SIGNED_IN_REQUESTS: Record<string, unknown> = {
     saveChild: { childId: studentId, changes: {} },
     saveFamilyProgress: { going: [studentId] },
     saveFamily: { changes: {}, alsoUpdate: { address: [studentId] } },
+    sendEnrollmentComment: { score: 2, comment: 'Hello' },
     signPermissions: {
         name: 'Sam Stranger',
         childIds: [studentId],
@@ -289,6 +291,7 @@ describe('Endpoint access', () => {
             'saveChild',
             'saveFamily',
             'saveFamilyProgress',
+            'sendEnrollmentComment',
             'signPermissions',
         ];
         const refusal = async (name: string, user: TestUser) => {

@@ -128,8 +128,26 @@ test.describe('New enrollment: review and pay', () => {
 
         await enroll.expectScreen('Juniper and Wren are in!');
         await expect(page.getByText(email)).toBeVisible();
+        // A mis-tap can be put right, and a low score can be explained.
+        await page.getByRole('button', { name: '2', exact: true }).click();
+        const send = page.getByRole('button', { name: 'Send', exact: true });
+        await expect(send).toBeDisabled();
+        await page.getByLabel('What made it hard?').fill('The link was slow');
+        const wide = await page.evaluate(
+            () => document.documentElement.scrollWidth - window.innerWidth
+        );
+        expect(wide).toBeLessThanOrEqual(0);
+        await send.click();
+        await expect(page.getByText('Thank you for telling us')).toBeVisible();
+        const comments = (await listFirestoreCollection('mail')).filter(
+            ({ fields }) =>
+                (fields['message'] as { replyTo?: string }).replyTo === email
+        );
+        expect(comments).toHaveLength(1);
         await page.getByRole('button', { name: '6', exact: true }).click();
-        await expect(page.getByText('Thank you.')).toBeVisible();
+        await expect(
+            page.getByRole('button', { name: '6', exact: true })
+        ).toHaveAttribute('aria-pressed', 'true');
 
         const saved = await enrollmentsOf(uid);
         expect(saved).toHaveLength(2);
@@ -238,6 +256,13 @@ test.describe('New enrollment: review and pay', () => {
         await expect(receipt(page, 'Wren')).toContainText(
             `Code ${SEED.discountCode} -$10`
         );
+
+        await page.reload();
+        await expect(pay).toHaveText('Pay $180');
+        await page.getByRole('link', { name: 'Change classes' }).click();
+        await expect(page).toHaveURL(/\/enroll\/classes$/);
+        await page.goBack();
+        await expect(pay).toHaveText('Pay $180');
 
         await pay.click();
         await expect(page.getByRole('alert')).toContainText(

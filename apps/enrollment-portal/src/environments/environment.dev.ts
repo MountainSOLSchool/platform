@@ -8,4 +8,5 @@ export const environment = {
     remoteFunctions: true,
     useEmulators: false,
     usageCountUrl: '',
+    devProviders: [],
 };

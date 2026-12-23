@@ -185,6 +185,7 @@ export class ClassEnrollmentRepository {
                     classIds: dbo.classIds,
                     classes: dbo.classes,
                     transactionId: dbo.transactionId,
+                    checkoutId: dbo.checkoutId,
                     timestamp: dbo.timestamp,
                     discounts: dbo.discounts,
                     status: dbo.status,

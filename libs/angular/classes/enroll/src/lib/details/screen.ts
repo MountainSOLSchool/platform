@@ -29,6 +29,8 @@ export interface DateQuestion {
 /** People, or anything else a parent can list several of. */
 export interface ListQuestion {
     path: string;
+    /** Sets the list apart from the questions above it. */
+    title?: string;
     intro?: string;
     /** The first ones can't be removed. */
     fewest: number;

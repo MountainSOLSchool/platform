@@ -1,3 +1,4 @@
+import { AsyncPipe, NgStyle } from '@angular/common';
 import { Component, OnInit, inject } from '@angular/core';
 import { Store } from '@ngrx/store';
 import { Observable } from 'rxjs';
@@ -6,6 +7,7 @@ import { pathsFeature } from '../../store/paths.reducer';
 
 @Component({
     selector: 'sol-paths-page',
+    imports: [AsyncPipe, NgStyle],
     template: `<div class="paths-container">
         @for (path of paths$ | async; track path) {
             <div

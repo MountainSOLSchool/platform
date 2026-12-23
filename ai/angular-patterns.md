@@ -477,7 +477,7 @@ Built next to the older flow, and takes over from it when switched on (epic #399
 - **Switched off by default.** `isOpen` in `config/newEnrollment` turns it on for everyone. `NewEnrollmentAccess` (`@sol/auth/user`) reads it, once a visit
     - Off: only admins get into `/enroll`; everyone else is sent to the older enrollment (`new-enrollment.guard.ts`). Signing in stays open, so emailed links work and admins can get through
     - On: every link to `/classes/enrollment` leads to `/enroll` (`olderEnrollmentGuard`). `?classic` still opens the older one, and so do its addendum pages, the only place to add extras to a class someone already has
-    - If the check fails, the older one opens
+    - If the check fails or takes over five seconds, the older one opens. `AppComponent` says "Loading…" until the first page is ready
 - **One route per step**, so the back button works and each step can be opened by address: `libs/angular/classes/enroll/src/lib/enroll.routes.ts`
 - **`EnrollStore`** is provided on the route and shared by every step. Data loads through `rxResource`; failures reach the resource, so the page can offer another try: `enroll.store.ts`
 - **Prices come only from `calculateBasket`.** The client decides what to price, never the amount: `basket.ts`
@@ -493,6 +493,7 @@ Built next to the older flow, and takes over from it when switched on (epic #399
 - **`requestOrThrow()`** from `@sol/angular/request` lets a failed call reach the page. `callFn` and `declareFunction` drop failures, so a page waiting on them waits forever
 - **Who takes which class** is asked only when several children are going, and is saved with their progress on the server: `takersOf()` in `pay/order.ts`
 - **Paying** (`pay/`): the server prices and charges. `refusals.ts` says what went wrong, whether money moved, and what to do. See [Payment Processing](./payment-processing.md#checkout-for-several-children)
+- **"How easy was that?"** (`pay/done.component.ts`) is counted once, when the parent leaves the page, so they can change it. What they write after a low score goes to staff through `sendEnrollmentComment`, never through usage counts
 - **When a child's details differ**, show the child's version and ask, defaulting to keeping it. The choice is per section (`alsoUpdate`)
 - **Sizes are in px** because the app's root font size is 14px. Text fields need at least 16px or iPhones zoom in. Shared colors and Material sizes are set once on the shell: `shell/enroll-shell.component.css`
 - **Browser tests** use `NewEnrollmentPage` and run at 320, 390 and 1280px: `apps/enrollment-portal-e2e/src/e2e/new-enrollment-classes.spec.ts`
@@ -695,3 +696,29 @@ Always type function call responses.
 - Don't add error handling for impossible scenarios
 - Trust internal code - only validate at system boundaries
 - Three similar lines > premature abstraction
+
+## Tabs Left Open During a Release
+
+A release replaces every lazy-loaded script, so a tab opened before it can't load a page it hasn't visited. `loadAfterRelease` (`apps/enrollment-portal/src/app/load-after-release.ts`) handles that failed navigation by loading the page from the server, at most once a minute.
+
+- **Anything a family would hate to lose has to survive a reload**: keep it on the server or in storage, not only in a store.
+- **Hosting answers a missing script with `index.html`**, so don't give scripts a long cache time: a browser could keep the wrong file.
+- **Hosting rules in `firebase.json` win over app routes.** `hosting-rules.spec.ts` checks the pages that share a name with a function.
+
+## Browser Error Reports
+
+When a page breaks in someone's browser, `ErrorReportService` (`libs/angular/error-reports/`) tells the `reportBrowserError` function, which emails david@mountainsol.org. On in dev and production; dev has no email service, so there it only logs.
+
+- **What's reported**: errors Angular or the browser catches (`PortalErrorHandler`), and function calls that broke. Refusals like "class is full" aren't.
+- **What's sent**: the cleaned message, the route pattern (`/enroll/child/:childId`), and places in our scripts. The function adds the browser's name.
+- **Keep it private**: `cleanErrorMessage` (`libs/ts/firebase/api-types/src/lib/browser-error.types.ts`) takes out quoted text, addresses, emails, numbers and ids, in the browser and again on the server. It can't recognize a name on its own, so **never put what someone typed in an `Error` message**.
+- **Limits**: five reports per visit, one email a day per problem, ten emails a day in all, because anyone can call it. Every report is in the function's logs.
+- **Not reported**: scripts missing after a release (`loadAfterRelease` handles those), browser extensions, and anything while offline.
+
+## Older Phones
+
+Families keep phones for years, so the portal supports iOS and Safari 15.4 and later. Angular itself supports only the newest versions.
+
+- **Syntax is converted by the build** for the browsers in `apps/enrollment-portal/.browserslistrc`. Keep the old iOS entry when Angular's defaults change.
+- **Missing features are not.** Before using a recent browser feature, in TypeScript or CSS, check that iOS 15.4 has it, or do without it. `URL.canParse` and `light-dark()` had both slipped in.
+- **Anything older gets a message** built into `index.html`, because it can't read the site's scripts. If the oldest version changes, change that check too.

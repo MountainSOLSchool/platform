@@ -133,7 +133,7 @@ export class FamilyScreenComponent {
             );
             return {
                 path,
-                label: 'May they also pick up?',
+                label: 'Your emergency contacts',
                 items: (this.store.family().emergencyContacts ?? []).filter(
                     ({ name }) => !names.includes(simplified(name))
                 ),

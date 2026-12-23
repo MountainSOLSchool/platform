@@ -4,8 +4,7 @@ import { StoreModule } from '@ngrx/store';
 import { pathsFeature } from './store/paths.reducer';
 
 @NgModule({
-    imports: [StoreModule.forFeature(pathsFeature)],
-    declarations: [PathsPageComponent],
+    imports: [StoreModule.forFeature(pathsFeature), PathsPageComponent],
     exports: [PathsPageComponent],
 })
 export class PathsModule {}

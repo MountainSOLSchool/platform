@@ -5,12 +5,13 @@
 
 // Define theme using the new M3 theming API
 html {
-    // Enable automatic light/dark mode switching based on user preference
     color-scheme: light;
 
     // Apply the theme using Mountain SOL green palette
     // Using Nunito Sans as the base font (friendly, readable sans-serif)
-    @include mat.theme((color: colors.$primary-palette,
+    // Only light: otherwise colors use `light-dark()`, which iOS before 17.5
+    // can't read, and buttons lose theirs.
+    @include mat.theme((color: (primary: colors.$primary-palette, theme-type: light),
             typography: Nunito Sans,
             density: 0
         ));
@@ -207,7 +208,7 @@ body {
 
 // If you need the accent color (tertiary - teal/cyan)
 .accent-theme {
-    @include mat.theme((color: colors.$tertiary-palette));
+    @include mat.theme((color: (primary: colors.$tertiary-palette, theme-type: light)));
 }
 
 // Menus holding the before-selecting options form (sliding scale + add-ons)

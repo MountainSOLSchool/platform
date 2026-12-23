@@ -1,0 +1,29 @@
+{
+    "extends": "./tsconfig.base.json",
+    "compilerOptions": {
+        "noEmit": true,
+        "strict": true,
+        "module": "preserve",
+        "moduleResolution": "bundler",
+        "target": "es2022",
+        "lib": ["es2022", "dom", "dom.iterable"],
+        "types": ["node", "jest"],
+        "ignoreDeprecations": "6.0"
+    },
+    "include": [
+        "apps/enrollment-portal/**/*.ts",
+        "apps/enrollment-portal/.storybook/**/*.ts",
+        "apps/enrollment-portal-e2e/**/*.ts",
+        "apps/functions/**/*.ts",
+        "apps/functions-integration-tests/**/*.ts",
+        "libs/angular/**/*.ts",
+        "libs/firebase/**/*.ts",
+        "libs/ts/**/*.ts",
+        "tools/**/*.ts"
+    ],
+    "angularCompilerOptions": {
+        "strictInjectionParameters": true,
+        "strictInputAccessModifiers": true,
+        "strictTemplates": true
+    }
+}

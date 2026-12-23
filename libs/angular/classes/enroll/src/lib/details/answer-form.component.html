@@ -71,6 +71,9 @@
                     />
                 }
                 @case ('list') {
+                    @if (part.question.title; as title) {
+                        <h2>{{ title }}</h2>
+                    }
                     @if (part.question.intro; as intro) {
                         <p>{{ intro }}</p>
                     }

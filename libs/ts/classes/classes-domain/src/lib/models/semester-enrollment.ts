@@ -12,6 +12,10 @@ export type SemesterEnrollment = {
     additionalOptionIdsByClassId?: Record<string, Array<string>>;
     /** Human-readable titles of the enrolled classes, resolved server-side. */
     classNames?: Array<string>;
+    /** Shared by every child enrolled at once. */
+    checkoutId?: string;
+    /** Names of the other students the same payment was for. */
+    paidTogetherWith?: Array<string>;
 } & (
     | {
           /** @deprecated Only old records have unqualified classes */

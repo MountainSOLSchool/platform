@@ -45,6 +45,10 @@ import { AdminDrawerNavComponent } from './admin-drawer-nav.component';
                 color: var(--sol-header-text, #fff);
                 padding: 0 12px;
             }
+            .programs {
+                padding: 0 14px 12px;
+                background: var(--sol-header-bg, rgb(20, 51, 0));
+            }
             .toolbar-left {
                 display: flex;
                 align-items: center;
@@ -144,12 +148,13 @@ import { AdminDrawerNavComponent } from './admin-drawer-nav.component';
                                 <mat-icon>menu</mat-icon>
                             </button>
                         }
-                        <sol-mobile-menu
-                            [showProgramTabs]="showProgramTabs()"
-                        />
+                        <sol-mobile-menu />
                     }
                 </div>
             </mat-toolbar>
+            @if (!isDesktop() && showProgramTabs()) {
+                <sol-program-tabs class="programs" variant="bar" />
+            }
         </header>
 
         <mat-sidenav-container>
