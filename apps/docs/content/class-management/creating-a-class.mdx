@@ -34,9 +34,10 @@ Markdown basics: `**bold**`, `*italic*`, `- list item`, `[link text](https://…
 ## Class image
 
 Upload the picture shown on the class card. **Drag and drop** an image onto the box
-or click to browse. JPG, PNG, WebP, and GIF are supported. Big photos, such as ones
-straight from a phone, are made smaller for you so they load quickly for families. After
-selecting, you'll see a preview with an **✕** to remove it and pick another.
+or click to browse. JPG, PNG, WebP, and GIF are supported, and iPhone HEIC photos if your
+browser can read them. Photos are made smaller for you so they load quickly for families.
+The extra brightness of HDR phone photos and the place they were taken are removed too.
+GIFs are left as they are, up to **5 MB**. After selecting, you'll see a preview with an **✕** to remove it and pick another.
 
 > Use a clear, landscape-oriented photo with the subject in the middle. It runs across
 > the top of the class card on phones, and the edges may be cropped.
@@ -138,7 +139,8 @@ publish?** link appears that lists exactly what to fix.
   - Required (classValidationSuite): semesterId, name, classType, startDate, endDate,
     registrationEndDate, weekday, dailyTimes, location, instructorIds(length>0).
   - Draft (live:false) saves without validation; live:true blocked while invalid.
-  - Sub-widgets: sol-markdown-editor, sol-image-upload (shrinks to 1600px JPEG, then 5MB; GIFs as they are; no crop UI),
+  - Sub-widgets: sol-markdown-editor, sol-image-upload (always re-encodes to a 1600px JPEG, which drops HDR and EXIF; GIFs
+    as they are, 5MB; no crop UI),
     sol-weekday-selector, sol-time-range-selector, sol-unit-selector (paths vs age-group view).
   - Age group "": standard (paths); "mallards"/"mapaches": flat unit list.
   - Image stored in Cloud Storage (thumbnailUrl) — do not surface to readers.

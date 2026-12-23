@@ -188,7 +188,7 @@ export class ImageUploadComponent {
         'Drag & drop an image or click to browse'
     );
     readonly supportedFormatsText = input<string>(
-        'Supports JPG, PNG, WebP, GIF'
+        'Supports JPG, PNG, WebP, GIF, HEIC'
     );
     readonly uploadingText = input<string>('Uploading image...');
     readonly maxSizeBytes = input<number>(5 * 1024 * 1024); // 5MB default
@@ -197,6 +197,9 @@ export class ImageUploadComponent {
         'image/png',
         'image/webp',
         'image/gif',
+        // From an iPhone. Safari can read these; other browsers may not.
+        'image/heic',
+        'image/heif',
     ]);
 
     readonly fileSelected = output<File>();
@@ -257,7 +260,16 @@ export class ImageUploadComponent {
             return;
         }
 
-        const file = await shrinkPhoto(chosen);
+        const file = await shrinkPhoto(chosen).catch(() => undefined);
+        if (!file) {
+            this.state.set({
+                status: 'error',
+                message:
+                    "We couldn't read this photo. Save it as a JPEG and try that one.",
+            });
+            return;
+        }
+
         if (file.size > this.maxSizeBytes()) {
             const maxMB = Math.round(this.maxSizeBytes() / (1024 * 1024));
             this.state.set({
