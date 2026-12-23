@@ -67,7 +67,12 @@ import { rxMethod } from '@ngrx/signals/rxjs-interop';
                                     class="full-width"
                                 >
                                     <mat-label>Active Semester</mat-label>
-                                    <mat-select [(ngModel)]="activeSemesterId">
+                                    <mat-select
+                                        [ngModel]="activeSemesterId()"
+                                        (ngModelChange)="
+                                            chooseActiveSemester($event)
+                                        "
+                                    >
                                         @for (
                                             semester of nonArchivedSemesters();
                                             track semester.id
@@ -511,6 +516,14 @@ export class ActiveSemesterDialogComponent {
                 this.otherSemesterIds.set([...data.otherEnrollableSemesterIds]);
             }
         });
+    }
+
+    /** The main semester is always open to families, so it's never an extra. */
+    chooseActiveSemester(semesterId: string) {
+        this.activeSemesterId.set(semesterId);
+        this.otherSemesterIds.update((ids) =>
+            ids.filter((id) => id !== semesterId)
+        );
     }
 
     toggleOtherSemester(semesterId: string) {
