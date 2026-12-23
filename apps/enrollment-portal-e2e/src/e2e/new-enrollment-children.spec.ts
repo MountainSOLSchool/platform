@@ -155,6 +155,28 @@ test.describe('New enrollment: children', () => {
         }
     });
 
+    test('another child can be added from the details page', async ({
+        page,
+    }) => {
+        const { enroll } = await signIn(page, { withChildren: true });
+        await page.goto('/enroll/who');
+        const isSaved = page.waitForResponse(/saveFamilyProgress/);
+        await checkbox(page, 'Juniper Alder').click();
+        await isSaved;
+        await page.setViewportSize({ width: 320, height: 844 });
+        await page.goto('/enroll/details');
+        await enroll.expectScreen('Your details');
+        await enroll.expectFits('Your details');
+        await expect(page.getByText('For Juniper.')).toBeInViewport();
+        for (const name of ['Someone else?', "Change who's going"]) {
+            await page.getByRole('link', { name }).click();
+            await enroll.expectScreen("Who's going?");
+            await page.goBack();
+        }
+        await page.getByRole('link', { name: 'Add another child' }).click();
+        await enroll.expectScreen('Add a child');
+    });
+
     test("every health answer reaches an enrolled child's record", async ({
         page,
     }) => {

@@ -18,12 +18,12 @@ export const newEnrollmentGuard: CanActivateChildFn = (route) => {
                 (isAllowed) =>
                     isAllowed ||
                     new RedirectCommand(
-                        router.parseUrl('/classes/enrollment'),
-                        {
-                            // Or it would send them straight back if the switch
-                            // answers differently the second time.
-                            info: STAY_ON_OLDER_ENROLLMENT,
-                        }
+                        router.createUrlTree(['/classes/enrollment'], {
+                            queryParams: route.queryParams,
+                        }),
+                        // Or it would send them straight back if the switch
+                        // answers differently the second time.
+                        { info: STAY_ON_OLDER_ENROLLMENT }
                     )
             )
         );
