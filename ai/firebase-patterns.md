@@ -327,6 +327,8 @@ Until the extension is uninstalled, a `replyTo` that has to work goes at the top
 
 **Reference**: `libs/firebase/enrollment-functions/send-queued-mail/src/lib/deliver-mail.ts`
 
+**Limiting how often someone can send one**: number the documents per person and day and use `create()`, so the emails are their own counter. See `emailStaff` in `libs/firebase/enrollment-functions/send-enrollment-comment/src/lib/send-enrollment-comment.ts`.
+
 ### Email Strategy Pattern
 
 Email content is generated using the **Strategy Pattern** for flexibility.

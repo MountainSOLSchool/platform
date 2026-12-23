@@ -67,7 +67,10 @@ async function hasEnrolled(uid: string): Promise<boolean> {
     return !empty;
 }
 
-/** The emails are numbered per person and day, which is also the limit. */
+/**
+ * The emails are numbered per person and day, which is also the limit. The day
+ * is UTC, so it starts over in the evening here.
+ */
 async function emailStaff(uid: string, mail: object): Promise<boolean> {
     const day = new Date().toISOString().slice(0, 10);
     const emails = DatabaseUtility.getDatabase().collection('mail');
