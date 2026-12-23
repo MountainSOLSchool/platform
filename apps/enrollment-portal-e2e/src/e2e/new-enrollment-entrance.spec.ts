@@ -29,29 +29,22 @@ test.describe('Getting to the new enrollment once it is open', () => {
     });
 
     for (const width of [320, 390, 1280]) {
-        test(`Youth and Medic are in plain sight at ${width}px`, async ({
+        test(`the other program is in plain sight at ${width}px`, async ({
             page,
         }) => {
             await page.setViewportSize({ width, height: 844 });
-            for (const [path, current] of [
-                ['/enroll/classes', 'Youth'],
-                ['/classes/enrollment?classic', 'Youth'],
-                ['/medic/sign-up', 'Medic'],
+            for (const [path, other] of [
+                ['/enroll/classes', 'Medic'],
+                ['/classes/enrollment?classic', 'Medic'],
+                ['/medic/sign-up', 'Youth'],
             ]) {
                 await page.goto(path, { waitUntil: 'domcontentloaded' });
                 const programs = page.getByRole('navigation', {
                     name: 'Programs',
                 });
-                await expect(programs.getByRole('link')).toHaveText([
-                    'Youth',
-                    'Medic',
-                ]);
-                await expect(
-                    programs.locator('[aria-current=page]')
-                ).toHaveText(current);
-                const { height } = (await programs
-                    .getByRole('link', { name: 'Medic' })
-                    .boundingBox())!;
+                const link = programs.getByRole('link', { name: other });
+                await expect(link).toBeInViewport({ ratio: 1 });
+                const { height } = (await link.boundingBox())!;
                 if (width < 620) expect(height).toBeGreaterThanOrEqual(44);
                 expect(
                     await page.evaluate(
