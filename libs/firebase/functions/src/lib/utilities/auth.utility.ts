@@ -62,14 +62,32 @@ export class AuthUtility {
         return roles.filter((_, index) => held[index]);
     }
 
+    /**
+     * The children this account may see: those it enrolled, also after a
+     * cancellation, unless staff removed its access to them.
+     */
     static async getUserStudentIds({ uid }: Caller): Promise<Array<string>> {
-        const enrollments = await DatabaseUtility.getDatabase()
+        const { docs } = await DatabaseUtility.getDatabase()
             .collection('enrollment')
             .where('userId', '==', uid)
-            .where('status', '==', 'enrolled')
+            .where('status', 'in', ['enrolled', 'revoked'])
             .get();
+        const enrollments = docs.map((doc) => doc.data());
+        const removed = new Set(
+            enrollments
+                .filter(({ childAccess }) => childAccess === 'removed')
+                .map(({ studentId }) => studentId)
+        );
         return Array.from(
-            new Set(enrollments.docs.map((doc) => doc.data()['studentId']))
+            new Set(
+                enrollments
+                    .filter(
+                        ({ status, childAccess, studentId }) =>
+                            (status === 'enrolled' || childAccess === 'kept') &&
+                            !removed.has(studentId)
+                    )
+                    .map(({ studentId }) => studentId)
+            )
         );
     }
 

@@ -14,8 +14,12 @@ export const revokeEnrollment = Functions.endpoint
     .usingStrings(...Braintree.STRING_NAMES)
     .handle<RevokeEnrollmentRequest>(
         async (request, response, secrets, strings) => {
-            const { enrollmentId, classIdsToRevoke, refundAmount } =
-                request.body.data;
+            const {
+                enrollmentId,
+                classIdsToRevoke,
+                refundAmount,
+                removesAccess,
+            } = request.body.data;
             // A 200, because callable errors don't carry details to the page.
             const refuse = (refused: RevokeRefusal) => {
                 const answer: RevokeEnrollmentResponse = { refused };
@@ -140,7 +144,8 @@ export const revokeEnrollment = Functions.endpoint
             if (isFullRevocation) {
                 await ClassEnrollmentRepository.revoke(
                     enrollmentId,
-                    refunded ? effectiveRefundAmount : 0
+                    refunded ? effectiveRefundAmount : 0,
+                    removesAccess ? 'removed' : 'kept'
                 );
             } else {
                 const remainingClasses = allClasses.filter(
