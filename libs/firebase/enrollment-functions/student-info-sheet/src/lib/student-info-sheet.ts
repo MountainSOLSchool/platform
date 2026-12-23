@@ -1,6 +1,7 @@
 import { StudentRepository } from '@sol/student/repository';
 import { Functions, Role } from '@sol/firebase/functions';
 import {
+    callLink,
     mayGiveMedication,
     paragraphsOf,
     type PermissionDocument,
@@ -58,9 +59,9 @@ class StudentInfoSheetFactory {
 
         /** Opens the phone app, from inside the frame it's shown in. */
         const phoneLink = (phone: string): string => {
-            const digits = (phone ?? '').replace(/[^\d+]/g, '');
-            return digits.length >= 7
-                ? `<a href="tel:${digits}" target="_top">${escapeHtml(phone)}</a>`
+            const link = callLink(phone);
+            return link
+                ? `<a href="${link}" target="_top">${escapeHtml(phone)}</a>`
                 : escapeHtml(phone);
         };
         const emailLink = (email: string): string =>
