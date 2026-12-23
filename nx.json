@@ -230,6 +230,7 @@
                 "libs/firebase/student/repository/**/*",
                 "libs/react/auth/**/*",
                 "libs/react/request/**/*",
+                "libs/ts/classes/class-pages/**/*",
                 "libs/ts/classes/classes-domain/**/*",
                 "libs/ts/firebase/adapter/**/*",
                 "libs/ts/firebase/api-types/**/*",
