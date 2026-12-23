@@ -33,6 +33,7 @@
             "@sol/angular/admin/contacts": [
                 "libs/angular/admin/contacts/src/index.ts"
             ],
+            "@sol/angular/units": ["libs/angular/units/src/index.ts"],
             "@sol/angular/admin/students": [
                 "libs/angular/admin/students/src/index.ts"
             ],
@@ -411,6 +412,9 @@
             ],
             "@sol/angular/admin/permissions": [
                 "libs/angular/admin/permissions/src/index.ts"
+            ],
+            "@sol/angular/admin/units": [
+                "libs/angular/admin/units/src/index.ts"
             ],
             "@sol/angular/admin/enrollment-messages": [
                 "libs/angular/admin/enrollment-messages/src/index.ts"

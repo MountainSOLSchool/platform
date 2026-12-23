@@ -221,6 +221,12 @@ params: () => {
 
 ---
 
+#### Showing a problem instead of loading forever
+
+`declareFunction` drops failures, so the resource stays loading. When a page must say that something went wrong, such as a bad private link, load with `requestOrThrow` and show `resource.error()` with a button that calls `reload()`.
+
+**Example**: `libs/angular/units/src/lib/components/student-units-page.component.ts`
+
 ### rxMethod: Reactive Side Effects
 
 **Import**: `import { rxMethod } from '@ngrx/signals/rxjs-interop';`
@@ -635,6 +641,12 @@ If a component's inline styles exceed 4 KB, the build will fail. Strategies to s
 - Remove rules that duplicate inherited or default styles
 
 **Reference**: The info-panel-editor component is near the budget limit — be careful when adding styles to `libs/angular/classes/class-management/src/lib/components/info-panel-editor/info-panel-editor.component.ts`.
+
+### d3 Charts
+
+Render d3 into an element the component owns (a `viewChild`), from `afterRenderEffect`, and select only inside it. Never use document-wide selections like `d3.selectAll('svg')`: the header's Material icons are SVGs too. Elements d3 creates don't get Angular's style-scoping attribute, so such components use `ViewEncapsulation.None` with every selector prefixed by the host tag, and colour nodes with classes rather than inline fills so tokens and a `.selected` state apply. Jest needs d3's ES modules transformed (`transformIgnorePatterns` in `libs/angular/units/jest.config.ts`).
+
+**Reference**: `libs/angular/units/src/lib/components/unit-tree-chart.component.ts`
 
 ### Material 3 Theme & Button Color (Known Issue #193)
 

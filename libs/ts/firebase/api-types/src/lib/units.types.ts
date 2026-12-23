@@ -1,0 +1,70 @@
+// fullUnitsAndPaths
+export interface UnitSummary {
+    id: string;
+    name: string;
+    description: string;
+    category: string;
+    isRepeatable: boolean;
+    prereqUnitIds: Array<string>;
+}
+
+export interface PathSummary {
+    id: string;
+    name: string;
+    description: string;
+    /** The path's required units, in display order. */
+    unitIds: Array<string>;
+    electives: Array<{
+        name: string;
+        unitIds: Array<string>;
+    }>;
+}
+
+export interface FullUnitsAndPathsResponse {
+    paths: Array<PathSummary>;
+    units: Record<string, UnitSummary>;
+}
+
+// getStudentCompletedUnits
+export interface GetStudentCompletedUnitsRequest {
+    /** The private link's ID, not the student's own. */
+    studentId: string;
+}
+
+export interface GetStudentCompletedUnitsResponse {
+    student: {
+        /** The student's first name only. */
+        name: string;
+        /** Absent when the student has no completed units yet. */
+        completed_units?: Array<string>;
+    };
+}
+
+// getCompletedUnits
+export interface GetCompletedUnitsRequest {
+    studentId: string;
+}
+
+/** A unit that can be done again, each time for one path. */
+export interface RepeatableCompletion {
+    unitId: string;
+    recordedDate: string;
+    /** The path's name, not its ID. */
+    appliedToPath?: string;
+}
+
+export interface GetCompletedUnitsResponse {
+    completedUnits: Array<
+        | { type: 'regular'; unitId: string }
+        | ({ type: 'repeatable' } & RepeatableCompletion)
+    >;
+    unitLinkId?: string;
+}
+
+// updateCompletedUnits
+/** Replaces everything the student has completed. */
+export interface UpdateCompletedUnitsRequest {
+    studentId: string;
+    completedUnitIds: Array<string>;
+    repeatableCompletions: Array<RepeatableCompletion>;
+}
