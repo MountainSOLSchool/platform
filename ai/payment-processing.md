@@ -75,6 +75,19 @@ To add a new payment type (e.g., event registration):
 5. Create Cloud Function in `libs/firebase/enrollment-functions/[name]/`
 6. Export from `apps/functions/src/functions/index.ts`
 
+## Paying by Check
+
+Hidden on purpose: a family needs a code of the discount type `pay-by-check`, which takes nothing off (`PayByCheckDiscount`). `_priceCheckout` answers with `check` (who to pay, where, due date) when such a code is active and staff have saved `config/checkInstructions`. Only `/enroll` supports it.
+
+- **Stored on the enrollments**, as `check` (`class-enrollment.dbo.ts`). There is no separate record: one check is every enrollment with the same `checkoutId`, and its amount is the sum of their `finalCost`. Nothing has been paid until there's a `check.received`. `transactionId` stays empty.
+- **The server decides.** The page sends `isByCheck` only so a card never turns into a check, or the other way around; a mismatch is refused as `priceChanged`.
+- **Changes go through `CheckRepository`** (`libs/firebase/classes/class-enrollment-repository/`), in transactions that also refuse while an enrollment is being cancelled.
+- **Finance** counts received checks only, on the day received (`fromCheck` in `get-finance-transactions.ts`).
+- **Cancelling** never calls Braintree. Before the check arrives they owe less, and no `paidAmount` or `refundedAmount` is written. After, the refund staff gave is recorded. The request says whether the page showed the check as received, and is refused if that changed.
+- **Staff page**: `/admin/checks` (`libs/angular/admin/checks/`), calling the `checks` router (`libs/firebase/enrollment-functions/checks/`).
+
+**Tests**: `apps/functions-integration-tests/src/tests/checks.spec.ts`
+
 ## Frontend Integration
 
 ### Payment Collector Component

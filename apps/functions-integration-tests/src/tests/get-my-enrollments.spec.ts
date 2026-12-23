@@ -156,6 +156,41 @@ describe('getMyEnrollments', () => {
         });
     });
 
+    it('never calls a check paid before it is received', async () => {
+        const byCheck = (received?: object) => ({
+            checkoutId: 'c',
+            transactionId: '',
+            check: {
+                dueOn: '2026-12-15',
+                ...(received && { received }),
+            },
+        });
+        const received = {
+            on: '2026-12-10',
+            by: 'staff@test.com',
+            at: '2026-12-10T15:00:00.000Z',
+        };
+        await seedEnrollment('a', 'Fern', ['creek'], byCheck());
+        // Cancelled before the check came, so nobody pays for this one.
+        await seedEnrollment('b', 'Wren', ['creek'], {
+            ...byCheck(),
+            status: 'revoked',
+            refundedAmount: 0,
+        });
+        const [owed] = (await mine()).payments;
+        expect(owed).toMatchObject({ total: 100, refunded: 0 });
+        expect(owed.check).toEqual({ dueOn: '2026-12-15' });
+
+        await seedEnrollment('a', 'Fern', ['creek'], byCheck(received));
+        const { payments } = await mine();
+        expect(payments[0]).toMatchObject({ total: 100, refunded: 0 });
+        expect(payments[0].check).toEqual({
+            dueOn: '2026-12-15',
+            receivedOn: '2026-12-10',
+        });
+        expect(JSON.stringify(payments)).not.toContain('staff@test.com');
+    });
+
     it('shows extras added later with the class they belong to', async () => {
         await seedEnrollment('a', 'Fern', ['creek']);
         await seedEnrollment('later', 'Fern', ['creek'], {
