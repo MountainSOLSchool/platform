@@ -1,0 +1,81 @@
+:host {
+    display: block;
+    max-width: 1200px;
+    margin: 0 auto;
+    padding: 1rem;
+}
+/* Room for the save bar. */
+sol-give-backs {
+    display: block;
+    padding-bottom: 7rem;
+}
+.pickers {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 1rem;
+    margin-bottom: 1rem;
+}
+.pickers mat-form-field {
+    flex: 1 1 220px;
+    max-width: 360px;
+}
+.hint {
+    color: var(--sol-on-surface-variant);
+}
+.problem {
+    color: var(--sol-error);
+}
+mat-tab-group {
+    margin-top: 1rem;
+}
+.category {
+    text-transform: capitalize;
+}
+dt {
+    font-weight: 700;
+}
+dd {
+    margin: 0 0 1rem;
+}
+.save-bar {
+    /* Not sticky: the page sits in the drawer's own scrolling area. */
+    position: fixed;
+    right: 0;
+    bottom: 0;
+    left: 0;
+    z-index: 1;
+    padding: 0.5rem max(2rem, calc((100% - 1200px) / 2 + 1rem)) 0.75rem;
+    border-top: 1px solid var(--sol-input-border);
+    background: var(--sol-surface, #fff);
+}
+.save-bar ul {
+    max-height: 30vh;
+    margin: 0.5rem 0;
+    padding-left: 1.25rem;
+    overflow-y: auto;
+}
+.save-bar p {
+    margin: 0.5rem 0;
+}
+.actions {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 0.75rem;
+    margin-top: 0.5rem;
+}
+/* HeaderComponent's staff bar, and its side menu on wide screens. */
+@media (max-width: 619.98px) {
+    .save-bar {
+        bottom: 61px;
+    }
+    sol-give-backs {
+        padding-bottom: 9rem;
+    }
+}
+@media (min-width: 1100px) {
+    .save-bar {
+        left: 260px;
+    }
+}
