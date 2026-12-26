@@ -115,6 +115,10 @@ export type {
     FullUnitsAndPathsResponse,
     GetStudentCompletedUnitsRequest,
     GetStudentCompletedUnitsResponse,
+    GetCompletedUnitsRequest,
+    GetCompletedUnitsResponse,
+    RepeatableCompletion,
+    UpdateCompletedUnitsRequest,
 } from './lib/units.types';
 
 // Payment Categories

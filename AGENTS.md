@@ -216,6 +216,7 @@ libs/
     units/                    # A student's learning path as an oak (public /students/:linkId/units)
     admin/
       contacts/               # Family contact lists (email audiences for Gmail)
+      units/                  # Staff record completed units (/admin/units)
       checks/                 # Who owes a check, and marking them received
       payment-categories/     # Admin-configurable payment categories (finance tagging)
       finance/                # Finance page: payments by category, copy to Sheets, CSV

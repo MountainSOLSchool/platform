@@ -112,6 +112,12 @@ A student's learning path, drawn as an oak (epic #341): a limb for each path, a 
 - `utilities/curriculum.ts` - How unit names and descriptions are shown. The website's theme follows the same rules
 - `drawing/oak-drawing.js` - Generated. The drawing's source is in the website's repository, `tools/paths-tree`; its `portal.mjs` writes this file. A new unit gets a leaf on its own
 
+#### `/libs/angular/admin/units/` (`@sol/angular/admin/units`)
+
+- Page at `/admin/units` where staff record the units a student has completed. Nothing links to it yet: staff still use the student portal
+- `progress.ts` - What changed is worked out by comparing what's saved with what's on screen, so nothing tracks each click. Saving replaces the student's whole list, so it always sends everything that was loaded
+- A give-back elective is stored with its path's name (`paths/Scout`), not its ID. The student portal reads it that way too
+
 #### `/libs/angular/request/`
 HTTP request utilities:
 - `requested.type.ts` - Requested<T> type for async states
