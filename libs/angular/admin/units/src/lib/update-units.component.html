@@ -67,12 +67,14 @@
                 [matAutocomplete]="names"
                 (focus)="studentInput.select()"
                 (input)="search.set(studentInput.value)"
+                (blur)="names.isOpen || showPickedName()"
             />
             <mat-autocomplete
                 #names="matAutocomplete"
                 autoActiveFirstOption
                 [displayWith]="nameOf"
                 (optionSelected)="pickStudent($event.option.value)"
+                (closed)="showPickedName()"
             >
                 @for (match of matches(); track match.id) {
                     <mat-option [value]="match">{{ match.name }}</mat-option>
@@ -94,6 +96,9 @@
         <p class="hint">Save or undo your changes to pick someone else.</p>
     }
 
+    @if (student(); as student) {
+        <h2>{{ student.name }}</h2>
+    }
     @if (!student()) {
         <p>Pick a student to update their units.</p>
     } @else if (saved.error()) {
@@ -189,7 +194,7 @@
                     [disabled]="!hasChanges() || isSaving()"
                     (click)="save()"
                 >
-                    {{ isSaving() ? 'Saving…' : 'Save' }}
+                    {{ isSaving() ? 'Saving…' : 'Save for ' + student()?.name }}
                 </button>
                 @if (hasChanges() && !isSaving()) {
                     <button mat-button type="button" (click)="undo()">

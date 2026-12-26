@@ -9,6 +9,7 @@ import { seedClass } from '../support/seed';
 import { E2E_USERS } from '../support/test-users';
 
 const STUDENT = { id: 'e2e-units-student', name: 'Wren Unitson' };
+const OTHER = { id: 'e2e-units-other', name: 'Robin Unitson' };
 const CLASS = { id: 'e2e-units-class', name: 'E2E Fire Class' };
 
 const unit = (id: string) => new FirestoreRef(`units/e2e-${id}`);
@@ -37,6 +38,9 @@ async function open(page: Page): Promise<void> {
     );
     await page.goto('/admin/units');
 }
+
+const saveButton = (page: Page) =>
+    page.getByRole('button', { name: `Save for ${STUDENT.name}`, exact: true });
 
 async function pickStudent(page: Page): Promise<void> {
     await page.getByLabel('Student', { exact: true }).fill('unitson');
@@ -73,6 +77,11 @@ test.describe('Student units', () => {
             // The last one was deleted since, but it's still part of the record.
             completed_units: [unit('fire'), giveBack, unit('deleted')],
         });
+        await setFirestoreDoc('students', OTHER.id, {
+            first_name: 'Robin',
+            last_name: 'Unitson',
+            grade: 4,
+        });
         await seedUnitsClass({ live: true });
     });
 
@@ -107,10 +116,8 @@ test.describe('Student units', () => {
             .getByRole('button', { name: 'Menu' })
             .click({ trial: true });
         await page.getByRole('heading', { level: 1 }).scrollIntoViewIfNeeded();
-        await expect(
-            page.getByRole('button', { name: 'Save', exact: true })
-        ).toBeInViewport({ ratio: 1 });
-        await page.getByRole('button', { name: 'Save', exact: true }).click();
+        await expect(saveButton(page)).toBeInViewport({ ratio: 1 });
+        await saveButton(page).click();
         await expect(page.getByText('Saved', { exact: true })).toBeVisible();
 
         const [fire, video, deleted] = before;
@@ -123,7 +130,7 @@ test.describe('Student units', () => {
         });
 
         await scout.getByLabel('E2E Knots').uncheck();
-        await page.getByRole('button', { name: 'Save', exact: true }).click();
+        await saveButton(page).click();
         await expect(page.getByText('Saved', { exact: true })).toBeVisible();
         const after = await completed();
         expect(after).toHaveLength(3);
@@ -149,7 +156,7 @@ test.describe('Student units', () => {
         await video.getByLabel('For path').click();
         await page.getByRole('option', { name: 'E2E Ranger' }).click();
         await video.getByRole('button', { name: 'Add E2E Video' }).click();
-        await page.getByRole('button', { name: 'Save', exact: true }).click();
+        await saveButton(page).click();
         await expect(page.getByText('Saved', { exact: true })).toBeVisible();
 
         const saved = JSON.stringify(await completed());
@@ -175,7 +182,7 @@ test.describe('Student units', () => {
             .getByRole('region', { name: 'E2E Scout' })
             .getByLabel('E2E Knots')
             .check();
-        await page.getByRole('button', { name: 'Save', exact: true }).click();
+        await saveButton(page).click();
         await expect(page.getByText('Saved', { exact: true })).toBeVisible();
 
         // Someone the family shared the link with, signed out.
@@ -191,6 +198,44 @@ test.describe('Student units', () => {
         await visitor.context().close();
     });
 
+    test('typing another name without choosing it keeps the same student', async ({
+        page,
+    }) => {
+        const box = page.getByRole('combobox', { name: 'Student' });
+        const heading = page.getByRole('heading', { name: STUDENT.name });
+        await open(page);
+        await pickStudent(page);
+        await expect(heading).toBeVisible();
+
+        // Clicking away, with a match in the list and with none.
+        for (const typed of [OTHER.name, 'Nobody by this name']) {
+            await box.fill(typed);
+            await page.getByRole('heading', { level: 1 }).click();
+            await expect(box).toHaveValue(STUDENT.name);
+        }
+        // Leaving with the keyboard.
+        await box.fill(OTHER.name);
+        await box.press('Tab');
+        await expect(box).toHaveValue(STUDENT.name);
+        await box.fill(OTHER.name);
+        await box.press('Escape');
+        await expect(box).toHaveValue(STUDENT.name);
+        await expect(heading).toBeVisible();
+
+        // Choosing does change it, everywhere.
+        await box.selectText();
+        await box.pressSequentially('robin');
+        await page.getByRole('option', { name: OTHER.name }).click();
+        await expect(box).toHaveValue(OTHER.name);
+        await expect(
+            page.getByRole('heading', { name: OTHER.name })
+        ).toBeVisible();
+        await expect(heading).toHaveCount(0);
+        await expect(
+            page.getByRole('button', { name: `Save for ${OTHER.name}` })
+        ).toBeVisible();
+    });
+
     test('a failed save keeps the changes', async ({ page }) => {
         await open(page);
         await pickStudent(page);
@@ -203,7 +248,7 @@ test.describe('Student units', () => {
             .getByRole('region', { name: 'E2E Scout' })
             .getByLabel('E2E Knots');
         await knots.check();
-        await page.getByRole('button', { name: 'Save', exact: true }).click();
+        await saveButton(page).click();
         await expect(page.getByText("That didn't save.")).toBeVisible();
         await expect(knots).toBeChecked();
         expect(await completed()).toHaveLength(3);
