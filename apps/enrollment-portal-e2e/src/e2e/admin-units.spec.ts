@@ -158,6 +158,39 @@ test.describe('Student units', () => {
         expect(await completed()).toHaveLength(4);
     });
 
+    test('what staff record shows on the page families see', async ({
+        page,
+        browser,
+    }) => {
+        await open(page);
+        await page
+            .locator('sol-admin-drawer-nav')
+            .getByRole('link', { name: 'Student Units' })
+            .click();
+        await expect(page).toHaveURL(/\/admin\/units$/);
+        await pickStudent(page);
+        const link = page.getByRole('link', { name: /learning path/ });
+        const address = await link.getAttribute('href');
+        await page
+            .getByRole('region', { name: 'E2E Scout' })
+            .getByLabel('E2E Knots')
+            .check();
+        await page.getByRole('button', { name: 'Save', exact: true }).click();
+        await expect(page.getByText('Saved', { exact: true })).toBeVisible();
+
+        // Someone the family shared the link with, signed out.
+        const visitor = await (await browser.newContext()).newPage();
+        await visitor.goto(new URL(address ?? '', page.url()).href);
+        await expect(
+            visitor.getByRole('heading', { level: 1, name: 'Wren' })
+        ).toBeVisible();
+        await expect(visitor.getByText('Unitson')).toHaveCount(0);
+        await expect(
+            visitor.getByRole('listitem').filter({ hasText: 'E2E Knots' })
+        ).toContainText('Learned');
+        await visitor.context().close();
+    });
+
     test('a failed save keeps the changes', async ({ page }) => {
         await open(page);
         await pickStudent(page);
