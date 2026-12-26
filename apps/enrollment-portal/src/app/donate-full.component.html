@@ -1,0 +1,208 @@
+<sol-night-hills>
+    <h1>{{ donationComplete() ? 'Thank you!' : 'Support Mountain SOL' }}</h1>
+</sol-night-hills>
+<div class="page">
+    @if (!donationComplete()) {
+        @if (errorMessage(); as message) {
+            <p class="problem" role="alert">{{ message }}</p>
+        }
+        <form>
+            <section aria-labelledby="donate-how-much">
+                <h2 id="donate-how-much">How much would you like to give?</h2>
+                <div class="choices">
+                    @for (suggested of suggestedAmounts; track suggested) {
+                        <button
+                            type="button"
+                            [attr.aria-pressed]="donationAmount() === suggested"
+                            (click)="donationAmount.set(suggested)"
+                        >
+                            ${{ suggested }}
+                        </button>
+                    }
+                </div>
+                <div>
+                    <label for="donate-donation-amount"
+                        >Or another amount</label
+                    >
+                    <div class="amount">
+                        <span aria-hidden="true">$</span>
+                        <input
+                            id="donate-donation-amount"
+                            type="number"
+                            [ngModel]="donationAmount()"
+                            (ngModelChange)="donationAmount.set($event)"
+                            name="donationAmount"
+                            placeholder="25"
+                            min="1"
+                            inputmode="decimal"
+                        />
+                    </div>
+                    <p class="hint">$1 or more.</p>
+                </div>
+                <div>
+                    <label for="donate-memo"
+                        >Note <span>(optional)</span></label
+                    >
+                    <input
+                        id="donate-memo"
+                        type="text"
+                        [ngModel]="memo()"
+                        (ngModelChange)="memo.set($event)"
+                        name="memo"
+                        placeholder="T-shirt order, spring fundraiser"
+                        maxlength="255"
+                    />
+                </div>
+            </section>
+            <section aria-labelledby="donate-you">
+                <h2 id="donate-you">About you</h2>
+                <div>
+                    <label for="donate-donor-name">Full name</label>
+                    <input
+                        id="donate-donor-name"
+                        type="text"
+                        [ngModel]="donorName()"
+                        (ngModelChange)="donorName.set($event)"
+                        name="donorName"
+                        autocomplete="name"
+                    />
+                </div>
+                <div>
+                    <label for="donate-donor-email">Email</label>
+                    <input
+                        id="donate-donor-email"
+                        type="email"
+                        [ngModel]="donorEmail()"
+                        (ngModelChange)="donorEmail.set($event)"
+                        name="donorEmail"
+                        autocomplete="email"
+                        autocapitalize="none"
+                    />
+                </div>
+                <p class="hint">We'll email your receipt here.</p>
+                <p>Your address is optional.</p>
+                <div>
+                    <label for="donate-street">Street address</label>
+                    <input
+                        id="donate-street"
+                        type="text"
+                        [ngModel]="street()"
+                        (ngModelChange)="street.set($event)"
+                        name="street"
+                        autocomplete="address-line1"
+                    />
+                </div>
+                <div class="address">
+                    <div class="city">
+                        <label for="donate-city">City</label>
+                        <input
+                            id="donate-city"
+                            type="text"
+                            [ngModel]="city()"
+                            (ngModelChange)="city.set($event)"
+                            name="city"
+                            autocomplete="address-level2"
+                        />
+                    </div>
+                    <div>
+                        <label for="donate-state">State</label>
+                        <input
+                            id="donate-state"
+                            type="text"
+                            [ngModel]="state()"
+                            (ngModelChange)="state.set($event)"
+                            name="state"
+                            maxlength="2"
+                            class="uppercase"
+                            autocomplete="address-level1"
+                        />
+                    </div>
+                    <div>
+                        <label for="donate-zip">ZIP</label>
+                        <input
+                            id="donate-zip"
+                            type="text"
+                            [ngModel]="zip()"
+                            (ngModelChange)="zip.set($event)"
+                            name="zip"
+                            maxlength="5"
+                            inputmode="numeric"
+                            autocomplete="postal-code"
+                        />
+                    </div>
+                </div>
+                <div>
+                    <label for="donate-referral-source"
+                        >How did you hear about Mountain SOL?
+                        <span>(optional)</span></label
+                    >
+                    <input
+                        id="donate-referral-source"
+                        type="text"
+                        [ngModel]="referralSource()"
+                        (ngModelChange)="referralSource.set($event)"
+                        name="referralSource"
+                    />
+                </div>
+            </section>
+            <section aria-labelledby="donate-payment-method-label">
+                <h2 id="donate-payment-method-label">Pay with</h2>
+                @if (isIosButNotSafari()) {
+                    <p class="note">
+                        To pay with Venmo on an iPhone or iPad, open this page
+                        in Safari.
+                    </p>
+                }
+                @if (isLoggedIn() !== undefined) {
+                    <sol-wallet-button
+                        [total]="donationAmount()"
+                        [charge]="donate"
+                        [missing]="
+                            hasDetails()
+                                ? undefined
+                                : 'Fill in your name, email and an amount of at least $1 first.'
+                        "
+                        [disabled]="processing()"
+                    />
+                    <sol-payment-collector
+                        role="group"
+                        aria-labelledby="donate-payment-method-label"
+                        [anonymous]="!isLoggedIn()"
+                        [paymentMethods]="['card', 'venmo']"
+                        (paymentMethod)="setPaymentMethod($event)"
+                    />
+                }
+            </section>
+            @if (!hasDetails()) {
+                <p class="hint">
+                    Fill in your name, email and an amount of at least $1 to
+                    donate.
+                </p>
+            }
+            <button
+                mat-flat-button
+                type="button"
+                class="submit"
+                [disabled]="!canDonate() || processing()"
+                (click)="processDonation()"
+            >
+                {{ processing() ? 'Processing…' : 'Donate' }}
+            </button>
+        </form>
+    } @else {
+        <p>
+            Your donation of
+            <strong>${{ donationAmount() | number: '1.2-2' }}</strong> went
+            through. We've emailed a receipt to
+            <strong>{{ donorEmail() }}</strong
+            >.
+        </p>
+        <p class="receipt">
+            <span>Transaction ID</span>
+            {{ transactionId() }}
+        </p>
+        <button mat-stroked-button type="button" (click)="reset()">
+            Make another donation
+        </button>
+    }
+</div>
