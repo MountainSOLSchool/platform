@@ -49,7 +49,11 @@ export const FINANCE_COLUMNS: FinanceColumn[] = [
     { key: 'payer', header: 'Payer', value: (t) => t.payerName },
     { key: 'email', header: 'Email', value: (t) => t.payerEmail },
     { key: 'details', header: 'Details', value: (t) => t.details },
-    { key: 'method', header: 'Method', value: (t) => t.method },
+    {
+        key: 'method',
+        header: 'Method',
+        value: (t) => t.method.replace('_', ' '),
+    },
     { key: 'source', header: 'Source', value: (t) => t.sourceLabel },
     {
         key: 'status',

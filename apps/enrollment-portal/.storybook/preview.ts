@@ -1,8 +1,8 @@
-import { applicationConfig } from '@storybook/angular';
+import { applicationConfig } from '@storybook/angular-vite';
 import { provideAnimations } from '@angular/platform-browser/animations';
 import { provideRouter } from '@angular/router';
 import { provideMarkdown } from 'ngx-markdown';
-import type { Preview } from '@storybook/angular';
+import type { Preview } from '@storybook/angular-vite';
 
 const preview: Preview = {
     decorators: [
@@ -17,7 +17,7 @@ const preview: Preview = {
     parameters: {
         layout: 'padded',
         a11y: {
-            test: 'warn',
+            test: 'error',
         },
     },
 };

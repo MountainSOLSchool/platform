@@ -67,7 +67,12 @@ import { rxMethod } from '@ngrx/signals/rxjs-interop';
                                     class="full-width"
                                 >
                                     <mat-label>Active Semester</mat-label>
-                                    <mat-select [(ngModel)]="activeSemesterId">
+                                    <mat-select
+                                        [ngModel]="activeSemesterId()"
+                                        (ngModelChange)="
+                                            chooseActiveSemester($event)
+                                        "
+                                    >
                                         @for (
                                             semester of nonArchivedSemesters();
                                             track semester.id
@@ -234,7 +239,7 @@ import { rxMethod } from '@ngrx/signals/rxjs-interop';
                     mat-raised-button
                     color="primary"
                     (click)="save()"
-                    [disabled]="saving() || loading() || !activeSemesterId"
+                    [disabled]="saving() || loading() || !activeSemesterId()"
                 >
                     <mat-spinner
                         diameter="20"
@@ -386,7 +391,7 @@ export class ActiveSemesterDialogComponent {
     readonly archivingId = signal<string | null>(null);
     readonly saving = signal(false);
 
-    activeSemesterId = '';
+    readonly activeSemesterId = signal('');
     readonly otherSemesterIds = signal<string[]>([]);
 
     // rxResource for loading config data
@@ -409,7 +414,7 @@ export class ActiveSemesterDialogComponent {
         const data = this.configData();
         if (!data) return [];
         return data.semesters
-            .filter((s) => s.id !== this.activeSemesterId)
+            .filter((s) => s.id !== this.activeSemesterId())
             .filter((s) => !s.archived);
     });
 
@@ -507,10 +512,18 @@ export class ActiveSemesterDialogComponent {
         effect(() => {
             const data = this.configData();
             if (data) {
-                this.activeSemesterId = data.activeSemesterId;
+                this.activeSemesterId.set(data.activeSemesterId);
                 this.otherSemesterIds.set([...data.otherEnrollableSemesterIds]);
             }
         });
+    }
+
+    /** The main semester is always open to families, so it's never an extra. */
+    chooseActiveSemester(semesterId: string) {
+        this.activeSemesterId.set(semesterId);
+        this.otherSemesterIds.update((ids) =>
+            ids.filter((id) => id !== semesterId)
+        );
     }
 
     toggleOtherSemester(semesterId: string) {
@@ -537,14 +550,15 @@ export class ActiveSemesterDialogComponent {
     }
 
     save() {
-        if (!this.activeSemesterId) return;
+        const activeSemesterId = this.activeSemesterId();
+        if (!activeSemesterId) return;
 
         const filteredOtherIds = this.otherSemesterIds().filter(
-            (id) => id !== this.activeSemesterId
+            (id) => id !== activeSemesterId
         );
 
         this.#performSave({
-            activeSemesterId: this.activeSemesterId,
+            activeSemesterId,
             otherEnrollableSemesterIds: filteredOtherIds,
         });
     }

@@ -3,7 +3,6 @@ import {
     inject,
     signal,
     computed,
-    OnInit,
     ChangeDetectionStrategy,
 } from '@angular/core';
 
@@ -169,14 +168,14 @@ export interface CopyClassDialogResult {
         `,
     ],
 })
-export class CopyClassDialogComponent implements OnInit {
+export class CopyClassDialogComponent {
     readonly #dialogRef = inject(DialogRef<CopyClassDialogResult>);
     readonly #semesterService = inject(ClassesSemesterListService);
     readonly #functions = inject(FirebaseFunctionsService);
     readonly data = inject<CopyClassDialogData>(DIALOG_DATA);
 
-    newClassName = '';
-    selectedSemesterId = '';
+    readonly newClassName = signal(`${this.data.className} (Copy)`);
+    readonly selectedSemesterId = signal(this.data.currentSemesterId);
     readonly saving = signal(false);
     readonly error = signal<string | null>(null);
 
@@ -192,7 +191,8 @@ export class CopyClassDialogComponent implements OnInit {
     );
 
     readonly canCopy = computed(
-        () => this.newClassName.trim().length > 0 && this.selectedSemesterId
+        () =>
+            this.newClassName().trim().length > 0 && !!this.selectedSemesterId()
     );
 
     // rxMethod for copy operation
@@ -280,11 +280,6 @@ export class CopyClassDialogComponent implements OnInit {
         )
     );
 
-    ngOnInit() {
-        this.newClassName = `${this.data.className} (Copy)`;
-        this.selectedSemesterId = this.data.currentSemesterId;
-    }
-
     close() {
         this.#dialogRef.close();
     }
@@ -295,8 +290,8 @@ export class CopyClassDialogComponent implements OnInit {
         this.#performCopy({
             sourceClassId: this.data.classId,
             sourceSemesterId: this.data.currentSemesterId,
-            newClassName: this.newClassName.trim(),
-            destinationSemesterId: this.selectedSemesterId,
+            newClassName: this.newClassName().trim(),
+            destinationSemesterId: this.selectedSemesterId(),
         });
     }
 }

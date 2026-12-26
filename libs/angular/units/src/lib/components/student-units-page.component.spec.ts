@@ -28,6 +28,23 @@ const unitsAndPaths: FullUnitsAndPathsResponse = {
     },
 };
 
+const noOpenClasses = {
+    semestersAvailableToEnroll: { semesters: [{ id: 'winter' }] },
+    classesBySemester: { winter: { classes: [], groups: [] } },
+};
+
+// jsdom has none of these.
+beforeAll(() => {
+    URL.createObjectURL = jest.fn(() => 'blob:oak');
+    URL.revokeObjectURL = jest.fn();
+    window.matchMedia = jest.fn().mockReturnValue({ matches: false });
+    window.ResizeObserver = class {
+        observe = jest.fn();
+        unobserve = jest.fn();
+        disconnect = jest.fn();
+    };
+});
+
 describe('StudentUnitsPageComponent', () => {
     const call = jest.fn();
     const answer = (answers: Record<string, unknown>) =>
@@ -67,31 +84,34 @@ describe('StudentUnitsPageComponent', () => {
                 student: { name: 'Robin', completed_units: ['fire'] },
             },
             fullUnitsAndPaths: unitsAndPaths,
+            ...noOpenClasses,
         });
     });
 
-    it('opens the private link and draws the tree', async () => {
+    it('opens the private link and draws the oak', async () => {
         const { el } = await open();
         expect(call).toHaveBeenCalledWith('getStudentCompletedUnits', {
             studentId: 'link-1',
         });
-        expect(el.querySelector('h1')?.textContent).toContain("Robin's Units");
-        expect(el.querySelector('sol-unit-tree-chart svg')).not.toBeNull();
+        expect(el.querySelector('h1')?.textContent).toBe('Robin');
+        expect(el.querySelector('img')?.getAttribute('src')).toBe('blob:oak');
     });
 
-    it('draws the tree for a student with no completed units', async () => {
+    it('draws the oak for a student with no completed units', async () => {
         answer({
+            ...noOpenClasses,
             getStudentCompletedUnits: { student: { name: 'Robin' } },
             fullUnitsAndPaths: unitsAndPaths,
         });
         const { el } = await open();
-        expect(el.querySelector('sol-unit-tree-chart svg')).not.toBeNull();
+        expect(el.querySelector('img')?.getAttribute('src')).toBe('blob:oak');
     });
 
     it.each(['getStudentCompletedUnits', 'fullUnitsAndPaths'])(
         'says so when %s fails, and can try again',
         async (failing) => {
             const answers: Record<string, unknown> = {
+                ...noOpenClasses,
                 getStudentCompletedUnits: { student: { name: 'Robin' } },
                 fullUnitsAndPaths: unitsAndPaths,
             };
@@ -108,15 +128,22 @@ describe('StudentUnitsPageComponent', () => {
         }
     );
 
-    it('shows the details of the unit someone picks', async () => {
-        const { el, settle } = await open();
-        const unit = [...el.querySelectorAll('.node')].find(
-            (node) =>
-                node.querySelector('text')?.textContent === 'Fire Building'
-        );
-        unit?.dispatchEvent(new MouseEvent('click'));
-        await settle();
-        const panel = el.querySelector('sol-unit-details-panel');
-        expect(panel?.textContent).toContain('Build a safe fire.');
+    it('lists every unit with what the student has learned', async () => {
+        const { el } = await open();
+        const units = el.querySelector('.units');
+        expect(units?.textContent).toContain('Fire Building');
+        expect(units?.textContent).toContain('Build a safe fire.');
+        expect(units?.textContent).toContain('Learned');
+    });
+
+    it('still opens when the open classes cannot load', async () => {
+        answer({
+            getStudentCompletedUnits: { student: { name: 'Robin' } },
+            fullUnitsAndPaths: unitsAndPaths,
+            semestersAvailableToEnroll: RequestState.Error,
+        });
+        const { el } = await open();
+        expect(el.querySelector('h1')?.textContent).toBe('Robin');
+        expect(el.querySelector('[role=alert]')).toBeNull();
     });
 });

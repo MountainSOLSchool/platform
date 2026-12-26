@@ -1,5 +1,5 @@
-import type { Meta, StoryObj } from '@storybook/angular';
-import { moduleMetadata } from '@storybook/angular';
+import type { Meta, StoryObj } from '@storybook/angular-vite';
+import { moduleMetadata } from '@storybook/angular-vite';
 import { of } from 'rxjs';
 import { MountainSolApiService } from '@sol/angular/firebase/api';
 import { EnrollmentMessagesEditorComponent } from './enrollment-messages-editor.component';

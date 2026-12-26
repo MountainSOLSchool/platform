@@ -92,6 +92,7 @@ let nextId = 0;
                         [disabled]="saveState().status === 'saving'"
                     >
                         <mat-spinner
+                            aria-label="Saving"
                             diameter="20"
                             [hidden]="saveState().status !== 'saving'"
                         ></mat-spinner>
@@ -111,14 +112,17 @@ let nextId = 0;
 
             @if (loading()) {
                 <div class="loading-container">
-                    <mat-spinner diameter="48"></mat-spinner>
+                    <mat-spinner
+                        diameter="48"
+                        aria-label="Loading"
+                    ></mat-spinner>
                     <p>Loading messages...</p>
                 </div>
             } @else if (messages().length === 0) {
                 <mat-card class="empty-state">
                     <mat-card-content>
                         <mat-icon>campaign</mat-icon>
-                        <h3>No enrollment messages</h3>
+                        <h2>No enrollment messages</h2>
                         <p>
                             Add messages that will appear at the top of the
                             enrollment workflow.
@@ -149,6 +153,9 @@ let nextId = 0;
                                 <button
                                     mat-icon-button
                                     color="warn"
+                                    [attr.aria-label]="
+                                        'Remove message ' + (i + 1)
+                                    "
                                     (click)="removeMessage(i)"
                                 >
                                     <mat-icon>delete</mat-icon>
@@ -260,9 +267,10 @@ let nextId = 0;
                 font-size: 64px;
                 width: 64px;
                 height: 64px;
-                color: #ccc;
+                color: var(--sol-on-surface-variant);
             }
-            .empty-state h3 {
+            .empty-state h2 {
+                font-size: 1.17em;
                 margin: 1rem 0 0.5rem;
             }
             .empty-state p {

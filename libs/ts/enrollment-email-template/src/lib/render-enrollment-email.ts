@@ -1,6 +1,17 @@
+import {
+    describeDates,
+    describeWhen,
+    type SemesterClass,
+} from '@sol/classes/domain';
 import { marked } from 'marked';
 
-export interface EmailEnrollmentClass {
+type ClassMeeting = Pick<
+    SemesterClass,
+    'weekday' | 'dailyTimes' | 'startMs' | 'endMs' | 'location'
+>;
+
+/** Older classes can lack any of when and where they meet. */
+export interface EmailEnrollmentClass extends Partial<ClassMeeting> {
     title: string;
     semesterId: string;
     baseCost: number;
@@ -87,7 +98,7 @@ function renderSemesterContentHtml(
         return '';
     }
     const heading = showSemesterHeader
-        ? `<h3 style="margin-bottom: 4px;">${semester.name}</h3>`
+        ? `<h3 style="margin-bottom: 4px;">${escapeHtml(semester.name)}</h3>`
         : '';
     const rendered = marked.parse(semester.enrollmentEmailContent, {
         async: false,
@@ -111,7 +122,7 @@ function renderAttachmentsHtml(attachments: Array<EmailAttachment>): string {
     const items = attachments
         .map(
             (a) =>
-                `<li><a href="${a.url}" target="_blank" rel="noopener">${a.name}</a></li>`
+                `<li><a href="${a.url}" target="_blank" rel="noopener">${escapeHtml(a.name)}</a></li>`
         )
         .join('');
     return `
@@ -153,8 +164,24 @@ export function describeCheck({
     ];
 }
 
-const escapeHtml = (text: string) =>
-    text
+/** Some older classes were typed straight into the database. */
+const asText = (value: unknown) =>
+    typeof value === 'string' ? value.trim() : '';
+
+function describeMeeting(aClass: EmailEnrollmentClass): Array<string> {
+    const { startMs = 0, endMs = 0 } = aClass;
+    return [
+        describeWhen({
+            weekday: asText(aClass.weekday),
+            dailyTimes: asText(aClass.dailyTimes),
+        }),
+        describeDates({ startMs, endMs }),
+        asText(aClass.location),
+    ].filter(Boolean);
+}
+
+const escapeHtml = (text: string | undefined) =>
+    String(text ?? '')
         .replace(/&/g, '&amp;')
         .replace(/</g, '&lt;')
         .replace(/>/g, '&gt;')
@@ -190,9 +217,18 @@ export function renderEnrollmentEmail(
         options: c.options,
     }));
 
+    const meetings = classes.map((c) => ({
+        title: c.title,
+        note: isAddendum
+            ? ` (${c.isExistingClass ? 'already enrolled' : 'new'})`
+            : '',
+        lines: describeMeeting(c),
+    }));
+    const hasMeetings = meetings.some(({ lines }) => lines.length > 0);
+
     const introText = isAddendum
-        ? `<p>This is a confirmation of changes to ${studentName}'s enrollment.</p>`
-        : `<p>Hey there! Thanks for signing up ${studentName} for classes!</p>`;
+        ? `<p>This is a confirmation of changes to ${escapeHtml(studentName)}'s enrollment.</p>`
+        : `<p>Hey there! Thanks for signing up ${escapeHtml(studentName)} for classes!</p>`;
 
     const semestersWithContent = semesters.filter((s) =>
         s.enrollmentEmailContent?.trim()
@@ -239,8 +275,21 @@ export function renderEnrollmentEmail(
                         : ''
                 }
 
+                ${
+                    hasMeetings
+                        ? `
+                <h3 style="margin: 20px 0 0;">When and where</h3>
+                ${meetings
+                    .map(
+                        ({ title, note, lines }) =>
+                            `<p style="margin: 8px 0 16px;">${[`<b>${escapeHtml(title)}</b>${note}`, ...lines.map(escapeHtml)].join('<br>')}</p>`
+                    )
+                    .join('')}`
+                        : ''
+                }
+
                 <p>You can check out all your enrollments anytime by logging in here:
-                    <a href="https://enrollment.mountainsol.org/account/enrollments">https://enrollment.mountainsol.org/account/enrollments</a>
+                    <a href="https://enrollment.mountainsol.org/account/enrollments" style="word-break: break-word;">https://enrollment.mountainsol.org/account/enrollments</a>
                 </p>
 
                 ${backpackSection}
@@ -250,13 +299,13 @@ export function renderEnrollmentEmail(
                 ${
                     addClassUrl
                         ? `
-                <p><b>Want to add another class for ${studentName}?</b><br>
+                <p><b>Want to add another class for ${escapeHtml(studentName)}?</b><br>
                     Everything is on file. Just pick and pay.</p>
                 <p><a href="${addClassUrl}" style="display: inline-block; padding: 14px 24px; border-radius: 10px; background-color: #006633; color: #ffffff; font-weight: bold; text-decoration: none;">Add a class</a></p>`
                         : ''
                 }
 
-                <p>${receiptIntro}</p>
+                <p>${escapeHtml(receiptIntro)}</p>
 
                 <table style="width: 100%; border-collapse: collapse; margin: 20px 0;">
                 <thead>
@@ -274,14 +323,14 @@ export function renderEnrollmentEmail(
                     ${
                         c.isExistingClass
                             ? `<tr class="existing-class">
-                        <td style="${CELL}">${c.title}</td>
-                        <td style="${CELL}">${c.semester}</td>
+                        <td style="${CELL}">${escapeHtml(c.title)}</td>
+                        <td style="${CELL}">${escapeHtml(c.semester)}</td>
                         <td style="${CELL}">Already enrolled</td>
                         <td style="${CELL}">--</td>
                     </tr>`
                             : `<tr>
-                        <td style="${CELL}">${c.title}</td>
-                        <td style="${CELL}">${c.semester}</td>
+                        <td style="${CELL}">${escapeHtml(c.title)}</td>
+                        <td style="${CELL}">${escapeHtml(c.semester)}</td>
                         <td style="${CELL}">Base registration</td>
                         <td style="${CELL}">$${c.baseCost.toFixed(2)}</td>
                     </tr>`
@@ -292,7 +341,7 @@ export function renderEnrollmentEmail(
                     <tr>
                         <td style="${CELL}"></td>
                         <td style="${CELL}"></td>
-                        <td class="indent" style="${CELL}">+ ${opt.description}</td>
+                        <td class="indent" style="${CELL}">+ ${escapeHtml(opt.description)}</td>
                         <td style="${CELL}">+$${opt.cost.toFixed(2)}</td>
                     </tr>`
                         )
@@ -303,7 +352,7 @@ export function renderEnrollmentEmail(
                     .map(
                         (d) => `
                     <tr class="discount-row">
-                        <td colspan="3" style="${CELL}">${d.description}</td>
+                        <td colspan="3" style="${CELL}">${escapeHtml(d.description)}</td>
                         <td style="${CELL}">-$${d.amount.toFixed(2)}</td>
                     </tr>`
                     )
@@ -318,7 +367,7 @@ export function renderEnrollmentEmail(
                         : ''
                 }
                 <tr class="total-row">
-                    <td colspan="3" style="${CELL}">${totalLabel}</td>
+                    <td colspan="3" style="${CELL}">${escapeHtml(totalLabel)}</td>
                     <td style="${CELL}">$${finalCost.toFixed(2)}</td>
                 </tr>
                 </tbody>
@@ -347,7 +396,16 @@ Got questions? Just reply to this email or reach out to your instructor directly
     const attachmentsTextSection = renderAttachmentsText(attachments);
 
     const text = `${introTextPlain}
-${checkDue ? `\n${[checkDue, ...checkDetails].join('\n')}\n` : ''}
+${checkDue ? `\n${[checkDue, ...checkDetails].join('\n')}\n` : ''}${
+        hasMeetings
+            ? `\nWhen and where\n${meetings
+                  .map(
+                      ({ title, note, lines }) =>
+                          `\n${[`${title}${note}`, ...lines].join('\n')}\n`
+                  )
+                  .join('')}`
+            : ''
+    }
 You can check out all your enrollments anytime by logging in here:
 https://enrollment.mountainsol.org/account/enrollments
 ${backpackSectionPlain}${attachmentsTextSection}${
@@ -412,6 +470,11 @@ export function previewEnrollmentEmail(args: {
                 baseCost: 130,
                 isExistingClass: false,
                 options: [],
+                weekday: 'W',
+                dailyTimes: '4pm-5:30pm',
+                startMs: Date.parse('2027-01-13T17:00:00Z'),
+                endMs: Date.parse('2027-03-03T17:00:00Z'),
+                location: 'Sample Park',
             },
         ],
         semesters: [

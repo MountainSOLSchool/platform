@@ -100,7 +100,7 @@ export class FinanceComponent {
     readonly to = linkedSignal(() => presetRange(this.preset()).to);
 
     readonly categoryFilter = signal<string[]>([]);
-    readonly methodFilter = signal<'' | 'card' | 'venmo'>('');
+    readonly methodFilter = signal<'' | FinanceTransaction['method']>('');
     readonly search = signal('');
 
     readonly resource = rxResource({

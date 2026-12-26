@@ -4,6 +4,7 @@ import {
     PaymentDbo,
     PaymentEmailStrategy,
     BasePaymentRequest,
+    toPaymentMethod,
     ValidationResult,
     validationSuccess,
     validationFailure,
@@ -47,12 +48,10 @@ export class MedicPaymentFactory implements PaymentFactory<BasePaymentRequest> {
     }
 
     createPayment(request: BasePaymentRequest): Omit<PaymentDbo, 'timestamp'> {
-        const isVenmo = request.paymentMethodType === 'VenmoAccount';
-
         return {
             amount: request.amount,
             currency: 'USD',
-            paymentMethod: isVenmo ? 'venmo' : 'card',
+            paymentMethod: toPaymentMethod(request.paymentMethodType),
             paymentType: 'service_payment',
             status: 'pending',
             categoryId: SystemPaymentCategory.MedicalClass,

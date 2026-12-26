@@ -15,7 +15,11 @@ import { Router, RouterLink } from '@angular/router';
 import { requestOrThrow } from '@sol/angular/request';
 import { UsageCountService } from '@sol/angular/usage-counts';
 import { FirebaseFunctionsService } from '@sol/firebase/functions-api';
-import { PaymentCollectorComponent } from '@sol/payments/braintree-client';
+import {
+    PaymentCollectorComponent,
+    WalletButtonComponent,
+    type WalletPayment,
+} from '@sol/payments/braintree-client';
 import type {
     CheckDue,
     CheckoutRefusal,
@@ -51,6 +55,7 @@ const SAVED_CARD_TAP_MS = 500;
         MatLabel,
         PaymentCollectorComponent,
         RouterLink,
+        WalletButtonComponent,
     ],
     templateUrl: './pay.component.html',
     styleUrls: ['../details/details.css', './pay.component.css'],
@@ -182,14 +187,40 @@ export class PayComponent {
             });
             return;
         }
+        await this.charge(order, total, {
+            ...(isByCheck && { isByCheck }),
+            ...(paymentMethod && { paymentMethod }),
+        });
+    }
+
+    /** The total is the one the wallet showed, even if ours has changed. */
+    protected readonly payWithWallet = async (
+        { nonce, deviceData }: WalletPayment,
+        total: number
+    ): Promise<boolean> => {
+        const order = this.order();
+        return (
+            !!order &&
+            !this.check() &&
+            !this.isPaying() &&
+            (await this.charge(order, total, {
+                paymentMethod: { nonce, deviceData },
+            }))
+        );
+    };
+
+    private async charge(
+        order: PriceCheckoutRequest,
+        total: number,
+        payment: Pick<CheckoutRequest, 'paymentMethod' | 'isByCheck'>
+    ): Promise<boolean> {
         this.problem.set(undefined);
         this.isPaying.set(true);
         const request: CheckoutRequest = {
             ...order,
             checkoutId: this.checkoutId,
             expectedTotal: total,
-            ...(isByCheck && { isByCheck }),
-            ...(paymentMethod && { paymentMethod }),
+            ...payment,
         };
         // A lost answer is no proof that nothing was charged.
         const answer = await firstValueFrom(
@@ -202,9 +233,10 @@ export class PayComponent {
         this.isPaying.set(false);
         if ('enrolled' in answer) {
             await this.finish(answer.enrolled);
-        } else {
-            this.refused(answer.refused);
+            return true;
         }
+        this.refused(answer.refused);
+        return false;
     }
 
     /** Tapping Pay right after the last digit is quicker than Braintree. */

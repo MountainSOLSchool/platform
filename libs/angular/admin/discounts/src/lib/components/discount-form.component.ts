@@ -71,7 +71,10 @@ const DISCOUNT_TYPES: { value: DiscountType; label: string }[] = [
 
             @if (isEdit() && loadingExisting()) {
                 <div class="loading-container">
-                    <mat-spinner diameter="48"></mat-spinner>
+                    <mat-spinner
+                        diameter="48"
+                        aria-label="Loading"
+                    ></mat-spinner>
                     <p>Loading discount...</p>
                 </div>
             } @else {
@@ -221,6 +224,7 @@ const DISCOUNT_TYPES: { value: DiscountType; label: string }[] = [
                                 [disabled]="formState().status === 'submitting'"
                             >
                                 <mat-spinner
+                                    aria-label="Saving"
                                     diameter="20"
                                     [hidden]="
                                         formState().status !== 'submitting'

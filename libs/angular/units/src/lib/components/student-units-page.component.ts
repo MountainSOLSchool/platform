@@ -3,12 +3,12 @@ import {
     Component,
     computed,
     inject,
-    linkedSignal,
 } from '@angular/core';
 import { rxResource, toSignal } from '@angular/core/rxjs-interop';
 import { MatButton } from '@angular/material/button';
 import { MatProgressSpinner } from '@angular/material/progress-spinner';
 import { ActivatedRoute } from '@angular/router';
+import type { SemesterClass, SemesterClassGroup } from '@sol/classes/domain';
 import { requestOrThrow } from '@sol/angular/request';
 import { FirebaseFunctionsService } from '@sol/firebase/functions-api';
 import type {
@@ -16,49 +16,49 @@ import type {
     GetStudentCompletedUnitsRequest,
     GetStudentCompletedUnitsResponse,
 } from '@sol/ts/firebase/api-types';
-import { forkJoin, map } from 'rxjs';
-import { buildStudentUnitTree } from '../utilities/student-unit-tree';
-import { UnitDetailsPanelComponent } from './unit-details-panel.component';
 import {
-    type SelectedUnit,
-    UnitTreeChartComponent,
-} from './unit-tree-chart.component';
+    catchError,
+    forkJoin,
+    map,
+    type Observable,
+    of,
+    switchMap,
+} from 'rxjs';
+import { toOakPaths } from '../utilities/curriculum';
+import { planOak } from '../utilities/oak-picture';
+import { openClassesByUnit } from '../utilities/open-classes';
+import { buildStudentOak } from '../utilities/student-oak';
+import { StudentOakComponent } from './student-oak.component';
+
+type ClassesBySemester = Record<
+    string,
+    { classes: Array<SemesterClass>; groups: Array<SemesterClassGroup> }
+>;
 
 /**
- * A student's progress through the paths, as a tree. Families open it from a
+ * A student's progress through the paths, as an oak that grows. Families open it from a
  * private link without signing in, so it shows only a first name and units.
  */
 @Component({
     changeDetection: ChangeDetectionStrategy.OnPush,
-    imports: [
-        MatButton,
-        MatProgressSpinner,
-        UnitTreeChartComponent,
-        UnitDetailsPanelComponent,
-    ],
+    imports: [MatButton, MatProgressSpinner, StudentOakComponent],
     styles: [
         `
             :host {
                 display: block;
-                padding: 1rem;
+                margin: -1rem;
             }
-            h1 {
-                margin: 0 0 1rem;
-                font-size: 1.75rem;
+            .problem {
+                padding: 1rem;
             }
             .spinner {
                 margin: 2rem auto;
-            }
-            @media (min-width: 768px) {
-                .panel-open {
-                    margin-right: 440px;
-                }
             }
         `,
     ],
     template: `
         @if (progress.error()) {
-            <div role="alert">
+            <div class="problem" role="alert">
                 <p>
                     We couldn't open this learning path. Check the link and your
                     connection, then try again.
@@ -67,17 +67,8 @@ import {
                     Try again
                 </button>
             </div>
-        } @else if (progress.value(); as progress) {
-            <div [class.panel-open]="!!selectedUnit()">
-                <h1>{{ progress.studentName }}'s Units</h1>
-                <sol-unit-tree-chart
-                    [tree]="tree()!"
-                    (unitSelect)="selectedUnit.set($event)"
-                />
-            </div>
-            @if (selectedUnit(); as unit) {
-                <sol-unit-details-panel [unit]="unit" />
-            }
+        } @else if (oak(); as oak) {
+            <sol-student-oak [oak]="oak" />
         } @else {
             <mat-spinner class="spinner" diameter="48" aria-label="Loading" />
         }
@@ -100,33 +91,56 @@ export class StudentUnitsPageComponent {
                 studentId: linkId,
             };
             return forkJoin({
-                completed: requestOrThrow<GetStudentCompletedUnitsResponse>(
-                    this.functions,
+                completed: this.request<GetStudentCompletedUnitsResponse>(
                     'getStudentCompletedUnits',
                     request
                 ),
-                curriculum: requestOrThrow<FullUnitsAndPathsResponse>(
-                    this.functions,
-                    'fullUnitsAndPaths'
-                ),
-            }).pipe(
-                map(({ completed: { student }, curriculum }) => ({
-                    studentName: student.name,
-                    completedUnitIds: student.completed_units ?? [],
-                    ...curriculum,
-                }))
-            );
+                curriculum:
+                    this.request<FullUnitsAndPathsResponse>(
+                        'fullUnitsAndPaths'
+                    ),
+                openClasses: this.loadOpenClasses(),
+            });
         },
     });
 
-    protected readonly tree = computed(() =>
-        this.progress.hasValue()
-            ? buildStudentUnitTree(this.progress.value())
-            : undefined
-    );
+    protected readonly oak = computed(() => {
+        if (!this.progress.hasValue()) return undefined;
+        const {
+            completed: { student },
+            curriculum,
+            openClasses,
+        } = this.progress.value();
+        const oakPaths = toOakPaths(curriculum.paths, curriculum.units);
+        return buildStudentOak({
+            name: student.name,
+            completedUnitIds: student.completed_units ?? [],
+            curriculum,
+            oakPaths,
+            groupOrder: planOak(oakPaths),
+            openClasses,
+        });
+    });
 
-    protected readonly selectedUnit = linkedSignal<
-        string,
-        SelectedUnit | undefined
-    >({ source: this.linkId, computation: () => undefined });
+    /** Open classes are a bonus: without them the oak still opens. */
+    private loadOpenClasses(): Observable<Map<string, SemesterClass>> {
+        return this.request<{ semesters: Array<{ id: string }> }>(
+            'semestersAvailableToEnroll'
+        ).pipe(
+            switchMap(({ semesters }) =>
+                this.request<ClassesBySemester>(
+                    'classesBySemester',
+                    semesters.map(({ id }) => id)
+                )
+            ),
+            map((bySemester) =>
+                openClassesByUnit(Object.values(bySemester), Date.now())
+            ),
+            catchError(() => of(new Map<string, SemesterClass>()))
+        );
+    }
+
+    private request<T>(name: string, body?: unknown): Observable<T> {
+        return requestOrThrow<T>(this.functions, name, body);
+    }
 }

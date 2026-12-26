@@ -12,10 +12,7 @@ module.exports = {
             },
         ],
     },
-    // d3 v7 ships ES modules only.
-    transformIgnorePatterns: [
-        'node_modules/(?!(d3|d3-.*|internmap|delaunator|robust-predicates|.*\\.mjs$))',
-    ],
+    transformIgnorePatterns: ['node_modules/(?!.*\\.mjs$)'],
     snapshotSerializers: [
         'jest-preset-angular/build/serializers/no-ng-attributes',
         'jest-preset-angular/build/serializers/ng-snapshot',

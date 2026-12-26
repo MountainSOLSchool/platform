@@ -47,7 +47,7 @@ export interface FinanceTransaction {
     categoryId: string;
     categoryName: string;
     categoryOverridden: boolean;
-    method: 'card' | 'venmo' | 'check' | 'unknown';
+    method: 'card' | 'venmo' | 'apple_pay' | 'google_pay' | 'check' | 'unknown';
     /** Portal record status (completed, enrolled, revoked, ...). */
     status: string;
     /** Braintree status (settled, submitted_for_settlement, voided, ...) when available. */

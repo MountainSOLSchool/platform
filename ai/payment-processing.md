@@ -119,6 +119,21 @@ Wait for user state before rendering to ensure correct initialization.
 
 Set `[anonymous]="true"` on the payment collector component.
 
+### Apple Pay and Google Pay
+
+`WalletButtonComponent` (`libs/angular/braintree-client/src/lib/components/wallet-button/`) shows Apple Pay, or Google Pay where there's no Apple Pay, above the collector. It uses the `braintree-web` components, not Drop-in: Drop-in tells Apple a payment succeeded before we charge it.
+
+- **Approving the sheet pays.** `[charge]` is a function that charges the total the sheet showed and says if it worked. Apple's sheet waits for it. On a refusal the sheet closes and the page explains, as for a card.
+- **Never charge anything but the total passed to `charge`.** The page can change while the sheet is open. `checkout` compares it as `expectedTotal`, and `enrollMedic` as `expectedCost`.
+- **`charge` runs inside the page's own payment code**, so in `/enroll` the checkout id is kept after an unclear answer.
+- **What shows it**: Braintree's own settings, sent with the token. With a wallet off in the control panel there's no button. Live Google Pay also needs `googlePayMerchantId` in `sol-firebase-config.ts`.
+- **Apple checks the domain** at `/.well-known/apple-developer-merchantid-domain-association`, which `firebase.json` serves from the portal's assets. Each domain must be added in Braintree, not in Apple's developer portal.
+- **Paying by check** hides it, and `PayComponent` refuses a sheet that was already open.
+- Wallet cards aren't saved. The pages get an anonymous token for them.
+- Google Pay cards are called `AndroidPayCard` and `android_pay_card` by Braintree.
+
+**Drop-in is going away.** Braintree may stop processing its payments from September 1, 2027 (its docs say October 1). Cards, saved cards and Venmo still use it and must move to `braintree-web` before then: #466.
+
 ### Capturing Payment Data
 
 **Handler example**: `apps/enrollment-portal/src/app/payment.component.ts:485-493`
@@ -127,6 +142,8 @@ The `type` field indicates payment method:
 - `'CreditCard'` - Credit/debit card
 - `'VenmoAccount'` - Venmo
 - `'PayPalAccount'` - PayPal
+- `'ApplePayCard'` - Apple Pay
+- `'AndroidPayCard'` - Google Pay
 
 **Type captured from Braintree**: `libs/angular/braintree-client/src/lib/components/payment-collector/payment-collector.store.ts:67`
 

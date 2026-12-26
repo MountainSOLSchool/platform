@@ -79,6 +79,9 @@ describe('Adding a class later', () => {
                 start: inDays(10),
                 end: inDays(40),
                 registration_end_date: inDays(9),
+                weekday: 'W',
+                daily_times: '4pm-5:30pm',
+                location: 'Maple Park',
             });
         }
         parent = await createTestUser('parent@test.com', 'password123');
@@ -157,8 +160,10 @@ describe('Adding a class later', () => {
             return email?.text;
         };
         const [{ id, data }] = await listFirestoreDocs('enrollment');
-        expect(await emailFor(id, data)).toContain(
-            `http://localhost:4200/enroll/add/${fern}`
+        const email = await emailFor(id, data);
+        expect(email).toContain(`http://localhost:4200/enroll/add/${fern}`);
+        expect(email).toMatch(
+            /creek\nWednesdays, 4pm-5:30pm\n\w+ \d+.* to \w+ \d+.*\nMaple Park\n/
         );
 
         await setFirestoreDoc('config', 'newEnrollment', { isOpen: false });

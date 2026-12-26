@@ -11,7 +11,10 @@ import { provideRouter, Router } from '@angular/router';
 import { UsageCountService } from '@sol/angular/usage-counts';
 import type { SemesterClass } from '@sol/classes/domain';
 import { FirebaseFunctionsService } from '@sol/firebase/functions-api';
-import { PaymentCollectorComponent } from '@sol/payments/braintree-client';
+import {
+    PaymentCollectorComponent,
+    WalletButtonComponent,
+} from '@sol/payments/braintree-client';
 import type {
     CheckoutRequest,
     CheckoutResponse,
@@ -25,6 +28,7 @@ import { PayComponent } from './pay.component';
 
 jest.mock('@sol/payments/braintree-client', () => ({
     PaymentCollectorComponent: class {},
+    WalletButtonComponent: class {},
 }));
 
 const CARD = { nonce: 'nonce', deviceData: '{}' };
@@ -55,6 +59,33 @@ class CardFormComponent {
     }
 }
 
+/** Approves the sheet for the total it was opened with. */
+@Component({
+    changeDetection: ChangeDetectionStrategy.OnPush,
+    selector: 'sol-wallet-button',
+    template: `<button (click)="approve()">Apple Pay</button>`,
+})
+class WalletComponent {
+    static isPaid: boolean | undefined;
+    static sheetTotal: number | undefined;
+    static sheet: WalletComponent;
+    readonly total = input<number>();
+    readonly charge =
+        input.required<(payment: object, total: number) => Promise<boolean>>();
+    readonly disabled = input<boolean>();
+
+    constructor() {
+        WalletComponent.sheet = this;
+    }
+
+    async approve() {
+        WalletComponent.isPaid = await this.charge()(
+            { ...CARD, type: 'ApplePayCard' },
+            WalletComponent.sheetTotal ?? this.total()!
+        );
+    }
+}
+
 const creek = { id: 'creek', title: 'Creek Walk', cost: 100 } as SemesterClass;
 const resource = <T>(value: T) => ({
     value: () => value,
@@ -68,6 +99,7 @@ describe('PayComponent', () => {
     let answers: Array<CheckoutResponse>;
     let sent: Array<CheckoutRequest>;
     let check: PriceCheckoutResponse['check'];
+    const codes = signal<Array<string>>([]);
     const finish = jest.fn();
 
     const setUp = async () => {
@@ -127,7 +159,7 @@ describe('PayComponent', () => {
                             creek: { semesterId: 's', optionIds: [] },
                         }),
                         pickCount: signal(1),
-                        codes: signal([]),
+                        codes,
                         pickedClasses: signal([creek]),
                         semesters: signal([]),
                         multiClassDiscount: signal(undefined),
@@ -137,8 +169,10 @@ describe('PayComponent', () => {
             ],
         })
             .overrideComponent(PayComponent, {
-                remove: { imports: [PaymentCollectorComponent] },
-                add: { imports: [CardFormComponent] },
+                remove: {
+                    imports: [PaymentCollectorComponent, WalletButtonComponent],
+                },
+                add: { imports: [CardFormComponent, WalletComponent] },
             })
             .compileComponents();
         const fixture = TestBed.createComponent(PayComponent);
@@ -158,6 +192,8 @@ describe('PayComponent', () => {
         const click = async (text: string) => {
             tap(text);
             await fixture.whenStable();
+            // A wallet hears the answer just after the page does.
+            await new Promise((resolve) => setTimeout(resolve));
             fixture.detectChanges();
         };
         return { page, tap, click, navigate };
@@ -166,8 +202,11 @@ describe('PayComponent', () => {
     beforeEach(() => {
         window.scrollTo = jest.fn();
         finish.mockClear();
+        WalletComponent.isPaid = undefined;
+        WalletComponent.sheetTotal = undefined;
         sent = [];
         check = undefined;
+        codes.set([]);
         answers = [{ enrolled: { total: 100, email: 'robin@test.com' } }];
     });
 
@@ -185,6 +224,37 @@ describe('PayComponent', () => {
         expect(navigate).toHaveBeenCalledWith(['/enroll/done'], {
             replaceUrl: true,
         });
+    });
+
+    it('pays as soon as a wallet is approved', async () => {
+        const { click } = await setUp();
+        await click('Apple Pay');
+        expect(sent).toEqual([
+            expect.objectContaining({
+                expectedTotal: 100,
+                paymentMethod: CARD,
+            }),
+        ]);
+        expect(finish).toHaveBeenCalled();
+        expect(WalletComponent.isPaid).toBe(true);
+    });
+
+    it('sends the total the wallet showed, so another price is refused', async () => {
+        WalletComponent.sheetTotal = 90;
+        const { click } = await setUp();
+        await click('Apple Pay');
+        expect(sent[0].expectedTotal).toBe(90);
+    });
+
+    it('keeps the same payment when a wallet is followed by a card', async () => {
+        answers.unshift({ refused: { reason: 'unsure' } });
+        const { page, click } = await setUp();
+        await click('Apple Pay');
+        expect(WalletComponent.isPaid).toBe(false);
+        expect(page.querySelector('[role=alert]')).not.toBeNull();
+        await click('Fill card');
+        await click('Pay $100');
+        expect(sent[1].checkoutId).toBe(sent[0].checkoutId);
     });
 
     it('waits when Pay is tapped before Braintree is done with the card', async () => {
@@ -212,6 +282,7 @@ describe('PayComponent', () => {
         };
         const { page, click } = await setUp();
         expect(page.querySelector('sol-payment-collector')).toBeNull();
+        expect(page.querySelector('sol-wallet-button')).toBeNull();
         expect(page.textContent).toContain('Tuesday, January 5');
         await click('Enroll and send a check');
         expect(sent).toEqual([
@@ -219,6 +290,26 @@ describe('PayComponent', () => {
         ]);
         expect(sent[0]).not.toHaveProperty('paymentMethod');
         expect(finish).toHaveBeenCalled();
+    });
+
+    it('never charges a wallet once they can pay by check', async () => {
+        const { page, click } = await setUp();
+        check = {
+            code: 'MAILIT',
+            payTo: 'Sample School',
+            mailTo: 'PO Box 1',
+            dueOn: '2027-01-05',
+        };
+        codes.set(['MAILIT']);
+        await click('I have a discount code');
+        expect(page.querySelector('sol-wallet-button')).toBeNull();
+        // The sheet was already open.
+        await WalletComponent.sheet.approve();
+        expect(WalletComponent.isPaid).toBe(false);
+        expect(sent).toEqual([]);
+        await click('Enroll and send a check');
+        expect(sent).toEqual([expect.objectContaining({ isByCheck: true })]);
+        expect(sent[0]).not.toHaveProperty('paymentMethod');
     });
 
     it.each([

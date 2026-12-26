@@ -221,4 +221,25 @@ describe('Refused payments', () => {
             }
         );
     });
+
+    it("doesn't charge for a medic class at a price nobody was shown", async () => {
+        const before = (await listFirestoreDocs('payments')).length;
+        const response = await callFunction<unknown, unknown>({
+            functionName: 'enrollMedic',
+            data: {
+                classId: MEDIC_CLASS_ID,
+                studentName: 'Test Medic',
+                studentEmail: 'medic-price@test.com',
+                paymentMethodNonce: 'fake-apple-pay-visa-nonce',
+                deviceData: '{}',
+                paymentMethodType: 'ApplePayCard',
+                expectedCost: 90,
+            },
+        });
+        expect(response.data).toMatchObject({
+            success: false,
+            priceChanged: true,
+        });
+        expect(await listFirestoreDocs('payments')).toHaveLength(before);
+    });
 });
