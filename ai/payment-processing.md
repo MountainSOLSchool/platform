@@ -125,6 +125,7 @@ Set `[anonymous]="true"` on the payment collector component.
 
 - **Approving the sheet pays.** `[charge]` is a function that charges the total the sheet showed and says if it worked. Apple's sheet waits for it. On a refusal the sheet closes and the page explains, as for a card.
 - **Never charge anything but the total passed to `charge`.** The page can change while the sheet is open. `checkout` compares it as `expectedTotal`, and `enrollMedic` as `expectedCost`.
+- **Medic classes hold the spot before charging.** `enrollMedic` raises `enrolledCount` in a transaction, then gives the spot back if the payment doesn't go through (`libs/firebase/enrollment-functions/enroll-medic/src/lib/enroll-medic.ts`). Checking first and counting afterwards lets two people pay for the last one.
 - **`charge` runs inside the page's own payment code**, so in `/enroll` the checkout id is kept after an unclear answer.
 - **What shows it**: Braintree's own settings, sent with the token. With a wallet off in the control panel there's no button. Live Google Pay also needs `googlePayMerchantId` in `sol-firebase-config.ts`.
 - **Apple checks the domain** at `/.well-known/apple-developer-merchantid-domain-association`, which `firebase.json` serves from the portal's assets. Each domain must be added in Braintree, not in Apple's developer portal.
