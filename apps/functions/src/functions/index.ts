@@ -45,6 +45,7 @@ export { fullUnitsAndPaths } from '@sol/firebase/enrollment-functions/full-units
 export { getAgeGroupUnits } from '@sol/firebase/enrollment-functions/get-age-group-units';
 export { getCompletedUnits } from '@sol/firebase/enrollment-functions/get-completed-units';
 export { getEnrollmentForAddendum } from '@sol/firebase/enrollment-functions/get-enrollment-for-addendum';
+export { changeCompletedUnits } from '@sol/firebase/enrollment-functions/change-completed-units';
 export { updateCompletedUnits } from '@sol/firebase/enrollment-functions/update-completed-units';
 export { getStudentCompletedUnits } from '@sol/firebase/enrollment-functions/get-student-completed-units';
 export { doesStudentInfoRequireReview } from '@sol/firebase/enrollment-functions/does-student-info-require-review';
