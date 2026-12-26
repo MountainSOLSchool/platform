@@ -163,6 +163,19 @@
                     ]
                 },
                 {
+                    "source": "/students/**",
+                    "headers": [
+                        {
+                            "key": "X-Robots-Tag",
+                            "value": "noindex, nofollow"
+                        },
+                        {
+                            "key": "Referrer-Policy",
+                            "value": "strict-origin"
+                        }
+                    ]
+                },
+                {
                     "source": "/our-classes{,/**}",
                     "headers": [
                         {

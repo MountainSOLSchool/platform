@@ -156,6 +156,14 @@ export const appRoutes: Routes = [
                         ],
                     },
                     {
+                        // Families open this from a private link, signed out.
+                        path: 'students/:linkId/units',
+                        loadComponent: () =>
+                            import('@sol/angular/units').then(
+                                (m) => m.StudentUnitsPageComponent
+                            ),
+                    },
+                    {
                         path: 'calendar',
                         loadChildren: () =>
                             import('@sol/classes/calendar').then(
