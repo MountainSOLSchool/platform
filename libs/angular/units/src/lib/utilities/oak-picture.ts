@@ -10,6 +10,8 @@ import { choiceTitle } from './curriculum';
 import { type OakUnit, stopId, type StudentOak } from './student-oak';
 
 export interface OakPicture {
+    /** False when none of the student's paths can be drawn: a bare trunk looks like a dead tree. */
+    isWorthShowing: boolean;
     svg: string;
     box: Box;
     /** How far down the ground is. */
@@ -108,6 +110,7 @@ export function drawStudentOak(oak: StudentOak): OakPicture {
         );
         views[home] = [60, -600, 1050, 860];
         return {
+            isWorthShowing: true,
             svg: toSvg(onetree.child(leaf, { started: oak.shoots }), YOUNG),
             box: YOUNG,
             ground: onetree.YG,
@@ -122,6 +125,7 @@ export function drawStudentOak(oak: StudentOak): OakPicture {
     views[home] = pad(whole, 60);
     const box = pad(whole, 130);
     return {
+        isWorthShowing: paths.length > 0,
         svg: toSvg(
             onetree.draw((path, unitId) => leaf(path, unitId).hue, {
                 paths,
@@ -144,6 +148,11 @@ export const symbolPath = (unitId: string): string => symbols.path(unitId);
 
 /** The color behind a unit's symbol, matching its leaf. */
 export function symbolTint(path: string | undefined, unit: OakUnit): string {
-    if (unit.state === 'learned' && path) return oakscene.tint(path, unit.id);
+    if (unit.state === 'learned') {
+        // A path that's new or renamed has no colors of its own yet.
+        return path && onetree.LIMB[path]
+            ? oakscene.tint(path, unit.id)
+            : '#a9d6ae';
+    }
     return unit.state === 'open' ? '#ffedb0' : '#e3efdf';
 }
