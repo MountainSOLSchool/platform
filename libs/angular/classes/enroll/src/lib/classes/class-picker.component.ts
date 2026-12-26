@@ -1,9 +1,12 @@
 import {
+    afterNextRender,
     ChangeDetectionStrategy,
     Component,
     computed,
     effect,
+    ElementRef,
     inject,
+    Injector,
     linkedSignal,
     signal,
     untracked,
@@ -53,6 +56,8 @@ export class ClassPickerComponent {
     protected readonly steps = inject(EnrollSteps);
     private readonly route = inject(ActivatedRoute);
     private readonly router = inject(Router);
+    private readonly element = inject<ElementRef<HTMLElement>>(ElementRef);
+    private readonly injector = inject(Injector);
 
     protected readonly describeGrade = describeGrade;
     protected readonly money = money;
@@ -117,6 +122,7 @@ export class ClassPickerComponent {
                 if (linked) {
                     this.store.add([linked]);
                     this.semesterId.set(linked.semesterId);
+                    this.scrollTo(linked);
                 }
                 // Or going back here would add it again after it's removed.
                 this.router.navigate([], {
@@ -128,6 +134,17 @@ export class ClassPickerComponent {
             });
             adding.destroy();
         });
+    }
+
+    /** It may be well down the list, where nobody would see it's picked. */
+    private scrollTo({ id }: SemesterClass): void {
+        afterNextRender(
+            () =>
+                this.element.nativeElement
+                    .querySelector(`[data-class-id="${CSS.escape(id)}"]`)
+                    ?.scrollIntoView({ block: 'start', behavior: 'instant' }),
+            { injector: this.injector }
+        );
     }
 
     private matches(aClass: SemesterClass): boolean {

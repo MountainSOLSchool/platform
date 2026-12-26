@@ -28,7 +28,10 @@ import { UnitReadiness } from './unit-readiness';
     imports: [ClassExtrasComponent, MarkdownComponent, MatButton, MatIcon],
     templateUrl: './class-card.component.html',
     styleUrl: './class-card.component.css',
-    host: { '[class.picked]': 'isPicked()' },
+    host: {
+        '[class.picked]': 'isPicked()',
+        '[attr.data-class-id]': 'class().id',
+    },
 })
 export class ClassCardComponent {
     protected readonly store = inject(EnrollStore);
