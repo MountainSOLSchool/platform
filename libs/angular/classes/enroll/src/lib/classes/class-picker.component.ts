@@ -12,6 +12,7 @@ import { MatButton } from '@angular/material/button';
 import { MatFormField, MatLabel } from '@angular/material/form-field';
 import { MatInput } from '@angular/material/input';
 import { ActivatedRoute, Router, RouterLink } from '@angular/router';
+import { NightHillsComponent } from '@sol/header';
 import { SemesterClass } from '@sol/classes/domain';
 import { MarkdownComponent } from 'ngx-markdown';
 import { findLinked } from '../basket';
@@ -21,7 +22,6 @@ import { EnrollSteps } from '../enroll-steps';
 import { EnrollStore } from '../enroll.store';
 import { ClassBundleComponent } from './class-bundle.component';
 import { ClassCardComponent } from './class-card.component';
-import { NightHillsComponent } from './night-hills.component';
 import { OrderSummaryComponent } from './order-summary.component';
 import { SemesterInfoComponent } from './semester-info.component';
 
