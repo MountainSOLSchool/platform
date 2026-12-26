@@ -1,0 +1,389 @@
+import {
+    ChangeDetectionStrategy,
+    Component,
+    computed,
+    inject,
+    input,
+    linkedSignal,
+} from '@angular/core';
+import { rxResource } from '@angular/core/rxjs-interop';
+import { MatButton } from '@angular/material/button';
+import { MatCheckbox } from '@angular/material/checkbox';
+import { MatFormField, MatLabel } from '@angular/material/form-field';
+import { MatProgressSpinner } from '@angular/material/progress-spinner';
+import { MatOption, MatSelect } from '@angular/material/select';
+import { requestOrThrow } from '@sol/angular/request';
+import { FirebaseFunctionsService } from '@sol/firebase/functions-api';
+import type {
+    ChangeCompletedUnitsRequest,
+    ChangeCompletedUnitsResponse,
+    CompletedUnitsChange,
+    GetCompletedUnitsResponse,
+    UnitSummary,
+} from '@sol/ts/firebase/api-types';
+import { firstValueFrom, forkJoin, map, of } from 'rxjs';
+import {
+    count,
+    learnedUnits,
+    type Marks,
+    setMarked,
+    toChanges,
+    toUndo,
+} from './mark-class';
+
+type SaveState =
+    | { status: 'idle' | 'saving' | 'failed' | 'undone' }
+    | { status: 'saved'; applied: Array<CompletedUnitsChange> };
+
+/** Marks what a class taught for everyone in it. Only ever adds units. */
+@Component({
+    changeDetection: ChangeDetectionStrategy.OnPush,
+    selector: 'sol-mark-class',
+    imports: [
+        MatButton,
+        MatCheckbox,
+        MatFormField,
+        MatLabel,
+        MatOption,
+        MatProgressSpinner,
+        MatSelect,
+    ],
+    template: `
+        <h2>Everyone in {{ title() }}</h2>
+        @if (students().length === 0) {
+            <p>Nobody is in this class.</p>
+        } @else if (learned.error()) {
+            <div role="alert">
+                <p>We couldn't load what this class has learned.</p>
+                <button mat-button type="button" (click)="learned.reload()">
+                    Try again
+                </button>
+            </div>
+        } @else if (learned.value(); as learned) {
+            @for (unit of taught(); track unit.id) {
+                <section [attr.aria-labelledby]="'unit-' + unit.id">
+                    <div class="unit">
+                        <h3 [id]="'unit-' + unit.id">{{ unit.name }}</h3>
+                        @if (canLearn(unit.id).length; as some) {
+                            <button
+                                mat-stroked-button
+                                type="button"
+                                [disabled]="isSaving()"
+                                [attr.aria-describedby]="'unit-' + unit.id"
+                                (click)="markEveryone(unit.id)"
+                            >
+                                {{
+                                    isEveryoneMarked(unit.id)
+                                        ? 'Clear everyone'
+                                        : 'Mark everyone'
+                                }}
+                            </button>
+                        }
+                    </div>
+                    <ul>
+                        @for (student of students(); track student.id) {
+                            <li>
+                                @if (learned.get(student.id)?.has(unit.id)) {
+                                    <mat-checkbox checked disabled>{{
+                                        student.name
+                                    }}</mat-checkbox>
+                                    <span class="soft">Already learned</span>
+                                } @else {
+                                    <mat-checkbox
+                                        [checked]="
+                                            !!marks()
+                                                .get(unit.id)
+                                                ?.has(student.id)
+                                        "
+                                        [disabled]="isSaving()"
+                                        (change)="
+                                            mark(
+                                                unit.id,
+                                                [student.id],
+                                                $event.checked
+                                            )
+                                        "
+                                        >{{ student.name }}</mat-checkbox
+                                    >
+                                }
+                            </li>
+                        }
+                    </ul>
+                </section>
+            }
+            @if (giveBacks().length) {
+                <p class="soft">
+                    This class also teaches {{ giveBacks().join(', ') }}. A
+                    give-back counts toward one path, so record it for each
+                    student.
+                </p>
+            }
+            <mat-form-field subscriptSizing="dynamic">
+                <mat-label>Add another unit this class taught</mat-label>
+                <mat-select
+                    [value]="undefined"
+                    [disabled]="isSaving()"
+                    (valueChange)="addUnit($event)"
+                >
+                    @for (unit of otherUnits(); track unit.id) {
+                        <mat-option [value]="unit.id">{{
+                            unit.name
+                        }}</mat-option>
+                    }
+                </mat-select>
+            </mat-form-field>
+
+            <div class="save-bar">
+                @if (state().status === 'failed') {
+                    <p class="problem" role="alert">
+                        That didn't save, and nobody's units changed. Try again.
+                    </p>
+                }
+                <div class="actions">
+                    <button
+                        mat-flat-button
+                        type="button"
+                        [disabled]="!hasChanges() || isSaving()"
+                        (click)="save()"
+                    >
+                        {{ saveLabel() }}
+                    </button>
+                    @if (hasChanges() && !isSaving()) {
+                        <button mat-button type="button" (click)="clear()">
+                            Clear
+                        </button>
+                    }
+                    <span role="status">{{ message() }}</span>
+                    @if (canUndo()) {
+                        <button mat-button type="button" (click)="undo()">
+                            Undo
+                        </button>
+                    }
+                </div>
+            </div>
+        } @else {
+            <mat-spinner diameter="40" aria-label="Loading the class" />
+        }
+    `,
+    styleUrls: ['./save-bar.css'],
+    styles: `
+        :host {
+            display: block;
+            max-width: 640px;
+            padding-bottom: 9rem;
+        }
+        .unit {
+            display: flex;
+            flex-wrap: wrap;
+            align-items: center;
+            justify-content: space-between;
+            gap: 0.5rem 1rem;
+            margin-top: 1.5rem;
+        }
+        h3 {
+            margin: 0;
+        }
+        ul {
+            margin: 0.5rem 0 0;
+            padding: 0;
+            list-style: none;
+        }
+        li {
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            gap: 1rem;
+            min-height: 48px;
+            border-bottom: 1px solid var(--sol-disabled-bg, #e5e7eb);
+        }
+        .soft {
+            color: var(--sol-on-surface-variant);
+        }
+        mat-form-field {
+            width: 100%;
+            margin-top: 1.5rem;
+        }
+    `,
+})
+export class MarkClassComponent {
+    private readonly functions = inject(FirebaseFunctionsService);
+
+    // Not required: the page reads `hasChanges` before these are set.
+    readonly title = input('');
+    readonly students = input<ReadonlyArray<{ id: string; name: string }>>([]);
+    /** What the class was set up to teach. */
+    readonly unitIds = input<ReadonlyArray<string>>([]);
+    readonly units = input<Readonly<Record<string, UnitSummary>>>({});
+
+    private readonly studentIds = computed(
+        () => this.students().map(({ id }) => id),
+        { equal: (a, b) => a.join() === b.join() }
+    );
+
+    protected readonly learned = rxResource({
+        params: () => this.studentIds(),
+        stream: ({ params: ids }) =>
+            ids.length
+                ? forkJoin(
+                      ids.map((studentId) =>
+                          requestOrThrow<GetCompletedUnitsResponse>(
+                              this.functions,
+                              'getCompletedUnits',
+                              { studentId }
+                          ).pipe(
+                              map(
+                                  (response) =>
+                                      [
+                                          studentId,
+                                          learnedUnits(response),
+                                      ] as const
+                              )
+                          )
+                      )
+                  ).pipe(map((entries) => new Map(entries)))
+                : of(new Map<string, Set<string>>()),
+    });
+
+    private readonly added = linkedSignal<
+        ReadonlyArray<string>,
+        ReadonlyArray<string>
+    >({ source: this.unitIds, computation: () => [] });
+
+    private readonly shown = computed(() =>
+        [...new Set([...this.unitIds(), ...this.added()])].flatMap((id) => {
+            const unit = this.units()[id];
+            return unit ? [unit] : [];
+        })
+    );
+    protected readonly taught = computed(() =>
+        this.shown().filter(({ isRepeatable }) => !isRepeatable)
+    );
+    protected readonly giveBacks = computed(() =>
+        this.shown()
+            .filter(({ isRepeatable }) => isRepeatable)
+            .map(({ name }) => name)
+    );
+    protected readonly otherUnits = computed(() => {
+        const shown = new Set(this.shown().map(({ id }) => id));
+        return Object.values(this.units())
+            .filter(({ id, isRepeatable }) => !isRepeatable && !shown.has(id))
+            .sort((a, b) => a.name.localeCompare(b.name));
+    });
+
+    protected readonly marks = linkedSignal<ReadonlyArray<string>, Marks>({
+        source: this.studentIds,
+        computation: () => new Map(),
+    });
+    private readonly changes = computed(() => toChanges(this.marks()));
+    readonly hasChanges = computed(() => this.changes().length > 0);
+
+    protected readonly state = linkedSignal<ReadonlyArray<string>, SaveState>({
+        source: this.studentIds,
+        computation: () => ({ status: 'idle' }),
+    });
+    readonly isSaving = computed(() => this.state().status === 'saving');
+    protected readonly canUndo = computed(() => {
+        const state = this.state();
+        return state.status === 'saved' && toUndo(state.applied).length > 0;
+    });
+
+    protected readonly saveLabel = computed(() =>
+        this.isSaving()
+            ? 'Saving…'
+            : this.hasChanges()
+              ? `Save for ${count(this.changes().length, 'student')}`
+              : 'Save'
+    );
+    protected readonly message = computed(() => {
+        const state = this.state();
+        if (state.status === 'undone') return 'Undone';
+        return state.status === 'saved'
+            ? `Saved for ${count(toUndo(state.applied).length, 'student')}`
+            : '';
+    });
+
+    protected canLearn(unitId: string): Array<string> {
+        const learned = this.learned.hasValue()
+            ? this.learned.value()
+            : undefined;
+        return this.studentIds().filter((id) => !learned?.get(id)?.has(unitId));
+    }
+
+    protected isEveryoneMarked(unitId: string): boolean {
+        const marked = this.marks().get(unitId);
+        return this.canLearn(unitId).every((id) => marked?.has(id));
+    }
+
+    protected markEveryone(unitId: string): void {
+        this.mark(
+            unitId,
+            this.canLearn(unitId),
+            !this.isEveryoneMarked(unitId)
+        );
+    }
+
+    protected mark(
+        unitId: string,
+        studentIds: ReadonlyArray<string>,
+        isMarked: boolean
+    ): void {
+        this.marks.update((marks) =>
+            setMarked(marks, unitId, studentIds, isMarked)
+        );
+        this.state.set({ status: 'idle' });
+    }
+
+    protected addUnit(unitId: string): void {
+        if (unitId) this.added.update((added) => [...added, unitId]);
+    }
+
+    protected clear(): void {
+        this.marks.set(new Map());
+        this.state.set({ status: 'idle' });
+    }
+
+    protected async save(): Promise<void> {
+        const applied = await this.change(this.changes());
+        if (!applied) return;
+        this.marks.set(new Map());
+        this.state.set({ status: 'saved', applied });
+    }
+
+    protected async undo(): Promise<void> {
+        const state = this.state();
+        if (state.status !== 'saved') return;
+        if (await this.change(toUndo(state.applied))) {
+            this.state.set({ status: 'undone' });
+        }
+    }
+
+    private async change(
+        changes: Array<CompletedUnitsChange>
+    ): Promise<Array<CompletedUnitsChange> | undefined> {
+        const request: ChangeCompletedUnitsRequest = { changes };
+        this.state.set({ status: 'saving' });
+        try {
+            const { applied } = await firstValueFrom(
+                requestOrThrow<ChangeCompletedUnitsResponse>(
+                    this.functions,
+                    'changeCompletedUnits',
+                    request
+                )
+            );
+            this.learned.update((learned) => {
+                const next = new Map(learned);
+                applied.forEach(({ studentId, add, remove }) => {
+                    const units = new Set(next.get(studentId));
+                    add.forEach((id) => units.add(id));
+                    remove.forEach((id) => units.delete(id));
+                    next.set(studentId, units);
+                });
+                return next;
+            });
+            return applied;
+        } catch {
+            this.state.set({ status: 'failed' });
+            return undefined;
+        }
+    }
+}

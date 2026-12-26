@@ -68,3 +68,20 @@ export interface UpdateCompletedUnitsRequest {
     completedUnitIds: Array<string>;
     repeatableCompletions: Array<RepeatableCompletion>;
 }
+
+// changeCompletedUnits
+/** Units to add to one student, and to take away. */
+export interface CompletedUnitsChange {
+    studentId: string;
+    add: Array<string>;
+    remove: Array<string>;
+}
+
+export interface ChangeCompletedUnitsRequest {
+    changes: Array<CompletedUnitsChange>;
+}
+
+export interface ChangeCompletedUnitsResponse {
+    /** What changed: a unit a student already had isn't in `add`. */
+    applied: Array<CompletedUnitsChange>;
+}
