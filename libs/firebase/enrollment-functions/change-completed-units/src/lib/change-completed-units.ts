@@ -5,6 +5,7 @@ import type {
     ChangeCompletedUnitsResponse,
     CompletedUnitsChange,
 } from '@sol/ts/firebase/api-types';
+import type { StudentDbEntry } from '@sol/student/domain';
 import { FieldValue } from 'firebase-admin/firestore';
 
 /** Firestore changes at most 500 documents at once. Classes are far smaller. */
@@ -47,11 +48,7 @@ export const changeCompletedUnits = Functions.endpoint
             }
 
             return studentDocs.map((student, i): CompletedUnitsChange => {
-                const has = new Set(
-                    ((student.get('completed_units') ?? []) as Array<object>)
-                        .filter((unit) => !('unit' in unit))
-                        .map((unit) => (unit as { id: string }).id)
-                );
+                const has = learnedUnitIds(student.get('completed_units'));
                 const add = changes[i].add.filter((id) => !has.has(id));
                 const remove = changes[i].remove.filter((id) => has.has(id));
                 const refs = (ids: Array<string>) =>
@@ -80,6 +77,12 @@ export const changeCompletedUnits = Functions.endpoint
         response.send(answer);
     });
 
+/** Give-backs are stored with a date and a path, so they don't count here. */
+const learnedUnitIds = (
+    stored: StudentDbEntry['completed_units'] = []
+): Set<string> =>
+    new Set(stored.flatMap((unit) => ('unit' in unit ? [] : [unit.id])));
+
 const isId = (id: unknown): id is string =>
     typeof id === 'string' && /^[\w-]+$/.test(id);
 
@@ -95,7 +98,8 @@ function isValid(changes: unknown): changes is Array<CompletedUnitsChange> {
             (change) =>
                 isId(change?.studentId) &&
                 isIds(change.add) &&
-                isIds(change.remove)
+                isIds(change.remove) &&
+                !change.add.some((id: string) => change.remove.includes(id))
         ) &&
         new Set(changes.map(({ studentId }) => studentId)).size ===
             changes.length

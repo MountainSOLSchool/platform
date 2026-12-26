@@ -79,6 +79,10 @@ describe('changeCompletedUnits', () => {
         ['a unit that does not exist', [add('rowan', 'made-up')]],
         ['a give-back unit, which needs a path', [add('rowan', 'trail')]],
         ['the same student twice', [add('rowan', 'fire'), add('rowan')]],
+        [
+            'adding and removing the same unit',
+            [{ studentId: 'rowan', add: ['fire'], remove: ['fire'] }],
+        ],
         ['no one', []],
         ['a path in place of an ID', [add('rowan/x', 'fire')]],
     ])('refuses %s, and changes no one', async (_, changes) => {
