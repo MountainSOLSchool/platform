@@ -108,7 +108,7 @@ The `PaymentCollectorComponent` wraps Braintree's Drop-in UI.
 
 Wait for user state before rendering to ensure correct initialization.
 
-**Pattern**: `apps/enrollment-portal/src/app/payment.component.ts:184-197`
+**Pattern**: `apps/enrollment-portal/src/app/payment.component.html` (`sol-payment-collector`)
 
 **Key Points**:
 - `anonymous="false"` enables Braintree Vault (saved payment methods)
@@ -136,7 +136,7 @@ Set `[anonymous]="true"` on the payment collector component.
 
 ### Capturing Payment Data
 
-**Handler example**: `apps/enrollment-portal/src/app/payment.component.ts:485-493`
+**Handler example**: `apps/enrollment-portal/src/app/payment.component.ts` (`setPaymentMethod`)
 
 The `type` field indicates payment method:
 - `'CreditCard'` - Credit/debit card
@@ -275,7 +275,7 @@ Every payment is tagged with an admin-configurable category, the reporting dimen
 
 Some payment methods have platform restrictions.
 
-**iOS detection**: `apps/enrollment-portal/src/app/payment.component.ts:578-580`
+**iOS detection**: `apps/enrollment-portal/src/app/payment.component.ts` (`isIosButNotSafari`)
 
 Venmo on iOS requires Safari due to browser restrictions.
 
@@ -306,7 +306,7 @@ When creating Drop-in with customer token:
 
 Display user-friendly messages using computed signals.
 
-**Pattern**: `apps/enrollment-portal/src/app/payment.component.ts:441-444`
+**Pattern**: `apps/enrollment-portal/src/app/payment.component.ts` (`isLoggedIn`)
 
 ### Backend Errors
 
@@ -328,7 +328,7 @@ The `PaymentHandler` returns structured results:
 
 The `FirebaseFunctionsService` handles network errors.
 
-**Usage with operator**: `apps/enrollment-portal/src/app/payment.component.ts:524`
+**Usage with operator**: `apps/enrollment-portal/src/app/payment.component.ts` (`pay`)
 
 Network errors are filtered out by `ignoreAllStatesButLoaded()` operator.
 
@@ -431,7 +431,7 @@ The Drop-in UI loads Braintree SDK automatically. Don't include it in main bundl
 
 Only render payment collector when needed.
 
-**Pattern**: `apps/enrollment-portal/src/app/payment.component.ts:184`
+**Pattern**: `apps/enrollment-portal/src/app/payment.component.html`
 
 ### 3. Token Caching
 
@@ -441,7 +441,7 @@ The PaymentService uses observables with automatic caching - tokens aren't re-re
 
 ### Service Payment Flow
 
-**Complete flow**: `apps/enrollment-portal/src/app/payment.component.ts:495-556`
+**Complete flow**: `apps/enrollment-portal/src/app/payment.component.ts` (`pay`)
 
 **Key elements**:
 - Extract payment method data (line 496)

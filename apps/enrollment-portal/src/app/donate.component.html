@@ -1,0 +1,81 @@
+<sol-night-hills>
+    <h1>{{ donationComplete() ? 'Thank you!' : 'Make a donation' }}</h1>
+</sol-night-hills>
+<div class="page">
+    @if (!donationComplete()) {
+        @for (m of messages(); track $index) {
+            <p class="problem" role="alert">{{ m.detail }}</p>
+        }
+        <form>
+            <section aria-labelledby="amount-label">
+                <div>
+                    <label for="amount" id="amount-label"
+                        >Donation amount</label
+                    >
+                    <div class="amount">
+                        <span aria-hidden="true">$</span>
+                        <input
+                            id="amount"
+                            type="number"
+                            [ngModel]="donationAmount()"
+                            (ngModelChange)="donationAmount.set($event)"
+                            name="donationAmount"
+                            placeholder="5"
+                            min="5"
+                            inputmode="decimal"
+                        />
+                    </div>
+                    <p class="hint">$5 to $249.</p>
+                </div>
+                <div>
+                    <label for="memo">Note <span>(optional)</span></label>
+                    <input
+                        id="memo"
+                        type="text"
+                        [ngModel]="memo()"
+                        (ngModelChange)="memo.set($event)"
+                        name="memo"
+                        placeholder="T-shirt order, spring fundraiser"
+                        maxlength="255"
+                    />
+                </div>
+            </section>
+            <section aria-labelledby="donate-payment-method-label">
+                <h2 id="donate-payment-method-label">Pay with</h2>
+                @if (isIosButNotSafari()) {
+                    <p class="note">
+                        To pay with Venmo on an iPhone or iPad, open this page
+                        in Safari.
+                    </p>
+                }
+                <sol-payment-collector
+                    role="group"
+                    aria-labelledby="donate-payment-method-label"
+                    [anonymous]="true"
+                    [paymentMethods]="['card', 'venmo']"
+                    (paymentMethod)="setPaymentMethod($event)"
+                />
+            </section>
+            <button
+                mat-flat-button
+                class="submit"
+                [disabled]="!canDonate() || processing()"
+                (click)="processDonation()"
+            >
+                {{ processing() ? 'Processing…' : 'Donate' }}
+            </button>
+        </form>
+    } @else {
+        <p>
+            Your donation of <strong>${{ donationAmount() }}</strong> went
+            through.
+        </p>
+        <p class="receipt">
+            <span>Transaction ID</span>
+            {{ transactionId() }}
+        </p>
+        <button mat-stroked-button type="button" (click)="reset()">
+            Make another donation
+        </button>
+    }
+</div>
