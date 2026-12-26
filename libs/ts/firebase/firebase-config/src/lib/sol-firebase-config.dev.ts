@@ -17,3 +17,7 @@ export const solFirebaseConfig: FirebaseOptions = {
 // The reCAPTCHA Enterprise site key App Check uses. Public, like the apiKey.
 // While it's empty App Check doesn't start and calls carry no token.
 export const appCheckSiteKey = '6Lfr300uAAAAAB_82z_MQncy1KZw1Z89ajh9Ifgs';
+
+// From the Google Pay & Wallet Console. Public, like the apiKey. While it's
+// empty, Google Pay only shows where Braintree is in its sandbox.
+export const googlePayMerchantId = '' as string;

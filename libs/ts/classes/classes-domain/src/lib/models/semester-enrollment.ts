@@ -16,6 +16,8 @@ export type SemesterEnrollment = {
     checkoutId?: string;
     /** Names of the other students the same payment was for. */
     paidTogetherWith?: Array<string>;
+    /** Paid by check. Nothing has been paid until there's a `receivedOn`. */
+    check?: { dueOn: string; receivedOn?: string };
 } & (
     | {
           /** @deprecated Only old records have unqualified classes */

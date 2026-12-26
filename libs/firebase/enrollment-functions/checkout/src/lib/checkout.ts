@@ -20,7 +20,7 @@ export const checkout = Functions.endpoint
     .usingSecrets(...Braintree.SECRET_NAMES)
     .usingStrings(...Braintree.STRING_NAMES)
     .handle<CheckoutRequest>(async (request, response, secrets, strings) => {
-        const { checkoutId, expectedTotal, paymentMethod } =
+        const { checkoutId, expectedTotal, isByCheck, paymentMethod } =
             request.body.data ?? {};
         const order = _readCheckout(request.body.data);
         const price = order && (await _priceCheckout(order));
@@ -33,6 +33,8 @@ export const checkout = Functions.endpoint
             // With another price expected, `begin` explains that instead.
             (price.total > 0 &&
                 price.total === expectedTotal &&
+                !isByCheck &&
+                !price.check &&
                 !paymentMethod?.nonce)
         ) {
             response.status(400).send();
@@ -50,6 +52,7 @@ export const checkout = Functions.endpoint
             CheckoutRepository.begin(user, studentIds, {
                 checkoutId,
                 expectedTotal,
+                isByCheck: isByCheck === true,
                 order,
                 price,
             });
@@ -75,7 +78,7 @@ export const checkout = Functions.endpoint
                 return;
             case 'ready':
                 response.send(
-                    price.total > 0 && paymentMethod
+                    price.total > 0 && !price.check && paymentMethod
                         ? await till.charge(
                               checkoutId,
                               price.total,

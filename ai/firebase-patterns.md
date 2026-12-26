@@ -150,7 +150,7 @@ Every deployed function makes releases slower, so endpoints that belong together
 - **Callers use the longer name**: `declareFunction(this.#functions, 'discounts/getDiscount')`. Nothing else changes.
 - **Shared by all routes**: memory, time limit and secrets. Keep an endpoint on its own if it needs different ones, or if it takes payments.
 - **Moving existing endpoints**: export the old functions too for one release, since open tabs still call them. Removing the export doesn't delete a function; that's done by hand, with David's OK.
-- **This is a trial.** New endpoints for discounts go here. Others can stay as they are until it has proven itself.
+- **This is a trial.** The staff Checks page uses one too (`checks`). Others can stay as they are until it has proven itself.
 
 ### Endpoint Access
 

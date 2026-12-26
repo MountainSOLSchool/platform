@@ -15,8 +15,13 @@ import { Router, RouterLink } from '@angular/router';
 import { requestOrThrow } from '@sol/angular/request';
 import { UsageCountService } from '@sol/angular/usage-counts';
 import { FirebaseFunctionsService } from '@sol/firebase/functions-api';
-import { PaymentCollectorComponent } from '@sol/payments/braintree-client';
+import {
+    PaymentCollectorComponent,
+    WalletButtonComponent,
+    type WalletPayment,
+} from '@sol/payments/braintree-client';
 import type {
+    CheckDue,
     CheckoutRefusal,
     CheckoutRequest,
     CheckoutResponse,
@@ -29,6 +34,7 @@ import { DetailsLoadingComponent } from '../details/details-loading.component';
 import { FamilyStore } from '../details/family.store';
 import { EnrollStore } from '../enroll.store';
 import { EnrollSteps } from '../enroll-steps';
+import { CheckDueComponent } from './check-due.component';
 import { describePrice, signedMoney } from './order';
 import { Explanation, explainRefusal, mayHavePaid } from './refusals';
 
@@ -41,6 +47,7 @@ const SAVED_CARD_TAP_MS = 500;
     changeDetection: ChangeDetectionStrategy.OnPush,
     selector: 'sol-pay-step',
     imports: [
+        CheckDueComponent,
         DetailsLoadingComponent,
         MatButton,
         MatFormField,
@@ -48,6 +55,7 @@ const SAVED_CARD_TAP_MS = 500;
         MatLabel,
         PaymentCollectorComponent,
         RouterLink,
+        WalletButtonComponent,
     ],
     templateUrl: './pay.component.html',
     styleUrls: ['../details/details.css', './pay.component.css'],
@@ -89,6 +97,10 @@ export class PayComponent {
     protected readonly total = computed(() =>
         this.price.hasValue() ? this.price.value().total : undefined
     );
+    /** Set when one of their codes lets them pay by check. */
+    protected readonly check = computed(() =>
+        this.price.hasValue() ? this.price.value().check : undefined
+    );
     protected readonly receipts = computed(() => {
         const price = this.price.hasValue() ? this.price.value() : undefined;
         const groups = this.enroll.semesters().flatMap(({ groups }) => groups);
@@ -126,9 +138,11 @@ export class PayComponent {
                     ? 'Checking…'
                     : found.length === 0
                       ? "We can't find this code. Check the spelling."
-                      : found.some(({ amount }) => amount > 0)
-                        ? 'Applied'
-                        : "Doesn't apply to these classes",
+                      : price.check?.code === code
+                        ? 'You can pay by check'
+                        : found.some(({ amount }) => amount > 0)
+                          ? 'Applied'
+                          : "Doesn't apply to these classes",
             };
         });
     });
@@ -163,21 +177,50 @@ export class PayComponent {
         const order = this.order();
         const total = this.total();
         if (!order || total === undefined) return;
-        const paymentMethod = total > 0 ? this.paymentMethod() : undefined;
-        if (total > 0 && !paymentMethod) {
+        const isByCheck = !!this.check();
+        const needsCard = total > 0 && !isByCheck;
+        const paymentMethod = needsCard ? this.paymentMethod() : undefined;
+        if (needsCard && !paymentMethod) {
             this.explain({
                 title: 'Choose how to pay',
                 text: 'Under "Pay with", tap your card if it\'s shown, or fill in a new one.',
             });
             return;
         }
+        await this.charge(order, total, {
+            ...(isByCheck && { isByCheck }),
+            ...(paymentMethod && { paymentMethod }),
+        });
+    }
+
+    /** The total is the one the wallet showed, even if ours has changed. */
+    protected readonly payWithWallet = async (
+        { nonce, deviceData }: WalletPayment,
+        total: number
+    ): Promise<boolean> => {
+        const order = this.order();
+        return (
+            !!order &&
+            !this.check() &&
+            !this.isPaying() &&
+            (await this.charge(order, total, {
+                paymentMethod: { nonce, deviceData },
+            }))
+        );
+    };
+
+    private async charge(
+        order: PriceCheckoutRequest,
+        total: number,
+        payment: Pick<CheckoutRequest, 'paymentMethod' | 'isByCheck'>
+    ): Promise<boolean> {
         this.problem.set(undefined);
         this.isPaying.set(true);
         const request: CheckoutRequest = {
             ...order,
             checkoutId: this.checkoutId,
             expectedTotal: total,
-            ...(paymentMethod && { paymentMethod }),
+            ...payment,
         };
         // A lost answer is no proof that nothing was charged.
         const answer = await firstValueFrom(
@@ -190,9 +233,10 @@ export class PayComponent {
         this.isPaying.set(false);
         if ('enrolled' in answer) {
             await this.finish(answer.enrolled);
-        } else {
-            this.refused(answer.refused);
+            return true;
         }
+        this.refused(answer.refused);
+        return false;
     }
 
     /** Tapping Pay right after the last digit is quicker than Braintree. */
@@ -223,6 +267,7 @@ export class PayComponent {
     private async finish(enrolled: {
         total: number;
         email: string;
+        check?: CheckDue;
     }): Promise<void> {
         const classes = this.enroll.pickedClasses();
         const children = this.children();

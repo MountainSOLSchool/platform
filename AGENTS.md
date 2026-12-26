@@ -216,6 +216,7 @@ libs/
     units/                    # Student units tree (public /students/:id/units)
     admin/
       contacts/               # Family contact lists (email audiences for Gmail)
+      checks/                 # Who owes a check, and marking them received
       payment-categories/     # Admin-configurable payment categories (finance tagging)
       finance/                # Finance page: payments by category, copy to Sheets, CSV
     firebase/
@@ -229,6 +230,7 @@ libs/
     request/                  # React request utilities
   firebase/
     enrollment-functions/     # Cloud Functions (one library per function!)
+      checks/                 # Router for the staff Checks page
       contact-audiences/      # Computed family email audiences (semester/recent/class/all)
       class-pages/            # Serves the public class pages at /our-classes
       create-class/           # Create class function

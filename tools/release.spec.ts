@@ -76,7 +76,7 @@ describe('selectFunctions', () => {
         'firebase-enrollment-functions-shared',
         'firebase-enrollment-functions-get-family',
         'firebase-enrollment-functions-classes',
-        'firebase-enrollment-functions-current-semester',
+        'firebase-enrollment-functions-example',
     ];
 
     it('takes affected functions, and any it cannot match to a library', () => {
@@ -86,7 +86,7 @@ describe('selectFunctions', () => {
                 allProjects,
                 affectedProjects: [
                     'firebase-enrollment-functions-get-family',
-                    'firebase-enrollment-functions-current-semester',
+                    'firebase-enrollment-functions-example',
                     'firebase-enrollment-functions-shared',
                 ],
             }),

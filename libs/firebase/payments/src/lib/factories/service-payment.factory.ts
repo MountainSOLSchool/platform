@@ -3,6 +3,7 @@ import {
     PaymentDbo,
     PaymentEmailStrategy,
     ServicePaymentRequest,
+    toPaymentMethod,
     ValidationResult,
     validationSuccess,
     validationFailure,
@@ -51,12 +52,10 @@ export class ServicePaymentFactory implements PaymentFactory<ServicePaymentReque
     createPayment(
         request: ServicePaymentRequest
     ): Omit<PaymentDbo, 'timestamp'> {
-        const isVenmo = request.paymentMethodType === 'VenmoAccount';
-
         return {
             amount: request.amount,
             currency: 'USD',
-            paymentMethod: isVenmo ? 'venmo' : 'card',
+            paymentMethod: toPaymentMethod(request.paymentMethodType),
             paymentType: 'service_payment',
             status: 'pending',
             source: 'payment_page',

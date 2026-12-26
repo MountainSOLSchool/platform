@@ -39,9 +39,23 @@ type EnrollmentRow = SemesterEnrollment & {
     date: number;
     classNamesDisplay: string;
     paidWith: string;
+    checkStatus: string;
     [key: `discount${number}_description`]: string | undefined;
     [key: `discount${number}_amount`]: number | undefined;
 };
+
+const checkStateOf = ({ check }: SemesterEnrollment) =>
+    check && (check.receivedOn ? 'received' : 'owed');
+
+/** Dates start with the year, so the column sorts. */
+const describeCheck = ({ check, status }: SemesterEnrollment): string =>
+    !check
+        ? ''
+        : check.receivedOn
+          ? `Received ${check.receivedOn}`
+          : status === 'revoked'
+            ? 'Never received'
+            : `Due ${check.dueOn}`;
 
 @Component({
     changeDetection: ChangeDetectionStrategy.OnPush,
@@ -89,6 +103,7 @@ export class EnrollmentsComponent {
                                 enrollment.classNames?.join(', ') ?? '',
                             paidWith:
                                 enrollment.paidTogetherWith?.join(', ') ?? '',
+                            checkStatus: describeCheck(enrollment),
                             ...enrollment.discounts
                                 .map((discount, i) => ({
                                     [`discount${i}_description`]:
@@ -123,12 +138,17 @@ export class EnrollmentsComponent {
         (this.enrollments() ?? []).some(({ paidWith }) => paidWith)
     );
 
+    readonly hasChecks = computed(() =>
+        (this.enrollments() ?? []).some(({ checkStatus }) => checkStatus)
+    );
+
     readonly displayedColumns = computed(() => [
         'studentName',
         'date',
         'classNamesDisplay',
         'finalCost',
         ...(this.hasSharedPayments() ? ['paidWith'] : []),
+        ...(this.hasChecks() ? ['checkStatus'] : []),
         'status',
         ...this.discountIndexes().flatMap((i) => [
             `discount${i}_description`,
@@ -166,6 +186,7 @@ export class EnrollmentsComponent {
                 studentName: enrollment.studentName,
                 finalCost: enrollment.finalCost,
                 paidWith: enrollment.paidWith,
+                check: checkStateOf(enrollment),
                 classes,
             },
         });
@@ -180,6 +201,9 @@ export class EnrollmentsComponent {
                         enrollmentId: enrollment.id,
                         classIdsToRevoke: result.classIdsToRevoke,
                         refundAmount: result.refundAmount,
+                        ...(enrollment.check && {
+                            isCheckReceived: !!enrollment.check.receivedOn,
+                        }),
                         removesAccess: result.removesAccess,
                     })
                 );

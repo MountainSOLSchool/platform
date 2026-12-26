@@ -10,6 +10,7 @@ import {
     FinanceOverrideRepository,
     PaymentCategoryRepository,
 } from '@sol/firebase/payments';
+import { _getContactNames } from '@sol/firebase/enrollment-functions/shared';
 import { SystemPaymentCategory } from '@sol/payments/domain';
 import type {
     FinanceTransaction,
@@ -62,7 +63,7 @@ function fromPayment(id: string, d: DocumentData): Row | undefined {
         date: toIso(d['completedAt'] ?? d['timestamp']),
         amount: Number(d['amount'] ?? 0),
         categoryId: d['categoryId'] ?? inferred,
-        method: d['paymentMethod'] === 'venmo' ? 'venmo' : 'card',
+        method: d['paymentMethod'] ?? 'card',
         status: d['status'],
         payerName: d['payerName'] ?? '',
         payerEmail: d['payerEmail'] ?? '',
@@ -122,6 +123,30 @@ function fromEnrollment(id: string, d: DocumentData): Row | undefined {
     };
 }
 
+/** Counts on the day the check arrived. Unpaid ones never get here. */
+function fromCheck(id: string, d: DocumentData): Row {
+    const { on, number } = d['check'].received;
+    return {
+        id: `enrollment/${id}`,
+        source: 'enrollment',
+        sourceLabel: 'Class enrollment',
+        // The same day in every US time zone.
+        date: `${on}T12:00:00.000Z`,
+        amount: Number(d['paidAmount'] ?? d['finalCost']),
+        recordedRefund: d['refundedAmount'],
+        categoryId: SystemPaymentCategory.Tuition,
+        method: 'check',
+        status: d['status'],
+        payerName: '',
+        payerEmail: d['contactEmail'] ?? '',
+        details: [
+            `Student: ${d['studentName']}`,
+            ...(number ? [`Check ${number}`] : []),
+        ].join(', '),
+        transactionId: '',
+    };
+}
+
 function fromBraintreeSale(sale: BraintreeSale, categoryIds: Set<string>): Row {
     const purpose = sale.customFields['purpose'] ?? '';
     return {
@@ -169,29 +194,6 @@ async function recordedTransactionIds(ids: string[]): Promise<Set<string>> {
     return recorded;
 }
 
-/** Primary contact name per student, for enrollments Braintree has no name for. */
-async function contactNames(
-    studentIds: string[]
-): Promise<Map<string, string>> {
-    const ids = [...new Set(studentIds)];
-    if (!ids.length) {
-        return new Map();
-    }
-    const db = DatabaseUtility.getDatabase();
-    const docs = await db.getAll(
-        ...ids.map((id) => db.collection('students').doc(id)),
-        { fieldMask: ['primary_first_name', 'primary_last_name'] }
-    );
-    return new Map(
-        docs.map((doc) => [
-            doc.id,
-            [doc.get('primary_first_name'), doc.get('primary_last_name')]
-                .filter(Boolean)
-                .join(' '),
-        ])
-    );
-}
-
 async function queryRange(
     collection: string,
     from: Date,
@@ -201,6 +203,22 @@ async function queryRange(
         .collection(collection)
         .where('timestamp', '>=', from)
         .where('timestamp', '<=', to)
+        .get();
+    return snapshot.docs.map((doc) => ({ id: doc.id, data: doc.data() }));
+}
+
+async function receivedChecks(
+    from: Date,
+    to: Date
+): Promise<Array<{ id: string; data: DocumentData }>> {
+    const [first, last] = [from, to].map((day) =>
+        day.toISOString().slice(0, 10)
+    );
+    // firestore-index-analyzer-ignore: a range on one field uses its automatic index
+    const snapshot = await DatabaseUtility.getDatabase()
+        .collection('enrollment')
+        .where('check.received.on', '>=', first)
+        .where('check.received.on', '<=', last)
         .get();
     return snapshot.docs.map((doc) => ({ id: doc.id, data: doc.data() }));
 }
@@ -221,11 +239,12 @@ export const getFinanceTransactions = Functions.endpoint
                 return;
             }
 
-            const [payments, venmoDonations, enrollments, categories] =
+            const [payments, venmoDonations, enrollments, checks, categories] =
                 await Promise.all([
                     queryRange('payments', from, to),
                     queryRange('donations', from, to),
                     queryRange('enrollment', from, to),
+                    receivedChecks(from, to),
                     PaymentCategoryRepository.getAll(),
                 ]);
 
@@ -233,6 +252,13 @@ export const getFinanceTransactions = Functions.endpoint
                 ...payments.map((r) => fromPayment(r.id, r.data)),
                 ...venmoDonations.map((r) => fromVenmoDonation(r.id, r.data)),
                 ...enrollments.map((r) => fromEnrollment(r.id, r.data)),
+                ...checks
+                    .map((r) => fromCheck(r.id, r.data))
+                    .filter(
+                        ({ date }) =>
+                            date >= from.toISOString() &&
+                            date <= to.toISOString()
+                    ),
             ].filter((r): r is Row => !!r);
 
             let braintreeStatusLoaded = true;
@@ -283,18 +309,20 @@ export const getFinanceTransactions = Functions.endpoint
                 );
 
             const studentIdByRow = new Map<string, string>(
-                enrollments
+                [...enrollments, ...checks]
                     .filter((r) => r.data['studentId'])
                     .map((r) => [`enrollment/${r.id}`, r.data['studentId']])
             );
-            const contacts = await contactNames([...studentIdByRow.values()]);
+            const contacts = await _getContactNames([
+                ...studentIdByRow.values(),
+            ]);
 
             const byId = new Map<string, PaymentCategory>(
                 categories.map((c) => [c.id, c])
             );
             const refunds = splitRefunds(rows, statuses);
             const transactions: FinanceTransaction[] = rows
-                .map(({ recordedRefund: _, ...row }) => {
+                .map(({ recordedRefund, ...row }) => {
                     const override = overrides.get(row.id);
                     const categoryId = override ?? row.categoryId;
                     const bt = statuses.get(row.transactionId);
@@ -318,7 +346,11 @@ export const getFinanceTransactions = Functions.endpoint
                             contacts.get(studentIdByRow.get(row.id) ?? '') ||
                             '',
                         payerEmail: row.payerEmail || bt?.payerEmail || '',
-                        refundedAmount: refunds.get(row.id) ?? 0,
+                        refundedAmount:
+                            refunds.get(row.id) ??
+                            (row.method === 'check'
+                                ? (recordedRefund ?? 0)
+                                : 0),
                         method:
                             row.method === 'unknown' && bt
                                 ? bt.method

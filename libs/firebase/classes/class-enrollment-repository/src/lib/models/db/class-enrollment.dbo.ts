@@ -1,6 +1,15 @@
 import { Timestamp } from 'firebase-admin/firestore';
 import type { PaymentRefusal } from '@sol/payments/domain';
 
+interface ReceivedCheck {
+    /** `yyyy-mm-dd` */
+    on: string;
+    number?: string;
+    /** Who recorded it, and when. */
+    by: string;
+    at: string;
+}
+
 export type ClassEnrollmentDbo = {
     id?: string;
     relatedId?: string;
@@ -39,6 +48,19 @@ export type ClassEnrollmentDbo = {
     paidAmount?: number;
     /** Everything given back from this enrollment. */
     refundedAmount?: number;
+    /**
+     * Paid by check. The same on every child of a checkout, and nothing has
+     * been paid until there's a `received`.
+     */
+    check?: {
+        /** `yyyy-mm-dd` */
+        dueOn: string;
+        received?: ReceivedCheck;
+        /** Recorded by mistake, or returned by the bank. */
+        undone?: Array<ReceivedCheck & { undoneBy: string; undoneAt: string }>;
+        remindedAt?: string;
+        remindedBy?: string;
+    };
     /**
      * Staff's choice on cancelling: whether the account still sees the child.
      * Cancelled ones without it are older, and don't give access.

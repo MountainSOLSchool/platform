@@ -7,7 +7,7 @@ import {
 } from '@angular/core';
 import { toSignal } from '@angular/core/rxjs-interop';
 import { ReactiveFormsModule, FormControl, Validators } from '@angular/forms';
-import { filter, map } from 'rxjs';
+import { filter, firstValueFrom, map } from 'rxjs';
 import { MatButtonModule } from '@angular/material/button';
 import { MatCardModule } from '@angular/material/card';
 import { MatFormFieldModule } from '@angular/material/form-field';
@@ -15,7 +15,11 @@ import { MatInputModule } from '@angular/material/input';
 import { MatStepperModule } from '@angular/material/stepper';
 import { MatProgressSpinnerModule } from '@angular/material/progress-spinner';
 import { MatIconModule } from '@angular/material/icon';
-import { PaymentCollectorComponent } from '@sol/payments/braintree-client';
+import {
+    PaymentCollectorComponent,
+    WalletButtonComponent,
+    type WalletPayment,
+} from '@sol/payments/braintree-client';
 import { RequestedUtility } from '@sol/angular/request';
 import { MountainSolApiService } from '@sol/angular/firebase/api';
 import { CurrencyPipe } from '@angular/common';
@@ -55,6 +59,7 @@ type SignUpState =
         MatIconModule,
         PaymentCollectorComponent,
         CurrencyPipe,
+        WalletButtonComponent,
     ],
     styles: [
         `
@@ -302,6 +307,15 @@ type SignUpState =
                 </div>
 
                 <h3>Payment</h3>
+                <sol-wallet-button
+                    [total]="formClass()?.cost"
+                    [charge]="register"
+                    [missing]="
+                        hasDetails()
+                            ? undefined
+                            : 'Fill in your name and email first.'
+                    "
+                />
                 <sol-payment-collector
                     [anonymous]="true"
                     [paymentMethods]="['card', 'venmo']"
@@ -429,14 +443,16 @@ export class MedicSignUpComponent {
         { initialValue: this.emailControl.valid }
     );
 
-    readonly canSubmit = computed(() => {
-        return (
+    readonly hasDetails = computed(
+        () => this.#nameValid() && this.#emailValid()
+    );
+
+    readonly canSubmit = computed(
+        () =>
             this.state().status === 'form' &&
-            this.#nameValid() &&
-            this.#emailValid() &&
+            this.hasDetails() &&
             this.#paymentMethod() !== null
-        );
-    });
+    );
 
     constructor() {
         this.loadClasses();
@@ -480,60 +496,71 @@ export class MedicSignUpComponent {
     }
 
     submit(): void {
-        const s = this.state();
         const pm = this.#paymentMethod();
-        if (s.status !== 'form' || !pm) return;
+        const cost = this.formClass()?.cost;
+        if (pm && cost !== undefined) void this.register(pm, cost);
+    }
+
+    /** Says if it worked, so a wallet knows what to show. */
+    readonly register = async (
+        pm: WalletPayment,
+        expectedCost: number
+    ): Promise<boolean> => {
+        const s = this.state();
+        if (s.status !== 'form') return false;
 
         this.state.set({
             status: 'submitting',
             selectedClass: s.selectedClass,
         });
 
-        this.#api
-            .enrollMedic({
-                classId: s.selectedClass.id,
-                studentName: this.nameControl.value,
-                studentEmail: this.emailControl.value,
-                paymentMethodNonce: pm.nonce,
-                deviceData: pm.deviceData,
-                paymentMethodType: pm.type,
-            })
-            .pipe(filter((res) => RequestedUtility.isComplete(res)))
-            .subscribe({
-                next: (res) => {
-                    if (RequestedUtility.isError(res)) {
-                        this.state.set({
-                            status: 'error',
-                            message:
-                                "We couldn't confirm your registration. Please wait a few minutes, and check your email for a receipt before trying again.",
-                            selectedClass: s.selectedClass,
-                        });
-                    } else if (res.success) {
-                        this.state.set({
-                            status: 'confirmed',
-                            transactionId: res.transactionId ?? '',
-                            className: s.selectedClass.name,
-                        });
-                    } else {
-                        this.state.set({
-                            status: 'error',
-                            message:
-                                res.error ??
-                                'Registration failed. Please try again.',
-                            selectedClass: s.selectedClass,
-                        });
-                    }
-                },
-                error: () => {
-                    this.state.set({
-                        status: 'error',
-                        message:
-                            'An unexpected error occurred. Please try again.',
+        try {
+            const res = await firstValueFrom(
+                this.#api
+                    .enrollMedic({
+                        classId: s.selectedClass.id,
+                        studentName: this.nameControl.value,
+                        studentEmail: this.emailControl.value,
+                        paymentMethodNonce: pm.nonce,
+                        deviceData: pm.deviceData,
+                        paymentMethodType: pm.type,
+                        expectedCost,
+                    })
+                    .pipe(filter((res) => RequestedUtility.isComplete(res)))
+            );
+            if (RequestedUtility.isError(res)) {
+                this.state.set({
+                    status: 'error',
+                    message:
+                        "We couldn't confirm your registration. Please wait a few minutes, and check your email for a receipt before trying again.",
+                    selectedClass: s.selectedClass,
+                });
+            } else if (res.success) {
+                this.state.set({
+                    status: 'confirmed',
+                    transactionId: res.transactionId ?? '',
+                    className: s.selectedClass.name,
+                });
+            } else {
+                this.state.set({
+                    status: 'error',
+                    message:
+                        res.error ?? 'Registration failed. Please try again.',
+                    // Choosing it again is what shows the new price.
+                    ...(!res.priceChanged && {
                         selectedClass: s.selectedClass,
-                    });
-                },
+                    }),
+                });
+            }
+        } catch {
+            this.state.set({
+                status: 'error',
+                message: 'An unexpected error occurred. Please try again.',
+                selectedClass: s.selectedClass,
             });
-    }
+        }
+        return this.state().status === 'confirmed';
+    };
 
     retryFromError(): void {
         const s = this.state();

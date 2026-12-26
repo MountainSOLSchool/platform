@@ -28,6 +28,23 @@ appear in the list (see [Payment categories](/finance/payment-categories)).
   **$9,999**, the page tells them to contact **info@mountainsol.org** — large
   payments are handled directly rather than through the form.
 
+## Apple Pay and Google Pay
+
+> **Not switched on yet.** Until each one is, families only see card and Venmo.
+
+Families with Apple Pay or Google Pay on their phone or computer see its button
+above the card form when they enroll, make a payment, donate, or sign up for a
+medic class. Approving the payment there finishes it, so there's no second
+button to press. If a page still needs something, such as a name, tapping the
+button says so.
+
+- **"I don't see the button."** It only shows on a device and browser that can
+  use it. For Apple Pay, try Safari and check that a card is set up in Wallet.
+  They can always pay by card or Venmo instead.
+- **"It said it couldn't go through."** They can try again, or pay another way.
+- **Refunds** work the same as for a card, and go back to the card they used.
+- Cards used this way aren't saved to the family's account here.
+
 ## Venmo: "the Venmo button isn't working on my phone"
 
 Venmo is offered alongside card payments, but on an **iPhone it only works in
@@ -46,7 +63,8 @@ Safari — or pay by card instead.
 
 Families can support Mountain SOL from the
 <Portal path="/make-donation">donation page</Portal> — they enter a name, email,
-optional address, and an amount (**minimum $1**), then pay by card or Venmo. There's
+optional address, and an amount (**minimum $1**), then pay by card or Venmo
+(or [Apple Pay or Google Pay](#apple-pay-and-google-pay), once they're on). There's
 also a <Portal path="/donate-venmo">Venmo donation</Portal> option. After donating
 they get a confirmation with a transaction ID.
 
@@ -60,5 +78,7 @@ they get a confirmation with a transaction ID.
     as custom fields purpose / note).
   - Venmo iOS: isIosButNotSafari() -> "Please use Safari on iOS to use Venmo".
   - Donations: /make-donation (DonateFullComponent, min $1), /donate-venmo (DonateComponent).
+  - Apple Pay / Google Pay: WalletButtonComponent in libs/angular/braintree-client.
+    Not on /donate-venmo or the older enrollment.
   - Braintree vault / guest checkout in libs/angular/braintree-client.
 */}

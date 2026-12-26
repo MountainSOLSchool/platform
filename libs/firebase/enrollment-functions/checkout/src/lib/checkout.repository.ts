@@ -3,6 +3,7 @@ import { DatabaseUtility } from '@sol/firebase/database';
 import type { PaymentRefusal } from '@sol/payments/domain';
 import { FamilyRepository } from '@sol/student/family';
 import type {
+    CheckDue,
     CheckoutPrice,
     CheckoutRefusal,
     CheckoutResponse,
@@ -37,6 +38,8 @@ interface StoredCheckout {
     contactEmail: string;
     children: Array<PlannedChild>;
     transactionId?: string;
+    /** They're sending a check, so nothing was charged. */
+    check?: CheckDue;
     /** Missing while it's being paid. */
     answer?: CheckoutResponse;
     /** Why Braintree refused it. For staff; `answer` is what's sent back. */
@@ -61,11 +64,13 @@ export class CheckoutRepository {
         {
             checkoutId,
             expectedTotal,
+            isByCheck,
             order,
             price,
         }: {
             checkoutId: string;
             expectedTotal: unknown;
+            isByCheck: boolean;
             order: PriceCheckoutRequest;
             price: PriceCheckoutResponse;
         }
@@ -118,7 +123,9 @@ export class CheckoutRepository {
             if (!isSigned) {
                 return answered({ reason: 'notSigned' });
             }
-            if (price.total !== expectedTotal) {
+            // A card must never turn into a check they didn't agree to send, nor
+            // the other way around.
+            if (price.total !== expectedTotal || !!price.check !== isByCheck) {
                 return answered({ reason: 'priceChanged' });
             }
 
@@ -131,6 +138,13 @@ export class CheckoutRepository {
                 email,
                 contactEmail,
                 children,
+                ...(price.check && {
+                    check: {
+                        payTo: price.check.payTo,
+                        mailTo: price.check.mailTo,
+                        dueOn: price.check.dueOn,
+                    },
+                }),
             };
             transaction.set(this.checkoutRef(uid, checkoutId), stored);
             family.startPaying({ checkoutId, startedAt });
@@ -144,13 +158,13 @@ export class CheckoutRepository {
         studentIds: Array<string>,
         checkoutId: string,
         transactionId = ''
-    ): Promise<{ total: number; email: string }> {
+    ): Promise<{ total: number; email: string; check?: CheckDue }> {
         return await this.database.runTransaction(async (transaction) => {
             const [family, snapshot] = await Promise.all([
                 FamilyRepository.open(transaction, uid, studentIds),
                 transaction.get(this.checkoutRef(uid, checkoutId)),
             ]);
-            const { total, email, contactEmail, children, answer } =
+            const { total, email, contactEmail, children, check, answer } =
                 snapshot.data() as StoredCheckout;
             if (answer) throw new Error('This checkout has been answered');
             const rosters = await ClassRosters.read(transaction, children);
@@ -201,6 +215,8 @@ export class CheckoutRepository {
                     ),
                     transactionId: child.total > 0 ? transactionId : '',
                     checkoutId,
+                    ...(check &&
+                        child.total > 0 && { check: { dueOn: check.dueOn } }),
                     status: 'enrolled',
                 };
                 transaction.create(
@@ -208,7 +224,7 @@ export class CheckoutRepository {
                     { ...enrollment, timestamp }
                 );
             }
-            const enrolled = { total, email };
+            const enrolled = { total, email, ...(check && { check }) };
             transaction.update(snapshot.ref, {
                 transactionId,
                 answer: { enrolled },

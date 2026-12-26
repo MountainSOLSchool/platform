@@ -1,0 +1,35 @@
+:host {
+    display: block;
+}
+.button {
+    width: 100%;
+    height: 48px;
+}
+.button:disabled,
+.button[inert] {
+    opacity: 0.5;
+}
+.apple {
+    appearance: -apple-pay-button;
+    -webkit-appearance: -apple-pay-button;
+    -apple-pay-button-type: pay;
+    -apple-pay-button-style: black;
+    border-radius: 8px;
+    cursor: pointer;
+}
+.problem {
+    margin: 8px 0 0;
+    color: var(--sol-error);
+}
+.or {
+    display: flex;
+    align-items: center;
+    gap: 12px;
+    margin: 16px 0 8px;
+}
+.or::before,
+.or::after {
+    content: '';
+    flex: 1;
+    border-top: 1px solid var(--sol-input-border);
+}

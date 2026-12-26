@@ -1,6 +1,6 @@
 import { Functions, Role } from '@sol/firebase/functions';
 import { ClassEnrollmentRepository } from '@sol/classes/enrollment/repository';
-import { _getClasses } from '@sol/firebase/enrollment-functions/shared';
+import { _getClassTitles } from '@sol/firebase/enrollment-functions/shared';
 import { SemesterEnrollment } from '@sol/classes/domain';
 
 export const adminEnrollments = Functions.endpoint
@@ -9,7 +9,9 @@ export const adminEnrollments = Functions.endpoint
         const enrollments =
             await ClassEnrollmentRepository.getCurrentSemesterEnrollments();
 
-        const classNamesById = await resolveClassNames(enrollments);
+        const classNamesById = await _getClassTitles(
+            enrollments.flatMap(classRefsOf)
+        );
 
         const enriched = enrollments.map((enrollment) => ({
             ...enrollment,
@@ -24,12 +26,15 @@ export const adminEnrollments = Functions.endpoint
         response.send(enriched);
     });
 
-/** The same rule as `ClassEnrollmentRepository.isPaymentShared`. */
+/**
+ * The same rule as `ClassEnrollmentRepository.isPaymentShared`, plus one check
+ * for several children.
+ */
 const sharingPaymentWith = (
-    { id, checkoutId, transactionId }: SemesterEnrollment,
+    { id, checkoutId, transactionId, check }: SemesterEnrollment,
     enrollments: Array<SemesterEnrollment>
 ) =>
-    checkoutId && transactionId
+    checkoutId && (transactionId || check)
         ? enrollments.filter(
               (other) =>
                   other.id !== id &&
@@ -52,36 +57,4 @@ function classRefsOf(
     }
     const classIds = (enrollment as { classIds?: Array<string> }).classIds;
     return (classIds ?? []).map((id) => ({ id, semesterId: '' }));
-}
-
-/**
- * Resolves class titles for every class referenced across the given
- * enrollments. Classes are deduplicated so each is only fetched once, and a
- * deleted/missing class degrades gracefully (it is simply omitted from the map,
- * leaving the caller to fall back to the raw id).
- */
-async function resolveClassNames(
-    enrollments: Array<SemesterEnrollment>
-): Promise<Map<string, string>> {
-    const uniqueRefs = new Map<string, { id: string; semesterId: string }>();
-    for (const enrollment of enrollments) {
-        for (const ref of classRefsOf(enrollment)) {
-            uniqueRefs.set(ref.id, ref);
-        }
-    }
-
-    const namesById = new Map<string, string>();
-    await Promise.all(
-        [...uniqueRefs.values()].map(async (ref) => {
-            try {
-                const [aClass] = Object.values(await _getClasses([ref])).flat();
-                if (aClass) {
-                    namesById.set(ref.id, aClass.title);
-                }
-            } catch {
-                // Class may have been deleted since enrollment; fall back to id.
-            }
-        })
-    );
-    return namesById;
 }

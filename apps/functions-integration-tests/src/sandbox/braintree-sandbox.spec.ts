@@ -45,6 +45,8 @@ const AMOUNTS = {
     checkoutFirstChild: saleAmount(360),
     checkoutSecondChild: saleAmount(390),
     lostCheckout: saleAmount(450),
+    applePay: saleAmount(510),
+    googlePay: saleAmount(540),
 };
 
 interface PaymentSuccess {
@@ -240,6 +242,53 @@ describeSandbox('Braintree sandbox: payment endpoints', () => {
             expect(txn.amount).toBe(AMOUNTS.donateWithVenmo.toFixed(2));
             expect(txn.status).toBe(SUBMITTED);
         });
+
+        it.each([
+            {
+                name: 'Apple Pay',
+                nonce: NONCES.applePay,
+                type: 'ApplePayCard',
+                instrument: 'apple_pay_card',
+                method: 'apple_pay',
+                amount: AMOUNTS.applePay,
+            },
+            {
+                name: 'Google Pay',
+                nonce: NONCES.googlePay,
+                type: 'AndroidPayCard',
+                instrument: 'android_pay_card',
+                method: 'google_pay',
+                amount: AMOUNTS.googlePay,
+            },
+        ])(
+            'records $name as itself, and refunds part of it',
+            async ({ name, nonce, type, instrument, method, amount }) => {
+                const response = await callFunction<unknown, DonationSuccess>({
+                    functionName: 'donate',
+                    data: donation({
+                        paymentMethodNonce: nonce,
+                        paymentMethodType: type,
+                        amount,
+                    }),
+                });
+                await expectSaleAccepted(response, `donate (${name})`, amount);
+
+                const { transactionId, donationId } = response.data!;
+                const txn = await findTransaction(transactionId);
+                expect(txn.paymentInstrumentType).toBe(instrument);
+                expect(txn.amount).toBe(amount.toFixed(2));
+                expect(
+                    await getFirestoreDoc('payments', donationId)
+                ).toMatchObject({ status: 'completed', paymentMethod: method });
+
+                await sandboxGateway().testing.settle(transactionId);
+                const refund = await sandboxGateway().transaction.refund(
+                    transactionId,
+                    '10.00'
+                );
+                expect(refund.success).toBe(true);
+            }
+        );
 
         it('returns 400 and marks the record failed for a declined card', async () => {
             await expectDeclinedPayment(

@@ -95,7 +95,9 @@ function describePayments(
             classTitles: classesOf(enrollment, classes).map(
                 ({ title }) => title
             ),
-            paid: enrollment.paidAmount ?? enrollment.finalCost ?? 0,
+            paid: isNeverPaid(enrollment)
+                ? 0
+                : (enrollment.paidAmount ?? enrollment.finalCost ?? 0),
             refunded: enrollment.refundedAmount ?? 0,
             isCancelled: enrollment.status === 'revoked',
         }));
@@ -113,9 +115,25 @@ function describePayments(
                 )
             ),
             refunded: sum(children.map(({ refunded }) => refunded)),
+            ...describeCheck(together),
             children,
         };
     });
+}
+
+/** Cancelled before its check came, so it's neither paid nor owed. */
+const isNeverPaid = ({ status, check }: Enrollment): boolean =>
+    status === 'revoked' && !!check && !check.received;
+
+function describeCheck(
+    together: Array<Enrollment>
+): Pick<FamilyPayment, 'check'> {
+    const checks = together.flatMap(({ check }) => check ?? []);
+    if (checks.length === 0) return {};
+    const receivedOn = checks.find(({ received }) => received)?.received?.on;
+    return {
+        check: { dueOn: checks[0].dueOn, ...(receivedOn && { receivedOn }) },
+    };
 }
 
 const classesOf = (

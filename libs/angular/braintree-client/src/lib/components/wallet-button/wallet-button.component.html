@@ -1,0 +1,21 @@
+@if (wallet.hasValue() && wallet.value(); as wallet) {
+    @if (wallet.drawButton) {
+        <div
+            #googleButton
+            class="button"
+            [inert]="isOpen() || disabled()"
+        ></div>
+    } @else {
+        <button
+            type="button"
+            class="button apple"
+            aria-label="Pay with Apple Pay"
+            [disabled]="isOpen() || disabled()"
+            (click)="open()"
+        ></button>
+    }
+    @if (problem(); as problem) {
+        <p class="problem" role="alert">{{ problem }}</p>
+    }
+    <p class="or">or pay another way</p>
+}

@@ -1,5 +1,5 @@
-import type { Meta, StoryObj } from '@storybook/angular';
-import { moduleMetadata } from '@storybook/angular';
+import type { Meta, StoryObj } from '@storybook/angular-vite';
+import { moduleMetadata } from '@storybook/angular-vite';
 import { of } from 'rxjs';
 import { Router, ActivatedRoute } from '@angular/router';
 import { MountainSolApiService } from '@sol/angular/firebase/api';

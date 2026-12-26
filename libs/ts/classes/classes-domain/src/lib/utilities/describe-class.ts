@@ -32,6 +32,12 @@ export function describeDays(weekday: string | undefined): string {
         : text;
 }
 
+export const describeWhen = ({
+    weekday,
+    dailyTimes,
+}: Pick<SemesterClass, 'weekday' | 'dailyTimes'>): string =>
+    [describeDays(weekday), dailyTimes].filter(Boolean).join(', ');
+
 const dateFormat = (options: Intl.DateTimeFormatOptions) =>
     new Intl.DateTimeFormat('en-US', {
         month: 'short',
