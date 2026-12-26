@@ -6,6 +6,7 @@ import {
     inject,
     signal,
 } from '@angular/core';
+import { NgTemplateOutlet } from '@angular/common';
 import { toSignal } from '@angular/core/rxjs-interop';
 import { NavigationEnd, Router, RouterModule } from '@angular/router';
 import { UserService } from '@sol/auth/user';
@@ -24,6 +25,7 @@ import { StaffBarComponent } from './staff-bar.component';
 @Component({
     changeDetection: ChangeDetectionStrategy.OnPush,
     imports: [
+        NgTemplateOutlet,
         RouterModule,
         MatToolbarModule,
         MatSidenavModule,
@@ -172,21 +174,29 @@ import { StaffBarComponent } from './staff-bar.component';
         </header>
 
         <mat-sidenav-container>
-            @if (isAdminUser()) {
+            <!-- Two menus, not one that moves: a menu that is open while it
+                 moves to the other side covers the page. -->
+            @if (hasSideNav()) {
+                <mat-sidenav mode="side" opened>
+                    <ng-container [ngTemplateOutlet]="nav" />
+                </mat-sidenav>
+            } @else if (isAdminUser()) {
                 <mat-sidenav
-                    [position]="hasSideNav() ? 'start' : 'end'"
-                    [mode]="hasSideNav() ? 'side' : 'over'"
-                    [opened]="hasSideNav() || drawerOpen()"
-                    [fixedInViewport]="!hasSideNav()"
+                    position="end"
+                    [opened]="drawerOpen()"
+                    fixedInViewport
                     [fixedBottomGap]="hasStaffBar() ? 61 : 0"
-                    (openedChange)="drawerOpen.set($event && !hasSideNav())"
+                    (openedChange)="drawerOpen.set($event)"
                 >
-                    <sol-admin-drawer-nav
-                        [isMedicAdmin]="isMedicAdmin()"
-                        [isFinance]="isFinance()"
-                    />
+                    <ng-container [ngTemplateOutlet]="nav" />
                 </mat-sidenav>
             }
+            <ng-template #nav>
+                <sol-admin-drawer-nav
+                    [isMedicAdmin]="isMedicAdmin()"
+                    [isFinance]="isFinance()"
+                />
+            </ng-template>
             <mat-sidenav-content>
                 <div style="padding: 1rem">
                     <router-outlet></router-outlet>

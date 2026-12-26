@@ -43,3 +43,10 @@ h4 {
 .sol-button {
     padding: 5px;
 }
+
+/* The student's oak stays pinned while the words scroll. Nothing can pin inside
+   the side menu's wrappers unless they clip instead of scroll. */
+.mat-drawer-container:has(sol-student-oak),
+.mat-drawer-content:has(sol-student-oak) {
+    overflow: clip;
+}

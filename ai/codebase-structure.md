@@ -104,6 +104,23 @@ Admin class management (create, edit, list):
 - `components/unit-selector/` - Unit selection component with path columns
 - `class-management-routes.ts` - Routes for `/admin/classes/management/*`
 
+#### `/libs/angular/units/` (`@sol/angular/units`)
+A student's learning path, drawn as an oak (epic #341): a limb for each path, a branch for each skill group, a leaf for each unit.
+- `components/student-units-page.component.ts` - Page at `/students/:linkId/units`, opened from a family's private link without signing in. Linked from Account → Students
+- `components/student-oak.component.ts` - The oak and the words beside it
+- `components/student-oak-preview.component.ts` - The oak at a glance, on Account → Students, inside `@defer`
+- `curriculum-loader.ts`, `utilities/ready-units.ts` - Which units a class would teach a student next. The new enrollment imports this library only when a child has learned something (`unit-readiness.ts`), so other families don't download the drawing
+- `utilities/student-oak.ts` - Pure builder: what a student has learned, is ready for, and where that sits on the oak
+- `utilities/curriculum.ts` - How unit names and descriptions are shown. The website's theme follows the same rules
+- `drawing/oak-drawing.js` - Generated. The drawing's source is in the website's repository, `tools/paths-tree`; its `portal.mjs` writes this file. A new unit gets a leaf on its own
+
+#### `/libs/angular/admin/units/` (`@sol/angular/admin/units`)
+
+- Page at `/admin/units` where staff record the units a student has completed
+- `mark-class.component.ts` - Marks what a class taught for everyone in it. Uses `changeCompletedUnits`, which only adds or removes the units named, so Undo takes back exactly what was added
+- `progress.ts` - What changed is worked out by comparing what's saved with what's on screen, so nothing tracks each click. Saving replaces the student's whole list, so it always sends everything that was loaded
+- A give-back elective is stored with its path's name (`paths/Scout`), not its ID. The student portal reads it that way too
+
 #### `/libs/angular/request/`
 HTTP request utilities:
 - `requested.type.ts` - Requested<T> type for async states

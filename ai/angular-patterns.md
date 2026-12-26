@@ -221,6 +221,12 @@ params: () => {
 
 ---
 
+#### Showing a problem instead of loading forever
+
+`declareFunction` drops failures, so the resource stays loading. When a page must say that something went wrong, such as a bad private link, load with `requestOrThrow` and show `resource.error()` with a button that calls `reload()`.
+
+**Example**: `libs/angular/units/src/lib/components/student-units-page.component.ts`
+
 ### rxMethod: Reactive Side Effects
 
 **Import**: `import { rxMethod } from '@ngrx/signals/rxjs-interop';`
@@ -635,6 +641,17 @@ If a component's inline styles exceed 4 KB, the build will fail. Strategies to s
 - Remove rules that duplicate inherited or default styles
 
 **Reference**: The info-panel-editor component is near the budget limit — be careful when adding styles to `libs/angular/classes/class-management/src/lib/components/info-panel-editor/info-panel-editor.component.ts`.
+
+### A Picture That Stays Pinned While Words Scroll
+
+The student's oak pins its picture with `position: sticky` and moves it from the window's scroll position. Three things make that work:
+- The header's side menu wraps every page in elements that scroll, and nothing can pin inside those. `apps/enrollment-portal/src/styles.css` switches them to `overflow: clip` for this page only, with `:has()`.
+- The arithmetic lives in pure functions (`oak-camera.ts`), so it's tested without a browser. The component only measures and applies.
+- Frame-by-frame changes are written straight to the element's style. Signals change only when the view settles.
+
+Everything in the picture is also in the words, so the picture is `aria-hidden` and its tap targets are out of the tab order.
+
+**Reference**: `libs/angular/units/src/lib/components/student-oak.component.ts`
 
 ### Material 3 Theme & Button Color (Known Issue #193)
 

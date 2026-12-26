@@ -1,7 +1,9 @@
 import { ChangeDetectionStrategy, Component, inject } from '@angular/core';
 import { rxResource } from '@angular/core/rxjs-interop';
-import { MatButton } from '@angular/material/button';
+import { MatAnchor, MatButton } from '@angular/material/button';
+import { RouterLink } from '@angular/router';
 import { requestOrThrow } from '@sol/angular/request';
+import { StudentOakPreviewComponent } from '@sol/angular/units';
 import { FirebaseFunctionsService } from '@sol/firebase/functions-api';
 import { map } from 'rxjs';
 import { AccountLoadingComponent } from '../loading.component';
@@ -16,7 +18,13 @@ interface StudentSummary {
 @Component({
     changeDetection: ChangeDetectionStrategy.OnPush,
     selector: 'sol-account-students',
-    imports: [AccountLoadingComponent, MatButton],
+    imports: [
+        AccountLoadingComponent,
+        MatAnchor,
+        MatButton,
+        RouterLink,
+        StudentOakPreviewComponent,
+    ],
     template: `
         <h1>Students</h1>
         @if (students.error()) {
@@ -33,21 +41,28 @@ interface StudentSummary {
             @for (student of students; track student.id) {
                 <section class="card" [attr.aria-label]="student.name">
                     <h2>{{ student.name }}</h2>
-                    <p>
-                        <b>{{ student.completedUnitsCount }}</b>
-                        {{
-                            student.completedUnitsCount === 1 ? 'unit' : 'units'
-                        }}
-                        completed
-                    </p>
+                    @defer (on viewport) {
+                        <sol-student-oak-preview
+                            [linkId]="student.unitLinkId"
+                            [fallback]="unitCount(student)"
+                        />
+                    } @error {
+                        <p>
+                            <b>{{ unitCount(student) }}</b>
+                        </p>
+                    } @placeholder {
+                        <p>
+                            <b>{{ unitCount(student) }}</b>
+                        </p>
+                    }
                     <a
                         mat-stroked-button
-                        target="_blank"
-                        rel="noopener"
-                        [href]="learningPath(student)"
-                        [attr.aria-label]="
-                            student.name + '’s learning path, opens a new tab'
-                        "
+                        [routerLink]="[
+                            '/students',
+                            student.unitLinkId,
+                            'units',
+                        ]"
+                        [attr.aria-label]="student.name + '’s learning path'"
                         >See learning path</a
                     >
                 </section>
@@ -73,7 +88,9 @@ export class AccountStudentsComponent {
             ).pipe(map(({ students }) => students)),
     });
 
-    protected learningPath({ unitLinkId }: StudentSummary): string {
-        return `https://students.mountainsol.org/units/student/${unitLinkId}`;
+    protected unitCount({
+        completedUnitsCount: count,
+    }: StudentSummary): string {
+        return `${count} ${count === 1 ? 'unit' : 'units'} learned`;
     }
 }
