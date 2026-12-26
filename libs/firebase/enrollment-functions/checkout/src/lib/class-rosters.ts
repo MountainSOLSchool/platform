@@ -1,3 +1,4 @@
+import { endOfSchoolDay } from '@sol/classes/domain';
 import type { ClassDbo } from '@sol/classes/repository';
 import { DatabaseUtility } from '@sol/firebase/database';
 import type {
@@ -86,7 +87,8 @@ export class ClassRosters {
                 !data?.live ||
                 !!data.for_information_only ||
                 !!data.paused_for_enrollment ||
-                data.registration_end_date.toMillis() < Date.now();
+                endOfSchoolDay(data.registration_end_date.toMillis()) <
+                    Date.now();
             const spotsLeft = !data
                 ? 0
                 : data.max_student_size
