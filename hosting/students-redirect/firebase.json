@@ -1,7 +1,7 @@
 {
     "hosting": {
         "site": "mountain-sol-students",
-        "public": "public",
+        "public": "site",
         "redirects": [
             {
                 "source": "/units/student/:linkId",

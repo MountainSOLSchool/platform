@@ -13,3 +13,5 @@ It isn't part of the usual deploy and shouldn't need to change. To deploy it by 
 ```bash
 firebase deploy --only hosting --project mountain-sol-platform
 ```
+
+Every address redirects, so nobody should see `site/404.html`. It's there because Firebase needs a folder to deploy, and Git ignores any folder named `public` in this repository.

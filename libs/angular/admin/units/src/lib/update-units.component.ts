@@ -5,6 +5,7 @@ import {
     inject,
     linkedSignal,
     signal,
+    viewChild,
 } from '@angular/core';
 import { rxResource } from '@angular/core/rxjs-interop';
 import {
@@ -39,6 +40,7 @@ import {
     type Change,
     type GiveBack,
 } from './progress';
+import { MarkClassComponent } from './mark-class.component';
 import { UnitsChecklistComponent } from './units-checklist.component';
 
 interface Student {
@@ -64,6 +66,7 @@ type SaveState = 'idle' | 'saving' | 'saved' | 'failed';
     selector: 'sol-update-units',
     imports: [
         GiveBacksComponent,
+        MarkClassComponent,
         MatAnchor,
         MatAutocomplete,
         MatAutocompleteTrigger,
@@ -83,7 +86,7 @@ type SaveState = 'idle' | 'saving' | 'saved' | 'failed';
     ],
     host: { '(window:beforeunload)': 'warnBeforeClosing($event)' },
     templateUrl: './update-units.component.html',
-    styleUrl: './update-units.component.css',
+    styleUrls: ['./save-bar.css', './update-units.component.css'],
 })
 export class UpdateUnitsComponent {
     private readonly functions = inject(FirebaseFunctionsService);
@@ -148,7 +151,7 @@ export class UpdateUnitsComponent {
             : undefined
     );
 
-    private readonly students = computed((): Array<Student> => {
+    protected readonly students = computed((): Array<Student> => {
         if (!this.page.hasValue()) return [];
         const { students } = this.page.value();
         if (this.choosing() === 'all') return students;
@@ -196,13 +199,23 @@ export class UpdateUnitsComponent {
             : [];
     });
 
-    readonly hasChanges = computed(() => this.changes().length > 0);
+    private readonly markClass = viewChild(MarkClassComponent);
+
+    protected readonly hasStudentChanges = computed(
+        () => this.changes().length > 0
+    );
+    readonly hasChanges = computed(
+        () => this.hasStudentChanges() || !!this.markClass()?.hasChanges()
+    );
 
     protected readonly saveState = signal<SaveState>('idle');
     protected readonly isSaving = computed(() => this.saveState() === 'saving');
     /** Changing the student would lose what's been checked off. */
     protected readonly isChoiceLocked = computed(
-        () => this.hasChanges() || this.isSaving()
+        () =>
+            this.hasChanges() ||
+            this.isSaving() ||
+            !!this.markClass()?.isSaving()
     );
 
     protected readonly descriptions = computed(() => {

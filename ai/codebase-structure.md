@@ -99,6 +99,7 @@ A student's learning path, drawn as an oak (epic #341): a limb for each path, a 
 #### `/libs/angular/admin/units/` (`@sol/angular/admin/units`)
 
 - Page at `/admin/units` where staff record the units a student has completed
+- `mark-class.component.ts` - Marks what a class taught for everyone in it. Uses `changeCompletedUnits`, which only adds or removes the units named, so Undo takes back exactly what was added
 - `progress.ts` - What changed is worked out by comparing what's saved with what's on screen, so nothing tracks each click. Saving replaces the student's whole list, so it always sends everything that was loaded
 - A give-back elective is stored with its path's name (`paths/Scout`), not its ID, to match the records we already have
 
