@@ -108,6 +108,22 @@ export type {
     ContactAudienceResponse,
 } from './lib/contact-audiences.types';
 
+// Units & Paths
+export type {
+    UnitSummary,
+    PathSummary,
+    FullUnitsAndPathsResponse,
+    GetStudentCompletedUnitsRequest,
+    GetStudentCompletedUnitsResponse,
+    ChangeCompletedUnitsRequest,
+    ChangeCompletedUnitsResponse,
+    CompletedUnitsChange,
+    GetCompletedUnitsRequest,
+    GetCompletedUnitsResponse,
+    RepeatableCompletion,
+    UpdateCompletedUnitsRequest,
+} from './lib/units.types';
+
 // Payment Categories
 export type {
     PaymentCategory,

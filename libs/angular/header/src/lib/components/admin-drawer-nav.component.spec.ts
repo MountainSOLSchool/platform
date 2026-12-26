@@ -22,6 +22,12 @@ describe('AdminDrawerNavComponent', () => {
         ).not.toBeNull();
     });
 
+    it('opens Student Units inside the portal', () => {
+        expect(
+            render(false).querySelector('a[href="/admin/units"]')?.textContent
+        ).toContain('Student Units');
+    });
+
     it('shows the Finance link to finance users', () => {
         expect(
             render(true).querySelector('a[href="/admin/finance"]')

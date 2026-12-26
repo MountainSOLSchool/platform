@@ -156,13 +156,13 @@ Day-to-day development practices and tooling:
 - Derived: `computed(() => expression)`
 - Linked: `linkedSignal(() => defaultValue)`
 
-**Reference**: `apps/enrollment-portal/src/app/donate-full.component.ts:439-447`
+**Reference**: `apps/enrollment-portal/src/app/donate-full.component.ts` (`donationAmount`, `isLoggedIn`, `donorEmail`)
 
 **State machine for async operations**:
 - Use discriminated union types
 - Derive UI state from single source
 
-**Reference**: `apps/enrollment-portal/src/app/donate-full.component.ts:450-476`
+**Reference**: `apps/enrollment-portal/src/app/donate-full.component.ts` (`donationResult`)
 
 **Firebase function calls**:
 - Use `MountainSolApiService` from `@sol/angular/firebase/api` for typed function calls
@@ -180,7 +180,7 @@ Day-to-day development practices and tooling:
 - Return `undefined` when loading
 - Wait for defined state before rendering components with inputs
 
-**Reference**: `apps/enrollment-portal/src/app/donate-full.component.ts:440-443, 185-198`
+**Reference**: `apps/enrollment-portal/src/app/donate-full.component.ts` (`isLoggedIn`), and its `@if` in the `.html` beside it
 
 ### Import Paths
 
@@ -213,8 +213,10 @@ libs/
           unit-selector/      # Unit selection with path columns
         services/
           class-form.service  # Form submission logic
+    units/                    # A student's learning path as an oak (public /students/:linkId/units)
     admin/
       contacts/               # Family contact lists (email audiences for Gmail)
+      units/                  # Staff record completed units (/admin/units)
       checks/                 # Who owes a check, and marking them received
       payment-categories/     # Admin-configurable payment categories (finance tagging)
       finance/                # Finance page: payments by category, copy to Sheets, CSV

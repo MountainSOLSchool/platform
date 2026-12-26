@@ -546,10 +546,12 @@ export class MedicSignUpComponent {
                     status: 'error',
                     message:
                         res.error ?? 'Registration failed. Please try again.',
-                    // Choosing it again is what shows the new price.
-                    ...(!res.priceChanged && {
-                        selectedClass: s.selectedClass,
-                    }),
+                    // Without a class, trying again reloads the list, which
+                    // shows the new price or that it's full.
+                    ...(!res.priceChanged &&
+                        !res.classFull && {
+                            selectedClass: s.selectedClass,
+                        }),
                 });
             }
         } catch {

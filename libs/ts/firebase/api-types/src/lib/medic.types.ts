@@ -79,6 +79,8 @@ export interface MedicEnrollResponse {
     success: boolean;
     /** Nobody was charged, because the class costs something else now. */
     priceChanged?: boolean;
+    /** Nobody was charged, because someone else took the last spot. */
+    classFull?: boolean;
     enrollmentId?: string;
     transactionId?: string;
     error?: string;

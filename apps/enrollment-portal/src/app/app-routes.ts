@@ -144,6 +144,13 @@ export const appRoutes: Routes = [
                                             ),
                                     },
                                     {
+                                        path: 'units',
+                                        loadChildren: () =>
+                                            import('@sol/angular/admin/units').then(
+                                                (m) => m.updateUnitsRoutes
+                                            ),
+                                    },
+                                    {
                                         path: 'messages',
                                         loadComponent: () =>
                                             import('@sol/angular/admin/enrollment-messages').then(
@@ -154,6 +161,14 @@ export const appRoutes: Routes = [
                                 ],
                             },
                         ],
+                    },
+                    {
+                        // Families open this from a private link, signed out.
+                        path: 'students/:linkId/units',
+                        loadComponent: () =>
+                            import('@sol/angular/units').then(
+                                (m) => m.StudentUnitsPageComponent
+                            ),
                     },
                     {
                         path: 'calendar',

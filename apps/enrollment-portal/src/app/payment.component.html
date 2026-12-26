@@ -1,0 +1,217 @@
+<sol-night-hills>
+    <h1>{{ paymentComplete() ? 'Payment received' : 'Make a payment' }}</h1>
+</sol-night-hills>
+<div class="page">
+    @if (!paymentComplete()) {
+        @if (errorMessage(); as message) {
+            <p class="problem" role="alert">{{ message }}</p>
+        }
+        <form>
+            <section aria-labelledby="payment-what">
+                <h2 id="payment-what">What you're paying for</h2>
+                <div>
+                    <label for="payment-category"
+                        >What is this payment for?</label
+                    >
+                    <select
+                        id="payment-category"
+                        [ngModel]="categoryId()"
+                        (ngModelChange)="categoryId.set($event)"
+                        name="categoryId"
+                    >
+                        <option value="" disabled>Choose a category</option>
+                        @for (category of categories(); track category.id) {
+                            <option [value]="category.id">
+                                {{ category.name }}
+                            </option>
+                        }
+                    </select>
+                </div>
+                <div>
+                    <label for="payment-purpose">Details</label>
+                    <input
+                        id="payment-purpose"
+                        type="text"
+                        [ngModel]="purpose()"
+                        (ngModelChange)="purpose.set($event)"
+                        name="purpose"
+                        placeholder="First aid class for ABC Company"
+                    />
+                </div>
+                <div>
+                    <label for="payment-invoice-number"
+                        >Invoice number <span>(optional)</span></label
+                    >
+                    <input
+                        id="payment-invoice-number"
+                        type="text"
+                        [ngModel]="invoiceNumber()"
+                        (ngModelChange)="invoiceNumber.set($event)"
+                        name="invoiceNumber"
+                    />
+                </div>
+                <div>
+                    <label for="payment-amount">Amount</label>
+                    <div class="amount">
+                        <span aria-hidden="true">$</span>
+                        <input
+                            id="payment-amount"
+                            type="number"
+                            [ngModel]="paymentAmount()"
+                            (ngModelChange)="paymentAmount.set($event)"
+                            name="paymentAmount"
+                            placeholder="0.00"
+                            min="1"
+                            inputmode="decimal"
+                            [class.wrong]="amountExceedsLimit()"
+                        />
+                    </div>
+                    @if (amountExceedsLimit()) {
+                        <p class="explained">
+                            For amounts over $9,999, please email
+                            <a href="mailto:info@mountainsol.org"
+                                >info&#64;mountainsol.org</a
+                            >.
+                        </p>
+                    } @else {
+                        <p class="hint">$1 or more.</p>
+                    }
+                </div>
+            </section>
+            <section aria-labelledby="payment-you">
+                <h2 id="payment-you">About you</h2>
+                <div>
+                    <label for="payment-payer-name">Full name</label>
+                    <input
+                        id="payment-payer-name"
+                        type="text"
+                        [ngModel]="payerName()"
+                        (ngModelChange)="payerName.set($event)"
+                        name="payerName"
+                        autocomplete="name"
+                    />
+                </div>
+                <div>
+                    <label for="payment-payer-email">Email</label>
+                    <input
+                        id="payment-payer-email"
+                        type="email"
+                        [ngModel]="payerEmail()"
+                        (ngModelChange)="payerEmail.set($event)"
+                        name="payerEmail"
+                        autocomplete="email"
+                        autocapitalize="none"
+                    />
+                </div>
+                <p class="hint">We'll email your receipt here.</p>
+                <div>
+                    <label for="payment-street">Street address</label>
+                    <input
+                        id="payment-street"
+                        type="text"
+                        [ngModel]="street()"
+                        (ngModelChange)="street.set($event)"
+                        name="street"
+                        autocomplete="address-line1"
+                    />
+                </div>
+                <div class="address">
+                    <div class="city">
+                        <label for="payment-city">City</label>
+                        <input
+                            id="payment-city"
+                            type="text"
+                            [ngModel]="city()"
+                            (ngModelChange)="city.set($event)"
+                            name="city"
+                            autocomplete="address-level2"
+                        />
+                    </div>
+                    <div>
+                        <label for="payment-state">State</label>
+                        <input
+                            id="payment-state"
+                            type="text"
+                            [ngModel]="state()"
+                            (ngModelChange)="state.set($event)"
+                            name="state"
+                            maxlength="2"
+                            class="uppercase"
+                            autocomplete="address-level1"
+                        />
+                    </div>
+                    <div>
+                        <label for="payment-zip">ZIP</label>
+                        <input
+                            id="payment-zip"
+                            type="text"
+                            [ngModel]="zip()"
+                            (ngModelChange)="zip.set($event)"
+                            name="zip"
+                            maxlength="5"
+                            inputmode="numeric"
+                            autocomplete="postal-code"
+                        />
+                    </div>
+                </div>
+            </section>
+            <section aria-labelledby="payment-method-label">
+                <h2 id="payment-method-label">Pay with</h2>
+                @if (isIosButNotSafari()) {
+                    <p class="note">
+                        To pay with Venmo on an iPhone or iPad, open this page
+                        in Safari.
+                    </p>
+                }
+                @if (isLoggedIn() !== undefined) {
+                    <sol-wallet-button
+                        [total]="paymentAmount() ?? undefined"
+                        [charge]="pay"
+                        [missing]="
+                            hasDetails()
+                                ? undefined
+                                : 'Fill in the required fields above first.'
+                        "
+                        [disabled]="processing()"
+                    />
+                    <sol-payment-collector
+                        role="group"
+                        aria-labelledby="payment-method-label"
+                        [anonymous]="!isLoggedIn()"
+                        [paymentMethods]="['card', 'venmo']"
+                        (paymentMethod)="setPaymentMethod($event)"
+                    />
+                }
+            </section>
+            @if (!hasDetails()) {
+                <p class="hint">
+                    Fill in everything above that isn't marked optional to pay.
+                </p>
+            }
+            <button
+                mat-flat-button
+                type="button"
+                class="submit"
+                [disabled]="!canPay() || processing()"
+                (click)="processPayment()"
+            >
+                {{ processing() ? 'Processing…' : 'Submit payment' }}
+            </button>
+        </form>
+    } @else {
+        <p>
+            Your payment of
+            <strong>${{ paymentAmount() | number: '1.2-2' }}</strong> went
+            through. We've emailed a receipt to
+            <strong>{{ payerEmail() }}</strong
+            >.
+        </p>
+        <p class="receipt">
+            <span>Transaction ID</span>
+            {{ transactionId() }}
+        </p>
+        <button mat-stroked-button type="button" (click)="reset()">
+            Make another payment
+        </button>
+    }
+</div>

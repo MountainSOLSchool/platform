@@ -11,7 +11,7 @@ The codebase uses Angular signals for reactive state management instead of RxJS 
 #### `signal<T>`
 Standard mutable signal for component state.
 
-**Example**: `apps/enrollment-portal/src/app/donate-full.component.ts:445-447`
+**Example**: `apps/enrollment-portal/src/app/donate-full.component.ts` (`donationAmount`)
 
 #### `computed<T>`
 Derived state that automatically updates when dependencies change.
@@ -19,14 +19,14 @@ Derived state that automatically updates when dependencies change.
 **Key Pattern**: Return `undefined` from computed signals when dependent data is still loading. This allows templates to wait for defined state before rendering.
 
 **Examples**:
-- `apps/enrollment-portal/src/app/donate-full.component.ts:440-443` (isLoggedIn with undefined handling)
-- `apps/enrollment-portal/src/app/donate-full.component.ts:458-470` (messages derived from donationResult)
-- `apps/enrollment-portal/src/app/donate-full.component.ts:472-476` (transactionId)
+- `apps/enrollment-portal/src/app/donate-full.component.ts` (isLoggedIn with undefined handling)
+- `apps/enrollment-portal/src/app/donate-full.component.ts` (messages derived from donationResult)
+- `apps/enrollment-portal/src/app/donate-full.component.ts` (transactionId)
 
 #### `linkedSignal<T>`
 A signal that can be both derived from other signals AND mutated directly.
 
-**Example**: `apps/enrollment-portal/src/app/donate-full.component.ts:447` (donorEmail)
+**Example**: `apps/enrollment-portal/src/app/donate-full.component.ts` (donorEmail)
 
 Use when you need a default value from reactive state but also allow manual override.
 
@@ -34,7 +34,7 @@ Use when you need a default value from reactive state but also allow manual over
 
 Use `toSignal()` from `@angular/core/rxjs-interop`.
 
-**Example**: `apps/enrollment-portal/src/app/donate-full.component.ts:439`
+**Example**: `apps/enrollment-portal/src/app/donate-full.component.ts` (`user`)
 
 This subscribes to the observable and converts emissions to signal updates, with automatic cleanup on component destruction.
 
@@ -44,7 +44,7 @@ This subscribes to the observable and converts emissions to signal updates, with
 
 **Good Pattern**: Use `toSignal()` with `computed()`
 
-**Reference**: See the pattern in `apps/enrollment-portal/src/app/donate-full.component.ts:439-443`
+**Reference**: See the pattern in `apps/enrollment-portal/src/app/donate-full.component.ts` (`user`, `isLoggedIn`)
 
 ## Change Detection (Angular 22)
 
@@ -56,14 +56,14 @@ Templates: `?.` now returns `undefined` (TypeScript semantics) instead of `null`
 
 Use discriminated unions to represent async operation states declaratively.
 
-**Example**: `apps/enrollment-portal/src/app/donate-full.component.ts:450-455` (donationResult signal)
+**Example**: `apps/enrollment-portal/src/app/donate-full.component.ts` (donationResult signal)
 
 **Benefits**:
 - Single source of truth for operation state
 - No timing bugs (messages can't be out of sync with success state)
 - Type-safe access to state-specific data (e.g., `transactionId` only exists when `status === 'success'`)
 
-**Usage in processDonation()**: `apps/enrollment-portal/src/app/donate-full.component.ts:501-546`
+**Usage in processDonation()**: `apps/enrollment-portal/src/app/donate-full.component.ts` (`donate`)
 
 ## Firebase SDK Access
 
@@ -220,6 +220,12 @@ params: () => {
 **Reference**: `libs/angular/admin/contacts/src/lib/components/contact-audiences.component.ts`
 
 ---
+
+#### Showing a problem instead of loading forever
+
+`declareFunction` drops failures, so the resource stays loading. When a page must say that something went wrong, such as a bad private link, load with `requestOrThrow` and show `resource.error()` with a button that calls `reload()`.
+
+**Example**: `libs/angular/units/src/lib/components/student-units-page.component.ts`
 
 ### rxMethod: Reactive Side Effects
 
@@ -396,9 +402,9 @@ readonly data = rxResource({
 
 When state may be `undefined` during loading, wait before rendering.
 
-**Pattern**: `apps/enrollment-portal/src/app/donate-full.component.ts:440-443` (computed returning undefined)
+**Pattern**: `apps/enrollment-portal/src/app/donate-full.component.ts` (`isLoggedIn`: a computed returning undefined)
 
-**Template usage**: `apps/enrollment-portal/src/app/donate-full.component.ts:185-198`
+**Template usage**: `apps/enrollment-portal/src/app/donate-full.component.html` (`isLoggedIn`)
 
 **Rationale**: Components with `@Input()` properties only read them once in `ngOnInit()`. If the input binding changes after initialization, the component won't update. By waiting for defined state, we ensure the component initializes with the correct value.
 
@@ -410,9 +416,9 @@ When state may be `undefined` during loading, wait before rendering.
 
 There is no mask library. Constrained fields are plain inputs with `maxlength`, plus CSS `text-transform: uppercase` where needed:
 
-**State field (2 uppercase letters)**: `apps/enrollment-portal/src/app/donate-full.component.ts:130-137`
+**State field (2 uppercase letters)**: `apps/enrollment-portal/src/app/donate-full.component.html` (`donate-state`)
 
-**ZIP field (5 digits)**: `apps/enrollment-portal/src/app/donate-full.component.ts:146-152`
+**ZIP field (5 digits)**: `apps/enrollment-portal/src/app/donate-full.component.html` (`donate-zip`)
 
 If a field needs real masking, add a Material-compatible directive (e.g. `ngx-mask`) rather than a component library.
 
@@ -420,7 +426,7 @@ If a field needs real masking, add a Material-compatible directive (e.g. `ngx-ma
 
 Keep validation simple and declarative.
 
-**Example**: `apps/enrollment-portal/src/app/donate-full.component.ts:556-568` (`canDonate`)
+**Example**: `apps/enrollment-portal/src/app/donate-full.component.ts` (`canDonate`)
 
 ### No zone.js
 
@@ -524,9 +530,9 @@ Components that collect data emit observables.
 
 **Output definition**: `libs/angular/braintree-client/src/lib/components/payment-collector/payment-collector.component.ts:42-50`
 
-**Parent subscription**: `apps/enrollment-portal/src/app/donate-full.component.ts:497-499`
+**Parent subscription**: `apps/enrollment-portal/src/app/donate-full.component.ts` (`setPaymentMethod`)
 
-**Template binding**: `apps/enrollment-portal/src/app/donate-full.component.ts:190-195`
+**Template binding**: `apps/enrollment-portal/src/app/donate-full.component.html` (`sol-payment-collector`)
 
 ### Signal Inputs with Effects for Reloading
 
@@ -640,6 +646,17 @@ If a component's inline styles exceed 4 KB, the build will fail. Strategies to s
 
 **Reference**: The info-panel-editor component is near the budget limit — be careful when adding styles to `libs/angular/classes/class-management/src/lib/components/info-panel-editor/info-panel-editor.component.ts`.
 
+### A Picture That Stays Pinned While Words Scroll
+
+The student's oak pins its picture with `position: sticky` and moves it from the window's scroll position. Three things make that work:
+- The header's side menu wraps every page in elements that scroll, and nothing can pin inside those. `apps/enrollment-portal/src/styles.css` switches them to `overflow: clip` for this page only, with `:has()`.
+- The arithmetic lives in pure functions (`oak-camera.ts`), so it's tested without a browser. The component only measures and applies.
+- Frame-by-frame changes are written straight to the element's style. Signals change only when the view settles.
+
+Everything in the picture is also in the words, so the picture is `aria-hidden` and its tap targets are out of the tab order.
+
+**Reference**: `libs/angular/units/src/lib/components/student-oak.component.ts`
+
 ### Material 3 Theme & Button Color (Known Issue #193)
 
 The M3 theme is configured in `apps/enrollment-portal/src/custom-theme.scss` with `mat.theme()` applied inside `html { }`. This generates high-specificity selectors that override CSS custom property overrides for button colors.
@@ -690,7 +707,7 @@ readonly saveErrorMessage = computed(() => {
 
 **Good**: Compute messages from state machine
 
-**Reference**: Compare the state machine pattern in `apps/enrollment-portal/src/app/donate-full.component.ts:450-476` with the processing logic in lines 516-546
+**Reference**: Compare the state machine pattern in `apps/enrollment-portal/src/app/donate-full.component.ts` (`donationResult`) with the processing logic in `donate`
 
 ### 2. Keep Components Focused
 
@@ -704,7 +721,7 @@ readonly saveErrorMessage = computed(() => {
 
 Always type function call responses.
 
-**Example**: `apps/enrollment-portal/src/app/donate-full.component.ts:517-521`
+**Example**: `apps/enrollment-portal/src/app/donate-full.component.ts` (`donate`)
 
 **Error typing example**: `libs/firebase/enrollment-functions/donate/src/lib/donate.ts:91`
 

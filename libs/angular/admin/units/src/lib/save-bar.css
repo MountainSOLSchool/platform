@@ -1,0 +1,35 @@
+.problem {
+    color: var(--sol-error);
+}
+.save-bar {
+    /* Not sticky: the page sits in the drawer's own scrolling area. */
+    position: fixed;
+    right: 0;
+    bottom: 0;
+    left: 0;
+    z-index: 1;
+    padding: 0.5rem max(2rem, calc((100% - 1200px) / 2 + 1rem)) 0.75rem;
+    border-top: 1px solid var(--sol-input-border);
+    background: var(--sol-surface, #fff);
+}
+.save-bar p {
+    margin: 0.5rem 0;
+}
+.actions {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 0.75rem;
+    margin-top: 0.5rem;
+}
+/* HeaderComponent's staff bar, and its side menu on wide screens. */
+@media (max-width: 619.98px) {
+    .save-bar {
+        bottom: 61px;
+    }
+}
+@media (min-width: 1100px) {
+    .save-bar {
+        left: 260px;
+    }
+}
