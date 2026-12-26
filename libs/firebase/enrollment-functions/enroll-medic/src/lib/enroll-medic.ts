@@ -1,12 +1,53 @@
 import { Functions } from '@sol/firebase/functions';
 import { Braintree } from '@sol/payments/braintree';
 import { DatabaseUtility } from '@sol/firebase/database';
-import { FieldValue } from 'firebase-admin/firestore';
+import {
+    type DocumentData,
+    type DocumentReference,
+    FieldValue,
+} from 'firebase-admin/firestore';
 import type {
     MedicEnrollRequest,
     MedicEnrollResponse,
 } from '@sol/ts/firebase/api-types';
 import { MedicPaymentHandler } from '@sol/firebase/payments';
+
+type Spot =
+    | { status: 'held'; classData: DocumentData }
+    | { status: 'notFound' }
+    | { status: 'notAvailable' }
+    | { status: 'full' }
+    | { status: 'priceChanged' };
+
+/** Takes the spot before charging, so two people can't pay for the last one. */
+const holdSpot = (
+    classRef: DocumentReference,
+    expectedCost: number | undefined
+): Promise<Spot> =>
+    classRef.firestore.runTransaction(async (transaction): Promise<Spot> => {
+        const classData = (await transaction.get(classRef)).data();
+        if (!classData) return { status: 'notFound' };
+        if (classData.status !== 'published') return { status: 'notAvailable' };
+        if (classData.enrolledCount >= classData.maxStudents) {
+            return { status: 'full' };
+        }
+        if (expectedCost !== undefined && expectedCost !== classData.cost) {
+            return { status: 'priceChanged' };
+        }
+        transaction.update(classRef, {
+            enrolledCount: FieldValue.increment(1),
+        });
+        return { status: 'held', classData };
+    });
+
+/** Never throws, so the payer still gets the answer about their payment. */
+const releaseSpot = async (classRef: DocumentReference): Promise<void> => {
+    try {
+        await classRef.update({ enrolledCount: FieldValue.increment(-1) });
+    } catch (error) {
+        console.error(`Couldn't release a spot in ${classRef.path}:`, error);
+    }
+};
 
 export const enrollMedic = Functions.endpoint
     .publicAccess('Medic classes are open to people without an account.')
@@ -18,18 +59,16 @@ export const enrollMedic = Functions.endpoint
         const db = DatabaseUtility.getDatabase();
 
         const classRef = db.collection('medic_classes').doc(data.classId);
-        const classDoc = await classRef.get();
+        const spot = await holdSpot(classRef, data.expectedCost);
 
-        if (!classDoc.exists) {
+        if (spot.status === 'notFound') {
             response
                 .status(404)
                 .send({ success: false, error: 'Class not found' });
             return;
         }
 
-        const classData = classDoc.data()!;
-
-        if (classData.status !== 'published') {
+        if (spot.status === 'notAvailable') {
             response.status(400).send({
                 success: false,
                 error: 'Class is not available for enrollment',
@@ -37,17 +76,16 @@ export const enrollMedic = Functions.endpoint
             return;
         }
 
-        if (classData.enrolledCount >= classData.maxStudents) {
-            response
-                .status(400)
-                .send({ success: false, error: 'Class is full' });
+        if (spot.status === 'full') {
+            response.send({
+                success: false,
+                classFull: true,
+                error: "This class is now full. You haven't been charged.",
+            } satisfies MedicEnrollResponse);
             return;
         }
 
-        if (
-            data.expectedCost !== undefined &&
-            data.expectedCost !== classData.cost
-        ) {
+        if (spot.status === 'priceChanged') {
             response.send({
                 success: false,
                 priceChanged: true,
@@ -55,6 +93,9 @@ export const enrollMedic = Functions.endpoint
             } satisfies MedicEnrollResponse);
             return;
         }
+
+        const { classData } = spot;
+        let isPaid = false;
 
         try {
             const braintree = new Braintree(secrets, strings);
@@ -75,12 +116,15 @@ export const enrollMedic = Functions.endpoint
             });
 
             if (!paymentResult.success) {
+                await releaseSpot(classRef);
                 response.status(400).send({
                     success: false,
                     error: paymentResult.message,
                 });
                 return;
             }
+
+            isPaid = true;
 
             const enrollmentDoc = {
                 classId: data.classId,
@@ -97,10 +141,6 @@ export const enrollMedic = Functions.endpoint
                 .collection('medic_enrollments')
                 .add(enrollmentDoc);
 
-            await classRef.update({
-                enrolledCount: FieldValue.increment(1),
-            });
-
             const result: MedicEnrollResponse = {
                 success: true,
                 enrollmentId: enrollmentRef.id,
@@ -110,6 +150,7 @@ export const enrollMedic = Functions.endpoint
             response.send(result);
         } catch (error) {
             console.error('Error processing medic enrollment:', error);
+            if (!isPaid) await releaseSpot(classRef);
 
             if (
                 error instanceof Error &&
