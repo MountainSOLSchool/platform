@@ -248,6 +248,14 @@ Always use server timestamps for consistency via `FieldValue.serverTimestamp()`.
 
 **Example**: `libs/firebase/enrollment-functions/donate/src/lib/donate.ts:98-107`
 
+### Last Days
+
+The date pickers save a day as the moment it begins at school. **An end date counts through the end of that day**, so don't compare one with now directly:
+
+- Use `endOfSchoolDay` when reading, and `startOfSchoolDay(now)` when querying (`libs/ts/classes/classes-domain/src/lib/utilities/school-day.utility.ts`).
+- `SemesterClass.registrationEndMs` is already the end of the day.
+- Leave the saved date as it is, and send staff forms the saved one, so editing never moves it.
+
 ## Access to a Student
 
 `_userCanManageStudent()` sends a 403 and returns `false` when the user may not touch a student. **Always return when it's false.** Sending a response does not stop a handler: anything after it still runs.

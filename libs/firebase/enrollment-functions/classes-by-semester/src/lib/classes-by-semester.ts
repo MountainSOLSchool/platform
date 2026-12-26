@@ -3,7 +3,12 @@ import {
     _toPublicClass,
     _toPublicGroup,
 } from '@sol/firebase/enrollment-functions/shared';
-import { SemesterClass, SemesterClassGroup } from '@sol/classes/domain';
+import {
+    endOfSchoolDay,
+    SemesterClass,
+    SemesterClassGroup,
+    startOfSchoolDay,
+} from '@sol/classes/domain';
 import { DatabaseUtility } from '@sol/firebase/database';
 import {
     ClassDbo,
@@ -48,6 +53,11 @@ interface RequestConfig {
 
 function transformTimestamp(timestamp: Timestamp | null | undefined): number {
     return timestamp && timestamp.seconds ? timestamp.seconds * 1000 : 0;
+}
+
+function registrationEnd({ registration_end_date: day }: ClassDbo): number {
+    const ms = transformTimestamp(day);
+    return ms && endOfSchoolDay(ms);
 }
 
 function extractIdFromReference(ref: DocumentReference | string): string {
@@ -144,7 +154,7 @@ async function transformClass(
         title: classDbo.name,
         startMs: transformTimestamp(classDbo.start),
         endMs: transformTimestamp(classDbo.end),
-        registrationEndMs: transformTimestamp(classDbo.registration_end_date),
+        registrationEndMs: registrationEnd(classDbo),
         enrolledCount: classDbo.students?.length || 0,
         classType: classDbo.class_type,
         gradeRangeStart: classDbo.grade_range_start,
@@ -207,7 +217,11 @@ export async function _getCategorizedClassesOptimized(
     const classesQuery = config.onlyOpenForRegistration
         ? db
               .collection(classesPath)
-              .where('registration_end_date', '>=', new Date(Date.now()))
+              .where(
+                  'registration_end_date',
+                  '>=',
+                  new Date(startOfSchoolDay(Date.now()))
+              )
               .where('live', '==', true)
         : db.collection(classesPath).where('live', '==', true);
 
@@ -291,7 +305,11 @@ export async function _getCategorizedClassesOptimizedBatched(
     const classesQuery = config.onlyOpenForRegistration
         ? db
               .collection(classesPath)
-              .where('registration_end_date', '>=', new Date(Date.now()))
+              .where(
+                  'registration_end_date',
+                  '>=',
+                  new Date(startOfSchoolDay(Date.now()))
+              )
               .where('live', '==', true)
         : db.collection(classesPath).where('live', '==', true);
 
@@ -371,9 +389,7 @@ export async function _getCategorizedClassesOptimizedBatched(
                 title: classDbo.name,
                 startMs: transformTimestamp(classDbo.start),
                 endMs: transformTimestamp(classDbo.end),
-                registrationEndMs: transformTimestamp(
-                    classDbo.registration_end_date
-                ),
+                registrationEndMs: registrationEnd(classDbo),
                 enrolledCount: classDbo.students?.length || 0,
                 classType: classDbo.class_type,
                 gradeRangeStart: classDbo.grade_range_start,

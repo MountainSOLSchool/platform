@@ -197,6 +197,26 @@ describe('Additional Options Subcollection', () => {
             expect(classDoc!['additional_options']).toBeUndefined();
         });
 
+        it.each([true, false, undefined])(
+            'should save pause %s',
+            async (pausedForEnrollment) => {
+                const result = await callFunction<
+                    CreateClassRequest,
+                    CreateClassResponse
+                >({
+                    functionName: 'createClass',
+                    data: makeCreateClassRequest({ pausedForEnrollment }),
+                    idToken: adminUser.idToken,
+                });
+                const saved = await getFirestoreDoc(
+                    `semesters/${SEMESTER_ID}/classes/${result.data!.classId}`
+                );
+                expect(saved!['paused_for_enrollment']).toBe(
+                    pausedForEnrollment ?? false
+                );
+            }
+        );
+
         it('should create class without subcollection when no options provided', async () => {
             const result = await callFunction<
                 CreateClassRequest,
