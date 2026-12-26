@@ -250,6 +250,11 @@ export class UpdateUnitsComponent {
         this.saveState.set('idle');
     }
 
+    /** Typing doesn't pick anyone, so the box must never name someone else. */
+    protected showPickedName(): void {
+        this.search.set(this.student()?.name ?? '');
+    }
+
     protected setUnit(unitId: string, isComplete: boolean): void {
         this.draft.update(
             (draft) => draft && setUnit(draft, unitId, isComplete)
