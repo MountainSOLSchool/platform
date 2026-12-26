@@ -1,3 +1,4 @@
+import { endOfSchoolDay } from '@sol/classes/domain';
 import { Functions } from '@sol/firebase/functions';
 import { DatabaseUtility } from '@sol/firebase/database';
 import type {
@@ -14,7 +15,7 @@ export const getEnrollmentMessages = Functions.endpoint
             .orderBy('sortOrder', 'asc')
             .get();
 
-        const now = new Date().toISOString();
+        const now = Date.now();
 
         const messages: EnrollmentMessage[] = snapshot.docs
             .map((doc) => {
@@ -31,8 +32,13 @@ export const getEnrollmentMessages = Functions.endpoint
             })
             .filter((msg) => {
                 if (!msg.active) return false;
-                if (msg.startDate && msg.startDate > now) return false;
-                if (msg.endDate && msg.endDate < now) return false;
+                if (msg.startDate && Date.parse(msg.startDate) > now)
+                    return false;
+                if (
+                    msg.endDate &&
+                    endOfSchoolDay(Date.parse(msg.endDate)) < now
+                )
+                    return false;
                 return true;
             });
 
