@@ -1,6 +1,7 @@
 import { Routes } from '@angular/router';
 import { provideRequests } from '@sol/angular/request';
 import { FamilyStore } from './details/family.store';
+import { UnitReadiness } from './classes/unit-readiness';
 import { newEnrollmentGuard } from './new-enrollment.guard';
 import { EnrollSteps } from './enroll-steps';
 import { EnrollStore } from './enroll.store';
@@ -13,7 +14,13 @@ export const enrollRoutes: Routes = [
         path: '',
         component: EnrollShellComponent,
         canActivateChild: [newEnrollmentGuard],
-        providers: [provideRequests(), EnrollStore, FamilyStore, EnrollSteps],
+        providers: [
+            provideRequests(),
+            EnrollStore,
+            FamilyStore,
+            EnrollSteps,
+            UnitReadiness,
+        ],
         children: [
             { path: '', redirectTo: 'classes', pathMatch: 'full' },
             {
