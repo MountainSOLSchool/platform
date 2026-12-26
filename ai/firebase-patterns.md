@@ -460,6 +460,8 @@ Cloud Functions v2 automatically handles CORS for callable functions (using `onC
 
 For HTTP functions (using `onRequest`), configure CORS manually.
 
+`Functions.endpoint` answers only the sites in `ALLOWED_ORIGINS` (`.env.dev`, `.env.prod`). To serve the portal at another address, add it there, to Firebase Auth's authorized domains, to the App Check site key's domains, and to Braintree for Apple Pay. Google sign-in keeps using `authDomain` in `sol-firebase-config.ts`, so it needs nothing more.
+
 ## Database Security Rules
 
 Located in `firestore.rules` at repository root.
