@@ -190,6 +190,7 @@
             }
             <button
                 mat-flat-button
+                type="button"
                 class="submit"
                 [disabled]="!canPay() || processing()"
                 (click)="processPayment()"

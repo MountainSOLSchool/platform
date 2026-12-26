@@ -58,6 +58,7 @@
             </section>
             <button
                 mat-flat-button
+                type="button"
                 class="submit"
                 [disabled]="!canDonate() || processing()"
                 (click)="processDonation()"
