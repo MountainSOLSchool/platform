@@ -45,6 +45,8 @@ export interface FamilyChild {
     /** Nobody has checked these details in two years. */
     isReviewDue: boolean;
     enrolledClassIds: Array<string>;
+    /** Missing for a new child, and from an answer by an earlier release. */
+    completedUnitIds?: Array<string>;
     /**
      * Semesters whose signed permissions still count, so adding a class needs
      * no new signature.

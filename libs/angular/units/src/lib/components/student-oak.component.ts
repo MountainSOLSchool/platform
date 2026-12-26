@@ -4,7 +4,6 @@ import {
     Component,
     computed,
     DestroyRef,
-    effect,
     ElementRef,
     inject,
     input,
@@ -12,7 +11,7 @@ import {
     viewChild,
     viewChildren,
 } from '@angular/core';
-import type { SemesterClass } from '@sol/classes/domain';
+import { classLink } from '../utilities/class-link';
 import {
     between,
     ease,
@@ -25,6 +24,7 @@ import {
     symbolPath,
     symbolTint,
 } from '../utilities/oak-picture';
+import { svgUrl } from '../utilities/svg-url';
 import type { OakStop, StudentOak } from '../utilities/student-oak';
 
 const TRIP_MS = 1300;
@@ -252,7 +252,7 @@ export class StudentOakComponent {
         viewChildren<ElementRef<HTMLElement>>('stopElement');
 
     protected readonly picture = computed(() => drawStudentOak(this.oak()));
-    protected readonly image = signal('');
+    protected readonly image = svgUrl(() => this.picture().svg);
 
     protected readonly stops = computed(
         () => new Map(this.oak().stops.map((stop) => [stop.id, stop]))
@@ -272,6 +272,7 @@ export class StudentOakComponent {
         );
     });
 
+    protected readonly classLink = classLink;
     protected readonly symbolPath = symbolPath;
     protected readonly symbolTint = symbolTint;
 
@@ -282,14 +283,6 @@ export class StudentOakComponent {
     private isTraveling = false;
 
     constructor() {
-        effect((onCleanup) => {
-            const url = URL.createObjectURL(
-                new Blob([this.picture().svg], { type: 'image/svg+xml' })
-            );
-            this.image.set(url);
-            onCleanup(() => URL.revokeObjectURL(url));
-        });
-
         const destroyRef = inject(DestroyRef);
         afterNextRender(() => {
             const follow = () => this.follow();
@@ -311,11 +304,6 @@ export class StudentOakComponent {
 
     protected pathClass({ path }: OakStop): string {
         return path?.toLowerCase() ?? '';
-    }
-
-    /** The class page adds the title to its address by itself. */
-    protected classLink({ semesterId, id }: SemesterClass): string {
-        return `/our-classes/${encodeURIComponent(semesterId)}/${encodeURIComponent(id)}`;
     }
 
     protected list(names: Array<string>): string {

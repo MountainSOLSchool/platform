@@ -49,6 +49,13 @@ p {
     content: '·';
     margin: 0 6px;
 }
+.ready {
+    margin-top: 10px;
+    padding: 8px 12px;
+    border-radius: 10px;
+    background: #fdf1cf;
+    font-size: 15px;
+}
 .details {
     margin-top: 12px;
 }
