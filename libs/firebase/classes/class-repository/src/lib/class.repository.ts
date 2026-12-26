@@ -1,6 +1,7 @@
 import { SemesterClass } from '@sol/classes/domain';
 import { DatabaseUtility } from '@sol/firebase/database';
 import { SemesterRepository } from './semester.repository';
+import { takesNobodyElse } from './takes-nobody-else';
 import { DocumentReference, Timestamp } from 'firebase-admin/firestore';
 
 export type ClassDbo = {
@@ -133,9 +134,7 @@ export class ClassRepository {
             weekday: dbo.weekday,
             thumbnailUrl: dbo.thumbnailUrl,
             studentIds: dbo.students?.map((ref) => ref.id) ?? [],
-            pausedForEnrollment: dbo.max_student_size
-                ? (dbo.students ?? []).length >= dbo.max_student_size
-                : false,
+            pausedForEnrollment: takesNobodyElse(dbo),
             semesterId: await this.semester.getId(),
             forInformationOnly: dbo.for_information_only ?? false,
             unitIds: dbo.units?.map((ref) => ref.id),

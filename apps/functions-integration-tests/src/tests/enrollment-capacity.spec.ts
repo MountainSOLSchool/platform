@@ -46,8 +46,9 @@ function makeClassDoc(overrides: Record<string, unknown> = {}) {
 }
 
 function studentRefs(count: number): FirestoreRef[] {
-    return Array.from({ length: count }, (_, i) =>
-        new FirestoreRef(`students/student-${i}`)
+    return Array.from(
+        { length: count },
+        (_, i) => new FirestoreRef(`students/student-${i}`)
     );
 }
 
@@ -74,20 +75,24 @@ function makeStudentForm() {
         naturalBugspray: false,
         sunscreen: true,
         photography: 'yes',
-        guardians: [{
-            guardianName: 'Parent Test',
-            guardianRelationship: 'Parent',
-            guardianPhone: '555-0100',
-            guardianEmail: 'parent@test.com',
-            guardianResidesWithStudent: true,
-        }],
+        guardians: [
+            {
+                guardianName: 'Parent Test',
+                guardianRelationship: 'Parent',
+                guardianPhone: '555-0100',
+                guardianEmail: 'parent@test.com',
+                guardianResidesWithStudent: true,
+            },
+        ],
         pickupCodeword: 'test',
         authorizedForPickup: [],
-        emergencyContacts: [{
-            name: 'Emergency Contact',
-            relationship: 'Aunt',
-            phone: '555-0200',
-        }],
+        emergencyContacts: [
+            {
+                name: 'Emergency Contact',
+                relationship: 'Aunt',
+                phone: '555-0200',
+            },
+        ],
         weightImperial: 80,
         heightFeet: 4,
         heightInches: 6,
@@ -133,10 +138,7 @@ describe('Enrollment Capacity Enforcement', () => {
             NON_ADMIN_USER.email,
             NON_ADMIN_USER.password
         );
-        adminUser = await createTestUser(
-            ADMIN_USER.email,
-            ADMIN_USER.password
-        );
+        adminUser = await createTestUser(ADMIN_USER.email, ADMIN_USER.password);
         await setFirestoreDoc('admins', adminUser.uid, {
             userId: adminUser.uid,
             email: adminUser.email,
@@ -169,7 +171,10 @@ describe('Enrollment Capacity Enforcement', () => {
                 })
             );
 
-            const result = await callFunction<string[], ClassesBySemesterResponse>({
+            const result = await callFunction<
+                string[],
+                ClassesBySemesterResponse
+            >({
                 functionName: 'classesBySemester',
                 data: [SEMESTER_ID],
             });
@@ -193,14 +198,19 @@ describe('Enrollment Capacity Enforcement', () => {
                 })
             );
 
-            const result = await callFunction<string[], ClassesBySemesterResponse>({
+            const result = await callFunction<
+                string[],
+                ClassesBySemesterResponse
+            >({
                 functionName: 'classesBySemester',
                 data: [SEMESTER_ID],
             });
 
             expect(result.status).toBe(200);
             const classes = result.data![SEMESTER_ID].classes;
-            const atCapacityClass = classes.find((c) => c.id === 'class-at-capacity');
+            const atCapacityClass = classes.find(
+                (c) => c.id === 'class-at-capacity'
+            );
             expect(atCapacityClass).toBeDefined();
             expect(atCapacityClass!.pausedForEnrollment).toBe(true);
             expect(atCapacityClass!.enrolledCount).toBe(5);
@@ -217,7 +227,10 @@ describe('Enrollment Capacity Enforcement', () => {
                 })
             );
 
-            const result = await callFunction<string[], ClassesBySemesterResponse>({
+            const result = await callFunction<
+                string[],
+                ClassesBySemesterResponse
+            >({
                 functionName: 'classesBySemester',
                 data: [SEMESTER_ID],
             });
@@ -241,7 +254,10 @@ describe('Enrollment Capacity Enforcement', () => {
                 })
             );
 
-            const result = await callFunction<string[], ClassesBySemesterResponse>({
+            const result = await callFunction<
+                string[],
+                ClassesBySemesterResponse
+            >({
                 functionName: 'classesBySemester',
                 data: [SEMESTER_ID],
             });
@@ -264,7 +280,10 @@ describe('Enrollment Capacity Enforcement', () => {
                 })
             );
 
-            const result = await callFunction<string[], ClassesBySemesterResponse>({
+            const result = await callFunction<
+                string[],
+                ClassesBySemesterResponse
+            >({
                 functionName: 'classesBySemester',
                 data: [SEMESTER_ID],
             });
@@ -299,7 +318,10 @@ describe('Enrollment Capacity Enforcement', () => {
                 ),
             ]);
 
-            const result = await callFunction<string[], ClassesBySemesterResponse>({
+            const result = await callFunction<
+                string[],
+                ClassesBySemesterResponse
+            >({
                 functionName: 'classesBySemester',
                 data: [SEMESTER_ID],
             });
@@ -387,7 +409,10 @@ describe('Enrollment Capacity Enforcement', () => {
                 })
             );
 
-            const result = await callFunction<unknown, { fullClassIds: string[] }>({
+            const result = await callFunction<
+                unknown,
+                { fullClassIds: string[] }
+            >({
                 functionName: 'enroll',
                 data: {
                     selectedClasses: [
@@ -509,6 +534,46 @@ describe('Enrollment Capacity Enforcement', () => {
             expect(fullClass!.maxStudentSize).toBe(3);
             expect(fullClass!.pausedForEnrollment).toBe(true);
         });
+
+        it.each([12, undefined])(
+            'shows a class staff paused as paused, to families too, with room for %p',
+            async (max_student_size) => {
+                await setFirestoreDoc(
+                    `semesters/${SEMESTER_ID}/classes`,
+                    'paused-class',
+                    makeClassDoc({
+                        name: 'Paused Class',
+                        max_student_size,
+                        students: studentRefs(3),
+                        paused_for_enrollment: true,
+                    })
+                );
+                const { data: admin } = await callFunction<
+                    { semesterId: string },
+                    GetClassesForAdminResponse
+                >({
+                    functionName: 'getClassesForAdmin',
+                    data: { semesterId: SEMESTER_ID },
+                    idToken: adminUser.idToken,
+                });
+                const { data: families } = await callFunction<
+                    string[],
+                    ClassesBySemesterResponse
+                >({
+                    functionName: 'classesBySemester',
+                    data: [SEMESTER_ID],
+                });
+                for (const classes of [
+                    admin!.classes,
+                    families![SEMESTER_ID].classes,
+                ]) {
+                    expect(
+                        classes.find(({ id }) => id === 'paused-class')
+                            ?.pausedForEnrollment
+                    ).toBe(true);
+                }
+            }
+        );
 
         it('should show pausedForEnrollment=false when class has capacity', async () => {
             await setFirestoreDoc(

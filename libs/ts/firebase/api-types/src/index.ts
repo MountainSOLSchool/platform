@@ -108,6 +108,19 @@ export type {
     ContactAudienceResponse,
 } from './lib/contact-audiences.types';
 
+// Units & Paths
+export type {
+    UnitSummary,
+    PathSummary,
+    FullUnitsAndPathsResponse,
+    GetStudentCompletedUnitsRequest,
+    GetStudentCompletedUnitsResponse,
+    GetCompletedUnitsRequest,
+    GetCompletedUnitsResponse,
+    RepeatableCompletion,
+    UpdateCompletedUnitsRequest,
+} from './lib/units.types';
+
 // Payment Categories
 export type {
     PaymentCategory,
@@ -142,6 +155,17 @@ export type {
     PriceCheckoutRequest,
     PriceCheckoutResponse,
 } from './lib/checkout.types';
+
+// Checks (paying by check)
+export type {
+    CheckAnswer,
+    CheckDue,
+    CheckInstructions,
+    CheckRequest,
+    FamilyCheck,
+    GetChecksResponse,
+    MarkCheckReceivedRequest,
+} from './lib/check.types';
 
 // Family (shared details for all of a parent's children)
 export { LONGEST_ENROLLMENT_COMMENT } from './lib/family.types';

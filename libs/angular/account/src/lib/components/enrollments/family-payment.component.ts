@@ -1,4 +1,4 @@
-import { DatePipe } from '@angular/common';
+import { DatePipe, formatDate } from '@angular/common';
 import {
     ChangeDetectionStrategy,
     Component,
@@ -9,7 +9,7 @@ import { MatIcon } from '@angular/material/icon';
 import { money } from '@sol/classes/domain';
 import type { FamilyPayment } from '@sol/ts/firebase/api-types';
 
-/** One charge and everyone it was for. Closed until someone looks. */
+/** One charge or check, and everyone it was for. Closed until someone looks. */
 @Component({
     changeDetection: ChangeDetectionStrategy.OnPush,
     selector: 'sol-family-payment',
@@ -55,7 +55,17 @@ import type { FamilyPayment } from '@sol/ts/firebase/api-types';
                 </p>
             }
             <p class="muted">
-                @if (payment().transactionId) {
+                @if (payment().check; as check) {
+                    @if (check.receivedOn) {
+                        Paid by check, received
+                        {{ check.receivedOn | date: 'longDate' }}
+                    } @else if (payment().total > 0) {
+                        We haven't received your check yet. Your confirmation
+                        email says where to send it.
+                    } @else {
+                        Nothing to pay
+                    }
+                } @else if (payment().transactionId) {
                     Transaction ID: {{ payment().transactionId }}
                 } @else if (payment().total > 0) {
                     Paid by check
@@ -109,15 +119,17 @@ export class FamilyPaymentComponent {
         )
     );
     protected readonly total = computed(() => {
-        const { total } = this.payment();
-        return total > 0 ? money(total) : 'Free';
+        const { total, check } = this.payment();
+        return total > 0 || check ? money(total) : 'Free';
     });
     protected readonly status = computed(() => {
-        const { refunded, total, children } = this.payment();
+        const { refunded, total, children, check } = this.payment();
         if (refunded > 0)
             return refunded >= total ? 'Refunded' : 'Partly refunded';
-        return children.every(({ isCancelled }) => isCancelled)
-            ? 'Cancelled'
+        if (children.every(({ isCancelled }) => isCancelled))
+            return 'Cancelled';
+        return check && !check.receivedOn && total > 0
+            ? `Check due ${formatDate(check.dueOn, 'MMM d', 'en-US')}`
             : undefined;
     });
 }

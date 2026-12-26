@@ -22,6 +22,7 @@ import {
 import { firstValueFrom, fromEvent } from 'rxjs';
 import { describeDates, describeDays } from '../describe-class';
 import { EnrollStore } from '../enroll.store';
+import { CheckDueComponent } from './check-due.component';
 
 const HARDEST_TO_ASK_ABOUT = 4;
 
@@ -29,7 +30,7 @@ const HARDEST_TO_ASK_ABOUT = 4;
 @Component({
     changeDetection: ChangeDetectionStrategy.OnPush,
     selector: 'sol-done-step',
-    imports: [MatButton, MatFormField, MatInput, RouterLink],
+    imports: [CheckDueComponent, MatButton, MatFormField, MatInput, RouterLink],
     template: `
         <div class="page">
             @if (enrolled(); as enrolled) {
@@ -38,6 +39,15 @@ const HARDEST_TO_ASK_ABOUT = 4;
                     We're emailing a confirmation for each child to
                     {{ enrolled.email }}.
                 </p>
+                @if (enrolled.check; as check) {
+                    <section class="notice" aria-labelledby="check">
+                        <h2 id="check">Now send your check</h2>
+                        <sol-check-due
+                            [check]="check"
+                            [amount]="enrolled.total"
+                        />
+                    </section>
+                }
                 @for (child of enrolled.children; track $index) {
                     <section class="card">
                         <h2>{{ child.firstName }}</h2>

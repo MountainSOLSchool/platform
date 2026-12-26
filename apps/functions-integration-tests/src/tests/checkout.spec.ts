@@ -389,6 +389,20 @@ describe('Checkout', () => {
         );
     });
 
+    it('refuses a class staff paused, with room left in it, and charges nothing', async () => {
+        await seedClass('creek', { paused_for_enrollment: true });
+        expect(await pay({ children: bothTakeCreek() })).toEqual({
+            refused: {
+                reason: 'classesUnavailable',
+                classes: [
+                    expect.objectContaining({ id: 'creek', isClosed: true }),
+                ],
+            },
+        });
+        expect(await enrollments()).toEqual([]);
+        expect(await rosterOf('creek')).toEqual([]);
+    });
+
     it('refuses a class the child is already in', async () => {
         await pay({ children: bothTakeCreek() });
         await call(parent, 'signPermissions', {
@@ -550,6 +564,28 @@ describe('Checkout', () => {
                     students: [expect.stringContaining(`students/${fern}`)],
                 },
             ]);
+
+            // A price typed into the database as text can't stop the email.
+            await seedClass('slide', {
+                additional_options: [
+                    {
+                        id: 'early',
+                        description: 'Early',
+                        cost: '5',
+                        students: [],
+                    },
+                ],
+            });
+            sendEnrollmentEmail('price-as-text', data);
+            const texts = (await listFirestoreDocs('mail')).map(
+                ({ data }) =>
+                    data['message'] as { messageId?: string; text: string }
+            );
+            expect(
+                texts.find(({ messageId }) =>
+                    messageId?.includes('enrollment-price-as-text.')
+                )?.text
+            ).toContain('+ Early: +$5.00');
         });
 
         it('puts options kept in their own collection on the roster too', async () => {

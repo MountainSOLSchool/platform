@@ -46,7 +46,27 @@ const preview = (page: Page) => page.locator('sol-image-upload img');
 test('a photo straight from a camera is made smaller', async ({ page }) => {
     const photo = await makePhoto(page, 'image/png', [3000, 2000]);
     expect(photo.length).toBeGreaterThan(5 * 1024 * 1024);
+    // Held back, as on a slow computer, so the wait can be seen.
+    await page.evaluate(() => {
+        const read = window.createImageBitmap.bind(window);
+        const waiting = new Promise<void>((resolve) =>
+            addEventListener('e2e-continue', () => resolve(), { once: true })
+        );
+        window.createImageBitmap = (async (...args: [ImageBitmapSource]) => {
+            await waiting;
+            return read(...args);
+        }) as typeof window.createImageBitmap;
+    });
     await choose(page, 'image/png', photo);
+    await expect(page.getByText('Getting the photo ready')).toBeVisible();
+    await expect(
+        page.getByRole('button', { name: 'Create Class' })
+    ).toBeDisabled();
+    await page.evaluate(() => dispatchEvent(new Event('e2e-continue')));
+    await expect(page.getByText('Getting the photo ready')).toHaveCount(0);
+    await expect(
+        page.getByRole('button', { name: 'Create Class' })
+    ).toBeEnabled();
     await expect(preview(page)).toHaveAttribute('src', /^data:image\/jpeg/);
     expect(
         await preview(page).evaluate((img: HTMLImageElement) => [

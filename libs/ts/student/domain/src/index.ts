@@ -5,6 +5,7 @@ export { type Enrollment } from './lib/models/enrollment.interface';
 export { checkFamily } from './lib/family/check-family';
 export { checkChild, TSHIRT_SIZES } from './lib/family/check-child';
 export { type FamilyProblem } from './lib/family/checks';
+export { callLink } from './lib/call-link';
 export { mayGiveMedication } from './lib/may-give-medication';
 export {
     checkSignature,

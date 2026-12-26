@@ -127,7 +127,7 @@ describe('StudentInfoTableComponent', () => {
         expect(openedComponent).toBe(StudentInfoDisplayComponent);
         expect(config.data).toMatchObject({
             studentId: 's1',
-            studentName: 'Ada Lovelace',
+            title: 'Ada Lovelace',
         });
     });
 

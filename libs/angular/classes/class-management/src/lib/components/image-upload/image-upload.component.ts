@@ -15,6 +15,8 @@ import { shrinkPhoto } from './shrink-photo';
 
 export type ImageUploadState =
     | { status: 'idle' }
+    /** Making it smaller. There's no file to save yet. */
+    | { status: 'preparing' }
     | { status: 'uploading' }
     | { status: 'success' }
     | { status: 'error'; message: string };
@@ -60,6 +62,13 @@ export type ImageUploadState =
                 (change)="onFileSelected($event)"
                 hidden
             />
+
+            @if (state().status === 'preparing') {
+                <div class="upload-progress" role="status">
+                    <mat-spinner diameter="20"></mat-spinner>
+                    <span>Getting the photo ready…</span>
+                </div>
+            }
 
             @if (state().status === 'uploading') {
                 <div class="upload-progress">
@@ -206,6 +215,8 @@ export class ImageUploadComponent {
     readonly removed = output<void>();
 
     readonly isDragging = signal(false);
+    /** Goes up with each choice, so only the last one counts. */
+    #choice = 0;
 
     readonly acceptTypes = computed(() => this.allowedTypes().join(','));
 
@@ -246,12 +257,14 @@ export class ImageUploadComponent {
     }
 
     onRemove() {
+        this.#choice++;
         this.previewUrl.set('');
         this.state.set({ status: 'idle' });
         this.removed.emit();
     }
 
     async #handleFile(chosen: File): Promise<void> {
+        const choice = ++this.#choice;
         if (!this.allowedTypes().includes(chosen.type)) {
             this.state.set({
                 status: 'error',
@@ -260,7 +273,9 @@ export class ImageUploadComponent {
             return;
         }
 
+        this.state.set({ status: 'preparing' });
         const file = await shrinkPhoto(chosen).catch(() => undefined);
+        if (choice !== this.#choice) return;
         if (!file) {
             this.state.set({
                 status: 'error',
@@ -279,10 +294,10 @@ export class ImageUploadComponent {
             return;
         }
 
-        this.state.set({ status: 'idle' });
-
         const reader = new FileReader();
         reader.onload = (e) => {
+            if (choice !== this.#choice) return;
+            this.state.set({ status: 'idle' });
             this.previewUrl.set(e.target?.result as string);
             this.fileSelected.emit(file);
         };

@@ -1,5 +1,6 @@
 import { Functions, Role } from '@sol/firebase/functions';
 import { DatabaseUtility } from '@sol/firebase/database';
+import { takesNobodyElse } from '@sol/classes/repository';
 import { DocumentReference } from 'firebase-admin/firestore';
 
 export interface AdminClass {
@@ -126,9 +127,7 @@ export const getClassesForAdmin = Functions.endpoint
                     maxStudentSize: data.max_student_size || 0,
                     enrolledCount: studentRefs.length,
                     live: data.live ?? false,
-                    pausedForEnrollment: data.max_student_size
-                        ? studentRefs.length >= data.max_student_size
-                        : (data.paused_for_enrollment ?? false),
+                    pausedForEnrollment: takesNobodyElse(data),
                     forInformationOnly: data.for_information_only ?? false,
                     thumbnailUrl: data.thumbnailUrl,
                     additionalOptions,

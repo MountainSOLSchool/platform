@@ -44,6 +44,18 @@ export const enrollMedic = Functions.endpoint
             return;
         }
 
+        if (
+            data.expectedCost !== undefined &&
+            data.expectedCost !== classData.cost
+        ) {
+            response.send({
+                success: false,
+                priceChanged: true,
+                error: "The price of this class changed. You haven't been charged. Choose the class again to see the new price.",
+            } satisfies MedicEnrollResponse);
+            return;
+        }
+
         try {
             const braintree = new Braintree(secrets, strings);
             const handler = new MedicPaymentHandler(braintree, {

@@ -6,6 +6,7 @@ import { configMatcher } from 'superstatic/lib/utils/patterns';
 interface HostingRule {
     source: string;
     function?: string;
+    destination?: string;
     headers?: Array<{ key: string; value: string }>;
 }
 
@@ -30,6 +31,27 @@ it.each(['/enroll', '/classes'])(
         expect(sentToFunctions).not.toContain(page);
     }
 );
+
+it('sends Apple to its file, before the rule that sends everything to the app', () => {
+    const root = resolve(__dirname, '../../../..');
+    const rules = hosting[0].rewrites;
+    const apple = rules.findIndex(({ source }) =>
+        source.startsWith('/.well-known/apple-developer-merchantid')
+    );
+    expect(apple).toBeGreaterThan(-1);
+    expect(apple).toBeLessThan(
+        rules.findIndex(({ source }) => source === '**')
+    );
+    expect(
+        readFileSync(
+            resolve(
+                root,
+                `apps/enrollment-portal/src${rules[apple].destination}`
+            ),
+            'utf8'
+        )
+    ).toMatch(/^[0-9a-f]+$/);
+});
 
 describe('how long browsers keep a page', () => {
     /** The last rule that matches wins. */
@@ -56,13 +78,13 @@ describe('how long browsers keep a page', () => {
         expect(cachingOf(page)).toBe('no-cache, no-store, must-revalidate');
     });
 
-    // A rule here would replace the function's own header, errors included.
+    // Hosting's rules apply to 200s only, so errors keep the function's header.
     it.each([
         '/our-classes',
         '/our-classes/sitemap.xml',
         '/our-classes/winter2027/id/creek-walk',
-    ])('leaves %s to the function', (page) => {
-        expect(cachingOf(page)).toBeUndefined();
+    ])('keeps %s for ten minutes', (page) => {
+        expect(cachingOf(page)).toBe('public, max-age=300, s-maxage=600');
     });
 
     it('keeps scripts for an hour', () => {

@@ -184,6 +184,35 @@ describe('EnrollmentsComponent', () => {
         });
     });
 
+    describe('paid by check', () => {
+        it.each([
+            [{ dueOn: '2027-01-05' }, 'Due 2027-01-05', 'owed', false],
+            [
+                { dueOn: '2027-01-05', receivedOn: '2027-01-03' },
+                'Received 2027-01-03',
+                'received',
+                true,
+            ],
+        ])('shows %j', async (check, text, state, isCheckReceived) => {
+            setup([makeEnrollment({ check, transactionId: '' })]);
+            expect(rowEls()[0].nativeElement.textContent).toContain(text);
+            dialogClosed = of({
+                classIdsToRevoke: ['class-1'],
+                refundAmount: 0,
+            });
+            await component.confirmRevoke(component.dataSource.data[0]);
+            expect(dialogOpen.mock.calls[0][1].data.check).toBe(state);
+            expect(revokeEnrollment).toHaveBeenCalledWith(
+                expect.objectContaining({ isCheckReceived })
+            );
+        });
+
+        it('has no column when nobody does', () => {
+            setup([makeEnrollment()]);
+            expect(component.displayedColumns()).not.toContain('checkStatus');
+        });
+    });
+
     describe('payments for several children', () => {
         const alert = () =>
             fixture.nativeElement.querySelector('[role=alert]')?.textContent;
@@ -246,6 +275,7 @@ describe('EnrollmentsComponent', () => {
                 'Card closed',
             ],
             [{ reason: 'underWay' }, 'already revoking'],
+            [{ reason: 'checkChanged' }, 'Nothing was revoked'],
         ])('explains %j', async (refused, text) => {
             await revokeWren({ refused });
             expect(alert()).toContain(text);

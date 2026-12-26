@@ -13,6 +13,8 @@ export function explainRefusal(
                 : `It's too soon to refund part of this payment. That works about two days after it was made. ${nothingChanged} Try again once two days have passed, or revoke every class with a full refund, which works right away.`;
         case 'refundDeclined':
             return `Braintree didn't accept the refund${refusal.details ? `: ${refusal.details}` : '.'} ${nothingChanged}`;
+        case 'checkChanged':
+            return `Someone just changed whether this check was received. Nothing was revoked. Reload the page, then try again.`;
         case 'underWay':
             return `Someone is already revoking this enrollment. Reload the page in a minute to see the result.`;
     }

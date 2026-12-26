@@ -85,6 +85,7 @@ export class ClassRosters {
             const isClosed =
                 !data?.live ||
                 !!data.for_information_only ||
+                !!data.paused_for_enrollment ||
                 data.registration_end_date.toMillis() < Date.now();
             const spotsLeft = !data
                 ? 0
@@ -93,9 +94,7 @@ export class ClassRosters {
                         0,
                         data.max_student_size - (data.students?.length ?? 0)
                     )
-                  : data.paused_for_enrollment
-                    ? 0
-                    : takers.length;
+                  : takers.length;
             return isClosed || spotsLeft < takers.length
                 ? [{ id, isClosed, spotsLeft }]
                 : [];

@@ -58,7 +58,15 @@ Chart.register(...registerables);
                 width: fit-content;
                 padding: 1rem;
             }
+            .nav-card ul {
+                margin: 8px 0 0;
+                padding: 0;
+                list-style: none;
+            }
             .nav-card a {
+                display: flex;
+                align-items: center;
+                min-height: 44px;
                 color: var(--sol-primary, #006633);
                 text-decoration: none;
             }

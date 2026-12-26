@@ -71,10 +71,14 @@ export interface MedicEnrollRequest {
     paymentMethodNonce: string;
     deviceData: string;
     paymentMethodType: string;
+    /** What the payer was shown. Pages opened before this existed don't send it. */
+    expectedCost?: number;
 }
 
 export interface MedicEnrollResponse {
     success: boolean;
+    /** Nobody was charged, because the class costs something else now. */
+    priceChanged?: boolean;
     enrollmentId?: string;
     transactionId?: string;
     error?: string;

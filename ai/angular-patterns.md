@@ -221,6 +221,12 @@ params: () => {
 
 ---
 
+#### Showing a problem instead of loading forever
+
+`declareFunction` drops failures, so the resource stays loading. When a page must say that something went wrong, such as a bad private link, load with `requestOrThrow` and show `resource.error()` with a button that calls `reload()`.
+
+**Example**: `libs/angular/units/src/lib/components/student-units-page.component.ts`
+
 ### rxMethod: Reactive Side Effects
 
 **Import**: `import { rxMethod } from '@ngrx/signals/rxjs-interop';`
@@ -422,6 +428,12 @@ Keep validation simple and declarative.
 
 **Example**: `apps/enrollment-portal/src/app/donate-full.component.ts:556-568` (`canDonate`)
 
+### Template-Driven Inputs Feeding `computed()`
+
+`computed()` only tracks signals. If a `computed` reads a plain field that `[(ngModel)]` writes, it evaluates once and never recomputes. A common symptom is a Save button that stays disabled forever. Store form values in signals and bind them with `[ngModel]="x()" (ngModelChange)="x.set($event)"`. For checkbox lists, keep the selection in a `signal<Set<string>>`, bind each box with `[checked]`/`(change)`, and update it immutably. A `type="number"` input emits `null` when it's cleared, so type that signal `number | null`.
+
+**Example**: `libs/angular/classes/class-management/src/lib/components/class-group-list/class-group-form-dialog.component.ts` (spec alongside covers `canSave` turning true)
+
 ### Template Accessibility (lint-enforced)
 
 `nx.configs['flat/angular-template']` enables the `@angular-eslint/template/*` a11y rules (label-has-associated-control, click-events-have-key-events, interactive-supports-focus, elements-content, …), and `nx lint` fails on them. Fix the markup rather than disabling:
@@ -501,6 +513,10 @@ Built next to the older flow, and takes over from it when switched on (epic #399
 ### Account Pages (`/account`)
 
 `AccountShellComponent` holds the tabs and Material sizes; pages share `account.css` (`libs/angular/account/src/lib/`). Enrollments shows what each child is in first, then one payment per checkout. `getMyEnrollments` works all of that out on the server (`describe-enrollments.ts`), cancelled enrollments included, so the page never pieces records together. Class wording such as "Tuesdays" and "Mar 2 to May 11" comes from `describe-class.ts` in `@sol/classes/domain`, shared with the new enrollment.
+
+### Staff Pages on Phones
+
+`HeaderComponent` decides how staff get around (`libs/angular/header`): a bottom bar with the pages they open most and a labeled Menu on phones (`staff-bar.component.ts`), an always-open side menu from 1100px, and neither outside staff pages. Wide tables get cards below 700px, picked with `BreakpointObserver` so only one of the two is on the page: `student-info-table-view.component.ts`, `class-printouts.view.component.ts`. Put safety details first and never past the edge of the screen; `staff.spec.ts` checks that. The logo comes from our own assets, not mountainsol.org.
 
 ## Component Communication
 
@@ -625,6 +641,17 @@ If a component's inline styles exceed 4 KB, the build will fail. Strategies to s
 - Remove rules that duplicate inherited or default styles
 
 **Reference**: The info-panel-editor component is near the budget limit — be careful when adding styles to `libs/angular/classes/class-management/src/lib/components/info-panel-editor/info-panel-editor.component.ts`.
+
+### A Picture That Stays Pinned While Words Scroll
+
+The student's oak pins its picture with `position: sticky` and moves it from the window's scroll position. Three things make that work:
+- The header's side menu wraps every page in elements that scroll, and nothing can pin inside those. `apps/enrollment-portal/src/styles.css` switches them to `overflow: clip` for this page only, with `:has()`.
+- The arithmetic lives in pure functions (`oak-camera.ts`), so it's tested without a browser. The component only measures and applies.
+- Frame-by-frame changes are written straight to the element's style. Signals change only when the view settles.
+
+Everything in the picture is also in the words, so the picture is `aria-hidden` and its tap targets are out of the tab order.
+
+**Reference**: `libs/angular/units/src/lib/components/student-oak.component.ts`
 
 ### Material 3 Theme & Button Color (Known Issue #193)
 

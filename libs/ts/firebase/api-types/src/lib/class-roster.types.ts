@@ -11,6 +11,7 @@ export interface RosterStudent {
     lastName: string;
     age: number | null;
     guardians: Array<RosterStudentContact>;
+    emergencyContacts: Array<RosterStudentContact>;
     authorizedPickUp: Array<RosterStudentContact>;
     codeWord: string;
     additionalOptions: Array<string>;

@@ -81,6 +81,14 @@ import { MatDividerModule } from '@angular/material/divider';
             </a>
             <a
                 mat-list-item
+                routerLink="/admin/checks"
+                routerLinkActive="active-link"
+            >
+                <mat-icon matListItemIcon>mark_email_read</mat-icon>
+                Checks
+            </a>
+            <a
+                mat-list-item
                 routerLink="/admin/discounts"
                 routerLinkActive="active-link"
             >
@@ -131,8 +139,8 @@ import { MatDividerModule } from '@angular/material/divider';
             </a>
             <a
                 mat-list-item
-                href="https://students.mountainsol.org/units"
-                target="_blank"
+                routerLink="/admin/units"
+                routerLinkActive="active-link"
             >
                 <mat-icon matListItemIcon>assignment</mat-icon>
                 Student Units

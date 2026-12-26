@@ -184,15 +184,7 @@ test.describe('Getting to the new enrollment once it is open', () => {
         await page.route(/getNewEnrollmentStatus/, () => undefined);
         await page.goto('/', { waitUntil: 'domcontentloaded' });
         await expect(loading).toBeVisible();
-        await expect(page).toHaveURL(OLDER, { timeout: 10_000 });
-        await expect(page.locator('sol-class-card').first()).toBeVisible();
-    });
-
-    test('a failed check leaves the older one open', async ({ page }) => {
-        await page.route(/getNewEnrollmentStatus/, (route) => route.abort());
-        for (const path of ['/', '/enroll']) {
-            await page.goto(path, { waitUntil: 'domcontentloaded' });
-            await expect(page).toHaveURL(OLDER);
-        }
+        await expect(page).toHaveURL(NEW);
+        await expect(loading).toHaveCount(0);
     });
 });
