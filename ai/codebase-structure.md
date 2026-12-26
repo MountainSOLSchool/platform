@@ -36,6 +36,7 @@ apps/enrollment-portal/
 │   ├── app/
 │   │   ├── donate-full.component.ts    # Donation page (/make-donation)
 │   │   ├── payment.component.ts        # Service payment page (/make-payment)
+│   │   ├── giving.css                  # Shared look of the donation and payment pages
 │   │   ├── dashboard-component/         # User dashboard
 │   │   └── tshirts-component/           # T-shirt orders
 │   ├── assets/
