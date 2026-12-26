@@ -99,8 +99,23 @@
     @if (student(); as student) {
         <h2>{{ student.name }}</h2>
     }
-    @if (!student()) {
-        <p>Pick a student to update their units.</p>
+    @if (!student() && pickedClass()) {
+        @if (!hasChanges()) {
+            <p class="hint">
+                To see all of one student's units, pick them above.
+            </p>
+        }
+        <sol-mark-class
+            [title]="pickedClass()!.title"
+            [students]="students()"
+            [unitIds]="pickedClass()!.unitIds ?? []"
+            [units]="page.curriculum.units"
+        />
+    } @else if (!student()) {
+        <p>
+            Pick a student to update their units, or choose By class to mark
+            everyone at once.
+        </p>
     } @else if (saved.error()) {
         <div role="alert">
             <p>We couldn't load this student's units.</p>
@@ -165,7 +180,7 @@
         />
 
         <div class="save-bar">
-            @if (hasChanges()) {
+            @if (hasStudentChanges()) {
                 <details>
                     <summary>
                         {{ changes().length }}
@@ -191,12 +206,12 @@
                 <button
                     mat-flat-button
                     type="button"
-                    [disabled]="!hasChanges() || isSaving()"
+                    [disabled]="!hasStudentChanges() || isSaving()"
                     (click)="save()"
                 >
                     {{ isSaving() ? 'Saving…' : 'Save for ' + student()?.name }}
                 </button>
-                @if (hasChanges() && !isSaving()) {
+                @if (hasStudentChanges() && !isSaving()) {
                     <button mat-button type="button" (click)="undo()">
                         Undo changes
                     </button>
