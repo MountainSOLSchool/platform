@@ -105,11 +105,12 @@ Admin class management (create, edit, list):
 - `class-management-routes.ts` - Routes for `/admin/classes/management/*`
 
 #### `/libs/angular/units/` (`@sol/angular/units`)
-Student units and paths, being ported from the student portal (epic #341):
-- `utilities/student-unit-tree.ts` - Pure builder for the student → path → category → unit tree (locked/unlocked/complete/partial)
-- `components/unit-tree-chart.component.ts` - d3 tree chart, rendered into its own element
-- `components/unit-details-panel.component.ts` - Selected unit's details (floating on desktop, bottom sheet on phones)
+A student's learning path, drawn as an oak (epic #341): a limb for each path, a branch for each skill group, a leaf for each unit.
 - `components/student-units-page.component.ts` - Page at `/students/:linkId/units`, opened from a family's private link without signing in. Nothing links to it yet: families still use the student portal
+- `components/student-oak.component.ts` - The oak and the words beside it
+- `utilities/student-oak.ts` - Pure builder: what a student has learned, is ready for, and where that sits on the oak
+- `utilities/curriculum.ts` - How unit names and descriptions are shown. The website's theme follows the same rules
+- `drawing/oak-drawing.js` - Generated. The drawing's source is in the website's repository, `tools/paths-tree`; its `portal.mjs` writes this file. A new unit gets a leaf on its own
 
 #### `/libs/angular/request/`
 HTTP request utilities:

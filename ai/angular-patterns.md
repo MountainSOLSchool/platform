@@ -642,11 +642,16 @@ If a component's inline styles exceed 4 KB, the build will fail. Strategies to s
 
 **Reference**: The info-panel-editor component is near the budget limit — be careful when adding styles to `libs/angular/classes/class-management/src/lib/components/info-panel-editor/info-panel-editor.component.ts`.
 
-### d3 Charts
+### A Picture That Stays Pinned While Words Scroll
 
-Render d3 into an element the component owns (a `viewChild`), from `afterRenderEffect`, and select only inside it. Never use document-wide selections like `d3.selectAll('svg')`: the header's Material icons are SVGs too. Elements d3 creates don't get Angular's style-scoping attribute, so such components use `ViewEncapsulation.None` with every selector prefixed by the host tag, and colour nodes with classes rather than inline fills so tokens and a `.selected` state apply. Jest needs d3's ES modules transformed (`transformIgnorePatterns` in `libs/angular/units/jest.config.ts`).
+The student's oak pins its picture with `position: sticky` and moves it from the window's scroll position. Three things make that work:
+- The header's side menu wraps every page in elements that scroll, and nothing can pin inside those. `apps/enrollment-portal/src/styles.css` switches them to `overflow: clip` for this page only, with `:has()`.
+- The arithmetic lives in pure functions (`oak-camera.ts`), so it's tested without a browser. The component only measures and applies.
+- Frame-by-frame changes are written straight to the element's style. Signals change only when the view settles.
 
-**Reference**: `libs/angular/units/src/lib/components/unit-tree-chart.component.ts`
+Everything in the picture is also in the words, so the picture is `aria-hidden` and its tap targets are out of the tab order.
+
+**Reference**: `libs/angular/units/src/lib/components/student-oak.component.ts`
 
 ### Material 3 Theme & Button Color (Known Issue #193)
 
