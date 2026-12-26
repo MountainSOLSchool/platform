@@ -1,6 +1,5 @@
 import { signal } from '@angular/core';
 import { TestBed } from '@angular/core/testing';
-import { CurriculumLoader } from '@sol/angular/units';
 import type { SemesterClass } from '@sol/classes/domain';
 import { of, throwError } from 'rxjs';
 import { FamilyStore } from '../details/family.store';
@@ -30,6 +29,7 @@ describe('UnitReadiness', () => {
         children: Array<object>,
         answer = of<unknown>(curriculum)
     ) {
+        const { CurriculumLoader } = await import('@sol/angular/units');
         TestBed.configureTestingModule({
             providers: [
                 UnitReadiness,
