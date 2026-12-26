@@ -96,6 +96,7 @@ export const enrollMedic = Functions.endpoint
 
         const { classData } = spot;
         let isPaid = false;
+        let transactionId: string | undefined;
 
         try {
             const braintree = new Braintree(secrets, strings);
@@ -125,6 +126,7 @@ export const enrollMedic = Functions.endpoint
             }
 
             isPaid = true;
+            transactionId = paymentResult.transactionId;
 
             const enrollmentDoc = {
                 classId: data.classId,
@@ -150,7 +152,13 @@ export const enrollMedic = Functions.endpoint
             response.send(result);
         } catch (error) {
             console.error('Error processing medic enrollment:', error);
-            if (!isPaid) await releaseSpot(classRef);
+            if (isPaid) {
+                console.error(
+                    `Medic payment ${transactionId} for ${classRef.path} went through, but its enrollment may not be saved.`
+                );
+            } else {
+                await releaseSpot(classRef);
+            }
 
             if (
                 error instanceof Error &&
