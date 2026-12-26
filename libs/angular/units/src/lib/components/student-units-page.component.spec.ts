@@ -136,6 +136,24 @@ describe('StudentUnitsPageComponent', () => {
         expect(units?.textContent).toContain('Learned');
     });
 
+    it('shows everything in words for a path it cannot draw yet', async () => {
+        answer({
+            ...noOpenClasses,
+            getStudentCompletedUnits: {
+                student: { name: 'Robin', completed_units: ['fire'] },
+            },
+            fullUnitsAndPaths: {
+                ...unitsAndPaths,
+                paths: [{ ...unitsAndPaths.paths[0], name: 'Brand New' }],
+            },
+        });
+        const { el } = await open();
+        expect(el.querySelector('.units')?.textContent).toContain(
+            'Fire Building'
+        );
+        expect(el.querySelector('.view')?.classList).toContain('missing');
+    });
+
     it('still opens when the open classes cannot load', async () => {
         answer({
             getStudentCompletedUnits: { student: { name: 'Robin' } },

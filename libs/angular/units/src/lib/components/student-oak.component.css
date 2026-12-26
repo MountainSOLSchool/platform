@@ -32,6 +32,9 @@
     overflow: hidden;
     background: #dcefe9;
 }
+.view.missing {
+    display: none;
+}
 .camera {
     position: absolute;
     left: 0;

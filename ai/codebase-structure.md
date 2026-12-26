@@ -106,7 +106,7 @@ Admin class management (create, edit, list):
 
 #### `/libs/angular/units/` (`@sol/angular/units`)
 A student's learning path, drawn as an oak (epic #341): a limb for each path, a branch for each skill group, a leaf for each unit.
-- `components/student-units-page.component.ts` - Page at `/students/:linkId/units`, opened from a family's private link without signing in. Nothing links to it yet: families still use the student portal
+- `components/student-units-page.component.ts` - Page at `/students/:linkId/units`, opened from a family's private link without signing in. Linked from Account → Students
 - `components/student-oak.component.ts` - The oak and the words beside it
 - `utilities/student-oak.ts` - Pure builder: what a student has learned, is ready for, and where that sits on the oak
 - `utilities/curriculum.ts` - How unit names and descriptions are shown. The website's theme follows the same rules
@@ -114,7 +114,7 @@ A student's learning path, drawn as an oak (epic #341): a limb for each path, a 
 
 #### `/libs/angular/admin/units/` (`@sol/angular/admin/units`)
 
-- Page at `/admin/units` where staff record the units a student has completed. Nothing links to it yet: staff still use the student portal
+- Page at `/admin/units` where staff record the units a student has completed
 - `progress.ts` - What changed is worked out by comparing what's saved with what's on screen, so nothing tracks each click. Saving replaces the student's whole list, so it always sends everything that was loaded
 - A give-back elective is stored with its path's name (`paths/Scout`), not its ID. The student portal reads it that way too
 

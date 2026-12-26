@@ -46,6 +46,7 @@ const TAGS_HEIGHT = 44;
             class="view"
             aria-hidden="true"
             [class.crowded]="oak().isYoung"
+            [class.missing]="!picture().isWorthShowing"
         >
             <div #camera class="camera">
                 <svg
