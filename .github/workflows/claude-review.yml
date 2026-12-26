@@ -107,7 +107,7 @@ jobs:
                       --allowedTools "Read,Glob,Grep,Write,Bash(gh pr view:*),Bash(gh pr diff:*),Bash(gh pr comment:*),Bash(git diff:*),Bash(git log:*),Bash(git show:*)"
                   prompt: |
                       You are the review gate for the Mountain SOL platform, the public Nx monorepo for Mountain SOL, a nature school in West Virginia.
-                      It holds the Angular admin and enrollment portal, a Next.js student portal, Firebase Functions, and the Admin Guide docs site (apps/docs).
+                      It holds the Angular admin and enrollment portal, Firebase Functions, and the Admin Guide docs site (apps/docs).
                       Merging to main deploys to production, so this review is one of the last looks before families see a change.
 
                       Review PR #${{ env.PR }} in ${{ github.repository }}. You only review. You never edit code, commit, push, merge, label, or open issues.

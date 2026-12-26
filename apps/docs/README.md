@@ -1,7 +1,7 @@
 # Mountain SOL Admin Guide (`apps/docs`)
 
 Internal documentation site for Mountain SOL admins. Built with **Next.js +
-[Nextra](https://nextra.site)** — the same React/Next stack as `student-portal`,
+[Nextra](https://nextra.site)**,
 wired into Nx via the `@nx/next/plugin` inferred targets. Dependencies live in the **root `package.json`**
 (no per-app `node_modules`).
 

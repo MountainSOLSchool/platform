@@ -33,7 +33,6 @@ The Angular dev server proxies `/api/*` requests to local Firebase Functions, wh
 
 **Forwarded Ports**:
 - 4200: Angular enrollment-portal
-- 4201: Next.js student-portal
 - 5001: Firebase Functions
 
 ### Codespaces Secrets (Required)
@@ -199,7 +198,6 @@ import { UserService } from '@sol/auth/user';
 ```
 apps/
   enrollment-portal/          # Angular app (localhost:4200)
-  student-portal/             # Next.js app (localhost:4201)
   functions/                  # Firebase Functions entry
 
 libs/
@@ -226,9 +224,6 @@ libs/
     auth/                     # Authentication
     request/                  # HTTP utilities, declareFunction
     usage-counts/             # Anonymous usage counts (GoatCounter)
-  react/                      # React-specific libraries
-    auth/                     # React auth hooks
-    request/                  # React request utilities
   firebase/
     enrollment-functions/     # Cloud Functions (one library per function!)
       checks/                 # Router for the staff Checks page
@@ -256,7 +251,6 @@ libs/
 ```bash
 # Development - Frontend Apps
 npx nx run enrollment-portal:serve:development  # Angular → localhost:4200
-npx nx run student-portal:serve:development     # Next.js → localhost:4201
 
 # Development - Firebase
 npx nx run functions:serve:development          # Functions only

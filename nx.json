@@ -16,12 +16,6 @@
             "style": "css",
             "type": "component"
         },
-        "@nx/react": {
-            "application": {
-                "babel": true
-            },
-            "library": {}
-        },
         "@nx/next": {
             "application": {
                 "style": "css",
@@ -163,7 +157,6 @@
             "include": [
                 "apps/enrollment-portal/**/*",
                 "apps/functions/**/*",
-                "apps/student-portal/**/*",
                 "libs/angular/account/**/*",
                 "libs/angular/admin/class-printouts/**/*",
                 "libs/angular/admin/contacts/**/*",
@@ -210,7 +203,6 @@
                 "libs/firebase/student/permissions/**/*",
                 "libs/firebase/student/reports/**/*",
                 "libs/firebase/student/repository/**/*",
-                "libs/react/request/**/*",
                 "libs/ts/classes/class-pages/**/*",
                 "libs/ts/classes/classes-domain/**/*",
                 "libs/ts/firebase/adapter/**/*",

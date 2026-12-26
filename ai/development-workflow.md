@@ -113,10 +113,6 @@ These files are gitignored and contain sensitive configuration.
 # Serve Angular enrollment portal with hot reload
 npx nx run enrollment-portal:serve:development
 # Opens at http://localhost:4200
-
-# Serve Next.js student portal with hot reload
-npx nx run student-portal:serve:development
-# Opens at http://localhost:4201
 ```
 
 ### Firebase Emulators
@@ -198,7 +194,7 @@ Husky 9 and lint-staged 17 run on commit. `npm install` runs the `prepare` scrip
 
 `npm run typecheck` checks the whole repo in one pass, in seconds: code, tests, tools and Angular templates (`tsconfig.typecheck.json`). It runs on commit and in the **Build** PR check.
 
-- **Not covered**: the student portal, `libs/react` and the docs site. Next.js type-checks its apps when it builds them.
+- **Not covered**: the docs site. Next.js type-checks it when it builds.
 - **Template errors show up last**: Angular skips templates while other type errors remain.
 
 ### Story Tests
@@ -415,7 +411,7 @@ Each deploy publishes **everything changed since that environment's last finishe
 - A version older than the live one is refused, unless `allow_older` is set.
 - Firestore indexes deploy to both projects on every merge, without approval.
 
-**Not covered:** Firestore and Storage rules need a manual deploy. **Don't deploy `firestore.rules` to production yet**: the live rules allow the student portal's direct reads of `paths` and `units`, and the file in the repo doesn't. The student portal deploys itself to production on every merge through Firebase App Hosting, with no approval.
+**Not covered:** Firestore and Storage rules need a manual deploy.
 
 ## Security Advisories
 
@@ -680,7 +676,6 @@ Before submitting code for review:
 ```bash
 # Development
 npx nx run enrollment-portal:serve:development  # Serve Angular app → localhost:4200
-npx nx run student-portal:serve:development     # Serve Next.js app → localhost:4201
 npx nx run functions:serve:development          # Serve Firebase functions
 firebase emulators:start                        # Start Firebase emulators
 
