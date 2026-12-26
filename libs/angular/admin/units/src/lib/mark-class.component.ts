@@ -32,8 +32,7 @@ import {
 } from './mark-class';
 
 type SaveState =
-    | { status: 'idle' | 'saving' | 'failed' | 'undone' }
-    | { status: 'saved'; applied: Array<CompletedUnitsChange> };
+    'idle' | 'saving' | 'saved' | 'saveFailed' | 'undone' | 'undoFailed';
 
 /** Marks what a class taught for everyone in it. Only ever adds units. */
 @Component({
@@ -134,10 +133,8 @@ type SaveState =
             </mat-form-field>
 
             <div class="save-bar">
-                @if (state().status === 'failed') {
-                    <p class="problem" role="alert">
-                        That didn't save, and nobody's units changed. Try again.
-                    </p>
+                @if (problem(); as problem) {
+                    <p class="problem" role="alert">{{ problem }}</p>
                 }
                 <div class="actions">
                     <button
@@ -154,7 +151,7 @@ type SaveState =
                         </button>
                     }
                     <span role="status">{{ message() }}</span>
-                    @if (canUndo()) {
+                    @if (canUndo() && !isSaving()) {
                         <button mat-button type="button" (click)="undo()">
                             Undo
                         </button>
@@ -274,18 +271,35 @@ export class MarkClassComponent {
         source: this.studentIds,
         computation: () => new Map(),
     });
-    private readonly changes = computed(() => toChanges(this.marks()));
+    /** Without any that turned out to be saved after all. */
+    private readonly changes = computed(() => {
+        const learned = this.learned.hasValue()
+            ? this.learned.value()
+            : undefined;
+        return toChanges(this.marks())
+            .map((change) => ({
+                ...change,
+                add: change.add.filter(
+                    (id) => !learned?.get(change.studentId)?.has(id)
+                ),
+            }))
+            .filter(({ add }) => add.length);
+    });
     readonly hasChanges = computed(() => this.changes().length > 0);
 
     protected readonly state = linkedSignal<ReadonlyArray<string>, SaveState>({
         source: this.studentIds,
-        computation: () => ({ status: 'idle' }),
+        computation: () => 'idle',
     });
-    readonly isSaving = computed(() => this.state().status === 'saving');
-    protected readonly canUndo = computed(() => {
-        const state = this.state();
-        return state.status === 'saved' && toUndo(state.applied).length > 0;
-    });
+    readonly isSaving = computed(() => this.state() === 'saving');
+
+    /** What the last save changed. Kept until it's undone, so Undo can be tried again. */
+    private readonly lastSaved = linkedSignal<
+        ReadonlyArray<string>,
+        Array<CompletedUnitsChange>
+    >({ source: this.studentIds, computation: () => [] });
+    private readonly toUndo = computed(() => toUndo(this.lastSaved()));
+    protected readonly canUndo = computed(() => this.toUndo().length > 0);
 
     protected readonly saveLabel = computed(() =>
         this.isSaving()
@@ -295,10 +309,18 @@ export class MarkClassComponent {
               : 'Save'
     );
     protected readonly message = computed(() => {
-        const state = this.state();
-        if (state.status === 'undone') return 'Undone';
-        return state.status === 'saved'
-            ? `Saved for ${count(toUndo(state.applied).length, 'student')}`
+        if (this.state() === 'undone') return 'Undone';
+        return this.state() === 'saved'
+            ? `Saved for ${count(this.toUndo().length, 'student')}`
+            : '';
+    });
+    // A lost connection can fail after the server has saved, so neither says
+    // that nothing changed. The lists are loaded again to show what did.
+    protected readonly problem = computed(() => {
+        if (this.state() === 'saveFailed')
+            return "We couldn't confirm that saved. Check who has it above, then try again.";
+        return this.state() === 'undoFailed'
+            ? "We couldn't confirm that was undone. Check who has it above, then tap Undo again."
             : '';
     });
 
@@ -330,7 +352,8 @@ export class MarkClassComponent {
         this.marks.update((marks) =>
             setMarked(marks, unitId, studentIds, isMarked)
         );
-        this.state.set({ status: 'idle' });
+        this.state.set('idle');
+        this.lastSaved.set([]);
     }
 
     protected addUnit(unitId: string): void {
@@ -339,29 +362,34 @@ export class MarkClassComponent {
 
     protected clear(): void {
         this.marks.set(new Map());
-        this.state.set({ status: 'idle' });
+        this.state.set('idle');
     }
 
     protected async save(): Promise<void> {
         const applied = await this.change(this.changes());
-        if (!applied) return;
+        if (!applied) {
+            this.state.set('saveFailed');
+            return;
+        }
         this.marks.set(new Map());
-        this.state.set({ status: 'saved', applied });
+        this.lastSaved.set(applied);
+        this.state.set('saved');
     }
 
     protected async undo(): Promise<void> {
-        const state = this.state();
-        if (state.status !== 'saved') return;
-        if (await this.change(toUndo(state.applied))) {
-            this.state.set({ status: 'undone' });
+        if (!(await this.change(this.toUndo()))) {
+            this.state.set('undoFailed');
+            return;
         }
+        this.lastSaved.set([]);
+        this.state.set('undone');
     }
 
     private async change(
         changes: Array<CompletedUnitsChange>
     ): Promise<Array<CompletedUnitsChange> | undefined> {
         const request: ChangeCompletedUnitsRequest = { changes };
-        this.state.set({ status: 'saving' });
+        this.state.set('saving');
         try {
             const { applied } = await firstValueFrom(
                 requestOrThrow<ChangeCompletedUnitsResponse>(
@@ -382,7 +410,7 @@ export class MarkClassComponent {
             });
             return applied;
         } catch {
-            this.state.set({ status: 'failed' });
+            this.learned.reload();
             return undefined;
         }
     }
