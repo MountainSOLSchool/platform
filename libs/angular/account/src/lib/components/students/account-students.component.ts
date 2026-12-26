@@ -46,6 +46,10 @@ interface StudentSummary {
                             [linkId]="student.unitLinkId"
                             [fallback]="unitCount(student)"
                         />
+                    } @error {
+                        <p>
+                            <b>{{ unitCount(student) }}</b>
+                        </p>
                     } @placeholder {
                         <p>
                             <b>{{ unitCount(student) }}</b>

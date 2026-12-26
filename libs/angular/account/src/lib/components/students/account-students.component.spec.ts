@@ -44,41 +44,49 @@ describe('AccountStudentsComponent', () => {
         expect(link?.getAttribute('aria-label')).toBe('Robin’s learning path');
     });
 
-    it('still says how many units there are when the oak cannot load', async () => {
-        TestBed.configureTestingModule({
-            deferBlockBehavior: DeferBlockBehavior.Manual,
-            providers: [
-                provideRouter([]),
-                {
-                    provide: FirebaseFunctionsService,
-                    useValue: {
-                        call: (name: string) =>
-                            of(
-                                name === 'myEnrolledStudents'
-                                    ? {
-                                          students: [
-                                              {
-                                                  id: 'real-id',
-                                                  name: 'Robin',
-                                                  unitLinkId: 'link',
-                                                  completedUnitsCount: 1,
-                                              },
-                                          ],
-                                      }
-                                    : RequestState.Error
-                            ),
+    it.each([
+        ['its units', DeferBlockState.Complete],
+        ['its code', DeferBlockState.Error],
+    ])(
+        'still says how many units there are when the oak cannot load %s',
+        async (_, state) => {
+            TestBed.configureTestingModule({
+                deferBlockBehavior: DeferBlockBehavior.Manual,
+                providers: [
+                    provideRouter([]),
+                    {
+                        provide: FirebaseFunctionsService,
+                        useValue: {
+                            call: (name: string) =>
+                                of(
+                                    name === 'myEnrolledStudents'
+                                        ? {
+                                              students: [
+                                                  {
+                                                      id: 'real-id',
+                                                      name: 'Robin',
+                                                      unitLinkId: 'link',
+                                                      completedUnitsCount: 1,
+                                                  },
+                                              ],
+                                          }
+                                        : RequestState.Error
+                                ),
+                        },
                     },
-                },
-            ],
-        });
-        const fixture = TestBed.createComponent(AccountStudentsComponent);
-        fixture.detectChanges();
-        await fixture.whenStable();
-        const [oak] = await fixture.getDeferBlocks();
-        await oak.render(DeferBlockState.Complete);
-        await fixture.whenStable();
-        fixture.detectChanges();
-        expect(fixture.nativeElement.textContent).toContain('1 unit learned');
-        expect(fixture.nativeElement.querySelector('img')).toBeNull();
-    });
+                ],
+            });
+            const fixture = TestBed.createComponent(AccountStudentsComponent);
+            fixture.detectChanges();
+            await fixture.whenStable();
+            const [oak] = await fixture.getDeferBlocks();
+            await oak.render(state);
+            await fixture.whenStable();
+            fixture.detectChanges();
+            expect(fixture.nativeElement.textContent).toContain(
+                '1 unit learned'
+            );
+            expect(fixture.nativeElement.querySelector('img')).toBeNull();
+        }
+    );
 });
