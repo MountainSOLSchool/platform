@@ -58,8 +58,10 @@ export function decideScope(options: {
     sha: string;
     allowOlder: boolean;
     isAncestor: (ancestor: string, descendant: string) => boolean;
+    /** Whether the environment's `.env` file differs between two commits. */
+    settingsChanged: (from: string, to: string) => boolean;
 }): Scope {
-    const { record, sha, allowOlder, isAncestor } = options;
+    const { record, sha, allowOlder, isAncestor, settingsChanged } = options;
     if (!record) {
         return { kind: 'everything', reason: 'no deploy is on record' };
     }
@@ -85,8 +87,17 @@ export function decideScope(options: {
             reason: `the last deploy (${record.sha}) came from another branch`,
         };
     }
+    // A function reads its settings when it's published, and Nx doesn't connect
+    // the file to any of them.
+    if (settingsChanged(record.sha, sha)) {
+        return { kind: 'everything', reason: 'the settings file changed' };
+    }
     return { kind: 'since', base: record.sha };
 }
+
+/** `live-prod` publishes with `.env.prod`. */
+export const settingsFile = (environment: string): string =>
+    `.env.${environment.replace(/^live-/, '')}`;
 
 export function parseExportedFunctions(indexSource: string): string[] {
     return indexSource
@@ -280,6 +291,15 @@ function plan(environment: string, sha: string, allowOlder: boolean): void {
         sha,
         allowOlder,
         isAncestor,
+        settingsChanged: (from, to) =>
+            run('git', [
+                'diff',
+                '--name-only',
+                from,
+                to,
+                '--',
+                settingsFile(environment),
+            ]) !== '',
     });
     if (scope.kind === 'refuse') {
         throw new Error(
