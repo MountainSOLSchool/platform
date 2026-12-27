@@ -2,6 +2,7 @@ import {
     ChangeDetectionStrategy,
     Component,
     computed,
+    effect,
     inject,
     signal,
 } from '@angular/core';
@@ -9,18 +10,16 @@ import { toSignal } from '@angular/core/rxjs-interop';
 import { ReactiveFormsModule, FormControl, Validators } from '@angular/forms';
 import { filter, firstValueFrom, map } from 'rxjs';
 import { MatButtonModule } from '@angular/material/button';
-import { MatCardModule } from '@angular/material/card';
-import { MatFormFieldModule } from '@angular/material/form-field';
-import { MatInputModule } from '@angular/material/input';
-import { MatStepperModule } from '@angular/material/stepper';
 import { MatProgressSpinnerModule } from '@angular/material/progress-spinner';
-import { MatIconModule } from '@angular/material/icon';
 import {
     PaymentCollectorComponent,
     WalletButtonComponent,
     type WalletPayment,
 } from '@sol/payments/braintree-client';
-import { RequestedUtility } from '@sol/angular/request';
+import { RequestedUtility, requestOrThrow } from '@sol/angular/request';
+import { FirebaseFunctionsService } from '@sol/firebase/functions-api';
+import { NightHillsComponent } from '@sol/header';
+import type { GetMedicClassesResponse } from '@sol/ts/firebase/api-types';
 import { MountainSolApiService } from '@sol/angular/firebase/api';
 import { CurrencyPipe } from '@angular/common';
 
@@ -49,346 +48,34 @@ type SignUpState =
     standalone: true,
     changeDetection: ChangeDetectionStrategy.OnPush,
     imports: [
-        ReactiveFormsModule,
-        MatButtonModule,
-        MatCardModule,
-        MatFormFieldModule,
-        MatInputModule,
-        MatStepperModule,
-        MatProgressSpinnerModule,
-        MatIconModule,
-        PaymentCollectorComponent,
         CurrencyPipe,
+        MatButtonModule,
+        MatProgressSpinnerModule,
+        NightHillsComponent,
+        PaymentCollectorComponent,
+        ReactiveFormsModule,
         WalletButtonComponent,
     ],
-    styles: [
-        `
-            :host {
-                display: block;
-                max-width: 1100px;
-                margin: 0 auto;
-            }
-            .class-list {
-                display: flex;
-                flex-direction: column;
-                gap: 1rem;
-            }
-            .class-card {
-                cursor: pointer;
-                transition: box-shadow 0.2s;
-            }
-            .class-card:hover {
-                box-shadow: 0 4px 12px rgba(0, 0, 0, 0.15);
-            }
-            .class-card.selected {
-                border: 2px solid var(--sol-primary, #006633);
-            }
-            .class-card.full {
-                opacity: 0.6;
-                cursor: not-allowed;
-            }
-            .class-info {
-                display: flex;
-                justify-content: space-between;
-                align-items: center;
-            }
-            .class-cost {
-                font-size: 1.25rem;
-                font-weight: 600;
-                color: var(--sol-primary, #006633);
-            }
-            .spots-left {
-                font-size: 0.875rem;
-                color: var(--sol-on-surface-variant, #666);
-            }
-            .form-fields {
-                display: flex;
-                flex-direction: column;
-                gap: 1rem;
-                margin-bottom: 1.5rem;
-            }
-            .form-fields mat-form-field {
-                width: 100%;
-            }
-            .actions {
-                display: flex;
-                gap: 1rem;
-                margin-top: 1rem;
-            }
-            .confirmation {
-                text-align: center;
-                padding: 2rem;
-            }
-            .confirmation mat-icon {
-                font-size: 64px;
-                width: 64px;
-                height: 64px;
-                color: var(--sol-primary, #006633);
-            }
-            .spinner-container {
-                display: flex;
-                justify-content: center;
-                padding: 3rem;
-            }
-            .class-details,
-            .summary-details {
-                display: flex;
-                flex-direction: column;
-                gap: 0.25rem;
-                margin: 0.5rem 0;
-                font-size: 0.875rem;
-                color: var(--sol-on-surface-variant, #666);
-            }
-            .class-details mat-icon,
-            .summary-details mat-icon {
-                font-size: 16px;
-                vertical-align: middle;
-                margin-right: 4px;
-            }
-            .selected-class-summary {
-                background: var(--sol-surface-variant, #f5f5f5);
-                padding: 1rem;
-                border-radius: 8px;
-                margin-bottom: 1.5rem;
-            }
-            .empty-state {
-                text-align: center;
-                padding: 3rem 1rem;
-            }
-            .empty-state mat-icon {
-                font-size: 64px;
-                width: 64px;
-                height: 64px;
-                color: var(--sol-on-surface-variant, #666);
-                margin-bottom: 1rem;
-            }
-            .empty-state p {
-                color: var(--sol-on-surface-variant, #666);
-            }
-            h2 {
-                margin-top: 0;
-            }
-        `,
-    ],
-    template: `
-        <h2>Mountain SOL Medic Class Registration</h2>
-
-        @switch (state().status) {
-            @case ('loading') {
-                <div class="spinner-container">
-                    <mat-spinner diameter="48"></mat-spinner>
-                </div>
-            }
-
-            @case ('selecting') {
-                <p>Select a class to register for:</p>
-                <div class="class-list">
-                    @for (cls of selectingClasses(); track cls.id) {
-                        <mat-card
-                            [class.class-card]="true"
-                            [class.full]="cls.enrolledCount >= cls.maxStudents"
-                            (click)="
-                                cls.enrolledCount < cls.maxStudents &&
-                                    selectClass(cls)
-                            "
-                            appearance="outlined"
-                        >
-                            <mat-card-header>
-                                <mat-card-title>{{ cls.name }}</mat-card-title>
-                            </mat-card-header>
-                            <mat-card-content>
-                                <p>{{ cls.description }}</p>
-                                @if (cls.date || cls.time || cls.location) {
-                                    <div class="class-details">
-                                        @if (cls.date) {
-                                            <span
-                                                ><mat-icon inline
-                                                    >calendar_today</mat-icon
-                                                >
-                                                {{ cls.date }}
-                                                @if (cls.time) {
-                                                    , {{ cls.time }}
-                                                }
-                                            </span>
-                                        }
-                                        @if (cls.location) {
-                                            <span
-                                                ><mat-icon inline
-                                                    >location_on</mat-icon
-                                                >
-                                                {{ cls.location }}</span
-                                            >
-                                        }
-                                    </div>
-                                }
-                                <div class="class-info">
-                                    <span class="class-cost">{{
-                                        cls.cost | currency
-                                    }}</span>
-                                    <span class="spots-left">
-                                        @if (
-                                            cls.enrolledCount >= cls.maxStudents
-                                        ) {
-                                            Class Full
-                                        } @else {
-                                            {{
-                                                cls.maxStudents -
-                                                    cls.enrolledCount
-                                            }}
-                                            spots remaining
-                                        }
-                                    </span>
-                                </div>
-                            </mat-card-content>
-                        </mat-card>
-                    } @empty {
-                        <div class="empty-state">
-                            <mat-icon>event_busy</mat-icon>
-                            <h3>No Classes Available</h3>
-                            <p>
-                                There are no classes open for registration at
-                                this time. Please check back soon!
-                            </p>
-                        </div>
-                    }
-                </div>
-            }
-
-            @case ('form') {
-                @if (formClass(); as cls) {
-                    <div class="selected-class-summary">
-                        <strong>{{ cls.name }}</strong> -
-                        {{ cls.cost | currency }}
-                        @if (cls.date || cls.time || cls.location) {
-                            <div class="summary-details">
-                                @if (cls.date) {
-                                    <span
-                                        ><mat-icon inline
-                                            >calendar_today</mat-icon
-                                        >
-                                        {{ cls.date }}
-                                        @if (cls.time) {
-                                            , {{ cls.time }}
-                                        }
-                                    </span>
-                                }
-                                @if (cls.location) {
-                                    <span
-                                        ><mat-icon inline>location_on</mat-icon>
-                                        {{ cls.location }}</span
-                                    >
-                                }
-                            </div>
-                        }
-                    </div>
-                }
-                <div class="form-fields">
-                    <mat-form-field>
-                        <mat-label>Full Name</mat-label>
-                        <input matInput [formControl]="nameControl" />
-                        @if (nameControl.hasError('required')) {
-                            <mat-error>Name is required</mat-error>
-                        }
-                    </mat-form-field>
-                    <mat-form-field>
-                        <mat-label>Email</mat-label>
-                        <input
-                            matInput
-                            type="email"
-                            [formControl]="emailControl"
-                        />
-                        @if (emailControl.hasError('required')) {
-                            <mat-error>Email is required</mat-error>
-                        }
-                        @if (emailControl.hasError('email')) {
-                            <mat-error>Please enter a valid email</mat-error>
-                        }
-                    </mat-form-field>
-                </div>
-
-                <h3>Payment</h3>
-                <sol-wallet-button
-                    [total]="formClass()?.cost"
-                    [charge]="register"
-                    [missing]="
-                        hasDetails()
-                            ? undefined
-                            : 'Fill in your name and email first.'
-                    "
-                />
-                <sol-payment-collector
-                    [anonymous]="true"
-                    [paymentMethods]="['card', 'venmo']"
-                    (paymentMethod)="setPaymentMethod($event)"
-                ></sol-payment-collector>
-
-                <div class="actions">
-                    <button mat-stroked-button (click)="backToSelection()">
-                        Back
-                    </button>
-                    <button
-                        mat-flat-button
-                        color="primary"
-                        [disabled]="!canSubmit()"
-                        (click)="submit()"
-                    >
-                        Register & Pay
-                    </button>
-                </div>
-            }
-
-            @case ('submitting') {
-                <div class="spinner-container">
-                    <mat-spinner diameter="48"></mat-spinner>
-                </div>
-                <p style="text-align: center;">
-                    Processing your registration...
-                </p>
-            }
-
-            @case ('confirmed') {
-                <div class="confirmation">
-                    <mat-icon>check_circle</mat-icon>
-                    <h2>Registration Confirmed!</h2>
-                    <p>
-                        You have been registered for
-                        <strong>{{ confirmedClassName() }}</strong
-                        >.
-                    </p>
-                    <p>Transaction ID: {{ confirmedTransactionId() }}</p>
-                    <p>
-                        A confirmation email has been sent to your email
-                        address.
-                    </p>
-                    <button mat-flat-button color="primary" (click)="reset()">
-                        Register for Another Class
-                    </button>
-                </div>
-            }
-
-            @case ('error') {
-                <mat-card appearance="outlined">
-                    <mat-card-content>
-                        <p style="color: var(--sol-error, red);">
-                            {{ errorMessage() }}
-                        </p>
-                        <button
-                            mat-flat-button
-                            color="primary"
-                            (click)="retryFromError()"
-                        >
-                            Try Again
-                        </button>
-                    </mat-card-content>
-                </mat-card>
-            }
-        }
-    `,
+    templateUrl: './medic-sign-up.component.html',
+    styleUrl: './medic-sign-up.component.css',
 })
 export class MedicSignUpComponent {
     readonly #api = inject(MountainSolApiService);
+    readonly #functions = inject(FirebaseFunctionsService);
 
     readonly state = signal<SignUpState>({ status: 'loading' });
+
+    readonly title = computed(() => {
+        switch (this.state().status) {
+            case 'form':
+            case 'submitting':
+                return 'Sign up';
+            case 'confirmed':
+                return "You're in!";
+            default:
+                return 'Medic classes';
+        }
+    });
 
     readonly selectingClasses = computed(() => {
         const s = this.state();
@@ -456,11 +143,19 @@ export class MedicSignUpComponent {
 
     constructor() {
         this.loadClasses();
+        // Each step replaces the last, so start it from the top.
+        effect(() => {
+            this.title();
+            window.scrollTo({ top: 0 });
+        });
     }
 
     loadClasses(): void {
         this.state.set({ status: 'loading' });
-        this.#api.getMedicClasses(undefined as never).subscribe({
+        requestOrThrow<GetMedicClassesResponse>(
+            this.#functions,
+            'getMedicClasses'
+        ).subscribe({
             next: (res) => {
                 this.state.set({ status: 'selecting', classes: res.classes });
             },
@@ -546,10 +241,12 @@ export class MedicSignUpComponent {
                     status: 'error',
                     message:
                         res.error ?? 'Registration failed. Please try again.',
-                    // Choosing it again is what shows the new price.
-                    ...(!res.priceChanged && {
-                        selectedClass: s.selectedClass,
-                    }),
+                    // Without a class, trying again reloads the list, which
+                    // shows the new price or that it's full.
+                    ...(!res.priceChanged &&
+                        !res.classFull && {
+                            selectedClass: s.selectedClass,
+                        }),
                 });
             }
         } catch {
