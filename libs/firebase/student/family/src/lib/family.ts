@@ -44,6 +44,10 @@ export function describeFamily(
             isReviewDue: false,
             enrolledClassIds: [],
             signedSemesterIds: [],
+            completedUnitIds: (student.completed_units ?? []).map(
+                (completed) =>
+                    'unit' in completed ? completed.unit.id : completed.id
+            ),
             different: differences(family, student),
             details: readChild(student, family.guardians),
         })),

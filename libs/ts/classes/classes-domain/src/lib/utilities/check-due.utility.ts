@@ -1,9 +1,7 @@
+import { schoolDay } from './school-day.utility';
+
 const DAYS_TO_PAY = 14;
 const DAY_MS = 86_400_000;
-
-/** `yyyy-mm-dd` where the school is. */
-export const schoolDay = (ms: number): string =>
-    new Date(ms).toLocaleDateString('en-CA', { timeZone: 'America/New_York' });
 
 /** In two weeks, or on the first day of class if that comes sooner. */
 export function checkDueOn(

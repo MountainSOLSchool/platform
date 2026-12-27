@@ -20,6 +20,7 @@ import {
 import { FamilyStore } from '../details/family.store';
 import { EnrollStore } from '../enroll.store';
 import { ClassExtrasComponent } from './class-extras.component';
+import { UnitReadiness } from './unit-readiness';
 
 @Component({
     changeDetection: ChangeDetectionStrategy.OnPush,
@@ -27,11 +28,15 @@ import { ClassExtrasComponent } from './class-extras.component';
     imports: [ClassExtrasComponent, MarkdownComponent, MatButton, MatIcon],
     templateUrl: './class-card.component.html',
     styleUrl: './class-card.component.css',
-    host: { '[class.picked]': 'isPicked()' },
+    host: {
+        '[class.picked]': 'isPicked()',
+        '[attr.data-class-id]': 'class().id',
+    },
 })
 export class ClassCardComponent {
     protected readonly store = inject(EnrollStore);
     private readonly family = inject(FamilyStore);
+    private readonly readiness = inject(UnitReadiness);
 
     readonly class = input.required<SemesterClass>();
 
@@ -53,6 +58,9 @@ export class ClassCardComponent {
             ? `${new Intl.ListFormat('en-US').format(names)} ${names.length === 1 ? 'is' : 'are'} in this`
             : undefined;
     });
+    protected readonly readyFor = computed(() =>
+        this.readiness.readyFor(this.class())
+    );
     protected readonly when = computed(() =>
         [describeDays(this.class().weekday), this.class().dailyTimes]
             .filter(Boolean)
