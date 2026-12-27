@@ -1,9 +1,12 @@
 import {
+    afterNextRender,
     ChangeDetectionStrategy,
     Component,
     computed,
     effect,
+    ElementRef,
     inject,
+    Injector,
     linkedSignal,
     signal,
     untracked,
@@ -12,6 +15,7 @@ import { MatButton } from '@angular/material/button';
 import { MatFormField, MatLabel } from '@angular/material/form-field';
 import { MatInput } from '@angular/material/input';
 import { ActivatedRoute, Router, RouterLink } from '@angular/router';
+import { NightHillsComponent } from '@sol/header';
 import { SemesterClass } from '@sol/classes/domain';
 import { MarkdownComponent } from 'ngx-markdown';
 import { findLinked } from '../basket';
@@ -21,7 +25,6 @@ import { EnrollSteps } from '../enroll-steps';
 import { EnrollStore } from '../enroll.store';
 import { ClassBundleComponent } from './class-bundle.component';
 import { ClassCardComponent } from './class-card.component';
-import { NightHillsComponent } from './night-hills.component';
 import { OrderSummaryComponent } from './order-summary.component';
 import { SemesterInfoComponent } from './semester-info.component';
 
@@ -53,6 +56,8 @@ export class ClassPickerComponent {
     protected readonly steps = inject(EnrollSteps);
     private readonly route = inject(ActivatedRoute);
     private readonly router = inject(Router);
+    private readonly element = inject<ElementRef<HTMLElement>>(ElementRef);
+    private readonly injector = inject(Injector);
 
     protected readonly describeGrade = describeGrade;
     protected readonly money = money;
@@ -117,6 +122,7 @@ export class ClassPickerComponent {
                 if (linked) {
                     this.store.add([linked]);
                     this.semesterId.set(linked.semesterId);
+                    this.scrollTo(linked);
                 }
                 // Or going back here would add it again after it's removed.
                 this.router.navigate([], {
@@ -128,6 +134,17 @@ export class ClassPickerComponent {
             });
             adding.destroy();
         });
+    }
+
+    /** It may be well down the list, where nobody would see it's picked. */
+    private scrollTo({ id }: SemesterClass): void {
+        afterNextRender(
+            () =>
+                this.element.nativeElement
+                    .querySelector(`[data-class-id="${CSS.escape(id)}"]`)
+                    ?.scrollIntoView({ block: 'start', behavior: 'instant' }),
+            { injector: this.injector }
+        );
     }
 
     private matches(aClass: SemesterClass): boolean {

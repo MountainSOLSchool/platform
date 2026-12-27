@@ -1,3 +1,4 @@
+import { endOfSchoolDay } from '../../utilities/school-day.utility';
 import { AmountDiscount } from './amount';
 
 export class AmountBeforeDateDiscount extends AmountDiscount {
@@ -11,7 +12,7 @@ export class AmountBeforeDateDiscount extends AmountDiscount {
     date!: { _seconds: number };
 
     override apply(total: number): { updated: number; amount: number } {
-        if (new Date() < new Date(this.date._seconds * 1000)) {
+        if (Date.now() <= endOfSchoolDay(this.date._seconds * 1000)) {
             return super.apply(total);
         } else {
             return { updated: total, amount: 0 };

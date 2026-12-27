@@ -21,6 +21,12 @@
     </div>
 </div>
 
+@for (child of readyFor(); track $index) {
+    <p class="ready">
+        <b>Ready for {{ child.firstName }}:</b> {{ child.units }}
+    </p>
+}
+
 @if (isOpen()) {
     <div class="details" [id]="'details-' + info.id">
         <markdown [data]="info.description" />

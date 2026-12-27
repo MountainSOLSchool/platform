@@ -1,6 +1,7 @@
 :host {
     display: block;
     container-type: inline-size;
+    scroll-margin-top: 16px;
     padding: 16px;
     border: 2px solid var(--enroll-line);
     border-radius: 18px;
@@ -48,6 +49,13 @@ p {
 .muted span + span::before {
     content: '·';
     margin: 0 6px;
+}
+.ready {
+    margin-top: 10px;
+    padding: 8px 12px;
+    border-radius: 10px;
+    background: #fdf1cf;
+    font-size: 15px;
 }
 .details {
     margin-top: 12px;

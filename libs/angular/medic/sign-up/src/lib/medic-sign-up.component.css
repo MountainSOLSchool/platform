@@ -1,0 +1,128 @@
+/* To match the new enrollment. px throughout, because the app's root font size
+   is too small for phone forms. */
+:host {
+    --mat-button-filled-container-height: 52px;
+    --mat-button-filled-container-shape: 14px;
+    --mat-button-filled-label-text-size: 17px;
+    --mat-button-filled-label-text-weight: 700;
+    --mat-button-outlined-container-height: 48px;
+    --mat-button-outlined-container-shape: 14px;
+    --mat-button-outlined-label-text-size: 16px;
+    --mat-button-text-container-height: 44px;
+    --mat-button-text-label-text-size: 16px;
+    --mat-button-text-label-text-weight: 700;
+    display: block;
+    margin: -1rem;
+    color: #14290a;
+    font-size: 17px;
+    line-height: 1.5;
+}
+.page,
+section {
+    display: flex;
+    flex-direction: column;
+    gap: 16px;
+}
+.page {
+    gap: 24px;
+    box-sizing: border-box;
+    max-width: 640px;
+    margin: 0 auto;
+    padding: 24px 16px 40px;
+}
+h1 {
+    max-width: 608px;
+    margin: 0 auto;
+}
+h2,
+p {
+    margin: 0;
+}
+h2 {
+    font-size: 26px !important;
+    font-weight: 600;
+    line-height: 1.15;
+}
+a {
+    color: var(--sol-primary);
+    font-weight: 700;
+}
+.card {
+    gap: 4px;
+    padding: 18px 16px;
+    border: 2px solid #d5dfd0;
+    border-radius: 18px;
+}
+.about {
+    margin-top: 8px;
+    white-space: pre-line;
+}
+.choose {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 16px;
+    margin-top: 12px;
+}
+.choose span {
+    display: block;
+}
+strong {
+    font-weight: 700;
+}
+.soft {
+    color: #4b5a45;
+    font-size: 15px;
+}
+.note {
+    padding: 14px 16px;
+    border-radius: 14px;
+    background: #f1f5ee;
+}
+.back {
+    align-self: start;
+    margin: -12px 0 -12px -12px;
+}
+label {
+    display: block;
+    margin-bottom: 6px;
+    font-weight: 700;
+}
+input {
+    box-sizing: border-box;
+    width: 100%;
+    height: 52px;
+    padding: 0 14px;
+    border: 1.5px solid #7c8b76;
+    border-radius: 12px;
+    background: #fff;
+    color: inherit;
+    font: 17px var(--sol-font-body);
+}
+input:focus-visible {
+    border-color: var(--sol-primary);
+    outline: 3px solid #f6c445;
+}
+input[aria-invalid='true'] {
+    border-color: var(--sol-error);
+}
+input ~ .soft {
+    margin-top: 6px;
+}
+.explained {
+    color: var(--sol-error);
+    font-weight: 700;
+}
+.problem {
+    padding: 14px 16px;
+    border: 2px solid var(--sol-error);
+    border-radius: 14px;
+}
+.waiting {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: 16px;
+    padding: 32px 0;
+    text-align: center;
+}
