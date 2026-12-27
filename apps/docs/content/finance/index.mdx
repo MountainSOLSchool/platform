@@ -9,7 +9,7 @@ came in through the portal: class tuition, donations, and Make a Payment
 payments. Each one is tagged with what it was for. You can filter the list, copy
 any part of it into Google Sheets, or download it as a CSV.
 
-<Shot slug="finance-overview" caption="The Finance page for the year to date, with a total for each category." />
+<Shot slug="finance-overview" caption="The Finance page for this month, with a total for each category." />
 
 ## Who can see it
 
@@ -157,7 +157,6 @@ To put a row back, click its category again and choose **Undo change**.
   - Category edits: setTransactionCategory writes `finance_overrides`;
     categoryId '' clears the override (Undo). Braintree's `purpose` custom field
     is not changed.
-  - Clips/screenshots were recorded with Playwright against local emulators in
-    Braintree sandbox mode (BRAINTREE_SANDBOX_IN_EMULATOR=true) with fictional
-    demo payments; <Clip> plays public/clips/<slug>.mp4 with <slug>.jpg poster.
+  - Clips/screenshots were recorded with Playwright against local emulators, with
+    getFinanceTransactions answered in the browser by made-up payments; <Clip> plays public/clips/<slug>.mp4 with <slug>.jpg poster.
 */}

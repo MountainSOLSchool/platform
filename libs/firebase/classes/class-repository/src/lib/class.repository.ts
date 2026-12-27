@@ -1,4 +1,8 @@
-import { SemesterClass } from '@sol/classes/domain';
+import {
+    endOfSchoolDay,
+    SemesterClass,
+    startOfSchoolDay,
+} from '@sol/classes/domain';
 import { DatabaseUtility } from '@sol/firebase/database';
 import { SemesterRepository } from './semester.repository';
 import { takesNobodyElse } from './takes-nobody-else';
@@ -62,10 +66,10 @@ export class ClassRepository {
     }
 
     async getOpenForRegistration(): Promise<SemesterClass[]> {
-        const now = new Date(Date.now());
+        const today = new Date(startOfSchoolDay(Date.now()));
         const query = await DatabaseUtility.fetchMatchingDocuments(
             await DatabaseUtility.getCollectionRef(await this.getClassesPath()),
-            ['registration_end_date', '>=', now],
+            ['registration_end_date', '>=', today],
             ['live', '==', true]
         );
         const classIds = query.map((doc) => doc.id);
@@ -103,7 +107,9 @@ export class ClassRepository {
                 typeof dbo.registration_end_date === 'object' &&
                 dbo.registration_end_date &&
                 '_seconds' in dbo.registration_end_date
-                    ? Number(dbo.registration_end_date._seconds) * 1000
+                    ? endOfSchoolDay(
+                          Number(dbo.registration_end_date._seconds) * 1000
+                      )
                     : 0,
             enrolledCount: Array.isArray(dbo.students)
                 ? (dbo.students?.length ?? 0)
