@@ -19,11 +19,7 @@ import { RequestedOperatorsUtility } from '@sol/angular/request';
 import { rxResource } from '@angular/core/rxjs-interop';
 import { ClassesSemesterListService } from '@sol/angular/classes/semester-list';
 import { FormsModule } from '@angular/forms';
-
-interface SizeCount {
-    size: string;
-    count: number;
-}
+import { countSizes, SizeCount } from './size-counts';
 
 interface StudentRow {
     firstName: string;
@@ -82,11 +78,7 @@ export class TshirtsComponent {
 
     readonly sizeCounts = computed(() => {
         const students = this.students.value();
-        if (!students) return undefined;
-        return ['XS', 'S', 'M', 'L', 'XL'].map((size) => ({
-            size,
-            count: this.getSizeCount(size, students),
-        }));
+        return students && countSizes(students);
     });
 
     readonly sizeCountColumns = ['size', 'count'];
@@ -116,9 +108,5 @@ export class TshirtsComponent {
             const s = this.studentSort();
             if (s) this.studentDataSource.sort = s;
         });
-    }
-
-    getSizeCount(size: string, students: Array<{ size: string }>) {
-        return students.filter((student) => student.size === size).length;
     }
 }

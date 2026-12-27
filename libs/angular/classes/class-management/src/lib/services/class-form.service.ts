@@ -84,6 +84,7 @@ export class ClassFormService {
             maxStudentSize: data.maxStudentSize,
             thumbnailUrl: data.thumbnailUrl,
             live: data.live,
+            pausedForEnrollment: data.pausedForEnrollment,
             forInformationOnly: data.forInformationOnly,
             unitIds: data.unitIds,
             ageGroup: data.ageGroup,

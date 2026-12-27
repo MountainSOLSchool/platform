@@ -8,6 +8,7 @@ import {
     viewChild,
 } from '@angular/core';
 import { ActivatedRoute, RouterModule } from '@angular/router';
+import { shouldShowEventsStep } from './should-show-events-step';
 import { EnrollmentWorkflowStore } from './enrollment-workflow.store';
 import { MatButtonModule } from '@angular/material/button';
 import { MatCardModule } from '@angular/material/card';
@@ -42,7 +43,6 @@ import {
 } from '@angular/core/rxjs-interop';
 import { UsageCountService } from '@sol/angular/usage-counts';
 import { FirebaseRemoteConfigService } from '@sol/firebase/remote-config-api';
-import { RequestedOperatorsUtility } from '@sol/angular/request';
 import { MountainSolApiService } from '@sol/angular/firebase/api';
 import { AcknowledgeOutOfDateComponent } from '../acknowledge-out-of-date/acknowledge-out-of-date.component';
 import { MarkdownModule } from 'ngx-markdown';
@@ -121,11 +121,7 @@ export class ClassEnrollmentComponent implements OnInit {
     readonly showSecretAutofill$ = of(false);
 
     readonly shouldShowEventsStep = rxResource({
-        stream: () =>
-            this.remoteConfig.getValue('show_events_step').pipe(
-                RequestedOperatorsUtility.ignoreAllStatesButLoaded(),
-                map((value) => value.asBoolean())
-            ),
+        stream: () => shouldShowEventsStep(this.remoteConfig),
     });
 
     readonly steps = [
