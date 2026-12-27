@@ -32,6 +32,7 @@ export interface CreateClassRequest {
     maxStudentSize?: number;
     thumbnailUrl?: string;
     live: boolean;
+    pausedForEnrollment?: boolean;
     forInformationOnly?: boolean;
     unitIds?: string[];
     ageGroup?: string;

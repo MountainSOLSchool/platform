@@ -6,8 +6,8 @@ title: Creating & editing a class
 
 Click **Create New Class** on the [Manage Classes](/class-management) screen (or
 **Edit** on an existing class) to open the class form. It's one long form, grouped
-into sections. You can **save a draft at any time** — only *publishing* a class
-requires every field to be filled in correctly (see [Visibility](#visibility)).
+into sections. You can **save a draft at any time**. *Publishing* a class needs a few
+fields filled in (see [Why you might not be able to publish](#why-you-might-not-be-able-to-publish)).
 
 <Shot slug="class-form-overview" caption="The class creation form." />
 
@@ -15,11 +15,11 @@ requires every field to be filled in correctly (see [Visibility](#visibility)).
 
 | Field | Notes |
 | --- | --- |
-| **Semester** | Which semester the class belongs to (pre-filled from the screen you came from). |
+| **Semester** | Which semester the class belongs to (pre-filled from the screen you came from). Don't change it on a class you've already saved: use [Copy](/class-management#row-actions) to move a class to another semester. |
 | **Class Name** | Required. The name families see, e.g. *Forest Explorers*. |
 | **Description** | What students will learn. This is a [markdown editor](#the-description-editor) with **Write** and **Preview** tabs. |
 | **Class Type** | Required. A label like *Homeschool* or *Camp*; suggestions appear as you type. |
-| **Age Group** | *Zorros and Jaguares* is the standard group (leave it as the default for most classes). *Mallards* and *Mapaches* are the younger groups and change how [units](#units) work. |
+| **Age Group** | *Zorros and Jaguares* is the standard group (leave it as the default for most classes). *Mallards* and *Mapaches* are the younger groups and change how [units](#units) work. Changing it clears the units you picked. |
 
 ### The description editor
 
@@ -49,7 +49,7 @@ GIFs are left as they are, up to **5 MB**. After selecting, you'll see a preview
 | Field | Notes |
 | --- | --- |
 | **Start Date** / **End Date** | The first and last class meetings. |
-| **Registration End Date** | The last day families can enroll. |
+| **Registration End Date** | Enrollment closes **as this day begins**. To let families enroll through Friday, choose Saturday. |
 | **Day(s) of Week** | Pick the meeting days. A preview shows how it'll read to families — e.g. *M-F*, *Weekends*, or *M, W, F*. |
 | **Start / End Time** | Set the class times. A preview shows the friendly form, e.g. *9am-12pm*. |
 | **Location** | Where the class meets; suggestions appear as you type. |
@@ -59,14 +59,16 @@ GIFs are left as they are, up to **5 MB**. After selecting, you'll see a preview
 | Field | Notes |
 | --- | --- |
 | **Minimum / Maximum Grade** | The grade range, from 2nd to 12th. |
-| **Minimum Students** | The fewest students needed to run the class. |
+| **Minimum Students** | A note for staff. Nothing happens if fewer enroll. |
 | **Maximum Students** | The cap — once reached, the class is full. |
 
 ## Pricing
 
-- **Cost ($)** — the standard price for the class.
+- **Cost ($)** — the standard price for the class. It starts at **$0**, and you can publish
+  a class that way, so check it.
 - **Enable sliding scale pricing** — turn this on to let families **choose what they
-  pay within a range**. It reveals a **Minimum ($)** and **Maximum ($)**. On the
+  pay within a range**. Fill in both the **Minimum ($)** and **Maximum ($)**, or families only see the
+  standard price. On the
   class list and enrollment page the price then shows as a range (e.g. *$120 -
   $180*). Use this for pay-what-you-can / affordability.
 
@@ -82,10 +84,14 @@ hour of care, or a field-trip fee.
    4pm-5pm*) and a **Cost ($)**.
 3. Use **Add Option** for more, or the red trash icon to remove one.
 
+> **Once families have enrolled, don't remove an option or turn options off.** That also
+> erases who signed up for it.
+
 ## Instructors
 
 **Select Instructors** — choose one or more instructors from the list (shown as
-first and last name). At least one is required to publish.
+first and last name). At least one is required to publish. If
+someone isn't in the list, contact **david@mountainsol.org** to add them.
 
 ## Units
 
@@ -97,7 +103,8 @@ selector** shows a header with how many are selected and a **Clear All** button.
   **Other** column for units not in a path.
 - For **Mallards / Mapaches**, units show as a simple list.
 
-Check the units this class grants. Hover the info icon on a unit to see its
+Check the units this class grants. Three is the usual limit: a fourth asks if you're sure,
+and **Add Anyway** allows it. Hover the info icon on a unit to see its
 description.
 
 <Shot slug="class-form-units" caption="The unit selector in paths view." />
@@ -111,7 +118,8 @@ Three toggles at the bottom control what families see. They map to the
   It also gets a [public page](/class-management/public-class-pages) that anyone can find.
 - **Pause enrollment (visible but not enrollable)** — keep the class visible, but
   nobody else can enroll, even if there are spots left (**Paused**). Families see it
-  as **Full**. Turn it off to let them enroll again.
+  as **Full**. Turn it off to let them enroll again. It only works on a class
+  you've already created, so for a new one, create it, then edit it and turn this on.
 - **Information only (no enrollment)** — show the class for info with no enrollment
   (**Info Only**).
 
@@ -124,7 +132,8 @@ Leaving **Publish** off keeps the class a **Draft** (admin-only).
 You can save a **Draft** with missing fields, but to **publish** (turn on
 *Publish class*) every required field must be valid: Semester, Class Name, Class
 Type, Start/End/Registration dates, days, times, Location, and at least one
-instructor.
+instructor. It doesn't check the price, photo, description or units, so look those over
+yourself.
 
 If something's missing, the **Publish** toggle is disabled and a **Why can't I
 publish?** link appears that lists exactly what to fix.
@@ -146,5 +155,6 @@ publish?** link appears that lists exactly what to fix.
     sol-weekday-selector, sol-time-range-selector, sol-unit-selector (paths vs age-group view).
   - Age group "": standard (paths); "mallards"/"mapaches": flat unit list.
   - Image stored in Cloud Storage (thumbnailUrl) — do not surface to readers.
-  - pausedForEnrollment toggle only present in edit mode.
+  - pausedForEnrollment shows on a new class too, but create-class ignores it.
+  - Registration End Date is stored as midnight at the start of that day.
 */}

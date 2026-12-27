@@ -1,0 +1,167 @@
+/* The donation and payment pages, to match the new enrollment. px throughout,
+   because the app's root font size is too small for phone forms. */
+:host {
+    --mat-button-filled-container-height: 56px;
+    --mat-button-filled-container-shape: 14px;
+    --mat-button-filled-label-text-size: 18px;
+    --mat-button-filled-label-text-weight: 700;
+    --mat-button-outlined-container-height: 48px;
+    --mat-button-outlined-container-shape: 14px;
+    --mat-button-outlined-label-text-size: 16px;
+    display: block;
+    margin: -1rem;
+    color: #14290a;
+    font-size: 17px;
+    line-height: 1.5;
+}
+.page,
+form,
+section {
+    display: flex;
+    flex-direction: column;
+}
+.page {
+    gap: 20px;
+    box-sizing: border-box;
+    max-width: 640px;
+    margin: 0 auto;
+    padding: 24px 16px 40px;
+}
+form {
+    gap: 32px;
+}
+section {
+    gap: 16px;
+}
+h1,
+h2,
+p {
+    margin: 0;
+}
+h1 {
+    max-width: 608px;
+    margin: 0 auto;
+}
+h2 {
+    font-weight: 600;
+    line-height: 1.15;
+}
+label {
+    display: block;
+    margin-bottom: 6px;
+    font-weight: 700;
+}
+label span {
+    font-weight: 400;
+}
+input,
+select {
+    box-sizing: border-box;
+    width: 100%;
+    height: 52px;
+    padding: 0 14px;
+    border: 1.5px solid #7c8b76;
+    border-radius: 12px;
+    background: #fff;
+    color: inherit;
+    font: 17px var(--sol-font-body);
+}
+input:focus-visible,
+select:focus-visible,
+.choices button:focus-visible {
+    border-color: var(--sol-primary);
+    outline: 3px solid #f6c445;
+}
+.uppercase {
+    text-transform: uppercase;
+}
+.address {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 16px;
+}
+.city {
+    grid-column: 1 / -1;
+}
+.amount {
+    position: relative;
+}
+.amount span {
+    position: absolute;
+    left: 14px;
+    line-height: 52px;
+    font-size: 20px;
+}
+.amount input {
+    padding-left: 32px;
+    font-size: 20px;
+    font-weight: 700;
+}
+.choices {
+    display: grid;
+    grid-template-columns: repeat(4, 1fr);
+    gap: 8px;
+}
+.choices button {
+    height: 56px;
+    border: 1.5px solid #7c8b76;
+    border-radius: 12px;
+    background: #fff;
+    color: inherit;
+    font: 700 18px var(--sol-font-body);
+    cursor: pointer;
+}
+.choices [aria-pressed='true'] {
+    border-color: var(--sol-primary);
+    background: #dcebd5;
+}
+.hint {
+    color: #4b5a45;
+    font-size: 15px;
+}
+div > .hint,
+.explained {
+    margin-top: 6px;
+}
+/* About the box above it, in the same group of fields. */
+section > div + .hint {
+    margin-top: -10px;
+}
+.explained,
+.wrong {
+    border-color: var(--sol-error);
+    color: var(--sol-error);
+}
+.explained a {
+    color: inherit;
+}
+.note,
+.receipt {
+    padding: 14px 16px;
+    border-radius: 14px;
+    background: #f1f5ee;
+}
+.receipt span {
+    display: block;
+    color: #4b5a45;
+    font-size: 15px;
+}
+.problem {
+    padding: 14px 16px;
+    border: 2px solid var(--sol-error);
+    border-radius: 14px;
+}
+.submit {
+    width: 100%;
+}
+@media (min-width: 600px) {
+    .page {
+        padding-top: 32px;
+    }
+    .address {
+        grid-template-columns: 1fr 96px 120px;
+    }
+    .city {
+        grid-column: auto;
+    }
+}

@@ -5,7 +5,7 @@ title: Enrollments
 # Enrollments
 
 The **Enrollments** screen (`/admin/enrollments`, or **Enrollments** on the
-dashboard) lists everyone enrolled, and is where you **revoke and refund**. For
+dashboard) lists every enrollment from every semester, newest first, and is where you **revoke and refund**. For
 discount codes, see [Discounts](/enrollment-discounts/discounts).
 
 <Shot slug="admin-enrollments" caption="The admin Enrollments table." />
@@ -19,21 +19,28 @@ Each row is one enrollment:
 | **Student Name** | The enrolled student |
 | **Date** | When they enrolled |
 | **Classes** | The classes in the enrollment |
-| **Final Cost** | Total paid after any discounts |
+| **Final Cost** | This child's share, after discounts. It goes down if you refund part of it. For a check that hasn't come, it's what they owe. |
 | **Paid With** | Other children the same payment was for. Only shown when there are any. |
 | **Check** | For families [paying by check](/enrollment-discounts/checks): when it's due, or when it was received. Only shown when there are any. |
 | **Status** | **Enrolled**, or **Revoked** (shown in red) |
 | **Discount columns** | If discounts were applied, each one's name and amount |
 
+There's no search box. To find someone, click **Student Name** to sort, or export the list
+and search the file.
+
 - **Sort** by clicking any column header.
 - **Pages** of 20 by default (5/10/20 options).
-- **Export to CSV** (top right) downloads the table as `enrollments.csv`.
+- **Export to CSV** (top right) downloads every row, not just the page you see, as `enrollments.csv`.
 - Revoked enrollments appear dimmed.
 
 ## Revoke & refund
 
 To cancel an enrollment (in whole or part) and issue a refund, click **Revoke &
-Refund** in the row's Actions. The button only shows for active enrollments.
+Refund** in the row's Actions. The button only shows for active enrollments. For a check
+that hasn't come, it just says **Revoke**.
+
+Cancelling takes the child off the class roster and frees the spot. It can't be undone
+here. **The family isn't emailed about it, so tell them yourself.**
 
 <Shot slug="revoke-refund-dialog" caption="The Revoke Enrollment dialog with refund calculation." />
 
@@ -47,8 +54,9 @@ In the **Revoke Enrollment** dialog:
    enrollment will be fully revoked"* or *"Student will remain enrolled in N
    class(es)."*
 3. **Adjust if needed.** The refund amount is an editable field — you can change it
-   before confirming (useful when the refund should differ from the automatic
-   amount).
+   before confirming. Enter **0** to cancel without a refund. It can't be more than was
+   paid for this child. If a price or discount code changed since they enrolled, check
+   the suggested amount: it's worked out from today's prices.
 4. **Decide who keeps the child.** When you cancel every class, a tick box offers to
    **also remove this account's access** to the child. Leave it off for an ordinary
    cancellation. Turn it on if the account shouldn't see the child's details, such as
@@ -73,11 +81,11 @@ A red message at the top says what happened:
 
 | The message says | What to do |
 | --- | --- |
-| **It's too soon to refund** | Nothing was refunded. Part of a payment can only be refunded about two days after it was made. Try again then. |
+| **It's too soon to refund** | Nothing was refunded. Part of a payment can only be refunded about two days after it was made, so try again then. If the payment was only for this child, you don't have to wait to select every class and refund it all. |
 | **Braintree didn't accept the refund** | Nothing was refunded. The message gives the reason. If it isn't clear, contact **david@mountainsol.org**. |
 | **Someone is already revoking this enrollment** | Reload the page in a minute to see the result. |
 | **Someone just changed whether this check was received** | Nothing was revoked. Reload the page, then try again. |
-| **Revocation failed. The refund may not have been processed** | We can't tell if it went through, so don't simply retry: you could refund twice. Contact **david@mountainsol.org** first. |
+| **Revocation failed. The refund may not have been processed** | This also shows if the amount was more than was paid for this child. Otherwise we can't tell if it went through, so don't simply retry: you could refund twice. Contact **david@mountainsol.org** first. |
 
 Close it with **Dismiss**.
 

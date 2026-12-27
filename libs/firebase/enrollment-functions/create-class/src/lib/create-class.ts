@@ -64,7 +64,7 @@ export const createClass = Functions.endpoint
             weekday: data.weekday || '',
             daily_times: data.dailyTimes || '',
             live: data.live ?? false,
-            paused_for_enrollment: false,
+            paused_for_enrollment: data.pausedForEnrollment ?? false,
             for_information_only: data.forInformationOnly ?? false,
             students: [],
             min_student_size: data.minStudentSize ?? 5,
