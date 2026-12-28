@@ -41,7 +41,7 @@
         [attr.aria-busy]="isLoading()"
         [attr.aria-label]="label()"
     >
-        @for (row of sorted(); track rowId()(row)) {
+        @for (row of drawn(); track rowId()(row)) {
             <li [class.dimmed]="!!rowNote()(row)">
                 <ng-container
                     [ngTemplateOutlet]="card()!.template"
@@ -104,7 +104,7 @@
                 </tr>
             </thead>
             <tbody>
-                @for (row of sorted(); track rowId()(row); let r = $index) {
+                @for (row of drawn(); track rowId()(row); let r = $index) {
                     @let note = rowNote()(row);
                     <tr
                         [class.dimmed]="note?.look === 'dimmed'"
@@ -184,5 +184,17 @@
                 }
             </tbody>
         </table>
+    </div>
+}
+
+@if (nextBatch()) {
+    <div class="more">
+        <button mat-stroked-button (click)="showMore()">
+            Show {{ nextBatch() }} more
+        </button>
+        <span class="hint">
+            Showing {{ drawn().length }} of {{ sorted().length }}. Copy all and
+            Download CSV include every one.
+        </span>
     </div>
 }

@@ -130,6 +130,19 @@ describe('grid data', () => {
         );
     });
 
+    it('never lets text run as a formula, and leaves money alone', () => {
+        const typed = ['=1+1', '+1 304', '-', '@now', ' =A1', '\t=A1'];
+        for (const name of typed) {
+            expect(toTsv([{ name, cost: -5 }], COLUMNS)).toMatch(
+                /^'[^\t]*\t-5\.00\t$/
+            );
+            expect(toCsv([{ name, cost: -5 }], COLUMNS)).toContain(
+                `\n'${name},-5.00,`
+            );
+        }
+        expect(toTsv([{ name: 'Ada = Bo' }], COLUMNS)).toBe('Ada = Bo\t\t');
+    });
+
     it('quotes CSV values that need it', () => {
         expect(toCsv([{ name: 'Pack, "large"' }], COLUMNS)).toBe(
             'Name,Cost,Note\r\n"Pack, ""large""",,'

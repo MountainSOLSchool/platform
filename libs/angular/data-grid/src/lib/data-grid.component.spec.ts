@@ -28,6 +28,7 @@ interface Row {
         fileName="people"
         emptyText="Nobody."
         isSortable
+        [rowsAtATime]="atATime()"
         [rows]="rows()"
         [columns]="columns"
     >
@@ -39,6 +40,7 @@ interface Row {
     </sol-data-grid>`,
 })
 class HostComponent {
+    readonly atATime = signal(Infinity);
     readonly rows = signal<Array<Row>>([
         { name: 'Wren', cost: 9 },
         { name: 'Ada', cost: 100 },
@@ -142,6 +144,25 @@ describe('DataGridComponent', () => {
         expect(
             el.querySelector('th[aria-sort=ascending]')?.textContent
         ).toContain('Cost');
+    });
+
+    it('draws some rows of a long list, but copies and sorts them all', () => {
+        fixture.componentInstance.atATime.set(2);
+        fixture.detectChanges();
+        const drawn = () => el.querySelectorAll('tbody tr').length;
+        expect(drawn()).toBe(2);
+        click('Name');
+        expect(cell(0, 0).textContent).toContain('Ada');
+        expect(cell(1, 0).textContent).toContain('Fern');
+        click('Copy all 3 rows');
+        expect(writeText).toHaveBeenLastCalledWith(
+            'Name\tCost\nAda\t100.00\nFern\t20.00\nWren\t9.00'
+        );
+        key({ key: 'a', ctrlKey: true });
+        click('Copy selection (6)');
+        click('Show 1 more');
+        expect(drawn()).toBe(3);
+        expect(el.textContent).not.toContain('Showing');
     });
 
     it('drops the selection when the rows change', () => {

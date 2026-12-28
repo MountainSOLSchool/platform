@@ -524,6 +524,8 @@ Lists staff filter, copy or export use `sol-data-grid` from `@sol/angular/data-g
 
 - **The page owns the filters** and passes in `rows`, so copying and Download CSV cover exactly what's shown. `matchesSearch()` searches every column
 - **A column's `value` is what gets copied**: plain numbers and dates. Use `solGridCell` to show something else, `solGridActions` for buttons, and `solGridCard` for phones
+- **Exported text can't run as a formula**: families type names, so `toTsv`/`toCsv` put an apostrophe before =, +, - or @. Columns marked `money` stay plain numbers
+- **Long lists set `rowsAtATime`**: Enrollments draws 100 of about 1,300 rows, then offers more. Copy all, CSV, search and sorting still cover every row
 - **`sol-total-chips`** shows totals that filter when clicked
 - Short lists that are mostly edit buttons (classes, discounts) stay plain `mat-table`s
 
