@@ -11,6 +11,8 @@ export interface ClassValidationData {
     dailyTimes?: string;
     location?: string;
     instructorIds?: string[];
+    unitIds?: string[];
+    teachesNoUnits?: boolean;
 }
 
 export const classValidationSuite = create(
@@ -58,6 +60,16 @@ export const classValidationSuite = create(
         test('instructorIds', 'At least one instructor is required', () => {
             enforce(data.instructorIds?.length ?? 0).greaterThan(0);
         });
+
+        test(
+            'unitIds',
+            "Choose units, or tick that it doesn't teach any",
+            () => {
+                enforce(
+                    !!data.teachesNoUnits || !!data.unitIds?.length
+                ).isTruthy();
+            }
+        );
     }
 );
 

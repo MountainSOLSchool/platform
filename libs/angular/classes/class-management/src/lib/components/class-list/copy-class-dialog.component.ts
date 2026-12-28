@@ -50,6 +50,7 @@ interface ClassForEdit {
     pausedForEnrollment: boolean;
     forInformationOnly: boolean;
     unitIds?: string[];
+    teachesNoUnits?: boolean;
     ageGroup?: string;
 }
 
@@ -244,6 +245,7 @@ export class CopyClassDialogComponent {
                                 pausedForEnrollment: false,
                                 forInformationOnly: cls.forInformationOnly,
                                 unitIds: cls.unitIds ?? [],
+                                teachesNoUnits: cls.teachesNoUnits,
                                 ageGroup: cls.ageGroup || undefined,
                             };
 
