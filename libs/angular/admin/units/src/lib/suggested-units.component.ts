@@ -101,7 +101,9 @@ interface State {
         </div>
         @if (state().hasFailed) {
             <p class="problem" role="alert">
-                That may not have saved. Please try again.
+                We couldn't save that. The class may have changed since you
+                opened this page, so we've loaded it again. If the unit is still
+                listed, please try again.
             </p>
         }
     `,
@@ -233,6 +235,8 @@ export class SuggestedUnitsComponent {
                 last,
                 hasFailed: true,
             }));
+            // The server refuses if the student or unit was taken off the class.
+            this.all().reload();
             return false;
         }
         if (answer === 'learned') {
