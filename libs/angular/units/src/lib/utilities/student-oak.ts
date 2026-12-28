@@ -2,6 +2,7 @@ import type { SemesterClass } from '@sol/classes/domain';
 import type { FullUnitsAndPathsResponse } from '@sol/ts/firebase/api-types';
 import type { OakPath } from '../drawing/oak-drawing';
 import { choiceTitle, pathTitle, unitLead, unitTitle } from './curriculum';
+import { pathProgress } from './path-progress';
 import { missingFirst } from './ready-units';
 
 const FIRST_PATH = 'Ranger';
@@ -105,8 +106,8 @@ export function buildStudentOak({
     };
 
     const branches = oakPaths.map((oakPath) => {
-        const electives =
-            paths.find(({ name }) => name === oakPath.name)?.electives ?? [];
+        const { unitIds = [], electives = [] } =
+            paths.find(({ name }) => name === oakPath.name) ?? {};
         const order = groupOrder[oakPath.name]?.groups ?? [];
         const place = (group: string) =>
             (order.indexOf(group) + order.length + 1) % (order.length + 1);
@@ -124,16 +125,17 @@ export function buildStudentOak({
                 .map((id) => toUnit(id, /^give back/i.test(name))),
         }));
         const required = groups.flatMap(({ units }) => units);
-        const total = required.length + choices.length;
-        const done =
-            required.filter(isLearned).length +
-            choices.filter(({ units }) => units.some(isLearned)).length;
+        const { total, left } = pathProgress(
+            { unitIds, electives },
+            learned,
+            units
+        );
         return {
             name: oakPath.name,
             groups,
             choices,
             total,
-            done,
+            done: total - left,
             learned: [...required, ...choices.flatMap(({ units }) => units)]
                 .filter(isLearned)
                 .filter(
