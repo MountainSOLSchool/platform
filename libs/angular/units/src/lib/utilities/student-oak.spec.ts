@@ -2,6 +2,7 @@ import type { SemesterClass } from '@sol/classes/domain';
 import type { UnitSummary } from '@sol/ts/firebase/api-types';
 import { toOakPaths } from './curriculum';
 import { drawStudentOak, planOak } from './oak-picture';
+import { pathProgress } from './path-progress';
 import { openClassesByUnit } from './open-classes';
 import { buildStudentOak } from './student-oak';
 
@@ -95,6 +96,24 @@ describe('buildStudentOak', () => {
             maps: 'ready',
             trail: 'ready',
         });
+    });
+
+    it('says the same as the staff list of who is close to finishing', () => {
+        const learned = ['tinder', 'trail', 'loose'];
+        const ranger = pathProgress(
+            curriculum.paths[0],
+            new Set(learned),
+            curriculum.units
+        );
+        expect(ranger).toEqual({
+            total: 4,
+            left: 2,
+            unitIds: ['cooking', 'maps'],
+            choices: [],
+        });
+        expect(oakFor(learned).stops[0].summary).toBe(
+            `${ranger.total - ranger.left} of ${ranger.total} Ranger units learned`
+        );
     });
 
     it('says what to learn first', () => {

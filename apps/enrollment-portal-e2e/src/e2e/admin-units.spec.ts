@@ -212,6 +212,35 @@ test.describe('Student units', () => {
         expect(await completed()).toHaveLength(3);
     });
 
+    test('staff see who is close to finishing, and update them from there', async ({
+        page,
+    }) => {
+        await open(page);
+        await page.getByRole('radio', { name: 'Close to finishing' }).click();
+        const scout = page.getByRole('region', { name: 'E2E Scout' });
+        const wren = scout
+            .getByRole('listitem')
+            .filter({ has: page.getByRole('button', { name: STUDENT.name }) });
+        await expect(wren).toContainText('1 unit left');
+        await expect(wren).toContainText('E2E Knots');
+        // Robin has nothing recorded, so nobody can say how close they are.
+        await expect(scout.getByText(OTHER.name)).toHaveCount(0);
+
+        await wren.getByRole('button', { name: STUDENT.name }).click();
+        const back = page.getByRole('button', { name: 'Back to the list' });
+        await expect(back).toBeFocused();
+        await expect(back).toBeInViewport();
+        await scout.getByLabel('E2E Knots').check();
+        await expect(back).toBeDisabled();
+        await saveButton(page).click();
+        await expect(page.getByText('Saved', { exact: true })).toBeVisible();
+
+        // They've finished now, so they're off the list.
+        await back.click();
+        await expect(page.getByText(/or fewer left/)).toBeVisible();
+        await expect(page.getByText(STUDENT.name)).toHaveCount(0);
+    });
+
     test('what staff record shows on the page families see', async ({
         page,
         browser,
