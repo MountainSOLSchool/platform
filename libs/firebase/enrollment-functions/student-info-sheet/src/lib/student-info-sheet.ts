@@ -47,9 +47,16 @@ class StudentInfoSheetFactory {
             return age;
         };
 
-        const escapeHtml = (text: string): string => {
-            if (!text) return '';
-            return text
+        /** Takes anything: one odd old record must not stop an emergency sheet. */
+        const escapeHtml = (value: unknown): string => {
+            if (!value) return '';
+            if (typeof value === 'object') {
+                return Object.values(value)
+                    .map(escapeHtml)
+                    .filter(Boolean)
+                    .join(', ');
+            }
+            return String(value)
                 .replace(/&/g, '&amp;')
                 .replace(/</g, '&lt;')
                 .replace(/>/g, '&gt;')
@@ -59,7 +66,7 @@ class StudentInfoSheetFactory {
 
         /** Opens the phone app, from inside the frame it's shown in. */
         const phoneLink = (phone: string): string => {
-            const link = callLink(phone);
+            const link = callLink(String(phone ?? ''));
             return link
                 ? `<a href="${link}" target="_top">${escapeHtml(phone)}</a>`
                 : escapeHtml(phone);
