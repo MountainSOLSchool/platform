@@ -103,3 +103,4 @@ export { revokeEnrollment } from '@sol/firebase/enrollment-functions/revoke-enro
 export { previewPartialRevoke } from '@sol/firebase/enrollment-functions/preview-partial-revoke';
 export { reportBrowserError } from '@sol/firebase/enrollment-functions/report-browser-error';
 export { classPages } from '@sol/firebase/enrollment-functions/class-pages';
+export { unitPlan } from '@sol/firebase/enrollment-functions/unit-plan';

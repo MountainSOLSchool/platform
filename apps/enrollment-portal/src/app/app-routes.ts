@@ -159,6 +159,13 @@ export const appRoutes: Routes = [
                                             ),
                                     },
                                     {
+                                        path: 'two-year-map',
+                                        loadComponent: () =>
+                                            import('@sol/angular/admin/planner').then(
+                                                (m) => m.TwoYearMapComponent
+                                            ),
+                                    },
+                                    {
                                         path: 'messages',
                                         loadComponent: () =>
                                             import('@sol/angular/admin/enrollment-messages').then(
