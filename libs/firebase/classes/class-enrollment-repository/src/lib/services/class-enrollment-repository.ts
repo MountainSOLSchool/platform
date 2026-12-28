@@ -54,7 +54,14 @@ export class ClassEnrollmentRepository {
         if (!doc.exists) {
             return null;
         }
-        return { ...(doc.data() as ClassEnrollmentDbo), id: doc.id };
+        const enrollment = doc.data() as ClassEnrollmentDbo;
+        return {
+            ...enrollment,
+            // Missing on some enrollments from 2024 and early 2025.
+            additionalOptionIdsByClassId:
+                enrollment.additionalOptionIdsByClassId ?? {},
+            id: doc.id,
+        };
     }
 
     static async getAddendumsByOriginalId(
