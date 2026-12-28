@@ -27,6 +27,7 @@ import { writeInvitation } from './invitation-email';
 import {
     firstMeeting,
     hasUnclearDays,
+    isOpenToFamilies,
     needsFamilies,
     shortDay,
     toStaffClass,
@@ -60,12 +61,24 @@ export class InviteFamiliesComponent {
         { initialValue: '' }
     );
 
+    /** Set when inviting one semester's families to the next. */
+    readonly #fromSemesterId = toSignal(
+        inject(ActivatedRoute).queryParamMap.pipe(
+            map((params) => params.get('from') ?? undefined)
+        )
+    );
+
     protected readonly mostInOneEmail = 500;
     protected readonly isSaving = signal(false);
 
     protected readonly page = rxResource({
-        params: () => this.#semesterId() || undefined,
-        stream: ({ params: semesterId }) =>
+        params: () => {
+            const semesterId = this.#semesterId();
+            return semesterId
+                ? { semesterId, fromSemesterId: this.#fromSemesterId() }
+                : undefined;
+        },
+        stream: ({ params: { semesterId, fromSemesterId } }) =>
             forkJoin({
                 semesters: requestOrThrow<SemesterList>(
                     this.#functions,
@@ -79,7 +92,7 @@ export class InviteFamiliesComponent {
                 invitation: requestOrThrow<GetInvitationResponse>(
                     this.#functions,
                     'invitations/getInvitation',
-                    { semesterId }
+                    { semesterId, fromSemesterId }
                 ),
                 sent: requestOrThrow<GetSentInvitationsResponse>(
                     this.#functions,
@@ -91,16 +104,22 @@ export class InviteFamiliesComponent {
         this.page.hasValue() ? this.page.value() : undefined
     );
 
-    protected readonly semesterName = computed(
-        () =>
-            this.#answer()?.semesters.semesters.find(
-                ({ id }) => id === this.#semesterId()
-            )?.name ?? ''
+    protected readonly semesterName = computed(() =>
+        this.#nameOf(this.#semesterId())
+    );
+    protected readonly fromSemesterName = computed(() =>
+        this.#nameOf(this.#fromSemesterId())
     );
     protected readonly classes = computed(() =>
         (this.#answer()?.classes.classes ?? [])
             .map((answer) => toStaffClass(answer, this.#semesterId()))
-            .filter((c) => needsFamilies(c, this.#today) && !hasUnclearDays(c))
+            .filter(
+                (c) =>
+                    !hasUnclearDays(c) &&
+                    (this.#fromSemesterId()
+                        ? isOpenToFamilies(c, this.#today)
+                        : needsFamilies(c, this.#today))
+            )
             .sort(
                 (a, b) =>
                     firstMeeting(a).localeCompare(firstMeeting(b)) ||
@@ -121,7 +140,9 @@ export class InviteFamiliesComponent {
     );
     protected readonly addresses = computed(() =>
         this.contacts()
-            .map(({ name, email }) => (name ? `${name} <${email}>` : email))
+            .map(({ name, email }) =>
+                name ? `${quoteName(name)} <${email}>` : email
+            )
             .join(', ')
     );
 
@@ -130,7 +151,8 @@ export class InviteFamiliesComponent {
             this.classes(),
             this.semesterName(),
             this.#answer()?.invitation.mailingAddress ?? '',
-            this.#today
+            this.#today,
+            !!this.#fromSemesterId()
         )
     );
     protected readonly subject = linkedSignal(() => this.#email().subject);
@@ -141,7 +163,9 @@ export class InviteFamiliesComponent {
 
     protected readonly sent = linkedSignal(() =>
         this.#answer()?.sent.sent.find(
-            ({ semesterId }) => semesterId === this.#semesterId()
+            ({ semesterId, fromSemesterId }) =>
+                semesterId === this.#semesterId() &&
+                fromSemesterId === this.#fromSemesterId()
         )
     );
     protected readonly sentOn = computed(() => {
@@ -177,15 +201,26 @@ export class InviteFamiliesComponent {
     }
 
     protected async markSent(isSent: boolean): Promise<void> {
-        const semesterId = this.#semesterId();
+        const invited = {
+            semesterId: this.#semesterId(),
+            fromSemesterId: this.#fromSemesterId(),
+        };
         const families = this.contacts().length;
-        if (await this.#save('markSent', { semesterId, families, isSent })) {
+        if (await this.#save('markSent', { ...invited, families, isSent })) {
             this.sent.set(
                 isSent
-                    ? { semesterId, families, sentAt: new Date().toISOString() }
+                    ? { ...invited, families, sentAt: new Date().toISOString() }
                     : undefined
             );
         }
+    }
+
+    #nameOf(semesterId: string | undefined): string {
+        return (
+            this.#answer()?.semesters.semesters.find(
+                ({ id }) => id === semesterId
+            )?.name ?? ''
+        );
     }
 
     async #save(name: string, body: unknown): Promise<boolean> {
@@ -209,3 +244,7 @@ export class InviteFamiliesComponent {
     protected readonly describeFamilies = (count: number) =>
         count === 1 ? '1 family' : `${count} families`;
 }
+
+/** Gmail splits a name at a comma unless it's in quotes. */
+const quoteName = (name: string): string =>
+    /[",<>()@:;\\[\]]/.test(name) ? JSON.stringify(name) : name;

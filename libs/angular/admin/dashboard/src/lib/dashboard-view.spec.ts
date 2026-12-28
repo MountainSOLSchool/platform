@@ -162,32 +162,33 @@ describe('what needs attention', () => {
         classConcerns([makeClass(change)], TODAY).map(({ label }) => label);
 
     it('flags few sign-ups shortly before the first day', () => {
-        const few = { enrolledCount: 2, firstDay: '2027-02-10' };
+        const few = {
+            enrolledCount: 2,
+            weekday: 'W',
+            firstDay: '2027-02-10',
+        };
         expect(labels(few)).toEqual(['Few sign-ups']);
         expect(labels({ ...few, enrolledCount: 5 })).toEqual([]);
         expect(labels({ ...few, minStudentSize: 0 })).toEqual([]);
         expect(labels({ ...few, firstDay: '2027-03-20' })).toEqual([]);
-        expect(labels({ ...few, firstDay: TODAY })).toEqual([]);
+        expect(labels({ ...few, weekday: 'Tu', firstDay: TODAY })).toEqual([]);
     });
 
     it.each([
-        ['winter', '2027-01-05', '2026-12-15'],
-        ['spring', '2027-03-09', '2027-03-02'],
-        ['summer', '2027-06-15', '2027-05-25'],
-        ['fall', '2027-08-31', '2027-08-24'],
-    ])('waits until %s is close', (_season, firstDay, flaggedFrom) => {
+        ['winter', '2027-01-05', '2026-12-15', 1],
+        ['winter', '2027-01-05', '2026-12-14', 0],
+        ['summer', '2027-06-15', '2027-05-25', 1],
+        // Nearly all of these are short until the last week, then fill.
+        ['spring', '2027-03-09', '2027-03-08', 0],
+        ['fall', '2027-08-31', '2027-08-30', 0],
+    ])('in %s, starting %s, on %s', (_season, firstDay, today, count) => {
         const few = makeClass({
             enrolledCount: 2,
             firstDay,
             lastDay: '2027-12-01',
             signUpsClose: '',
         });
-        const dayBefore = new Date(`${flaggedFrom}T12:00:00Z`);
-        dayBefore.setUTCDate(dayBefore.getUTCDate() - 1);
-        expect(classConcerns([few], flaggedFrom)).toHaveLength(1);
-        expect(
-            classConcerns([few], dayBefore.toISOString().slice(0, 10))
-        ).toEqual([]);
+        expect(classConcerns([few], today)).toHaveLength(count);
     });
 
     describe('inviting families', () => {

@@ -113,6 +113,7 @@ export type {
     GetInvitationRequest,
     GetInvitationResponse,
     SentInvitation,
+    OutreachProgress,
     GetSentInvitationsResponse,
     MarkInvitationSentRequest,
     LeaveOutOfInvitationsRequest,

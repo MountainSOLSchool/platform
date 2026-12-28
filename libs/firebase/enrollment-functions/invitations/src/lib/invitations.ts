@@ -7,20 +7,29 @@ import type {
     GetSentInvitationsResponse,
     LeaveOutOfInvitationsRequest,
     MarkInvitationSentRequest,
+    OutreachProgress,
 } from '@sol/ts/firebase/api-types';
 import { InvitationRepository } from './invitation-repository';
 import { whoToInvite } from './who-to-invite';
 
+const LONGEST_EMAIL = 254;
+const LONGEST_NAME = 60;
+
 const getInvitation = Functions.endpoint
     .restrictedToRoles(Role.Admin)
     .handle<GetInvitationRequest>(async (request, response) => {
-        const semesterId = readSemesterId(request.body.data?.semesterId);
-        if (!semesterId) {
+        const { semesterId, fromSemesterId } = request.body.data ?? {};
+        if (!isId(semesterId) || !isIdOrMissing(fromSemesterId)) {
             response.status(400).send({ error: 'semesterId is required' });
             return;
         }
         const [recent, enrolled, leftOut, checks] = await Promise.all([
-            resolveAudience({ type: 'recentYears', years: 1 }, false),
+            resolveAudience(
+                fromSemesterId
+                    ? { type: 'semester', semesterId: fromSemesterId }
+                    : { type: 'recentYears', years: 1 },
+                false
+            ),
             // Either parent may have enrolled the child.
             resolveAudience({ type: 'semester', semesterId }, true),
             InvitationRepository.getLeftOut(),
@@ -36,9 +45,11 @@ const getInvitation = Functions.endpoint
 const getSent = Functions.endpoint
     .restrictedToRoles(Role.Admin)
     .handle<void>(async (_request, response) => {
-        const answer: GetSentInvitationsResponse = {
-            sent: await InvitationRepository.getSent(),
-        };
+        const [sent, progress] = await Promise.all([
+            InvitationRepository.getSent(),
+            InvitationRepository.getProgress(),
+        ]);
+        const answer: GetSentInvitationsResponse = { sent, progress };
         response.send(answer);
     });
 
@@ -46,10 +57,11 @@ const getSent = Functions.endpoint
 const markSent = Functions.endpoint
     .restrictedToRoles(Role.Admin)
     .handle<MarkInvitationSentRequest>(async (request, response) => {
-        const { families, isSent } = request.body.data ?? {};
-        const semesterId = readSemesterId(request.body.data?.semesterId);
+        const { semesterId, fromSemesterId, families, isSent } =
+            request.body.data ?? {};
         if (
-            !semesterId ||
+            !isId(semesterId) ||
+            !isIdOrMissing(fromSemesterId) ||
             typeof isSent !== 'boolean' ||
             !Number.isInteger(families) ||
             families < 0
@@ -57,14 +69,18 @@ const markSent = Functions.endpoint
             response.status(400).send();
             return;
         }
+        const invited = {
+            semesterId,
+            ...(fromSemesterId && { fromSemesterId }),
+        };
         if (isSent) {
             await InvitationRepository.markSent({
-                semesterId,
+                ...invited,
                 families,
                 sentAt: new Date().toISOString(),
             });
         } else {
-            await InvitationRepository.undoSent(semesterId);
+            await InvitationRepository.undoSent(invited);
         }
         response.send({ isDone: true });
     });
@@ -89,17 +105,38 @@ const leaveOut = Functions.endpoint
         response.send({ isDone: true });
     });
 
-/** Everything the staff Invite Families page calls. */
+const saveProgress = Functions.endpoint
+    .restrictedToRoles(Role.Admin)
+    .handle<OutreachProgress>(async (request, response) => {
+        const { taskId, who, isDone } = request.body.data ?? {};
+        if (
+            !isId(taskId) ||
+            typeof who !== 'string' ||
+            who.length > LONGEST_NAME ||
+            typeof isDone !== 'boolean'
+        ) {
+            response.status(400).send();
+            return;
+        }
+        await InvitationRepository.saveProgress({
+            taskId,
+            who: who.trim(),
+            isDone,
+        });
+        response.send({ isDone: true });
+    });
+
+/** What the Invite Families page and the Reaching families card call. */
 export const invitations = Functions.router({
     getInvitation,
     getSent,
     markSent,
     leaveOut,
+    saveProgress,
 });
 
-const LONGEST_EMAIL = 254;
+const isId = (value: unknown): value is string =>
+    typeof value === 'string' && /^[\w-]{1,60}$/.test(value);
 
-const readSemesterId = (value: unknown): string | undefined =>
-    typeof value === 'string' && /^[\w-]{1,60}$/.test(value)
-        ? value
-        : undefined;
+const isIdOrMissing = (value: unknown): value is string | undefined =>
+    value === undefined || isId(value);
