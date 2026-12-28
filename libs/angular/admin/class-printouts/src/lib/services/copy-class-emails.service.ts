@@ -1,5 +1,5 @@
 import { inject, Injectable } from '@angular/core';
-import { RequestedOperatorsUtility } from '@sol/angular/request';
+import { requestOrThrow } from '@sol/angular/request';
 import { FirebaseFunctionsService } from '@sol/firebase/functions-api';
 import { map } from 'rxjs';
 
@@ -14,13 +14,9 @@ export class CopyClassEmailsService {
         classId: string;
         semesterId: string;
     }) {
-        return this.#functionsApi
-            .call<{
-                list: Array<string>;
-            }>(`emails?classId=${classId}&semesterId=${semesterId}`)
-            .pipe(
-                RequestedOperatorsUtility.ignoreAllStatesButLoaded(),
-                map(({ list }) => list)
-            );
+        return requestOrThrow<{ list: Array<string> }>(
+            this.#functionsApi,
+            `emails?classId=${classId}&semesterId=${semesterId}`
+        ).pipe(map(({ list }) => list));
     }
 }

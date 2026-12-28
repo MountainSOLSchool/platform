@@ -1,10 +1,9 @@
 import { TestBed } from '@angular/core/testing';
-import { Dialog } from '@angular/cdk/dialog';
 import { ClassListService } from '@sol/angular/classes/list';
 import { ClassesSemesterListService } from '@sol/angular/classes/semester-list';
 import { of, Subject } from 'rxjs';
 import { ClassRosterService } from '../../services/class-roster.service';
-import { CopyClassEmailsService } from '../../services/copy-class-emails.service';
+import { ClassDialogsService } from '../../services/class-dialogs.service';
 import { ClassPrintoutsComponent } from './class-printouts.component';
 
 describe('ClassPrintoutsComponent', () => {
@@ -26,8 +25,7 @@ describe('ClassPrintoutsComponent', () => {
                     useValue: { getClassesBySemesterIds },
                 },
                 { provide: ClassRosterService, useValue: {} },
-                { provide: CopyClassEmailsService, useValue: {} },
-                { provide: Dialog, useValue: {} },
+                { provide: ClassDialogsService, useValue: {} },
             ],
         }).overrideComponent(ClassPrintoutsComponent, {
             set: { template: '', imports: [] },

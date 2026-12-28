@@ -2,7 +2,7 @@
 
 Public pages for Mountain SOL's classes, made for search engines and shared links: `/our-classes` lists each semester on offer, and every published class has its own page with an Enroll button. They are plain HTML and work without JavaScript.
 
-The `classPages` Cloud Function (`libs/firebase/enrollment-functions/class-pages`) serves them at https://enrollment.mountainsol.org/our-classes. To see them with made-up classes:
+The `classPages` Cloud Function (`libs/firebase/enrollment-functions/class-pages`) serves them at https://my.mountainsol.org/our-classes. To see them with made-up classes:
 
 ```bash
 npx nx run classes-class-pages:preview   # http://localhost:4310/our-classes

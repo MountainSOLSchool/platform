@@ -17,3 +17,4 @@ export * from './lib/validation/class-validation.suite';
 export * from './lib/utilities/check-due.utility';
 export * from './lib/utilities/school-day.utility';
 export * from './lib/utilities/describe-class';
+export * from './lib/utilities/meeting-days';

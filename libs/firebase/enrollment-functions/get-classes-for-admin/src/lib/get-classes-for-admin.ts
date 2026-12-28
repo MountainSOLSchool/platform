@@ -20,6 +20,8 @@ export interface AdminClass {
     startDate: string;
     endDate: string;
     registrationEndDate: string;
+    /** 0 when nobody set one. */
+    minStudentSize: number;
     maxStudentSize: number;
     enrolledCount: number;
     live: boolean;
@@ -124,6 +126,7 @@ export const getClassesForAdmin = Functions.endpoint
                     registrationEndDate:
                         data.registration_end_date?.toDate?.()?.toISOString() ||
                         '',
+                    minStudentSize: data.min_student_size || 0,
                     maxStudentSize: data.max_student_size || 0,
                     enrolledCount: studentRefs.length,
                     live: data.live ?? false,
