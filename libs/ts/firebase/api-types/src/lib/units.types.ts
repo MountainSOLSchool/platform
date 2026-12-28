@@ -61,6 +61,12 @@ export interface GetCompletedUnitsResponse {
     unitLinkId?: string;
 }
 
+// allCompletedUnits
+export interface AllCompletedUnitsResponse {
+    /** Only students who have completed something. */
+    students: Array<{ studentId: string; unitIds: Array<string> }>;
+}
+
 // updateCompletedUnits
 /** Replaces everything the student has completed. */
 export interface UpdateCompletedUnitsRequest {

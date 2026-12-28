@@ -44,6 +44,29 @@ A student can do the same give-back more than once, and each one counts toward o
 path. So they aren't in the ticked list. Add them under **Give-back electives**, and
 choose the path each one is for.
 
+## See who is close to finishing a path
+
+Use this when you plan classes, or to get ready to celebrate.
+
+1. In the menu, choose **Student Units**, then **Close to finishing**.
+2. Choose the most units a student can have left, from 1 to 4.
+
+Students are listed by path, closest first, with each unit they still need.
+
+<Shot slug="units-close-to-finishing" caption="Made-up students with two units or fewer left." />
+
+- **Open now** names a class families can join that teaches the unit. It shows only
+  when the student is ready for that unit. **Signed up for** means they're already in a
+  class that teaches it.
+- **Tap a student's name** to see or update their units. **Back to the list** returns
+  you to where you were.
+- **Ranger isn't finished yet** is a reminder that the other paths open after Ranger.
+- **Only students with a class in the past year are listed.** Tick the box to include
+  everyone.
+- **Someone missing?** The list counts only the units recorded here. A student whose
+  units haven't all been recorded looks further from finishing than they are, or isn't
+  listed. Students who have finished a path aren't listed for it.
+
 ## The child's oak
 
 Tap **See learning path** to see what the family sees.
@@ -79,5 +102,6 @@ send a child's link only to that child's family.
   Doc-maintainer notes (not shown to readers):
   - /admin/units: libs/angular/admin/units. /students/:linkId/units: libs/angular/units.
   - Whole class: mark-class.component.ts (#488). Small oak and "Ready for": #489.
+  - Close to finishing: close-to-finishing.component.ts (#502). It and the oak count with pathProgress.
   - Only the description's opening is shown; rules in utilities/curriculum.ts.
 */}
