@@ -211,6 +211,7 @@ libs/
           unit-selector/      # Unit selection with path columns
         services/
           class-form.service  # Form submission logic
+    data-grid/                # Shared staff table: select, copy to Sheets, sort, CSV
     units/                    # A student's learning path as an oak (public /students/:linkId/units)
     admin/
       contacts/               # Family contact lists (email audiences for Gmail)

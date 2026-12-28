@@ -516,7 +516,20 @@ Built next to the older flow, and takes over from it when switched on (epic #399
 
 ### Staff Pages on Phones
 
-`HeaderComponent` decides how staff get around (`libs/angular/header`): a bottom bar with the pages they open most and a labeled Menu on phones (`staff-bar.component.ts`), an always-open side menu from 1100px, and neither outside staff pages. Wide tables get cards below 700px, picked with `BreakpointObserver` so only one of the two is on the page: `student-info-table-view.component.ts`, `class-printouts.view.component.ts`. Put safety details first and never past the edge of the screen; `staff.spec.ts` checks that. The logo comes from our own assets, not mountainsol.org.
+`HeaderComponent` decides how staff get around (`libs/angular/header`): a bottom bar with the pages they open most and a labeled Menu on phones (`staff-bar.component.ts`), an always-open side menu from 1100px, and neither outside staff pages. The menu's areas and who sees each page are listed in `admin-nav-areas.ts`; add new staff pages there. In the side menu an area links to its first page; in the overlay menu it opens in place, because that menu closes when a page opens. Wide tables get cards below 700px, picked with `BreakpointObserver` so only one of the two is on the page: `student-info-table-view.component.ts`, `class-printouts.view.component.ts`. Put safety details first and never past the edge of the screen; `staff.spec.ts` checks that. The logo comes from our own assets, not mountainsol.org.
+
+### Staff Tables
+
+Lists staff filter, copy or export use `sol-data-grid` from `@sol/angular/data-grid` (`libs/angular/data-grid`): Finance, Enrollments, Medic enrollments and T-shirts.
+
+- **The page owns the filters** and passes in `rows`, so copying and Download CSV cover exactly what's shown. `matchesSearch()` searches every column
+- **A column's `value` is what gets copied**: plain numbers and dates. Use `solGridCell` to show something else, `solGridActions` for buttons, and `solGridCard` for phones
+- **Exported text can't run as a formula**: families type names, so `toTsv`/`toCsv` put an apostrophe before =, +, - or @. Columns marked `money` stay plain numbers
+- **Long lists set `rowsAtATime`**: Enrollments draws 100 of about 1,300 rows, then offers more. Copy all, CSV, search and sorting still cover every row
+- **`sol-total-chips`** shows totals that filter when clicked
+- Short lists that are mostly edit buttons (classes, discounts) stay plain `mat-table`s
+
+**Reference**: `libs/angular/admin/enrollments/src/lib/components/enrollments.component.html`, with its filters in `utilities/enrollment-table.ts`
 
 ## Component Communication
 

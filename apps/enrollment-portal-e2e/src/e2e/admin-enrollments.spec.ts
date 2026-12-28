@@ -35,7 +35,7 @@ test.describe('Enrollments paid for together', () => {
         await page.goto('/admin/enrollments');
         const row = page
             .getByRole('row')
-            .filter({ hasText: /^\s*Wren Shared/ });
+            .filter({ hasText: /^\s*\d+\s*content_copy\s*Wren Shared/ });
         await expect(row).toContainText('Fern Shared');
 
         // The emulator has no real payment to be too early for.
@@ -81,5 +81,53 @@ test.describe('Enrollments paid for together', () => {
             'Nothing was refunded, and Wren Shared is still enrolled.'
         );
         await expect(row).toContainText('Enrolled');
+    });
+
+    test('staff find a child, and copy cells out', async ({
+        page,
+        context,
+    }) => {
+        await context.grantPermissions(['clipboard-read', 'clipboard-write']);
+        await new EnrollmentPage(page).loginStandalone(
+            E2E_USERS.admin.email,
+            E2E_USERS.admin.password
+        );
+        await page.goto('/admin/enrollments');
+        await page.getByLabel('Search', { exact: true }).fill('fern shared');
+        await expect(
+            page.getByRole('button', { name: 'Copy all 2 rows' })
+        ).toBeVisible();
+        await page.getByRole('button', { name: 'Student Name' }).click();
+        await page
+            .getByRole('gridcell', { name: 'Fern Shared' })
+            .first()
+            .click();
+        await page.keyboard.press('Shift+ArrowDown');
+        await page.keyboard.press('ControlOrMeta+c');
+        await expect(page.getByText('Copied 2 cells')).toBeVisible();
+        expect(await page.evaluate(() => navigator.clipboard.readText())).toBe(
+            'Fern Shared\nWren Shared'
+        );
+    });
+
+    test('on a phone each enrollment is a card that fits', async ({ page }) => {
+        await page.setViewportSize({ width: 320, height: 844 });
+        await new EnrollmentPage(page).loginStandalone(
+            E2E_USERS.admin.email,
+            E2E_USERS.admin.password
+        );
+        await page.goto('/admin/enrollments');
+        const card = page
+            .getByRole('listitem')
+            .filter({ hasText: /^\s*Wren Shared/ });
+        await expect(card).toContainText('Paid with Fern Shared');
+        await expect(
+            card.getByRole('button', { name: 'Revoke & Refund' })
+        ).toBeVisible();
+        expect(
+            await page.evaluate(
+                () => document.documentElement.scrollWidth - innerWidth
+            )
+        ).toBeLessThanOrEqual(0);
     });
 });

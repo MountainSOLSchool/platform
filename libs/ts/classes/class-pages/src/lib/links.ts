@@ -1,6 +1,6 @@
 import type { SemesterClass } from '@sol/classes/domain';
 
-export const ORIGIN = 'https://enrollment.mountainsol.org';
+export const ORIGIN = 'https://my.mountainsol.org';
 export const LISTING_PATH = '/our-classes';
 export const SITEMAP_PATH = `${LISTING_PATH}/sitemap.xml`;
 

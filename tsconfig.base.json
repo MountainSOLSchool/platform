@@ -436,6 +436,7 @@
             "@sol/angular/admin/finance": [
                 "libs/angular/admin/finance/src/index.ts"
             ],
+            "@sol/angular/data-grid": ["libs/angular/data-grid/src/index.ts"],
             "@sol/firebase/enrollment-functions/get-discounts": [
                 "libs/firebase/enrollment-functions/get-discounts/src/index.ts"
             ],

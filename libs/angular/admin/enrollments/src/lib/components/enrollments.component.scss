@@ -1,0 +1,55 @@
+.page {
+    padding: 1rem 0.5rem;
+}
+.filters {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 0.75rem;
+    align-items: center;
+    margin-bottom: 0.75rem;
+}
+.search {
+    flex: 1;
+    min-width: 180px;
+}
+.err {
+    color: var(--sol-error);
+}
+.revoke-error {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    padding: 0.75rem 1rem;
+    margin-bottom: 1rem;
+    border-radius: 4px;
+    background: var(--sol-error-light);
+    color: var(--sol-error);
+    button {
+        color: inherit;
+    }
+}
+.revoked {
+    color: var(--sol-error);
+    font-weight: 500;
+}
+.revoke {
+    white-space: nowrap;
+}
+.card-top {
+    display: flex;
+    justify-content: space-between;
+    gap: 12px;
+}
+.about {
+    color: var(--sol-on-surface-variant);
+    font-size: 15px;
+}
+.card-top ~ .revoke {
+    min-height: 44px;
+    margin-top: 10px;
+}
+@media (max-width: 699px) {
+    .filters mat-form-field {
+        flex: 1 1 100%;
+    }
+}

@@ -180,6 +180,7 @@
                 "libs/angular/classes/class-management/**/*",
                 "libs/angular/classes/class-semester-list/**/*",
                 "libs/angular/classes/enroll/**/*",
+                "libs/angular/data-grid/**/*",
                 "libs/angular/dialog/**/*",
                 "libs/angular/firebase/adapter/**/*",
                 "libs/angular/firebase/api/**/*",

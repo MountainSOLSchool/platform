@@ -113,4 +113,35 @@ describe('Permission to give medication, in staff documents', () => {
             });
         }
     );
+
+    it('still opens the emergency sheet when an old record is saved oddly', async () => {
+        await setFirestoreDoc('students', STUDENT_ID, {
+            first_name: 'Juniper',
+            last_name: 'Sample',
+            // Allergies were once a list, and this phone is a number.
+            allergies: [
+                {
+                    name: '',
+                    description: 'Bees & wasps',
+                    response: 'EpiPen',
+                    important: false,
+                },
+            ],
+            guardians: [
+                {
+                    first_name: 'Robin',
+                    last_name: 'Sample',
+                    relationship: 'Parent',
+                    phone: 3045550100,
+                },
+            ],
+        });
+        const sheet = await getHtml('studentInfoSheet', {
+            studentId: STUDENT_ID,
+        });
+        expect(sheet).toContain('Bees &amp; wasps');
+        expect(sheet).toContain('EpiPen');
+        expect(sheet).not.toContain('[object');
+        expect(sheet).toContain('tel:3045550100');
+    });
 });
