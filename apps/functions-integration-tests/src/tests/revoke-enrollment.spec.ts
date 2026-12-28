@@ -264,6 +264,30 @@ describe('Revoke Enrollment', () => {
             expect(result.data?.success).toBe(true);
         });
 
+        it('should revoke an older enrollment that has no list of extras', async () => {
+            const { additionalOptionIdsByClassId: _, ...older } =
+                makeEnrollmentDoc(nonAdminUser.uid);
+            await setFirestoreDoc('enrollment', 'older', older);
+
+            const result = await callFunction<RevokeEnrollmentRequest, Revoked>(
+                {
+                    functionName: 'revokeEnrollment',
+                    data: { enrollmentId: 'older' },
+                    idToken: adminUser.idToken,
+                }
+            );
+
+            expect(result.status).toBe(200);
+            expect(result.data?.refundAmount).toBe(100);
+            const { data } = await callFunction<void, SemesterEnrollment[]>({
+                functionName: 'adminEnrollments',
+                idToken: adminUser.idToken,
+            });
+            expect(data?.find(({ id }) => id === 'older')?.status).toBe(
+                'revoked'
+            );
+        });
+
         it('should handle zero-cost enrollment (no refund needed)', async () => {
             await setFirestoreDoc(
                 'enrollment',
