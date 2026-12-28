@@ -36,7 +36,26 @@ to mark as above.
 - **You can change it later.** Finishing only stops the reminder.
 
 You won't be reminded about classes with nothing to mark, such as **Mallards** and **Mapaches**,
-or about classes that ended before November 2026.
+or about classes that ended before November 2026. Those are under
+[past classes](#catch-up-on-past-classes).
+
+### Catch up on past classes
+
+On <Portal path="/admin/units">Student units</Portal>, choose **Past classes that need units**.
+It lists classes that ended without their units chosen, or without everyone marked. The newest are
+first.
+
+1. **No units yet:** tap **Choose units**. Tick what the class taught, or use **Add another
+   unit**. Then tap **Save, then mark students**.
+2. **Not everyone is marked:** tap **Mark units**, then mark who learned them, as above.
+
+- **Suggested units are only a guide.** Units the class taught when it ran before start out ticked.
+  Ones that match a word in its name or description don't. Please check them all.
+- **It taught no units?** Tap **It taught no units**, and it leaves the list. To change that later,
+  edit the class.
+- **Someone missed the class?** On the marking page, tap **Nobody else learned these**. That
+  finishes the class, and it leaves the list.
+- **Classes from before summer 2025** stay hidden until you tap the button at the bottom.
 
 ## Record one student's units
 
@@ -116,6 +135,7 @@ send a child's link only to that child's family.
 {/*
   Doc-maintainer notes (not shown to readers):
   - /admin/units: libs/angular/admin/units. /students/:linkId/units: libs/angular/units.
+  - Past classes: past-classes.component.ts, suggest-units.ts, setClassUnits (only for a class with no units).
   - Whole class: mark-class.component.ts (#488). Reminder: unmarked-units.ts in admin/dashboard; `units_marked_on` on the class. Small oak and "Ready for": #489.
   - Close to finishing: close-to-finishing.component.ts (#502). It and the oak count with pathProgress.
   - Only the description's opening is shown; rules in utilities/curriculum.ts.
