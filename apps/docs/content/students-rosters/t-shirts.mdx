@@ -11,21 +11,25 @@ picked, so you can place an order. Choose the term from the **Semester** dropdow
 
 ## Size Counts
 
-A summary table of **Shirt Size** and **Count** — how many of each size to order for
-the semester. A student in several classes is counted once. Sizes are adult sizes.
+One button for each size, showing how many to order for the semester. Click a size to
+list only those students, and click it again to list everyone. A student in several
+classes is counted once. Sizes are adult sizes.
 
-Students who haven't given a size are counted as **No size**. Look in the **Students** list
-below to see who they are.
+Students who haven't given a size are counted as **No size**. Click it to see who they are.
 
 ## Students
 
 Below that, a per-student list — **Last Name**, **First Name**, and **Shirt Size** —
-so you can see exactly who chose what. Both tables sort by clicking a column header.
+so you can see exactly who chose what. **Search** finds a student by name, and clicking a
+column header sorts the list.
+
+You can copy the list into Google Sheets, or use **Download CSV**, just like on the
+[Finance page](/finance#copy-into-google-sheets).
 
 {/*
   Doc-maintainer notes (not shown to readers):
   - Route: /admin/t-shirts. Component: TshirtsComponent.
-  - Size Counts table (size, count) + Students table (lastName, firstName, size),
+  - Size Counts buttons (size, count; click to filter) + Students table (lastName, firstName, size),
     scoped to selected semester.
   - Source: apps/enrollment-portal/src/app/tshirts-component/.
 */}
