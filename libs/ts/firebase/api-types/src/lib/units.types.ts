@@ -95,6 +95,15 @@ export interface ChangeCompletedUnitsResponse {
     applied: Array<CompletedUnitsChange>;
 }
 
+// setClassUnits
+/** For a class with no units yet. */
+export interface SetClassUnitsRequest {
+    semesterId: string;
+    classId: string;
+    /** Empty when it taught none. */
+    unitIds: Array<string>;
+}
+
 // unitPlan
 export interface UnitPlanRequest {
     change?: { semesterId: string; unitId: string; isPlanned: boolean };

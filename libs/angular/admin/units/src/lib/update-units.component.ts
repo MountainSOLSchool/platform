@@ -50,6 +50,7 @@ import {
     type GiveBack,
 } from './progress';
 import { MarkClassComponent } from './mark-class.component';
+import { newestFirst } from './newest-first';
 import { UnitsChecklistComponent } from './units-checklist.component';
 
 interface Student {
@@ -424,19 +425,4 @@ function toStudents(
             seen.set(name, count);
             return { id, name: count > 1 ? `${name} (${count})` : name };
         });
-}
-
-/** IDs look like `fall2026`. Any others go last. */
-function newestFirst(a: string, b: string): number {
-    const order = (id: string) => {
-        const [, season, year] =
-            /^(winter|spring|summer|fall)(\d{4})$/i.exec(id) ?? [];
-        return season
-            ? Number(year) * 4 +
-                  ['winter', 'spring', 'summer', 'fall'].indexOf(
-                      season.toLowerCase()
-                  )
-            : 0;
-    };
-    return order(b) - order(a);
 }

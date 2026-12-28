@@ -130,6 +130,7 @@ export type {
     UnitPlanResponse,
     AllCompletedUnitsResponse,
     ChangeCompletedUnitsRequest,
+    SetClassUnitsRequest,
     ChangeCompletedUnitsResponse,
     CompletedUnitsChange,
     GetCompletedUnitsRequest,

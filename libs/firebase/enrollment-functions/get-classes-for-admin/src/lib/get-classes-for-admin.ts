@@ -29,6 +29,10 @@ export interface AdminClass {
     unitIds: Array<string>;
     /** How many of them can be marked for a whole class, so no give-backs. */
     unitsToMark: number;
+    /** Staff said so, which is different from not having chosen units yet. */
+    teachesNoUnits: boolean;
+    /** A Mallards or Mapaches class. */
+    hasOwnTopics: boolean;
     /** The day (`yyyy-mm-dd`) staff finished marking them. */
     unitsMarkedOn?: string;
     live: boolean;
@@ -164,6 +168,11 @@ export const getClassesForAdmin = Functions.endpoint
                     unitIds,
                     unitsToMark: unitIds.filter((id) => canBeMarked.has(id))
                         .length,
+                    teachesNoUnits: data.teaches_no_units ?? false,
+                    hasOwnTopics:
+                        !!data.age_group ||
+                        (data.units ?? []).filter(Boolean).length >
+                            unitIds.length,
                     unitsMarkedOn: data.units_marked_on,
                     live: data.live ?? false,
                     pausedForEnrollment: takesNobodyElse(data),
