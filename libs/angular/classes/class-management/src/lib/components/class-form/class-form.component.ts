@@ -16,6 +16,7 @@ import { map, pipe, filter, tap, switchMap, of, catchError } from 'rxjs';
 import { rxMethod } from '@ngrx/signals/rxjs-interop';
 
 import { MatCardModule } from '@angular/material/card';
+import { MatCheckbox } from '@angular/material/checkbox';
 import { MatFormFieldModule } from '@angular/material/form-field';
 import { MatInputModule } from '@angular/material/input';
 import { MatButtonModule } from '@angular/material/button';
@@ -83,6 +84,7 @@ interface ClassForEdit {
     forInformationOnly: boolean;
     thumbnailUrl?: string;
     unitIds?: string[];
+    teachesNoUnits?: boolean;
     ageGroup?: string;
     additionalOptions?: AdditionalOptionInput[];
 }
@@ -115,6 +117,7 @@ const WEEKDAY_OPTIONS = [
     imports: [
         FormsModule,
         MatCardModule,
+        MatCheckbox,
         MatFormFieldModule,
         MatInputModule,
         MatButtonModule,
@@ -752,10 +755,22 @@ const WEEKDAY_OPTIONS = [
                                 <section class="form-section">
                                     <h3>Units</h3>
                                     <p class="section-description">
-                                        Select units that students will earn
-                                        upon completing this class.
+                                        Which units will students earn? You need
+                                        to answer this before families can see
+                                        the class.
                                     </p>
+                                    <mat-checkbox
+                                        [(ngModel)]="teachesNoUnits"
+                                        name="teachesNoUnits"
+                                    >
+                                        This class doesn't teach any units
+                                    </mat-checkbox>
+                                    <sol-messages
+                                        [messages]="errors()['unitIds']"
+                                    />
+                                    <!-- Hidden, not removed, so unticking brings the choices back. -->
                                     <sol-unit-selector
+                                        [hidden]="teachesNoUnits()"
                                         [initialSelectedIds]="selectedUnitIds()"
                                         [ageGroup]="ageGroup()"
                                         (selectionChange)="
@@ -770,10 +785,11 @@ const WEEKDAY_OPTIONS = [
                                     <h3>Visibility</h3>
 
                                     <div class="toggle-group">
+                                        <!-- A published class can always be taken down, even with something missing. -->
                                         <mat-slide-toggle
                                             [(ngModel)]="live"
                                             name="live"
-                                            [disabled]="!isValid()"
+                                            [disabled]="!isValid() && !live()"
                                         >
                                             Publish class (visible to public)
                                         </mat-slide-toggle>
@@ -1282,6 +1298,7 @@ export class ClassFormComponent {
     pausedForEnrollment = signal<boolean>(false);
     forInformationOnly = signal<boolean>(false);
     selectedUnitIds = signal<string[]>([]);
+    teachesNoUnits = signal<boolean>(false);
     ageGroup = signal<string>('');
     additionalOptions = signal<AdditionalOptionInput[]>([]);
     useAdditionalOptions = signal<boolean>(false);
@@ -1309,6 +1326,8 @@ export class ClassFormComponent {
             dailyTimes: this.computedDailyTimes(),
             location: this.location(),
             instructorIds: this.selectedInstructorIds(),
+            unitIds: this.selectedUnitIds(),
+            teachesNoUnits: this.teachesNoUnits(),
         });
     });
 
@@ -1452,6 +1471,7 @@ export class ClassFormComponent {
         this.pausedForEnrollment.set(cls.pausedForEnrollment);
         this.forInformationOnly.set(cls.forInformationOnly);
         this.selectedUnitIds.set(cls.unitIds ?? []);
+        this.teachesNoUnits.set(cls.teachesNoUnits ?? false);
         this.ageGroup.set(cls.ageGroup ?? '');
         if (cls.thumbnailUrl) {
             this.thumbnailUrl.set(cls.thumbnailUrl);
@@ -1619,7 +1639,8 @@ export class ClassFormComponent {
             live: this.live(),
             pausedForEnrollment: this.pausedForEnrollment(),
             forInformationOnly: this.forInformationOnly(),
-            unitIds: this.selectedUnitIds(),
+            unitIds: this.teachesNoUnits() ? [] : this.selectedUnitIds(),
+            teachesNoUnits: this.teachesNoUnits(),
             ageGroup: this.ageGroup() || undefined,
             thumbnailUrl: this.thumbnailUrl() || undefined,
             additionalOptions: this.useAdditionalOptions()
@@ -1696,6 +1717,7 @@ export class ClassFormComponent {
         this.pausedForEnrollment.set(false);
         this.forInformationOnly.set(false);
         this.selectedUnitIds.set([]);
+        this.teachesNoUnits.set(false);
         this.ageGroup.set('');
         this.additionalOptions.set([]);
         this.useAdditionalOptions.set(false);

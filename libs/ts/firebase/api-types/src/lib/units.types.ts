@@ -113,3 +113,13 @@ export interface SetUnitsNotLearnedRequest {
     /** False takes it back. */
     isNotLearned: boolean;
 }
+
+// unitPlan
+export interface UnitPlanRequest {
+    change?: { semesterId: string; unitId: string; isPlanned: boolean };
+}
+
+export interface UnitPlanResponse {
+    /** Unit IDs by semester ID. Read it with `plannedUnits`, which repeats it. */
+    plan: Record<string, ReadonlyArray<string>>;
+}

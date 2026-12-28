@@ -76,6 +76,27 @@
                             }
                         </sol-dashboard-card>
                     }
+                    @case ('reach') {
+                        @if (invitations.error()) {
+                            <sol-dashboard-card title="Reaching families">
+                                <div class="message" role="alert">
+                                    We couldn't load what's been done.
+                                    <button
+                                        mat-stroked-button
+                                        type="button"
+                                        (click)="invitations.reload()"
+                                    >
+                                        Try again
+                                    </button>
+                                </div>
+                            </sol-dashboard-card>
+                        } @else if (outreach()?.length) {
+                            <sol-outreach-card
+                                [tasks]="outreach()!"
+                                (saved)="saveProgress($event)"
+                            />
+                        }
+                    }
                     @case ('ahead') {
                         <sol-dashboard-card title="Next 6 days">
                             <ul>
