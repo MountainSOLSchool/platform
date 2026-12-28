@@ -5,6 +5,13 @@
     align-items: center;
     margin-bottom: 0.75rem;
 }
+.more {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 0.75rem;
+    align-items: center;
+    margin-top: 0.75rem;
+}
 .hint {
     font-size: 13px;
     color: var(--sol-on-surface-variant);

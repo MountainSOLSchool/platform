@@ -82,6 +82,11 @@ export class DataGridComponent<T extends object> {
     readonly fileName = input.required<string>();
     readonly emptyText = input.required<string>();
     readonly isLoading = input(false);
+    /**
+     * Drawing every row of a long list makes searching and sorting slow, so draw
+     * this many and offer more. Copying all and downloading still cover every row.
+     */
+    readonly rowsAtATime = input(Infinity);
     readonly isSortable = input(false, { transform: booleanAttribute });
     readonly rowId = input<(row: T) => unknown>((row) => row);
     readonly rowNote = input<(row: T) => RowNote | undefined>(() => undefined);
@@ -109,6 +114,14 @@ export class DataGridComponent<T extends object> {
         sortRows(this.rows(), this.columns(), this.sort())
     );
 
+    readonly #batches = signal(1);
+    protected readonly drawn = computed(() =>
+        this.sorted().slice(0, this.#batches() * this.rowsAtATime())
+    );
+    protected readonly nextBatch = computed(() =>
+        Math.min(this.rowsAtATime(), this.sorted().length - this.drawn().length)
+    );
+
     // Selection resets whenever the visible rows change.
     readonly #anchor = linkedSignal<Array<T>, CellPoint | undefined>({
         source: this.sorted,
@@ -133,6 +146,10 @@ export class DataGridComponent<T extends object> {
 
     protected isSelected(row: number, col: number) {
         return inRange(this.selection(), row, col);
+    }
+
+    protected showMore() {
+        this.#batches.update((batches) => batches + 1);
     }
 
     protected ariaSort(key: string) {
@@ -198,7 +215,7 @@ export class DataGridComponent<T extends object> {
             event.preventDefault();
             const start = this.#focus() ?? { row: 0, col: 0 };
             const next = {
-                row: clamp(start.row + move[0], lastRow),
+                row: clamp(start.row + move[0], this.drawn().length - 1),
                 col: clamp(start.col + move[1], lastCol),
             };
             if (!event.shiftKey || !this.#anchor()) {

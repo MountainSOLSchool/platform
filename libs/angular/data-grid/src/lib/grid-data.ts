@@ -114,6 +114,15 @@ export function inRange(
     );
 }
 
+/**
+ * Families type names and notes, and Sheets and Excel run text starting with
+ * =, +, - or @ as a formula. A leading apostrophe makes them read it as text.
+ */
+function exported<T>({ money, value }: GridColumn<T>, row: T): string {
+    const text = value(row);
+    return !money && /^\s*[=+\-@]/.test(text) ? `'${text}` : text;
+}
+
 const tsvCell = (value: string) => value.replace(/[\t\r\n]+/g, ' ');
 
 /** Tab-separated, so a paste into Google Sheets fills one cell per value. */
@@ -131,7 +140,7 @@ export function toTsv<T>(
     const picked = columns.slice(colStart, colEnd + 1);
     return rows
         .slice(rowStart, rowEnd + 1)
-        .map((row) => picked.map((c) => tsvCell(c.value(row))).join('\t'))
+        .map((row) => picked.map((c) => tsvCell(exported(c, row))).join('\t'))
         .join('\n');
 }
 
@@ -153,7 +162,7 @@ export function toCsv<T>(
     return [
         columns.map((c) => csvCell(c.header)).join(','),
         ...rows.map((row) =>
-            columns.map((c) => csvCell(c.value(row))).join(',')
+            columns.map((c) => csvCell(exported(c, row))).join(',')
         ),
     ].join('\r\n');
 }
