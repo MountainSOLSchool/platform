@@ -4,6 +4,7 @@ import type { FamilyCheck } from '@sol/ts/firebase/api-types';
 import {
     addDays,
     classTimes,
+    firstMeeting,
     hasUnclearDays,
     isTaught,
     meetsOn,
@@ -49,6 +50,9 @@ const byTime = (a: StaffClass, b: StaffClass) => {
     return first === second ? a.name.localeCompare(b.name) : first - second;
 };
 
+const byStart = (a: StaffClass, b: StaffClass) =>
+    firstMeeting(a).localeCompare(firstMeeting(b));
+
 export const classesOn = (
     classes: ReadonlyArray<StaffClass>,
     day: string
@@ -75,8 +79,8 @@ export function nextToStart(
     today: string
 ): StaffClass | undefined {
     return classes
-        .filter((c) => isTaught(c) && c.firstDay > today)
-        .sort((a, b) => a.firstDay.localeCompare(b.firstDay))[0];
+        .filter((c) => isTaught(c) && firstMeeting(c) > today)
+        .sort(byStart)[0];
 }
 
 export interface Fill {
@@ -105,7 +109,7 @@ export function fillsOf(
         .sort(
             (a, b) =>
                 Number(isClosed(a)) - Number(isClosed(b)) ||
-                a.firstDay.localeCompare(b.firstDay) ||
+                byStart(a, b) ||
                 a.name.localeCompare(b.name)
         )
         .map((c) => ({
@@ -131,7 +135,7 @@ function noteOn(c: StaffClass, today: string): Pick<Fill, 'note'> {
         return { note: { text: 'Full', look: 'full' } };
     }
     if (!c.live) return { note: { text: 'Draft', look: 'quiet' } };
-    if (missing(c) && c.firstDay > today) {
+    if (missing(c) && firstMeeting(c) > today) {
         return { note: { text: `Needs ${missing(c)} more`, look: 'few' } };
     }
     return c.pausedForEnrollment
@@ -141,13 +145,13 @@ function noteOn(c: StaffClass, today: string): Pick<Fill, 'note'> {
 
 function describeFill(c: StaffClass, today: string): string {
     if (!c.firstDay) return 'No dates yet';
-    const hasStarted = c.firstDay <= today;
+    const start = firstMeeting(c);
     const when =
         c.firstDay === c.lastDay
             ? [shortDay(c.firstDay)]
             : [
                   describeDays(c.weekday),
-                  `${hasStarted ? 'started' : 'starts'} ${shortDay(c.firstDay)}`,
+                  `${start <= today ? 'started' : 'starts'} ${shortDay(start)}`,
               ];
     const signUps =
         c.signUpsClose && c.live && !c.pausedForEnrollment
@@ -202,18 +206,18 @@ export function classConcerns(
     classes: ReadonlyArray<StaffClass>,
     today: string
 ): Array<Concern> {
-    const startsWithin = ({ firstDay }: StaffClass, days: number) =>
-        firstDay > today && firstDay <= addDays(today, days);
+    const startsWithin = (c: StaffClass, days: number) =>
+        firstMeeting(c) > today && firstMeeting(c) <= addDays(today, days);
     return [...classes]
         .filter((c) => !c.forInformationOnly)
-        .sort((a, b) => a.firstDay.localeCompare(b.firstDay))
+        .sort(byStart)
         .flatMap((c): Array<Concern> => {
             const concern = {
                 action: 'Edit class',
                 path: ['/admin/classes/management/edit', c.id],
                 query: { semesterId: c.semesterId },
             };
-            const starts = `starts ${shortDay(c.firstDay || today)}`;
+            const starts = `starts ${shortDay(firstMeeting(c) || today)}`;
             if (
                 isTaught(c) &&
                 hasUnclearDays(c) &&

@@ -1,6 +1,7 @@
 import { makeClass } from './make-class.test-helper';
 import {
     classTimes,
+    firstMeeting,
     hasUnclearDays,
     meetsOn,
     toStaffClass,
@@ -25,6 +26,29 @@ describe('meetsOn', () => {
         });
         expect(meetsOn(c, '2027-02-27')).toBe(true);
         expect(hasUnclearDays(c)).toBe(false);
+    });
+});
+
+describe('firstMeeting', () => {
+    const monday = { firstDay: '2027-01-04' };
+
+    it('is the first of its days from the start date on', () => {
+        const starts = (weekday: string) =>
+            firstMeeting(makeClass({ ...monday, weekday }));
+        expect(starts('W')).toBe('2027-01-06');
+        expect(starts('Th, Tu')).toBe('2027-01-05');
+        expect(starts('M')).toBe('2027-01-04');
+        expect(starts('Su')).toBe('2027-01-10');
+    });
+
+    it('is the start date when the days say nothing better', () => {
+        const starts = (change: Parameters<typeof makeClass>[0]) =>
+            firstMeeting(makeClass({ ...monday, ...change }));
+        expect(starts({ weekday: 'First Tuesdays' })).toBe('2027-01-04');
+        expect(starts({ weekday: 'F', lastDay: '2027-01-05' })).toBe(
+            '2027-01-04'
+        );
+        expect(starts({ firstDay: '', lastDay: '' })).toBe('');
     });
 });
 

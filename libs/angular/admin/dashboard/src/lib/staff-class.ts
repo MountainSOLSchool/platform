@@ -81,6 +81,20 @@ export function meetsOn(
     );
 }
 
+/**
+ * Staff give every class the semester's first day, often a Monday, so a
+ * Wednesday class starts two days later. The date itself if its days can't be
+ * read.
+ */
+export function firstMeeting(c: StaffClass): string {
+    if (!c.firstDay) return '';
+    return (
+        [0, 1, 2, 3, 4, 5, 6]
+            .map((count) => addDays(c.firstDay, count))
+            .find((day) => meetsOn(c, day)) ?? c.firstDay
+    );
+}
+
 /** Nobody could tell from what staff typed which days it meets. */
 export const hasUnclearDays = ({
     firstDay,

@@ -35,7 +35,12 @@ import {
     semestersToShow,
     type SemesterList,
 } from './dashboard-view';
-import { formatDay, toStaffClass, type StaffClassAnswer } from './staff-class';
+import {
+    firstMeeting,
+    formatDay,
+    toStaffClass,
+    type StaffClassAnswer,
+} from './staff-class';
 
 type Card = 'today' | 'attention' | 'ahead' | 'fills' | 'new';
 
@@ -189,6 +194,7 @@ export class DashboardComponent {
         );
     }
 
+    protected readonly firstMeeting = firstMeeting;
     protected readonly shortWeekday = (day: string) =>
         formatDay(day, { weekday: 'short' });
     protected readonly longDay = (day: string) =>

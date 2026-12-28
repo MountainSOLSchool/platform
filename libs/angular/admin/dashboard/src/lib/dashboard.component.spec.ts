@@ -164,7 +164,8 @@ describe('DashboardComponent', () => {
             getClassesForAdmin: {
                 classes: [
                     makeClass({
-                        startDate: '2027-03-02T17:00Z',
+                        // A Monday, for a class on Tuesdays.
+                        startDate: '2027-03-01T17:00Z',
                         endDate: '2027-05-18T17:00Z',
                     }),
                 ],

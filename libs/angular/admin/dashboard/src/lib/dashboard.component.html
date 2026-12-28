@@ -16,7 +16,7 @@
                                         No classes today.
                                         @if (!ahead()?.length && next(); as n) {
                                             {{ n.name }} starts
-                                            {{ longDay(n.firstDay) }}.
+                                            {{ longDay(firstMeeting(n)) }}.
                                         }
                                     </p>
                                 } @else {

@@ -8,6 +8,7 @@ import {
     fillsOf,
     lateChecks,
     newestEnrollments,
+    nextToStart,
     semestersToShow,
 } from './dashboard-view';
 import { makeClass } from './make-class.test-helper';
@@ -188,6 +189,45 @@ describe('what needs attention', () => {
         expect(
             labels({ weekday: 'First Tuesdays', lastDay: '2027-02-02' })
         ).toEqual([]);
+    });
+});
+
+describe('a class dated from the start of the semester', () => {
+    // Entered as Monday, January 4, like every class that semester.
+    const wednesday = makeClass({
+        id: 'wed',
+        name: 'Creek Keepers',
+        weekday: 'W',
+        firstDay: '2027-01-04',
+        signUpsClose: '',
+        enrolledCount: 2,
+    });
+
+    it('starts on the day it first meets', () => {
+        const [fill] = fillsOf([wednesday], '2027-01-04');
+        expect(fill.detail).toBe('Wednesdays · starts Jan 6');
+        expect(fill.note?.text).toBe('Needs 3 more');
+        expect(fillsOf([wednesday], '2027-01-06')[0].detail).toBe(
+            'Wednesdays · started Jan 6'
+        );
+        expect(classConcerns([wednesday], '2027-01-05')[0].text).toBe(
+            'Creek Keepers has 2 of at least 5, and starts Jan 6.'
+        );
+        const draft = { ...wednesday, live: false, enrolledCount: 0 };
+        expect(classConcerns([draft], '2027-01-05')[0].text).toContain(
+            'starts Jan 6'
+        );
+    });
+
+    it('counts and sorts from that day too', () => {
+        // Three weeks before Wednesday, not before Monday.
+        expect(classConcerns([wednesday], '2026-12-15')).toEqual([]);
+        expect(classConcerns([wednesday], '2026-12-16')).toHaveLength(1);
+        const tuesday = { ...wednesday, id: 'tue', weekday: 'Tu', name: 'Z' };
+        expect(nextToStart([wednesday, tuesday], '2027-01-01')?.id).toBe('tue');
+        expect(
+            fillsOf([wednesday, tuesday], '2027-01-01').map(({ id }) => id)
+        ).toEqual(['tue', 'wed']);
     });
 });
 
