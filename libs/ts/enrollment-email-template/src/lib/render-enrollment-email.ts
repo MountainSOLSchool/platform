@@ -289,7 +289,7 @@ export function renderEnrollmentEmail(
                 }
 
                 <p>You can check out all your enrollments anytime by logging in here:
-                    <a href="https://enrollment.mountainsol.org/account/enrollments" style="word-break: break-word;">https://enrollment.mountainsol.org/account/enrollments</a>
+                    <a href="https://my.mountainsol.org/account/enrollments" style="word-break: break-word;">https://my.mountainsol.org/account/enrollments</a>
                 </p>
 
                 ${backpackSection}
@@ -407,7 +407,7 @@ ${checkDue ? `\n${[checkDue, ...checkDetails].join('\n')}\n` : ''}${
             : ''
     }
 You can check out all your enrollments anytime by logging in here:
-https://enrollment.mountainsol.org/account/enrollments
+https://my.mountainsol.org/account/enrollments
 ${backpackSectionPlain}${attachmentsTextSection}${
         addClassUrl
             ? `\nWant to add another class for ${studentName}? Everything is on file. Just pick and pay:\n${addClassUrl}\n`
