@@ -2,28 +2,27 @@ import {
     ChangeDetectionStrategy,
     Component,
     computed,
-    effect,
     inject,
     linkedSignal,
     signal,
-    viewChild,
 } from '@angular/core';
 import { FirebaseFunctionsService } from '@sol/firebase/functions-api';
 import { map } from 'rxjs';
 import { MatFormFieldModule } from '@angular/material/form-field';
+import { MatInputModule } from '@angular/material/input';
 import { MatProgressBarModule } from '@angular/material/progress-bar';
 import { MatSelectModule } from '@angular/material/select';
-import { MatTableDataSource, MatTableModule } from '@angular/material/table';
-import { MatSort, MatSortModule } from '@angular/material/sort';
+import {
+    DataGridComponent,
+    GridColumn,
+    matchesSearch,
+    TotalChipsComponent,
+} from '@sol/angular/data-grid';
 import { RequestedOperatorsUtility } from '@sol/angular/request';
 import { rxResource } from '@angular/core/rxjs-interop';
 import { ClassesSemesterListService } from '@sol/angular/classes/semester-list';
 import { FormsModule } from '@angular/forms';
-
-interface SizeCount {
-    size: string;
-    count: number;
-}
+import { countSizes, sizeOf } from './size-counts';
 
 interface StudentRow {
     firstName: string;
@@ -31,17 +30,32 @@ interface StudentRow {
     size: string;
 }
 
+const COLUMNS: Array<GridColumn<StudentRow>> = [
+    { key: 'lastName', header: 'Last Name', value: (s) => s.lastName ?? '' },
+    { key: 'firstName', header: 'First Name', value: (s) => s.firstName ?? '' },
+    { key: 'size', header: 'Shirt Size', value: (s) => s.size ?? '' },
+];
+
 @Component({
     changeDetection: ChangeDetectionStrategy.OnPush,
     imports: [
         MatFormFieldModule,
         MatProgressBarModule,
         MatSelectModule,
-        MatTableModule,
-        MatSortModule,
+        MatInputModule,
         FormsModule,
+        DataGridComponent,
+        TotalChipsComponent,
     ],
     templateUrl: './tshirts.component.html',
+    styles: `
+        .filters {
+            display: flex;
+            flex-wrap: wrap;
+            gap: 0.75rem;
+            margin-bottom: 0.75rem;
+        }
+    `,
 })
 export class TshirtsComponent {
     readonly #functionsApi = inject(FirebaseFunctionsService);
@@ -80,45 +94,29 @@ export class TshirtsComponent {
                 ),
     });
 
-    readonly sizeCounts = computed(() => {
-        const students = this.students.value();
-        if (!students) return undefined;
-        return ['XS', 'S', 'M', 'L', 'XL'].map((size) => ({
-            size,
-            count: this.getSizeCount(size, students),
-        }));
+    readonly sizes = linkedSignal<string, Array<string>>({
+        source: this.selectedSemester,
+        computation: () => [],
     });
+    readonly search = signal('');
 
-    readonly sizeCountColumns = ['size', 'count'];
-    readonly studentColumns = ['lastName', 'firstName', 'size'];
-
-    readonly sizeCountDataSource = new MatTableDataSource<SizeCount>([]);
-    readonly studentDataSource = new MatTableDataSource<StudentRow>([]);
-
-    readonly sizeCountSort = viewChild<MatSort>('sizeCountSort');
-    readonly studentSort = viewChild<MatSort>('studentSort');
-
-    readonly isStudentsLoading = signal(false);
-
-    constructor() {
-        effect(() => {
-            this.sizeCountDataSource.data = this.sizeCounts() ?? [];
-        });
-        effect(() => {
-            this.studentDataSource.data = this.students.value() ?? [];
-            this.isStudentsLoading.set(this.students.isLoading());
-        });
-        effect(() => {
-            const s = this.sizeCountSort();
-            if (s) this.sizeCountDataSource.sort = s;
-        });
-        effect(() => {
-            const s = this.studentSort();
-            if (s) this.studentDataSource.sort = s;
-        });
-    }
-
-    getSizeCount(size: string, students: Array<{ size: string }>) {
-        return students.filter((student) => student.size === size).length;
-    }
+    readonly #list = computed(() =>
+        this.students.hasValue() ? this.students.value() : []
+    );
+    readonly sizeCounts = computed(() =>
+        countSizes(this.#list()).map(({ size, count }) => ({
+            id: size,
+            name: size,
+            count,
+        }))
+    );
+    readonly rows = computed(() => {
+        const sizes = this.sizes();
+        return this.#list().filter(
+            (student) =>
+                (!sizes.length || sizes.includes(sizeOf(student))) &&
+                matchesSearch(student, COLUMNS, this.search())
+        );
+    });
+    readonly columns = COLUMNS;
 }

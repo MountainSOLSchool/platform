@@ -28,7 +28,7 @@ const layoutProblems = (page: Page) =>
             : []),
         ...[
             ...document.querySelectorAll<HTMLElement>(
-                'sol-staff-bar :is(a, button), sol-roster-student a, li > button, .danger'
+                'sol-staff-bar :is(a, button), sol-roster-student a, li:not(sol-admin-drawer-nav li) > button, .danger'
             ),
         ]
             .filter((el) => {
@@ -148,6 +148,9 @@ test.describe('Staff pages', () => {
                 await staffBar(page)
                     .getByRole('button', { name: 'Menu' })
                     .click();
+                await page
+                    .getByRole('button', { name: 'Enrollment', exact: true })
+                    .click();
                 const discounts = page.getByRole('link', { name: 'Discounts' });
                 await expect(discounts).toBeInViewport();
                 await discounts.click();
@@ -173,7 +176,7 @@ test.describe('Staff pages', () => {
         });
         await page.goto('/admin/report');
         await expect(
-            page.getByRole('link', { name: 'Student Info Sheets' })
+            page.getByRole('link', { name: 'Admin Guide' })
         ).toBeVisible();
         await expect(staffBar(page)).toHaveCount(0);
         await page.getByRole('cell', { name: CLASS.name }).click();
@@ -183,7 +186,7 @@ test.describe('Staff pages', () => {
         expect(elsewhere).toEqual([]);
         await page.goto('/account/manage');
         await expect(
-            page.getByRole('link', { name: 'Student Info Sheets' })
+            page.getByRole('link', { name: 'Admin Guide' })
         ).toHaveCount(0);
     });
 });

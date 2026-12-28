@@ -22,12 +22,14 @@ export interface ShotProps {
     slug: string;
     /** Caption shown under the image and inside the pending placeholder. */
     caption?: string;
+    /** Taken on a phone-sized screen, so it's shown at about that size. */
+    phone?: boolean;
 }
 
-export function Shot({ slug, caption }: ShotProps) {
+export function Shot({ slug, caption, phone }: ShotProps) {
     if (screenshotExists(slug)) {
         return (
-            <figure className="sol-shot">
+            <figure className={`sol-shot${phone ? ' sol-shot--phone' : ''}`}>
                 {/* eslint-disable-next-line @next/next/no-img-element */}
                 <img
                     src={`${BASE_PATH}/screenshots/${slug}.png`}
