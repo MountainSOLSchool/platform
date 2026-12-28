@@ -112,4 +112,70 @@ describe('MarkClassComponent', () => {
         expect(el().textContent?.match(/Already learned/g)).toHaveLength(2);
         expect(button('Save')?.disabled).toBe(true);
     });
+
+    describe('once the class has ended', () => {
+        const classToFinish = { semesterId: 'winter2027', classId: 'scouts' };
+        const finished = jest.fn();
+        const lastRequest = () =>
+            call.mock.lastCall?.[1] as ChangeCompletedUnitsRequest;
+
+        beforeEach(async () => {
+            finished.mockReset();
+            fixture.componentInstance.finishedChange.subscribe((isFinished) => {
+                finished(isFinished);
+                fixture.componentRef.setInput('isFinished', isFinished);
+            });
+            fixture.componentRef.setInput('classToFinish', classToFinish);
+            await settle();
+        });
+
+        it('is finished by saving, and undoing takes that back', async () => {
+            await press('Save for 2 students');
+            expect(lastRequest().markedClass).toEqual({
+                ...classToFinish,
+                isMarked: true,
+            });
+            expect(button('Nobody else learned these')).toBeUndefined();
+
+            await press('Undo');
+            expect(lastRequest().markedClass?.isMarked).toBe(false);
+            expect(finished.mock.calls).toEqual([[true], [false]]);
+        });
+
+        it('is not finished while nobody has one of its units', async () => {
+            fixture.componentRef.setInput('units', {
+                ...units,
+                knots: { ...units.fire, id: 'knots', name: 'Knots' },
+            });
+            fixture.componentRef.setInput('unitIds', ['fire', 'knots']);
+            await settle();
+            await press('Save for 2 students');
+            expect(lastRequest().markedClass).toBeUndefined();
+            expect(el().textContent).toContain('nobody has Knots yet');
+
+            await press('Nobody else learned these');
+            expect(lastRequest()).toEqual({
+                changes: [],
+                markedClass: { ...classToFinish, isMarked: true },
+            });
+            expect(finished).toHaveBeenCalledWith(true);
+        });
+
+        it('stays finished when a later change is undone', async () => {
+            fixture.componentRef.setInput('isFinished', true);
+            await settle();
+            await press('Save for 2 students');
+            await press('Undo');
+            expect(lastRequest().markedClass).toBeUndefined();
+            expect(finished).not.toHaveBeenCalled();
+        });
+    });
+
+    it('says nothing about finishing before the class has ended', async () => {
+        await press('Clear');
+        expect(button('Nobody else learned these')).toBeUndefined();
+        await press('Mark everyone');
+        await press('Save for 2 students');
+        expect(call.mock.lastCall?.[1]).not.toHaveProperty('markedClass');
+    });
 });

@@ -41,6 +41,7 @@ import {
 } from './dashboard-view';
 import { OutreachCardComponent } from './outreach-card.component';
 import { outreachTasks } from './outreach-tasks';
+import { unmarkedUnits } from './unmarked-units';
 import {
     firstMeeting,
     formatDay,
@@ -145,6 +146,7 @@ export class DashboardComponent {
             this.checks.hasValue() ? this.checks.value().checks : [],
             this.today()
         ),
+        ...unmarkedUnits(this.#classes() ?? [], this.today()),
         // Without it, families only look as if nobody invited them yet.
         ...classConcerns(
             this.#classes() ?? [],

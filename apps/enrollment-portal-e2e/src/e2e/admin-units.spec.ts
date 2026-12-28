@@ -1,6 +1,7 @@
 import { expect, type Page, test } from '@playwright/test';
 import {
     FirestoreRef,
+    FirestoreTimestamp,
     getFirestoreDoc,
     setFirestoreDoc,
 } from '../support/emulator';
@@ -239,6 +240,48 @@ test.describe('Student units', () => {
         await back.click();
         await expect(page.getByText(/or fewer left/)).toBeVisible();
         await expect(page.getByText(STUDENT.name)).toHaveCount(0);
+    });
+
+    test('the dashboard asks for a class that ended, until it is marked', async ({
+        page,
+    }) => {
+        // Taken down after it was taught, which happens too.
+        const ended = {
+            name: CLASS.name,
+            live: false,
+            units: [unit('fire')],
+            end: new FirestoreTimestamp(new Date(Date.now() - 2 * 86_400_000)),
+        };
+        await seedClass(CLASS.id, {
+            ...ended,
+            students: [new FirestoreRef(`students/${OTHER.id}`)],
+        });
+        await open(page);
+        await page.goto('/admin');
+        const reminder = page
+            .getByRole('listitem')
+            .filter({ hasText: 'Units not marked' });
+        await expect(reminder).toContainText(CLASS.name);
+        await reminder.getByRole('link', { name: 'Mark units' }).click();
+
+        await expect(
+            page.getByRole('heading', { name: `Everyone in ${CLASS.name}` })
+        ).toBeVisible();
+        await expect(page.getByText('nobody has E2E Fire yet')).toBeVisible();
+        await page.getByRole('button', { name: 'Mark everyone' }).click();
+        await page.getByRole('button', { name: 'Save for 1 student' }).click();
+        await expect(page.getByText('Saved for 1 student')).toBeVisible();
+        await expect(
+            page.getByText("This class's units are marked")
+        ).toBeVisible();
+
+        await page.goto('/admin');
+        await expect(
+            page.getByRole('heading', { name: 'Needs attention' })
+        ).toBeVisible();
+        await expect(page.getByText("We couldn't load")).toHaveCount(0);
+        await expect(reminder).toHaveCount(0);
+        await seedClass(CLASS.id, { ...ended, students: [] });
     });
 
     test('what staff record shows on the page families see', async ({
