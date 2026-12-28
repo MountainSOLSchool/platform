@@ -2,176 +2,145 @@ import {
     ChangeDetectionStrategy,
     Component,
     computed,
-    effect,
     inject,
+    linkedSignal,
     signal,
-    viewChild,
 } from '@angular/core';
-import { toSignal } from '@angular/core/rxjs-interop';
+import { rxResource } from '@angular/core/rxjs-interop';
+import { CurrencyPipe, DatePipe, NgTemplateOutlet } from '@angular/common';
+import { FormsModule } from '@angular/forms';
+import { Dialog } from '@angular/cdk/dialog';
+import { firstValueFrom } from 'rxjs';
+import { MatButtonModule } from '@angular/material/button';
+import { MatFormFieldModule } from '@angular/material/form-field';
+import { MatInputModule } from '@angular/material/input';
+import { MatProgressBarModule } from '@angular/material/progress-bar';
+import { MatSelectModule } from '@angular/material/select';
+import { ClassesSemesterListService } from '@sol/angular/classes/semester-list';
+import {
+    DataGridComponent,
+    GridActionsDirective,
+    GridCardDirective,
+    GridCellDirective,
+    RowNote,
+    TotalChipsComponent,
+} from '@sol/angular/data-grid';
+import { MountainSolApiService } from '@sol/angular/firebase/api';
+import {
+    RequestedOperatorsUtility,
+    requestOrThrow,
+} from '@sol/angular/request';
+import { SemesterEnrollment } from '@sol/classes/domain';
 import { FirebaseFunctionsService } from '@sol/firebase/functions-api';
 import {
-    Subject,
-    firstValueFrom,
-    map,
-    shareReplay,
-    startWith,
-    switchMap,
-} from 'rxjs';
-import { CurrencyPipe, DatePipe } from '@angular/common';
-import { SemesterEnrollment } from '@sol/classes/domain';
-import { RequestedOperatorsUtility } from '@sol/angular/request';
-import { MatButtonModule } from '@angular/material/button';
-import { MatIconModule } from '@angular/material/icon';
-import { MatProgressBarModule } from '@angular/material/progress-bar';
-import { MatTableDataSource, MatTableModule } from '@angular/material/table';
-import { MatSort, MatSortModule } from '@angular/material/sort';
-import { MatPaginator, MatPaginatorModule } from '@angular/material/paginator';
-import { Dialog } from '@angular/cdk/dialog';
+    classOptions,
+    columnsFor,
+    describeCheck,
+    EnrollmentRow,
+    filterEnrollments,
+    inSemester,
+    toRows,
+    totalCost,
+    totalsByStanding,
+} from '../utilities/enrollment-table';
 import {
     ConfirmRevokeDialogComponent,
     ConfirmRevokeDialogData,
     ConfirmRevokeDialogResult,
 } from './confirm-revoke-dialog.component';
-import { MountainSolApiService } from '@sol/angular/firebase/api';
 import { explainRefusal } from './explain-refusal';
-
-type EnrollmentRow = SemesterEnrollment & {
-    date: number;
-    classNamesDisplay: string;
-    paidWith: string;
-    checkStatus: string;
-    [key: `discount${number}_description`]: string | undefined;
-    [key: `discount${number}_amount`]: number | undefined;
-};
 
 const checkStateOf = ({ check }: SemesterEnrollment) =>
     check && (check.receivedOn ? 'received' : 'owed');
-
-/** Dates start with the year, so the column sorts. */
-const describeCheck = ({ check, status }: SemesterEnrollment): string =>
-    !check
-        ? ''
-        : check.receivedOn
-          ? `Received ${check.receivedOn}`
-          : status === 'revoked'
-            ? 'Never received'
-            : `Due ${check.dueOn}`;
 
 @Component({
     changeDetection: ChangeDetectionStrategy.OnPush,
     imports: [
         CurrencyPipe,
+        DataGridComponent,
         DatePipe,
+        FormsModule,
+        GridActionsDirective,
+        GridCardDirective,
+        GridCellDirective,
         MatButtonModule,
-        MatIconModule,
+        MatFormFieldModule,
+        MatInputModule,
         MatProgressBarModule,
-        MatTableModule,
-        MatSortModule,
-        MatPaginatorModule,
+        MatSelectModule,
+        NgTemplateOutlet,
+        TotalChipsComponent,
     ],
     templateUrl: './enrollments.component.html',
+    styleUrl: './enrollments.component.scss',
 })
 export class EnrollmentsComponent {
     readonly #functions = inject(FirebaseFunctionsService);
+    readonly #semesterList = inject(ClassesSemesterListService);
     readonly #dialog = inject(Dialog);
     readonly #api = inject(MountainSolApiService);
-    readonly #refreshTrigger = new Subject<void>();
 
     readonly revoking = signal<string | null>(null);
     readonly revokeError = signal<string | null>(null);
 
-    readonly enrollments = toSignal(
-        this.#refreshTrigger.pipe(
-            startWith(undefined),
-            switchMap(() =>
-                this.#functions
-                    .call<Array<SemesterEnrollment>>('adminEnrollments')
-                    .pipe(RequestedOperatorsUtility.ignoreAllStatesButLoaded())
+    readonly resource = rxResource({
+        stream: () =>
+            requestOrThrow<Array<SemesterEnrollment>>(
+                this.#functions,
+                'adminEnrollments'
             ),
-            map<Array<SemesterEnrollment>, Array<EnrollmentRow>>(
-                (enrollments) =>
-                    enrollments
-                        .concat()
-                        .sort(
-                            (a, b) =>
-                                b.timestamp._seconds - a.timestamp._seconds
-                        )
-                        .map((enrollment) => ({
-                            ...enrollment,
-                            date: enrollment.timestamp._seconds * 1000,
-                            classNamesDisplay:
-                                enrollment.classNames?.join(', ') ?? '',
-                            paidWith:
-                                enrollment.paidTogetherWith?.join(', ') ?? '',
-                            checkStatus: describeCheck(enrollment),
-                            ...enrollment.discounts
-                                .map((discount, i) => ({
-                                    [`discount${i}_description`]:
-                                        discount.description,
-                                    [`discount${i}_amount`]: discount.amount,
-                                }))
-                                .reduce(
-                                    (acc, cur) => ({ ...acc, ...cur }),
-                                    {} as Record<string, unknown>
-                                ),
-                        })) as Array<EnrollmentRow>
-            ),
-            shareReplay()
-        )
+    });
+    readonly #semesters = rxResource({
+        stream: () =>
+            this.#semesterList
+                .getAllSemestersWithCurrentFirst(true)
+                .pipe(RequestedOperatorsUtility.ignoreAllStatesButLoaded()),
+    });
+
+    readonly enrollments = computed(
+        () => this.resource.hasValue() && toRows(this.resource.value())
     );
+    readonly #all = computed(() => this.enrollments() || []);
+    readonly columns = computed(() => columnsFor(this.#all()));
 
-    readonly longestDiscounts = computed(() =>
-        (this.enrollments() ?? []).reduce(
-            (greatest, enrollment) =>
-                enrollment.discounts?.length > greatest
-                    ? enrollment.discounts.length
-                    : greatest,
-            0
-        )
+    readonly semesterId = signal('');
+    readonly classIds = linkedSignal<string, Array<string>>({
+        source: this.semesterId,
+        computation: () => [],
+    });
+    readonly standings = signal<Array<string>>([]);
+    readonly search = signal('');
+
+    readonly semesterOptions = computed(() => {
+        const used = new Set(
+            this.#all().flatMap(({ enrolledClasses }) =>
+                enrolledClasses.map(({ semesterId }) => semesterId)
+            )
+        );
+        return this.#semesters.hasValue()
+            ? this.#semesters.value().filter(({ id }) => used.has(id))
+            : [];
+    });
+    readonly classOptions = computed(() =>
+        classOptions(this.#all(), this.semesterId())
     );
-
-    readonly discountIndexes = computed(() =>
-        Array.from({ length: this.longestDiscounts() }, (_, i) => i)
+    readonly totals = computed(() =>
+        totalsByStanding(inSemester(this.#all(), this.semesterId()))
     );
-
-    readonly hasSharedPayments = computed(() =>
-        (this.enrollments() ?? []).some(({ paidWith }) => paidWith)
+    readonly rows = computed(() =>
+        filterEnrollments(this.#all(), this.columns(), {
+            semesterId: this.semesterId(),
+            classIds: this.classIds(),
+            standings: this.standings(),
+            search: this.search(),
+        })
     );
+    readonly shownCost = computed(() => totalCost(this.rows()));
 
-    readonly hasChecks = computed(() =>
-        (this.enrollments() ?? []).some(({ checkStatus }) => checkStatus)
-    );
-
-    readonly displayedColumns = computed(() => [
-        'studentName',
-        'date',
-        'classNamesDisplay',
-        'finalCost',
-        ...(this.hasSharedPayments() ? ['paidWith'] : []),
-        ...(this.hasChecks() ? ['checkStatus'] : []),
-        'status',
-        ...this.discountIndexes().flatMap((i) => [
-            `discount${i}_description`,
-            `discount${i}_amount`,
-        ]),
-        'actions',
-    ]);
-
-    readonly dataSource = new MatTableDataSource<EnrollmentRow>([]);
-    readonly sort = viewChild(MatSort);
-    readonly paginator = viewChild(MatPaginator);
-
-    constructor() {
-        effect(() => {
-            this.dataSource.data = this.enrollments() ?? [];
-        });
-        effect(() => {
-            const s = this.sort();
-            const p = this.paginator();
-            if (s) this.dataSource.sort = s;
-            if (p) this.dataSource.paginator = p;
-        });
-    }
+    readonly describeCheck = describeCheck;
+    readonly enrollmentId = ({ id }: EnrollmentRow) => id;
+    readonly rowNote = ({ status }: EnrollmentRow): RowNote | undefined =>
+        status === 'revoked' ? { look: 'dimmed' } : undefined;
 
     async confirmRevoke(enrollment: EnrollmentRow) {
         const classes = 'classes' in enrollment ? enrollment.classes : [];
@@ -212,7 +181,7 @@ export class EnrollmentsComponent {
                         explainRefusal(answer.refused, enrollment)
                     );
                 } else {
-                    this.#refreshTrigger.next();
+                    this.resource.reload();
                 }
             } catch {
                 this.revokeError.set(
@@ -222,34 +191,5 @@ export class EnrollmentsComponent {
                 this.revoking.set(null);
             }
         }
-    }
-
-    exportToCsv() {
-        const rows = this.dataSource.data;
-        if (rows.length === 0) return;
-        const cols = this.displayedColumns().filter((c) => c !== 'actions');
-        const header = cols.join(',');
-        const escape = (v: unknown) =>
-            v === undefined || v === null
-                ? ''
-                : `"${String(v).replace(/"/g, '""')}"`;
-        const body = rows
-            .map((r) =>
-                cols
-                    .map((c) =>
-                        c === 'date'
-                            ? escape(new Date(r.date).toLocaleDateString())
-                            : escape((r as Record<string, unknown>)[c])
-                    )
-                    .join(',')
-            )
-            .join('\n');
-        const blob = new Blob([`${header}\n${body}`], { type: 'text/csv' });
-        const url = URL.createObjectURL(blob);
-        const a = document.createElement('a');
-        a.href = url;
-        a.download = 'enrollments.csv';
-        a.click();
-        URL.revokeObjectURL(url);
     }
 }

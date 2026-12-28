@@ -211,6 +211,56 @@ body {
     @include mat.theme((color: (primary: colors.$tertiary-palette, theme-type: light)));
 }
 
+// Popup menus: a white card with rounded rows, like the staff menu.
+// Sizes in px because the app's root font-size is 14px.
+body {
+    --mat-menu-container-color: var(--sol-surface);
+    --mat-menu-container-shape: 12px;
+    --mat-menu-container-elevation-shadow: 0 0 0 1px rgba(0, 0, 0, 0.08), 0 8px 24px rgba(0, 0, 0, 0.14);
+    --mat-menu-item-label-text-color: var(--sol-on-surface);
+    --mat-menu-item-label-text-size: 15px;
+    --mat-menu-item-label-text-tracking: normal;
+    --mat-menu-item-icon-color: var(--sol-on-surface-variant);
+    --mat-menu-item-icon-size: 22px;
+    --mat-menu-item-hover-state-layer-color: var(--sol-surface-variant);
+    --mat-menu-item-focus-state-layer-color: var(--sol-surface-variant);
+    --mat-menu-divider-color: rgba(0, 0, 0, 0.08);
+    --mat-menu-divider-top-spacing: 6px;
+    --mat-menu-divider-bottom-spacing: 6px;
+}
+
+.mat-mdc-menu-panel {
+    &.mat-menu-below {
+        margin-top: 6px;
+    }
+
+    &.mat-menu-above {
+        margin-bottom: 6px;
+    }
+
+    &.wide-menu {
+        min-width: 235px;
+    }
+
+    .mat-mdc-menu-content {
+        padding: 6px;
+    }
+
+    .mat-mdc-menu-item {
+        min-height: 44px;
+        border-radius: 8px;
+    }
+
+    .menu-heading {
+        overflow: hidden;
+        padding: 8px 12px;
+        color: var(--sol-on-surface-variant);
+        font-size: 14px;
+        text-overflow: ellipsis;
+        white-space: nowrap;
+    }
+}
+
 // Menus holding the before-selecting options form (sliding scale + add-ons)
 // need more room than Material's 280px menu default, which clipped the amount
 // field and the +/- buttons on desktop and mobile alike.
