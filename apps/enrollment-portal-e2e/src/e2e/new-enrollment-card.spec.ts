@@ -155,7 +155,7 @@ test.describe('New enrollment: paying with a real card form', () => {
             await office.goto('/admin/enrollments');
             const row = office
                 .getByRole('row')
-                .filter({ hasText: /^\s*Wren Alder/ })
+                .filter({ hasText: /^\s*\d+\s*content_copy\s*Wren Alder/ })
                 .filter({ hasText: each.toFixed(2) });
             await row.getByRole('button', { name: /revoke/i }).click();
             const dialog = office.getByRole('dialog');

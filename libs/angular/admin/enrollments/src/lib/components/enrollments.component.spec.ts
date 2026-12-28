@@ -5,6 +5,8 @@ import { Dialog } from '@angular/cdk/dialog';
 import { Observable, of } from 'rxjs';
 import { FirebaseFunctionsService } from '@sol/firebase/functions-api';
 import { MountainSolApiService } from '@sol/angular/firebase/api';
+import { ClassesSemesterListService } from '@sol/angular/classes/semester-list';
+import { RequestState } from '@sol/angular/request';
 import { SemesterEnrollment } from '@sol/classes/domain';
 import { EnrollmentsComponent } from './enrollments.component';
 
@@ -34,8 +36,11 @@ describe('EnrollmentsComponent', () => {
     let dialogClosed: Observable<unknown>;
     let revokeEnrollment: jest.Mock;
 
-    function setup(enrollments: Array<SemesterEnrollment>) {
-        functionsCall = jest.fn().mockReturnValue(of(enrollments));
+    function setup(
+        enrollments: Array<SemesterEnrollment>,
+        answer: Observable<unknown> = of(enrollments)
+    ) {
+        functionsCall = jest.fn().mockReturnValue(answer);
         dialogClosed = of(undefined);
         dialogOpen = jest.fn().mockReturnValue({
             get closed() {
@@ -53,6 +58,17 @@ describe('EnrollmentsComponent', () => {
                 },
                 { provide: Dialog, useValue: { open: dialogOpen } },
                 {
+                    provide: ClassesSemesterListService,
+                    useValue: {
+                        getAllSemestersWithCurrentFirst: () =>
+                            of([
+                                { id: 'semester-2', name: 'Spring 2027' },
+                                { id: 'semester-1', name: 'Fall 2026' },
+                                { id: 'unused', name: 'Fall 2020' },
+                            ]),
+                    },
+                },
+                {
                     provide: MountainSolApiService,
                     useValue: { revokeEnrollment },
                 },
@@ -64,14 +80,20 @@ describe('EnrollmentsComponent', () => {
         fixture.detectChanges();
     }
 
+    const headers = () =>
+        component.columns().map(({ header }: { header: string }) => header);
+
     function rowEls() {
-        return fixture.debugElement.queryAll(By.css('tr[mat-row]'));
+        return fixture.debugElement.queryAll(By.css('tbody tr'));
     }
 
     it('should create and call adminEnrollments', () => {
         setup([makeEnrollment()]);
         expect(component).toBeTruthy();
-        expect(functionsCall).toHaveBeenCalledWith('adminEnrollments');
+        expect(functionsCall).toHaveBeenCalledWith(
+            'adminEnrollments',
+            undefined
+        );
     });
 
     it('renders one row per enrollment', () => {
@@ -87,21 +109,15 @@ describe('EnrollmentsComponent', () => {
             makeEnrollment({
                 studentName: 'Ada Lovelace',
                 classNames: ['Math', 'Science'],
-            }),
+                classes: [
+                    { id: 'class-1', semesterId: 'semester-1' },
+                    { id: 'class-2', semesterId: 'semester-1' },
+                ],
+            } as Partial<SemesterEnrollment>),
         ]);
         const text = rowEls()[0].nativeElement.textContent;
         expect(text).toContain('Ada Lovelace');
         expect(text).toContain('Math, Science');
-    });
-
-    it('includes the classNamesDisplay (Classes) column in displayedColumns', () => {
-        setup([makeEnrollment()]);
-        expect(component.displayedColumns()).toContain('classNamesDisplay');
-
-        const headerText = fixture.debugElement.query(
-            By.css('tr[mat-header-row]')
-        ).nativeElement.textContent;
-        expect(headerText).toContain('Classes');
     });
 
     it('sorts enrollments by timestamp descending', () => {
@@ -125,9 +141,7 @@ describe('EnrollmentsComponent', () => {
     describe('Revoke & Refund button visibility', () => {
         it('shows the Revoke & Refund button for non-revoked rows', () => {
             setup([makeEnrollment({ status: 'enrolled' })]);
-            const button = rowEls()[0].query(
-                By.css('button[mat-stroked-button]')
-            );
+            const button = rowEls()[0].query(By.css('.revoke'));
             expect(button).toBeTruthy();
             expect(button.nativeElement.textContent).toContain(
                 'Revoke & Refund'
@@ -136,9 +150,7 @@ describe('EnrollmentsComponent', () => {
 
         it('hides the Revoke & Refund button for revoked rows', () => {
             setup([makeEnrollment({ status: 'revoked' })]);
-            const button = rowEls()[0].query(
-                By.css('button[mat-stroked-button]')
-            );
+            const button = rowEls()[0].query(By.css('.revoke'));
             expect(button).toBeNull();
         });
 
@@ -151,9 +163,7 @@ describe('EnrollmentsComponent', () => {
     describe('revoke flow', () => {
         it('opens the dialog when Revoke & Refund is clicked', () => {
             setup([makeEnrollment({ id: 'enrollment-1' })]);
-            const button = rowEls()[0].query(
-                By.css('button[mat-stroked-button]')
-            );
+            const button = rowEls()[0].query(By.css('.revoke'));
             button.nativeElement.click();
             expect(dialogOpen).toHaveBeenCalledTimes(1);
             const [, config] = dialogOpen.mock.calls[0];
@@ -163,7 +173,7 @@ describe('EnrollmentsComponent', () => {
         it('does not call revokeEnrollment when the dialog is cancelled', async () => {
             setup([makeEnrollment()]);
             dialogClosed = of(undefined);
-            await component.confirmRevoke(component.dataSource.data[0]);
+            await component.confirmRevoke(component.rows()[0]);
             expect(revokeEnrollment).not.toHaveBeenCalled();
         });
 
@@ -174,7 +184,7 @@ describe('EnrollmentsComponent', () => {
                 refundAmount: 50,
                 removesAccess: true,
             });
-            await component.confirmRevoke(component.dataSource.data[0]);
+            await component.confirmRevoke(component.rows()[0]);
             expect(revokeEnrollment).toHaveBeenCalledWith({
                 enrollmentId: 'enrollment-1',
                 classIdsToRevoke: ['class-1'],
@@ -200,7 +210,7 @@ describe('EnrollmentsComponent', () => {
                 classIdsToRevoke: ['class-1'],
                 refundAmount: 0,
             });
-            await component.confirmRevoke(component.dataSource.data[0]);
+            await component.confirmRevoke(component.rows()[0]);
             expect(dialogOpen.mock.calls[0][1].data.check).toBe(state);
             expect(revokeEnrollment).toHaveBeenCalledWith(
                 expect.objectContaining({ isCheckReceived })
@@ -209,7 +219,7 @@ describe('EnrollmentsComponent', () => {
 
         it('has no column when nobody does', () => {
             setup([makeEnrollment()]);
-            expect(component.displayedColumns()).not.toContain('checkStatus');
+            expect(headers()).not.toContain('Check');
         });
     });
 
@@ -225,13 +235,13 @@ describe('EnrollmentsComponent', () => {
             ]);
             revokeEnrollment.mockReturnValue(of(answer));
             dialogClosed = of({ classIdsToRevoke: ['a'], refundAmount: 50 });
-            await component.confirmRevoke(component.dataSource.data[0]);
+            await component.confirmRevoke(component.rows()[0]);
             fixture.detectChanges();
         };
 
         it('shows who else was paid for, only when anyone was', () => {
             setup([makeEnrollment({ paidTogetherWith: [] })]);
-            expect(component.displayedColumns()).not.toContain('paidWith');
+            expect(headers()).not.toContain('Paid With');
             TestBed.resetTestingModule();
             setup([
                 makeEnrollment({
@@ -282,64 +292,58 @@ describe('EnrollmentsComponent', () => {
         });
     });
 
-    describe('exportToCsv', () => {
-        let createObjectURL: jest.Mock;
-        let revokeObjectURL: jest.Mock;
-        let capturedBlobText: string;
-
-        beforeEach(() => {
-            capturedBlobText = '';
-            createObjectURL = jest.fn((blob: Blob) => {
-                capturedBlobText = (blob as unknown as { __text: string })
-                    .__text;
-                return 'blob:mock';
-            });
-            revokeObjectURL = jest.fn();
-            (URL as unknown as { createObjectURL: unknown }).createObjectURL =
-                createObjectURL;
-            (URL as unknown as { revokeObjectURL: unknown }).revokeObjectURL =
-                revokeObjectURL;
-
-            const RealBlob = global.Blob;
-            jest.spyOn(global, 'Blob').mockImplementation(
-                (parts?: BlobPart[]) =>
-                    Object.assign(new RealBlob(parts), {
-                        __text: (parts ?? []).join(''),
-                    }) as unknown as Blob
-            );
-            jest.spyOn(HTMLAnchorElement.prototype, 'click').mockImplementation(
-                () => undefined
-            );
-        });
-
-        afterEach(() => {
-            jest.restoreAllMocks();
-        });
-
-        it('builds CSV with a header row and one row per enrollment', () => {
+    describe('filters', () => {
+        const three = () =>
             setup([
+                makeEnrollment({ id: 'a', studentName: 'Ada' }),
                 makeEnrollment({
-                    studentName: 'Ada Lovelace',
-                    classNames: ['Math', 'Science'],
-                    finalCost: 120,
+                    id: 'b',
+                    studentName: 'Fern',
+                    classNames: ['Birds'],
+                    classes: [{ id: 'class-2', semesterId: 'semester-2' }],
+                } as Partial<SemesterEnrollment>),
+                makeEnrollment({
+                    id: 'c',
+                    studentName: 'Wren',
+                    status: 'revoked',
                 }),
             ]);
-            component.exportToCsv();
+        const names = () => component.rows().map((e) => e.studentName);
 
-            expect(createObjectURL).toHaveBeenCalled();
-            const lines = capturedBlobText.split('\n');
-            expect(lines[0]).toContain('studentName');
-            expect(lines[0]).toContain('classNamesDisplay');
-            expect(lines[0]).not.toContain('actions');
-            expect(capturedBlobText).toContain('Ada Lovelace');
-            expect(capturedBlobText).toContain('Math, Science');
-            expect(revokeObjectURL).toHaveBeenCalled();
+        it('offers only semesters somebody enrolled in', () => {
+            three();
+            expect(component.semesterOptions().map(({ id }) => id)).toEqual([
+                'semester-2',
+                'semester-1',
+            ]);
         });
 
-        it('does nothing when there are no rows', () => {
-            setup([]);
-            component.exportToCsv();
-            expect(createObjectURL).not.toHaveBeenCalled();
+        it('forgets the chosen classes when the semester changes', () => {
+            three();
+            component.classIds.set(['class-1']);
+            expect(names()).toEqual(['Ada', 'Wren']);
+            component.semesterId.set('semester-2');
+            expect(names()).toEqual(['Fern']);
         });
+
+        it('filters by clicking a total', () => {
+            three();
+            const revoked = [
+                ...fixture.nativeElement.querySelectorAll(
+                    'sol-total-chips button'
+                ),
+            ].find((b: HTMLElement) => b.textContent?.includes('Revoked'));
+            revoked.click();
+            fixture.detectChanges();
+            expect(names()).toEqual(['Wren']);
+            expect(rowEls().length).toBe(1);
+        });
+    });
+
+    it('says so when the list cannot be loaded', () => {
+        setup([], of(RequestState.Error));
+        expect(fixture.nativeElement.textContent).toContain(
+            'Could not load enrollments'
+        );
     });
 });
