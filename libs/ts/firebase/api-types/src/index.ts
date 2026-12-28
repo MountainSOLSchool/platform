@@ -108,6 +108,16 @@ export type {
     ContactAudienceResponse,
 } from './lib/contact-audiences.types';
 
+// Invitations
+export type {
+    GetInvitationRequest,
+    GetInvitationResponse,
+    SentInvitation,
+    GetSentInvitationsResponse,
+    MarkInvitationSentRequest,
+    LeaveOutOfInvitationsRequest,
+} from './lib/invitations.types';
+
 // Units & Paths
 export type {
     UnitSummary,

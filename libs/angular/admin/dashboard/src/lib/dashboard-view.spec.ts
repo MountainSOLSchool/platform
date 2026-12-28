@@ -162,12 +162,91 @@ describe('what needs attention', () => {
         classConcerns([makeClass(change)], TODAY).map(({ label }) => label);
 
     it('flags few sign-ups shortly before the first day', () => {
-        const few = { enrolledCount: 2, firstDay: '2027-02-20' };
+        const few = { enrolledCount: 2, firstDay: '2027-02-10' };
         expect(labels(few)).toEqual(['Few sign-ups']);
         expect(labels({ ...few, enrolledCount: 5 })).toEqual([]);
         expect(labels({ ...few, minStudentSize: 0 })).toEqual([]);
         expect(labels({ ...few, firstDay: '2027-03-20' })).toEqual([]);
         expect(labels({ ...few, firstDay: TODAY })).toEqual([]);
+    });
+
+    it.each([
+        ['winter', '2027-01-05', '2026-12-15'],
+        ['spring', '2027-03-09', '2027-03-02'],
+        ['summer', '2027-06-15', '2027-05-25'],
+        ['fall', '2027-08-31', '2027-08-24'],
+    ])('waits until %s is close', (_season, firstDay, flaggedFrom) => {
+        const few = makeClass({
+            enrolledCount: 2,
+            firstDay,
+            lastDay: '2027-12-01',
+            signUpsClose: '',
+        });
+        const dayBefore = new Date(`${flaggedFrom}T12:00:00Z`);
+        dayBefore.setUTCDate(dayBefore.getUTCDate() - 1);
+        expect(classConcerns([few], flaggedFrom)).toHaveLength(1);
+        expect(
+            classConcerns([few], dayBefore.toISOString().slice(0, 10))
+        ).toEqual([]);
+    });
+
+    describe('inviting families', () => {
+        const day = '2026-12-28';
+        const few = (
+            id: string,
+            change: Parameters<typeof makeClass>[0] = {}
+        ) =>
+            makeClass({
+                id,
+                name: id,
+                enrolledCount: 0,
+                firstDay: '2027-01-04',
+                ...change,
+            });
+
+        it('asks once for all of a semester', () => {
+            expect(
+                classConcerns(
+                    [
+                        few('Trees'),
+                        few('Cooking'),
+                        few('Clay', { semesterId: 'b' }),
+                    ],
+                    day
+                )
+            ).toMatchObject([
+                {
+                    text: 'Trees and Cooking need more children. The first starts Jan 5.',
+                    path: ['/admin/invite', 'winter2027'],
+                },
+                { path: ['/admin/invite', 'b'] },
+            ]);
+        });
+
+        it("doesn't invite families to a class they can't join", () => {
+            for (const change of [
+                { pausedForEnrollment: true },
+                { signUpsClose: '2026-12-27' },
+            ]) {
+                expect(
+                    classConcerns([few('Trees', change)], day)
+                ).toMatchObject([
+                    { label: 'Few sign-ups', action: 'Edit class' },
+                ]);
+            }
+        });
+
+        it('rests for two weeks after families are invited', () => {
+            const sentOn = (sentAt: string) =>
+                classConcerns([few('Trees')], day, [
+                    { semesterId: 'winter2027', families: 3, sentAt },
+                ])[0];
+            expect(sentOn('2026-12-28T15:00:00Z')).toMatchObject({
+                label: 'Families invited',
+                isHandled: true,
+            });
+            expect(sentOn('2026-12-01T15:00:00Z').label).toBe('Few sign-ups');
+        });
     });
 
     it('flags a draft that starts soon', () => {

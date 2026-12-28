@@ -1,13 +1,15 @@
-import { describeDays, money } from '@sol/classes/domain';
+import { describeDays, money, schoolDay } from '@sol/classes/domain';
 import type { SemesterEnrollment } from '@sol/classes/domain';
-import type { FamilyCheck } from '@sol/ts/firebase/api-types';
+import type { FamilyCheck, SentInvitation } from '@sol/ts/firebase/api-types';
 import {
     addDays,
     classTimes,
     firstMeeting,
+    hasFewSignUps,
     hasUnclearDays,
     isTaught,
     meetsOn,
+    needsFamilies,
     shortDay,
     type StaffClass,
 } from './staff-class';
@@ -170,9 +172,10 @@ export interface Concern {
     action: string;
     path: Array<string>;
     query?: Record<string, string>;
+    /** Staff have done their part, so it isn't counted. */
+    isHandled?: boolean;
 }
 
-const FEW_SIGN_UPS_DAYS = 21;
 const DRAFT_DAYS = 42;
 
 export function lateChecks(
@@ -202,61 +205,110 @@ export function lateChecks(
     ];
 }
 
+const INVITED_LATELY_DAYS = 14;
+
+/** One for the semester, since one email invites families to all of them. */
+function fewSignUps(
+    classes: ReadonlyArray<StaffClass>,
+    sent: ReadonlyArray<SentInvitation>,
+    today: string
+): Concern {
+    const [first] = classes;
+    const starts = shortDay(firstMeeting(first));
+    const text =
+        classes.length === 1
+            ? `${first.name} has ${first.enrolledCount} of at least ${first.minStudentSize}, and starts ${starts}.`
+            : `${list(classes.map(({ name }) => name))} need more children. The first starts ${starts}.`;
+    const sentAt = sent.find(
+        ({ semesterId }) => semesterId === first.semesterId
+    )?.sentAt;
+    const sentOn = sentAt && schoolDay(Date.parse(sentAt));
+    const common = {
+        id: `few-${first.semesterId}`,
+        path: ['/admin/invite', first.semesterId],
+    };
+    return sentOn && sentOn >= addDays(today, -INVITED_LATELY_DAYS)
+        ? {
+              ...common,
+              look: 'quiet',
+              label: 'Families invited',
+              text: `${text} Families were invited ${shortDay(sentOn)}.`,
+              action: 'See invitation',
+              isHandled: true,
+          }
+        : {
+              ...common,
+              look: 'few',
+              label: 'Few sign-ups',
+              text,
+              action: 'Invite families',
+          };
+}
+
 export function classConcerns(
     classes: ReadonlyArray<StaffClass>,
-    today: string
+    today: string,
+    sent: ReadonlyArray<SentInvitation> = []
 ): Array<Concern> {
     const startsWithin = (c: StaffClass, days: number) =>
         firstMeeting(c) > today && firstMeeting(c) <= addDays(today, days);
-    return [...classes]
-        .filter((c) => !c.forInformationOnly)
-        .sort(byStart)
-        .flatMap((c): Array<Concern> => {
-            const concern = {
-                action: 'Edit class',
-                path: ['/admin/classes/management/edit', c.id],
-                query: { semesterId: c.semesterId },
-            };
-            const starts = `starts ${shortDay(firstMeeting(c) || today)}`;
-            if (
-                isTaught(c) &&
-                hasUnclearDays(c) &&
-                (!c.lastDay || c.lastDay >= today)
-            ) {
-                return [
-                    {
-                        ...concern,
-                        id: `days-${c.id}`,
-                        look: 'few',
-                        label: 'Days are unclear',
-                        text: `${c.name} can't be shown on the days it meets. Check its dates and days.`,
-                    },
-                ];
-            }
-            if (!isTaught(c) && startsWithin(c, DRAFT_DAYS)) {
-                return [
-                    {
-                        ...concern,
-                        id: `draft-${c.id}`,
-                        look: 'quiet',
-                        label: 'Still a draft',
-                        text: `${c.name} ${starts}. Families can't see it yet.`,
-                    },
-                ];
-            }
-            if (c.live && missing(c) && startsWithin(c, FEW_SIGN_UPS_DAYS)) {
-                return [
-                    {
-                        ...concern,
-                        id: `few-${c.id}`,
-                        look: 'few',
-                        label: 'Few sign-ups',
-                        text: `${c.name} has ${c.enrolledCount} of at least ${c.minStudentSize}, and ${starts}.`,
-                    },
-                ];
-            }
-            return [];
-        });
+    const sorted = classes.filter((c) => !c.forInformationOnly).sort(byStart);
+    return sorted.flatMap((c): Array<Concern> => {
+        const concern = {
+            action: 'Edit class',
+            path: ['/admin/classes/management/edit', c.id],
+            query: { semesterId: c.semesterId },
+        };
+        const starts = `starts ${shortDay(firstMeeting(c) || today)}`;
+        if (
+            isTaught(c) &&
+            hasUnclearDays(c) &&
+            (!c.lastDay || c.lastDay >= today)
+        ) {
+            return [
+                {
+                    ...concern,
+                    id: `days-${c.id}`,
+                    look: 'few',
+                    label: 'Days are unclear',
+                    text: `${c.name} can't be shown on the days it meets. Check its dates and days.`,
+                },
+            ];
+        }
+        if (!isTaught(c) && startsWithin(c, DRAFT_DAYS)) {
+            return [
+                {
+                    ...concern,
+                    id: `draft-${c.id}`,
+                    look: 'quiet',
+                    label: 'Still a draft',
+                    text: `${c.name} ${starts}. Families can't see it yet.`,
+                },
+            ];
+        }
+        if (needsFamilies(c, today)) {
+            const together = sorted.filter(
+                (other) =>
+                    other.semesterId === c.semesterId &&
+                    needsFamilies(other, today) &&
+                    !hasUnclearDays(other)
+            );
+            return together[0] === c ? [fewSignUps(together, sent, today)] : [];
+        }
+        // Nobody can sign up, so there's nothing to invite them to.
+        if (hasFewSignUps(c, today)) {
+            return [
+                {
+                    ...concern,
+                    id: `few-${c.id}`,
+                    look: 'few',
+                    label: 'Few sign-ups',
+                    text: `${c.name} has ${c.enrolledCount} of at least ${c.minStudentSize}, and ${starts}.`,
+                },
+            ];
+        }
+        return [];
+    });
 }
 
 export interface NewEnrollment {

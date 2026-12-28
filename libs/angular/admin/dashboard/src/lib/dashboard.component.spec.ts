@@ -55,6 +55,7 @@ describe('DashboardComponent', () => {
             classRoster: { students: [student()] },
             'checks/getChecks': { checks: [], instructions: {} },
             adminEnrollments: [],
+            'invitations/getSent': { sent: [] },
             ...change,
         };
         TestBed.configureTestingModule({

@@ -4,6 +4,9 @@ import { meetingDays, schoolDay } from '@sol/classes/domain';
 export interface StaffClassAnswer {
     id: string;
     name: string;
+    description: string;
+    gradeRangeStart: number;
+    gradeRangeEnd: number;
     location: string;
     instructors: Array<{ firstName: string }>;
     weekday: string;
@@ -94,6 +97,42 @@ export function firstMeeting(c: StaffClass): string {
             .find((day) => meetsOn(c, day)) ?? c.firstDay
     );
 }
+
+const FEW_SIGN_UPS_DAYS = 21;
+/** Most families sign up for fall and spring in the last days before. */
+const FEW_SIGN_UPS_DAYS_FALL_AND_SPRING = 7;
+
+const isFallOrSpring = (day: string): boolean => {
+    const monthAndDay = day.slice(5);
+    return (
+        (monthAndDay >= '02-15' && monthAndDay < '06-01') ||
+        (monthAndDay >= '08-15' && monthAndDay < '12-01')
+    );
+};
+
+/** Below its minimum, and too close to its first day to wait and see. */
+export function hasFewSignUps(c: StaffClass, today: string): boolean {
+    const start = firstMeeting(c);
+    const days = isFallOrSpring(start)
+        ? FEW_SIGN_UPS_DAYS_FALL_AND_SPRING
+        : FEW_SIGN_UPS_DAYS;
+    return (
+        c.live &&
+        !c.forInformationOnly &&
+        c.enrolledCount < c.minStudentSize &&
+        start > today &&
+        start <= addDays(today, days)
+    );
+}
+
+export const takesSignUps = (c: StaffClass, today: string): boolean =>
+    c.live &&
+    !c.pausedForEnrollment &&
+    (!c.signUpsClose || c.signUpsClose >= today);
+
+/** The ones worth inviting families to. */
+export const needsFamilies = (c: StaffClass, today: string): boolean =>
+    hasFewSignUps(c, today) && takesSignUps(c, today);
 
 /** Nobody could tell from what staff typed which days it meets. */
 export const hasUnclearDays = ({
