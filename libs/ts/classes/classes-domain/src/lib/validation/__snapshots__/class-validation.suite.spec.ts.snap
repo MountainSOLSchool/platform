@@ -27,6 +27,9 @@ exports[`classValidationSuite focused runs (field argument) keep earlier results
     "startDate": [
       "Start date is required",
     ],
+    "unitIds": [
+      "Choose units, or tick that it doesn't teach any",
+    ],
     "weekday": [
       "Day(s) of week is required",
     ],
@@ -64,6 +67,9 @@ exports[`classValidationSuite full runs replace the previous result 1`] = `
   "startDate": [
     "Start date is required",
   ],
+  "unitIds": [
+    "Choose units, or tick that it doesn't teach any",
+  ],
   "weekday": [
     "Day(s) of week is required",
   ],
@@ -92,6 +98,7 @@ exports[`validateClassForPublish lists every missing field for an empty class 1`
     "Time is required",
     "Location is required",
     "At least one instructor is required",
+    "Choose units, or tick that it doesn't teach any",
   ],
   "valid": false,
 }

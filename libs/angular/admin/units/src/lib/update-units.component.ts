@@ -1,8 +1,11 @@
 import {
+    afterNextRender,
     ChangeDetectionStrategy,
     Component,
     computed,
+    ElementRef,
     inject,
+    Injector,
     linkedSignal,
     signal,
     viewChild,
@@ -31,6 +34,11 @@ import type {
     GetCompletedUnitsResponse,
 } from '@sol/ts/firebase/api-types';
 import { firstValueFrom, forkJoin, map } from 'rxjs';
+import { pastYear } from './close-to-finishing';
+import {
+    CloseToFinishingComponent,
+    type CloseFilter,
+} from './close-to-finishing.component';
 import { GiveBacksComponent } from './give-backs.component';
 import {
     describeChanges,
@@ -55,6 +63,7 @@ interface SemesterClass {
     unitIds?: Array<string>;
 }
 
+type Choosing = 'all' | 'byClass' | 'close';
 type SaveState = 'idle' | 'saving' | 'saved' | 'failed';
 
 /**
@@ -65,6 +74,7 @@ type SaveState = 'idle' | 'saving' | 'saved' | 'failed';
     changeDetection: ChangeDetectionStrategy.OnPush,
     selector: 'sol-update-units',
     imports: [
+        CloseToFinishingComponent,
         GiveBacksComponent,
         MarkClassComponent,
         MatAnchor,
@@ -90,6 +100,11 @@ type SaveState = 'idle' | 'saving' | 'saved' | 'failed';
 })
 export class UpdateUnitsComponent {
     private readonly functions = inject(FirebaseFunctionsService);
+    private readonly injector = inject(Injector);
+    private readonly element = inject<ElementRef<HTMLElement>>(ElementRef);
+    private readonly back = viewChild<string, ElementRef<HTMLElement>>('back', {
+        read: ElementRef,
+    });
 
     protected readonly page = rxResource({
         stream: () =>
@@ -113,17 +128,34 @@ export class UpdateUnitsComponent {
                         name: string;
                         archived: boolean;
                     }>;
+                    activeSemesterId?: string;
                 }>('historicalSemesters').pipe(
-                    map(({ semesters }) =>
-                        semesters
+                    map(({ semesters, activeSemesterId }) => ({
+                        activeSemesterId,
+                        semesters: semesters
                             .filter(({ archived }) => !archived)
-                            .sort((a, b) => newestFirst(a.id, b.id))
-                    )
+                            .sort((a, b) => newestFirst(a.id, b.id)),
+                    }))
                 ),
-            }),
+            }).pipe(
+                map(({ semesters, ...page }) => ({ ...page, ...semesters }))
+            ),
     });
 
-    protected readonly choosing = signal<'all' | 'byClass'>('all');
+    protected readonly choosing = signal<Choosing>('all');
+    protected readonly closeFilter = signal<CloseFilter>({
+        within: 2,
+        pathId: '',
+        isEveryone: false,
+    });
+    protected readonly pastYear = computed(() =>
+        this.page.hasValue()
+            ? pastYear(
+                  this.page.value().semesters,
+                  this.page.value().activeSemesterId
+              )
+            : []
+    );
     protected readonly semesterId = signal<string | undefined>(undefined);
 
     protected readonly classes = rxResource({
@@ -154,7 +186,7 @@ export class UpdateUnitsComponent {
     protected readonly students = computed((): Array<Student> => {
         if (!this.page.hasValue()) return [];
         const { students } = this.page.value();
-        if (this.choosing() === 'all') return students;
+        if (this.choosing() !== 'byClass') return students;
         const inClass = this.pickedClass()?.studentIds ?? [];
         return students.filter(({ id }) => inClass.includes(id));
     });
@@ -241,7 +273,7 @@ export class UpdateUnitsComponent {
     protected readonly nameOf = (student: Student | string | null): string =>
         typeof student === 'string' ? student : (student?.name ?? '');
 
-    protected chooseFrom(choosing: 'all' | 'byClass'): void {
+    protected chooseFrom(choosing: Choosing): void {
         this.choosing.set(choosing);
         this.semesterId.set(undefined);
         this.pickStudent(undefined);
@@ -261,6 +293,18 @@ export class UpdateUnitsComponent {
         this.student.set(student);
         this.search.set(student?.name ?? '');
         this.saveState.set('idle');
+    }
+
+    protected pickStudentById(studentId: string): void {
+        this.pickStudent(this.students().find(({ id }) => id === studentId));
+        // The list was scrolled, and the name that was tapped is gone.
+        afterNextRender(
+            () => {
+                this.back()?.nativeElement.focus({ preventScroll: true });
+                this.element.nativeElement.scrollIntoView();
+            },
+            { injector: this.injector }
+        );
     }
 
     /** Typing doesn't pick anyone, so the box must never name someone else. */

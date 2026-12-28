@@ -1,30 +1,16 @@
 import { inject, Injectable } from '@angular/core';
 import { requestOrThrow } from '@sol/angular/request';
-import type { SemesterClass, SemesterClassGroup } from '@sol/classes/domain';
 import { FirebaseFunctionsService } from '@sol/firebase/functions-api';
 import type {
     GetStudentCompletedUnitsRequest,
     GetStudentCompletedUnitsResponse,
 } from '@sol/ts/firebase/api-types';
-import {
-    catchError,
-    forkJoin,
-    map,
-    type Observable,
-    of,
-    switchMap,
-} from 'rxjs';
+import { forkJoin, map, type Observable } from 'rxjs';
 import { CurriculumLoader } from './curriculum-loader';
+import { OpenClassesLoader } from './open-classes-loader';
 import { toOakPaths } from './utilities/curriculum';
 import { planOak } from './utilities/oak-picture';
-import { openClassesByUnit } from './utilities/open-classes';
-import { shareForAWhile } from './utilities/share-for-a-while';
 import { buildStudentOak, type StudentOak } from './utilities/student-oak';
-
-type ClassesBySemester = Record<
-    string,
-    { classes: Array<SemesterClass>; groups: Array<SemesterClassGroup> }
->;
 
 @Injectable({ providedIn: 'root' })
 export class StudentOakLoader {
@@ -32,23 +18,7 @@ export class StudentOakLoader {
 
     private readonly curriculum = inject(CurriculumLoader).curriculum;
 
-    /** Open classes are a bonus: without them the oak still opens. */
-    private readonly openClasses = shareForAWhile(() =>
-        this.request<{
-            semesters: Array<{ id: string }>;
-        }>('semestersAvailableToEnroll').pipe(
-            switchMap(({ semesters }) =>
-                this.request<ClassesBySemester>(
-                    'classesBySemester',
-                    semesters.map(({ id }) => id)
-                )
-            ),
-            map((bySemester) =>
-                openClassesByUnit(Object.values(bySemester), Date.now())
-            ),
-            catchError(() => of(new Map<string, SemesterClass>()))
-        )
-    );
+    private readonly openClasses = inject(OpenClassesLoader).openClasses;
 
     /** By the student's private link, not their own ID. */
     load(linkId: string): Observable<StudentOak> {
