@@ -1,0 +1,117 @@
+<h1>Two-year map</h1>
+@if (page.error()) {
+    <div role="alert">
+        <p>We couldn't load the map. Check your connection and try again.</p>
+        <button mat-button type="button" (click)="page.reload()">
+            Try again
+        </button>
+    </div>
+} @else if (map(); as map) {
+    <p>
+        What each path has taught, and what's planned next. Press a square ahead
+        to plan a unit there, or to take it out. A plan repeats two years later
+        unless you change it.
+    </p>
+    <div class="paths">
+        <mat-button-toggle-group
+            aria-label="Path"
+            [value]="pathId()"
+            (change)="pathId.set($event.value)"
+        >
+            @for (path of paths(); track path.id) {
+                <mat-button-toggle [value]="path.id">{{
+                    path.title
+                }}</mat-button-toggle>
+            }
+        </mat-button-toggle-group>
+    </div>
+    <p role="status">{{ map.summary }}</p>
+    @if (problem()) {
+        <p class="problem" role="alert">{{ problem() }}</p>
+    }
+    <ul class="key">
+        <li><span class="square taught"></span> Taught, or in a class now</li>
+        <li><span class="square planned"></span> Planned</li>
+        <li><span class="square missed"></span> Planned but not taught</li>
+    </ul>
+    <!-- Reachable by keyboard, since it scrolls sideways. -->
+    <div #scroll class="scroll" role="region" aria-label="Map" tabindex="0">
+        <table>
+            <thead>
+                <tr>
+                    <th scope="col" class="unit">Unit</th>
+                    <th scope="col">Still need it</th>
+                    <th scope="col">Close to finishing</th>
+                    @for (column of page.value()?.columns; track column.id) {
+                        <th
+                            scope="col"
+                            [class]="column.when"
+                            [class.old]="column.isOld"
+                        >
+                            @if (column.when === 'now') {
+                                <span class="badge">Now</span>
+                            }
+                            {{ column.season }}<br />{{ column.year }}
+                        </th>
+                    }
+                </tr>
+            </thead>
+            @for (group of map.groups; track $index) {
+                <tbody>
+                    @if (group.title) {
+                        <tr>
+                            <th scope="rowgroup" class="unit choice">
+                                {{ group.title }}
+                            </th>
+                        </tr>
+                    }
+                    @for (row of group.rows; track row.id) {
+                        <tr>
+                            <th scope="row" class="unit">
+                                {{ row.name }}
+                                @if (row.note) {
+                                    <span class="note">{{ row.note }}</span>
+                                }
+                            </th>
+                            <td class="count">{{ row.needs }}</td>
+                            <td class="count">{{ row.close }}</td>
+                            @for (cell of row.cells; track cell.column.id) {
+                                <td [class.old]="cell.column.isOld">
+                                    @if (cell.isFixed) {
+                                        @if (cell.label) {
+                                            <span
+                                                role="img"
+                                                [class]="'square ' + cell.state"
+                                                [attr.aria-label]="cell.label"
+                                            ></span>
+                                        } @else {
+                                            <span class="square"></span>
+                                        }
+                                    } @else {
+                                        <button
+                                            type="button"
+                                            [class]="'square ' + cell.state"
+                                            [attr.aria-label]="cell.label"
+                                            [attr.aria-pressed]="
+                                                cell.state === 'planned'
+                                            "
+                                            (click)="toggle(row.id, cell)"
+                                        ></button>
+                                    }
+                                </td>
+                            }
+                        </tr>
+                    }
+                </tbody>
+            }
+        </table>
+    </div>
+    <p class="soft">
+        <b>Still need it</b> counts students with a class in the past year who
+        have started this path. <b>Close to finishing</b> is how many of them
+        have {{ close }} units or fewer left. Both count only the units recorded
+        for each student.
+    </p>
+} @else {
+    <mat-spinner diameter="40" aria-label="Loading the map" />
+}

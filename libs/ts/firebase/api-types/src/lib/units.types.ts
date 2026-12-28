@@ -103,3 +103,13 @@ export interface SetClassUnitsRequest {
     /** Empty when it taught none. */
     unitIds: Array<string>;
 }
+
+// unitPlan
+export interface UnitPlanRequest {
+    change?: { semesterId: string; unitId: string; isPlanned: boolean };
+}
+
+export interface UnitPlanResponse {
+    /** Unit IDs by semester ID. Read it with `plannedUnits`, which repeats it. */
+    plan: Record<string, ReadonlyArray<string>>;
+}
