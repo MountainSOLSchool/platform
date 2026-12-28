@@ -101,7 +101,7 @@ describe('a class page', () => {
             'Animal Tracks & Signs, Winter 2027 | Mountain SOL'
         );
         expect(attribute(page, 'link[rel=canonical]', 'href')).toBe(
-            `https://enrollment.mountainsol.org${TRACKS}`
+            `https://my.mountainsol.org${TRACKS}`
         );
         expect(attribute(page, 'meta[property="og:image"]', 'content')).toMatch(
             /^https:.*tracks\.jpg$/
@@ -227,9 +227,7 @@ describe('addresses', () => {
         const { headers, body } = get('/our-classes/sitemap.xml');
         expect(headers['Content-Type']).toContain('application/xml');
         const paths = [
-            ...body.matchAll(
-                /<loc>https:\/\/enrollment\.mountainsol\.org(.*)<\/loc>/g
-            ),
+            ...body.matchAll(/<loc>https:\/\/my\.mountainsol\.org(.*)<\/loc>/g),
         ].map(([, path]) => path);
         expect(paths).toHaveLength(8);
         expect(paths).toContain(TRACKS);

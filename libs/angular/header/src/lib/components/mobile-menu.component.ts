@@ -2,7 +2,6 @@ import {
     booleanAttribute,
     ChangeDetectionStrategy,
     Component,
-    computed,
     inject,
     input,
 } from '@angular/core';
@@ -56,14 +55,22 @@ import { ProgramTabsComponent } from './program-tabs.component';
                 <mat-divider></mat-divider>
             }
             @if (email()) {
-                <button mat-menu-item disabled>{{ emailDisplay() }}</button>
+                <div class="menu-heading">{{ email() }}</div>
                 <a mat-menu-item routerLink="/account/enrollments"
-                    >Enrollments</a
+                    ><mat-icon>how_to_reg</mat-icon><span>Enrollments</span></a
                 >
-                <a mat-menu-item routerLink="/account/students">Students</a>
-                <a mat-menu-item routerLink="/account/manage">Manage Account</a>
+                <a mat-menu-item routerLink="/account/students"
+                    ><mat-icon>people</mat-icon><span>Students</span></a
+                >
+                <a mat-menu-item routerLink="/account/manage"
+                    ><mat-icon>manage_accounts</mat-icon
+                    ><span>Manage Account</span></a
+                >
                 @if (showAdmin() && isAdmin()) {
-                    <a mat-menu-item routerLink="/admin">Admin Dashboard</a>
+                    <a mat-menu-item routerLink="/admin"
+                        ><mat-icon>dashboard</mat-icon
+                        ><span>Admin Dashboard</span></a
+                    >
                 }
                 <mat-divider></mat-divider>
                 <button mat-menu-item (click)="signOut()">
@@ -94,12 +101,6 @@ export class MobileMenuComponent {
         this.userService.getUser().pipe(map((u) => u?.email ?? null)),
         { initialValue: null as string | null }
     );
-
-    readonly emailDisplay = computed(() => {
-        const e = this.email();
-        if (!e) return 'User';
-        return e.length > 20 ? e.substring(0, 20) + '...' : e;
-    });
 
     signOut() {
         this.auth.logout();

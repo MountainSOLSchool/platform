@@ -1,0 +1,215 @@
+<sol-night-hills>
+    <h1>{{ title() }}</h1>
+</sol-night-hills>
+
+<div class="page">
+    @switch (state().status) {
+        @case ('loading') {
+            <div class="waiting" role="status">
+                <mat-spinner diameter="40" aria-hidden="true" />
+                <p>Loading classes…</p>
+            </div>
+        }
+
+        @case ('selecting') {
+            @for (cls of selectingClasses(); track cls.id) {
+                @let left = cls.maxStudents - cls.enrolledCount;
+                <section class="card" [attr.aria-label]="cls.name">
+                    <h2>{{ cls.name }}</h2>
+                    @if (cls.date || cls.time) {
+                        <p>
+                            <b
+                                >{{ cls.date
+                                }}{{ cls.date && cls.time ? ', ' : ''
+                                }}{{ cls.time }}</b
+                            >
+                        </p>
+                    }
+                    @if (cls.location) {
+                        <p class="soft">{{ cls.location }}</p>
+                    }
+                    @if (cls.description) {
+                        <p class="about">{{ cls.description }}</p>
+                    }
+                    <div class="choose">
+                        <p>
+                            <strong>{{ cls.cost | currency }}</strong>
+                            @if (left > 0) {
+                                <span class="soft"
+                                    >{{ left }}
+                                    {{ left === 1 ? 'spot' : 'spots' }}
+                                    left</span
+                                >
+                            }
+                        </p>
+                        @if (left > 0) {
+                            <button
+                                mat-flat-button
+                                type="button"
+                                [attr.aria-label]="'Sign up for ' + cls.name"
+                                (click)="selectClass(cls)"
+                            >
+                                Sign up
+                            </button>
+                        } @else {
+                            <b class="soft">Full</b>
+                        }
+                    </div>
+                </section>
+            } @empty {
+                <p class="note">
+                    No medic classes are open right now. Please check back soon,
+                    or
+                    <a href="mailto:info@mountainsol.org">email us</a> to ask
+                    about the next one.
+                </p>
+            }
+        }
+
+        @case ('form') {
+            <button
+                class="back"
+                mat-button
+                type="button"
+                (click)="backToSelection()"
+            >
+                ‹ All medic classes
+            </button>
+            @if (formClass(); as cls) {
+                <div class="note">
+                    <h2>{{ cls.name }}</h2>
+                    @if (cls.date || cls.time) {
+                        <p>
+                            {{ cls.date }}{{ cls.date && cls.time ? ', ' : ''
+                            }}{{ cls.time }}
+                        </p>
+                    }
+                    @if (cls.location) {
+                        <p>{{ cls.location }}</p>
+                    }
+                    <p>
+                        <strong>{{ cls.cost | currency }}</strong>
+                    </p>
+                </div>
+            }
+
+            <section aria-labelledby="medic-you">
+                <h2 id="medic-you">Who's taking it?</h2>
+                <div>
+                    <label for="medic-name">Full name</label>
+                    <input
+                        id="medic-name"
+                        type="text"
+                        autocomplete="name"
+                        [formControl]="nameControl"
+                        [attr.aria-invalid]="
+                            nameControl.touched && nameControl.invalid
+                        "
+                        aria-describedby="medic-name-problem"
+                    />
+                    <p id="medic-name-problem" class="explained">
+                        @if (
+                            nameControl.touched &&
+                            nameControl.hasError('required')
+                        ) {
+                            Please fill in a name.
+                        }
+                    </p>
+                </div>
+                <div>
+                    <label for="medic-email">Email</label>
+                    <input
+                        id="medic-email"
+                        type="email"
+                        autocomplete="email"
+                        autocapitalize="none"
+                        [formControl]="emailControl"
+                        [attr.aria-invalid]="
+                            emailControl.touched && emailControl.invalid
+                        "
+                        aria-describedby="medic-email-problem medic-email-hint"
+                    />
+                    <p id="medic-email-problem" class="explained">
+                        @if (
+                            emailControl.touched &&
+                            emailControl.hasError('required')
+                        ) {
+                            Please fill in an email.
+                        } @else if (
+                            emailControl.touched &&
+                            emailControl.hasError('email')
+                        ) {
+                            That doesn't look like a full email address.
+                        }
+                    </p>
+                    <p id="medic-email-hint" class="soft">
+                        We'll email your confirmation here.
+                    </p>
+                </div>
+            </section>
+
+            <section aria-labelledby="medic-pay">
+                <h2 id="medic-pay">Pay with</h2>
+                <sol-wallet-button
+                    [total]="formClass()?.cost"
+                    [charge]="register"
+                    [missing]="
+                        hasDetails()
+                            ? undefined
+                            : 'Fill in your name and email first.'
+                    "
+                />
+                <sol-payment-collector
+                    role="group"
+                    aria-labelledby="medic-pay"
+                    [anonymous]="true"
+                    [paymentMethods]="['card', 'venmo']"
+                    (paymentMethod)="setPaymentMethod($event)"
+                />
+            </section>
+
+            @if (!hasDetails()) {
+                <p class="soft">Fill in your name and email to sign up.</p>
+            }
+            <button
+                class="submit"
+                mat-flat-button
+                type="button"
+                [disabled]="!canSubmit()"
+                (click)="submit()"
+            >
+                Sign up and pay {{ formClass()?.cost | currency }}
+            </button>
+        }
+
+        @case ('submitting') {
+            <div class="waiting" role="status">
+                <mat-spinner diameter="40" aria-hidden="true" />
+                <p>Processing your registration. Please keep this page open.</p>
+            </div>
+        }
+
+        @case ('confirmed') {
+            <p>
+                You're signed up for <strong>{{ confirmedClassName() }}</strong
+                >. We've emailed a confirmation to
+                <strong>{{ emailControl.value }}</strong
+                >.
+            </p>
+            <p class="note">
+                <span class="soft">Transaction ID</span><br />
+                {{ confirmedTransactionId() }}
+            </p>
+            <button mat-stroked-button type="button" (click)="reset()">
+                Sign up for another class
+            </button>
+        }
+
+        @case ('error') {
+            <p class="problem" role="alert">{{ errorMessage() }}</p>
+            <button mat-flat-button type="button" (click)="retryFromError()">
+                Try again
+            </button>
+        }
+    }
+</div>

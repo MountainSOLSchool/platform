@@ -34,6 +34,8 @@ test.describe('New enrollment: picking classes', () => {
         const enroll = new NewEnrollmentPage(page);
         await page.goto(`/enroll/classes?add=${SEED.paidClassId}`);
         await enroll.expectTotal('$100');
+        const card = page.locator(`[data-class-id="${SEED.paidClassId}"]`);
+        await expect(card.getByRole('heading')).toBeInViewport();
         await expect(page).toHaveURL(/\/enroll\/classes$/);
 
         await enroll.remove(SEED.paidClassName);

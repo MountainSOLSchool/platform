@@ -1,3 +1,4 @@
+import { startOfSchoolDay } from '@sol/classes/domain';
 import type {
     CheckoutChild,
     CheckoutRequest,
@@ -114,6 +115,17 @@ describe('Checkout', () => {
         await seedClass('creek');
         await seedClass('pond', { cost: 80 });
         [fern, wren] = await setUpReadyFamily(parent, ['Fern', 'Wren']);
+    });
+
+    it('takes a class through the end of its last day', async () => {
+        await seedClass('creek', {
+            registration_end_date: new FirestoreTimestamp(
+                new Date(startOfSchoolDay(Date.now()))
+            ),
+        });
+        expect(await pay({ children: bothTakeCreek() })).toMatchObject({
+            enrolled: { total: 200 },
+        });
     });
 
     it('enrolls every child with one payment, a record each, and a full student record', async () => {

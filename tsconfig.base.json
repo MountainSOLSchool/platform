@@ -197,6 +197,9 @@
             "@sol/firebase/enrollment-functions/get-medic-enrollments": [
                 "libs/firebase/enrollment-functions/get-medic-enrollments/src/index.ts"
             ],
+            "@sol/firebase/enrollment-functions/change-completed-units": [
+                "libs/firebase/enrollment-functions/change-completed-units/src/index.ts"
+            ],
             "@sol/firebase/enrollment-functions/checks": [
                 "libs/firebase/enrollment-functions/checks/src/index.ts"
             ],
@@ -440,6 +443,7 @@
             "@sol/angular/admin/finance": [
                 "libs/angular/admin/finance/src/index.ts"
             ],
+            "@sol/angular/data-grid": ["libs/angular/data-grid/src/index.ts"],
             "@sol/firebase/enrollment-functions/get-discounts": [
                 "libs/firebase/enrollment-functions/get-discounts/src/index.ts"
             ],

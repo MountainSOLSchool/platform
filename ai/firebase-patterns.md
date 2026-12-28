@@ -248,6 +248,14 @@ Always use server timestamps for consistency via `FieldValue.serverTimestamp()`.
 
 **Example**: `libs/firebase/enrollment-functions/donate/src/lib/donate.ts:98-107`
 
+### Last Days
+
+The date pickers save a day as the moment it begins at school. **An end date counts through the end of that day**, so don't compare one with now directly:
+
+- Use `endOfSchoolDay` when reading, and `startOfSchoolDay(now)` when querying (`libs/ts/classes/classes-domain/src/lib/utilities/school-day.utility.ts`).
+- `SemesterClass.registrationEndMs` is already the end of the day.
+- Leave the saved date as it is, and send staff forms the saved one, so editing never moves it.
+
 ## Access to a Student
 
 `_userCanManageStudent()` sends a 403 and returns `false` when the user may not touch a student. **Always return when it's false.** Sending a response does not stop a handler: anything after it still runs.
@@ -455,6 +463,12 @@ Every function runs on one instance at most, with 512 MiB of memory, which answe
 Cloud Functions v2 automatically handles CORS for callable functions (using `onCall`).
 
 For HTTP functions (using `onRequest`), configure CORS manually.
+
+`Functions.endpoint` answers only the sites in `ALLOWED_ORIGINS` (`.env.dev`, `.env.prod`). To serve the portal at another address, add it there, to Firebase Auth's authorized domains, to the App Check site key's domains, to the website restrictions of the browser API key (`apiKey` in `sol-firebase-config.ts`), and to Braintree for Apple Pay. Without the API key step the pages load but nobody can sign in.
+
+Our own links use `PORTAL_URL` (emails), `ORIGIN` in `libs/ts/classes/class-pages/src/lib/links.ts`, `render-enrollment-email.ts` and `robots.txt`. Change them together: each address has its own sign-in, so families sent between two would have to sign in twice.
+
+Google sign-in keeps using `authDomain` in `sol-firebase-config.ts`, so it needs nothing more.
 
 ## Database Security Rules
 

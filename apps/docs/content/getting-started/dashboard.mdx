@@ -5,14 +5,14 @@ title: Dashboard overview
 # Dashboard overview
 
 When you sign in with Admin access and go to `/admin`, you land on the **Admin
-Dashboard** — the home base for every admin task. It has two parts: a **Quick
+Dashboard** — a good place to start. It has two parts: a **Quick
 Navigation** list and an **enrollment chart**.
 
 <Shot slug="admin-dashboard" caption="The Admin Dashboard: quick navigation and the enrollment chart." />
 
 ## Quick Navigation
 
-The list links to each admin area. Here's what each one is, and where to read more:
+The list links to most admin areas. Here's what each one is, and where to read more:
 
 | Link | What it's for |
 | --- | --- |
@@ -26,7 +26,12 @@ The list links to each admin area. Here's what each one is, and where to read mo
 | **Enrollment Messages** | Banners shown on the enrollment page — see [Semester Setup](/semester-setup) |
 | **Finance** | Every payment, tagged by what it was for, to filter, copy and export. Shown only if you have Finance access — see [Finance](/finance) |
 | **Payment Categories** | The list of payment categories — see [Payment categories](/finance/payment-categories) |
-| **Class Calendar** | The class calendar view |
+| **Permissions** | The medical and liability releases parents sign — see [Changing the permissions](/how-families-enroll/for-staff#changing-the-permissions) |
+| **Class Calendar** | The current semester's classes on a calendar — see [below](#the-class-calendar) |
+
+Three things are in the menu but not in this list:
+[Family Contact Lists](/students-rosters/contact-lists),
+[Student Units](/students-rosters/units) and **Admin Guide**, which opens this guide.
 
 > The **Medic program** has its own separate dashboard and isn't listed here —
 > see [Medic Admin](/medic).
@@ -35,30 +40,47 @@ The list links to each admin area. Here's what each one is, and where to read mo
 
 - **On a phone**, the bar at the bottom of every staff page has **Classes**
   (rosters and forms), **Students** (info sheets) and **Enrollments**. **Menu**
-  opens everything else.
-- **On a computer**, the full menu stays open at the side. In a narrow window, open
-  it with the menu button at the top.
+  opens everything else. Medic pages have **Classes**, **Enrollments** and **Menu**.
+- **On a computer**, the menu stays open at the side of staff pages. In a narrow
+  window, or from your own account, open it with the menu button at the top right.
+- **The menu is grouped into areas**: Classes, Students, Enrollment and Money, plus Medic
+  if you have Medic admin access. On a computer, clicking an area opens its first page and
+  lists the rest under it. On a phone or in a narrow window, tapping an area lists its pages.
+- **Search pages** at the top of the menu finds a page by name. On a computer,
+  press **⌘K** (or **Ctrl K**) to jump to it.
+- **Create** at the bottom of the menu starts a new class or discount.
 - From your account or the enrollment pages, tap **Staff** at the top on a phone.
   In the new enrollment, choose **Admin Dashboard** in the account menu.
+
+<Shot phone slug="staff-phone" caption="The staff menu on a phone, after tapping Menu." />
 
 ## The enrollment chart
 
 Next to the navigation is an **Enrollment** chart — a radar chart showing how many
-students are enrolled in each class, so you can see at a glance which classes are
-filling up and which have room.
+students are enrolled in each published class. It doesn't show how many spots are left.
+For that, see the **Enrolled** column on [Manage Classes](/class-management).
 
-Use the **Semester** dropdown above the chart to switch which semester it shows.
-It defaults to the current enrollable semester.
+Use the **Semester** dropdown above the chart to switch semesters. It lists only the
+semesters families can enroll in now.
 
-<Shot slug="admin-dashboard-chart" caption="The enrollment radar chart with the semester selector." />
+<Shot phone slug="admin-dashboard-chart" caption="The enrollment radar chart with the semester selector." />
+
+## The class calendar
+
+**Class Calendar** shows the published classes of the
+[primary semester](/semester-setup#active-semesters) by month, week or day. Each class
+is one bar from its first date to its last, so it doesn't show which days or times the
+class meets. For those, see [Manage Classes](/class-management). Clicking a class doesn't
+open anything useful yet.
 
 ## A note on semesters
 
-Almost every admin screen works **within one semester at a time** — classes,
-enrollments, rosters, reports, and t-shirts all have their own semester picker.
-The dropdown on the dashboard only changes the chart; each screen remembers its
-own selection. Whenever a list looks empty or wrong, check the semester picker
-first.
+Classes, class forms, contact lists and t-shirts show **one semester at a time**, and each
+screen has its own semester picker. When you come back to a screen from the menu, it starts
+on the current semester again. If a list looks empty or wrong, check the picker first.
+
+**Enrollments** and **Student Info Sheets** have no picker. They list every semester
+together.
 
 {/*
   Doc-maintainer notes (not shown to readers):

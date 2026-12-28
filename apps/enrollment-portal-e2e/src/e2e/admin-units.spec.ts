@@ -28,7 +28,9 @@ const seedUnitsClass = ({ live }: { live: boolean }) =>
         name: CLASS.name,
         live,
         units: [unit('fire')],
-        students: [new FirestoreRef(`students/${STUDENT.id}`)],
+        students: [STUDENT, OTHER].map(
+            ({ id }) => new FirestoreRef(`students/${id}`)
+        ),
     });
 
 async function open(page: Page): Promise<void> {
@@ -163,6 +165,51 @@ test.describe('Student units', () => {
         expect(saved).toContain('paths/E2E Ranger');
         expect(saved).not.toContain('paths/E2E Scout');
         expect(await completed()).toHaveLength(4);
+    });
+
+    test('staff mark a whole class at once, and can undo it', async ({
+        page,
+    }) => {
+        const unitsOf = async ({ id }: { id: string }) =>
+            JSON.stringify(
+                (await getFirestoreDoc(`students/${id}`))?.['completed_units']
+            );
+        await open(page);
+        await page.getByRole('radio', { name: 'By class' }).click();
+        await page.getByLabel('Semester').click();
+        await page.getByRole('option').first().click();
+        await page.getByLabel('Class', { exact: true }).click();
+        await page.getByRole('option', { name: CLASS.name }).click();
+
+        // Wren already has the one unit this class was set up to teach.
+        const fire = page.getByRole('region', { name: 'E2E Fire' });
+        await expect(fire.getByLabel(STUDENT.name)).toBeDisabled();
+        await fire.getByRole('button', { name: 'Mark everyone' }).click();
+        await expect(fire.getByLabel(OTHER.name)).toBeChecked();
+        await page.getByLabel('Add another unit this class taught').click();
+        await page.getByRole('option', { name: 'E2E Knots' }).click();
+        await page
+            .getByRole('region', { name: 'E2E Knots' })
+            .getByLabel(STUDENT.name)
+            .check();
+        // Changing the class now would lose the ticks.
+        await expect(
+            page.getByRole('combobox', { name: 'Student' })
+        ).toBeDisabled();
+
+        await page.getByRole('button', { name: 'Save for 2 students' }).click();
+        await expect(page.getByText('Saved for 2 students')).toBeVisible();
+        await expect(fire.getByText('Already learned')).toHaveCount(2);
+        expect(await unitsOf(OTHER)).toContain('e2e-fire');
+        expect(await unitsOf(OTHER)).not.toContain('e2e-knots');
+        expect(await completed()).toHaveLength(4);
+
+        await page.getByRole('button', { name: 'Undo' }).click();
+        await expect(page.getByText('Undone')).toBeVisible();
+        expect(await unitsOf(OTHER)).not.toContain('e2e-fire');
+        // What Wren had before is still there.
+        expect(await unitsOf(STUDENT)).toContain('e2e-fire');
+        expect(await completed()).toHaveLength(3);
     });
 
     test('what staff record shows on the page families see', async ({

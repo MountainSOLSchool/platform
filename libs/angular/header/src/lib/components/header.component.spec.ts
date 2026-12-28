@@ -1,4 +1,4 @@
-import { Component, input } from '@angular/core';
+import { booleanAttribute, Component, input } from '@angular/core';
 import { ComponentFixture, TestBed } from '@angular/core/testing';
 import { NoopAnimationsModule } from '@angular/platform-browser/animations';
 import { provideRouter } from '@angular/router';
@@ -22,6 +22,8 @@ class MobileMenuStub {
 
 @Component({ selector: 'sol-admin-drawer-nav', template: '' })
 class AdminDrawerNavStub {
+    readonly isAdmin = input(false);
+    readonly isOverlay = input(false, { transform: booleanAttribute });
     readonly isMedicAdmin = input(false);
     readonly isFinance = input(false);
 }

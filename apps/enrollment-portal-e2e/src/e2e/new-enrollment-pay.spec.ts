@@ -340,6 +340,7 @@ test.describe('New enrollment: review and pay', () => {
             .getByRole('navigation', { name: 'Staff' })
             .getByRole('button', { name: 'Menu' })
             .click();
+        await staff.getByRole('button', { name: 'Money' }).click();
         await staff
             .getByRole('link', { name: 'Checks', exact: true })
             .last()

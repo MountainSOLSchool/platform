@@ -34,7 +34,7 @@ Run the frontend portal with `npx nx run enrollment-portal:serve` and view at ht
 
 ### Deployment
 
-`main` is continuously deployed to https://enrollment.mountainsol.org/
+`main` is continuously deployed to https://my.mountainsol.org/
 
 ## Student Portal (React)
 

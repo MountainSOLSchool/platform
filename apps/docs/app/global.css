@@ -15,6 +15,7 @@
     border-radius: 0.5rem;
 }
 
+.sol-shot--phone,
 .sol-clip--phone {
     max-width: 300px;
 }

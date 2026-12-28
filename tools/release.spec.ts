@@ -1,7 +1,7 @@
 // Run: npx tsx --test tools/release.spec.ts
 import { describe, it } from 'node:test';
 import assert from 'node:assert/strict';
-import { readFileSync } from 'node:fs';
+import { existsSync, readFileSync } from 'node:fs';
 import {
     BATCH_INTERVAL_MS,
     BATCH_SIZE,
@@ -14,6 +14,7 @@ import {
     parseExportedFunctions,
     selectFunctions,
     servesNewest,
+    settingsFile,
 } from './release';
 
 // main is a → b → c. `x` is on another branch.
@@ -25,8 +26,9 @@ const isAncestor = (ancestor: string, descendant: string) =>
 const scope = (
     record: { sha: string; state: string } | undefined,
     sha: string,
-    allowOlder = false
-) => decideScope({ record, sha, allowOlder, isAncestor });
+    allowOlder = false,
+    settingsChanged: (from: string, to: string) => boolean = () => false
+) => decideScope({ record, sha, allowOlder, isAncestor, settingsChanged });
 
 describe('decideScope', () => {
     it('covers merges whose own deploy was cancelled', () => {
@@ -48,6 +50,21 @@ describe('decideScope', () => {
             assert.equal(scope({ sha: 'b', state }, 'b').kind, 'everything');
         });
     }
+
+    it('publishes everything when the settings changed since the last deploy', () => {
+        // Changed in b, whose own deploy was cancelled.
+        const changed = (from: string, to: string) =>
+            from === 'a' && to !== 'a';
+        const last = { sha: 'a', state: 'success' };
+        assert.equal(scope(last, 'c', false, changed).kind, 'everything');
+        assert.equal(scope(last, 'a', false, changed).kind, 'since');
+    });
+
+    it('knows where each environment keeps its settings', () => {
+        for (const environment of ['live-dev', 'live-prod']) {
+            assert.ok(existsSync(settingsFile(environment)));
+        }
+    });
 
     it('publishes everything after a trial from another branch', () => {
         assert.equal(
