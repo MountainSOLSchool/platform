@@ -297,9 +297,8 @@ export class PastClassesComponent {
             await firstValueFrom(this.request('setClassUnits', request));
         } catch {
             this.problem.set(
-                `We couldn't confirm that saved. If ${name} is still listed, please try again.`
+                `That may not have saved, or someone else may have just chosen its units. If ${name} still has no units below, please try again.`
             );
-            // It may have saved, or someone else may have chosen its units.
             this.page.reload();
             return;
         } finally {
