@@ -40,11 +40,13 @@ describe('setClassUnits', () => {
         unitIds: Array<string>,
         change: Partial<SetClassUnitsRequest> = {}
     ) => {
-        const { status } = await callFunction<SetClassUnitsRequest>({
+        const { status, data } = await callFunction<SetClassUnitsRequest>({
             functionName: 'setClassUnits',
             data: { semesterId: SEMESTER, classId: 'camp', unitIds, ...change },
             idToken,
         });
+        // The portal takes an answer without this as a failure.
+        if (status === 200) expect(data).toEqual({ success: true });
         return status;
     };
     const staffSee = async () => {

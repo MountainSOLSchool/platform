@@ -40,9 +40,11 @@ export const setClassUnits = Functions.endpoint
             });
             return 200;
         });
-        response
-            .status(status)
-            .send(status === 200 ? { success: true } : undefined);
+        if (status !== 200) {
+            response.status(status).send();
+            return;
+        }
+        response.send({ success: true });
     });
 
 const isId = (id: unknown): id is string =>

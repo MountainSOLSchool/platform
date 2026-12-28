@@ -30,7 +30,6 @@ platform/
 The main Angular application for student enrollment, donations, and payments.
 
 **Key directories**:
-
 ```
 apps/enrollment-portal/
 ├── src/
@@ -49,7 +48,6 @@ apps/enrollment-portal/
 The Next.js application for students to track progress and view learning materials.
 
 **Key directories**:
-
 ```
 apps/student-portal/
 ├── app/                         # Next.js App Router
@@ -78,48 +76,36 @@ export const paymentToken = enrollmentFunctions.paymentToken;
 Organized by feature/domain:
 
 #### `/libs/angular/classes/`
-
 Class enrollment workflow components:
-
 - `class-enrollment/` - Enrollment flow
 - `class-list/` - Class browsing
 - `class-calendar/` - Calendar views
 
 #### `/libs/angular/braintree-client/`
-
 Braintree payment integration:
-
 - `components/payment-collector/` - Drop-in UI wrapper
 - `services/payment.service.ts` - Token management
 
 #### `/libs/angular/auth/`
-
 Authentication services:
-
 - `user/` - User service and authentication state
 
 #### `/libs/angular/admin/`
-
 Admin-only features:
-
 - `students/` - Student management
 - `enrollments/` - Enrollment management
 - `class-printouts/` - Printable class forms
 - `contacts/` - Family contact lists (computed email audiences for Gmail)
 
 #### `/libs/angular/classes/class-management/`
-
 Admin class management (create, edit, list):
-
 - `components/class-form/` - Class creation/editing form
 - `components/class-list/` - Admin class list with view dialog
 - `components/unit-selector/` - Unit selection component with path columns
 - `class-management-routes.ts` - Routes for `/admin/classes/management/*`
 
 #### `/libs/angular/units/` (`@sol/angular/units`)
-
 A student's learning path, drawn as an oak (epic #341): a limb for each path, a branch for each skill group, a leaf for each unit.
-
 - `components/student-units-page.component.ts` - Page at `/students/:linkId/units`, opened from a family's private link without signing in. Linked from Account → Students
 - `components/student-oak.component.ts` - The oak and the words beside it
 - `components/student-oak-preview.component.ts` - The oak at a glance, on Account → Students, inside `@defer`
@@ -148,13 +134,10 @@ A student's learning path, drawn as an oak (epic #341): a limb for each path, a 
 - A give-back elective is stored with its path's name (`paths/Scout`), not its ID. The student portal reads it that way too
 
 #### `/libs/angular/data-grid/` (`@sol/angular/data-grid`)
-
 The spreadsheet-like table staff pages share: select, copy to Google Sheets, sort, download. See [Staff Tables](./angular-patterns.md#staff-tables).
 
 #### `/libs/angular/request/`
-
 HTTP request utilities:
-
 - `requested.type.ts` - Requested<T> type for async states
 - `requested-operators.utility.ts` - RxJS operators for Requested<T>
 - `requested.utility.ts` - Type guards and helpers
@@ -164,9 +147,7 @@ HTTP request utilities:
 Framework-agnostic, pure TypeScript libraries:
 
 #### `/libs/ts/payments/domain/`
-
 Payment domain types (used by both frontend and backend):
-
 - `payment.dbo.ts` - Base payment database object interface
 - `payment.factory.ts` - PaymentFactory interface
 - `payment-email.strategy.ts` - PaymentEmailStrategy interface
@@ -174,15 +155,12 @@ Payment domain types (used by both frontend and backend):
 - `payment-result.ts` - PaymentResult type
 
 #### `/libs/ts/classes/class-pages/`
-
 Public class pages at `/our-classes`, as plain HTML that search engines can read. `respond.ts` turns an address and the published classes into a page and reads no database, so the preview, the tests and the `classPages` Cloud Function share it. See its `README.md`.
 
 ### Firebase Libraries (`/libs/firebase`)
 
 #### `/libs/firebase/payments/`
-
 Shared payment processing infrastructure:
-
 - `payment.repository.ts` - CRUD for payments collection
 - `payment-handler.ts` - Template method for payment processing
 - `factories/` - ServicePaymentFactory, DonationFactory
@@ -190,7 +168,6 @@ Shared payment processing infrastructure:
 - `email-strategies/` - Email generation strategies
 
 #### `/libs/firebase/enrollment-functions/`
-
 Cloud Functions organized by feature:
 
 ```
@@ -218,22 +195,17 @@ enrollment-functions/
 **IMPORTANT**: Each function MUST be in its own library with its own `project.json`. This enables `nx affected` to deploy only changed functions. See `/ai/firebase-patterns.md` for details.
 
 #### `/libs/firebase/config/`
-
 Configuration management:
-
 - `server/` - Server-side config (secrets, environment)
 - `client/` - Client-side config
 
 #### `/libs/firebase/functions-api/`
-
 Angular service for calling Cloud Functions:
-
 - `services/functions.service.ts` - FirebaseFunctionsService
 
 ### Shared Utilities (`/libs/`)
 
 #### `/libs/form/validity/`
-
 Form validation components and utilities.
 
 ## Import Paths
@@ -242,17 +214,21 @@ The monorepo uses path mapping in `tsconfig.base.json`:
 
 ```json
 {
-    "compilerOptions": {
-        "paths": {
-            "@sol/angular/request": ["libs/angular/request/src/index.ts"],
-            "@sol/firebase/functions-api": ["libs/firebase/functions-api/src/index.ts"],
-            "@sol/payments/braintree-client": ["libs/angular/braintree-client/src/index.ts"],
-            "@sol/payments/domain": ["libs/ts/payments/domain/src/index.ts"],
-            "@sol/firebase/payments": ["libs/firebase/payments/src/index.ts"],
-            "@sol/firebase/enrollment-functions/donate": ["libs/firebase/enrollment-functions/donate/src/index.ts"],
-            "@sol/firebase/enrollment-functions/payment": ["libs/firebase/enrollment-functions/payment/src/index.ts"]
-        }
+  "compilerOptions": {
+    "paths": {
+      "@sol/angular/request": ["libs/angular/request/src/index.ts"],
+      "@sol/firebase/functions-api": ["libs/firebase/functions-api/src/index.ts"],
+      "@sol/payments/braintree-client": ["libs/angular/braintree-client/src/index.ts"],
+      "@sol/payments/domain": ["libs/ts/payments/domain/src/index.ts"],
+      "@sol/firebase/payments": ["libs/firebase/payments/src/index.ts"],
+      "@sol/firebase/enrollment-functions/donate": [
+        "libs/firebase/enrollment-functions/donate/src/index.ts"
+      ],
+      "@sol/firebase/enrollment-functions/payment": [
+        "libs/firebase/enrollment-functions/payment/src/index.ts"
+      ]
     }
+  }
 }
 ```
 
@@ -378,7 +354,7 @@ The codebase uses Angular standalone components (no NgModules):
     ],
     templateUrl: './donate-full.component.html',
 })
-export class DonateFullComponent {}
+export class DonateFullComponent { }
 ```
 
 ### Routing
@@ -389,11 +365,17 @@ Routes defined in `app-routes.ts`:
 export const appRoutes: Route[] = [
     {
         path: '',
-        loadComponent: () => import('@sol/angular/admin/dashboard').then((m) => m.DashboardComponent),
+        loadComponent: () =>
+            import('@sol/angular/admin/dashboard').then(
+                (m) => m.DashboardComponent
+            ),
     },
     {
         path: 'donate',
-        loadComponent: () => import('./donate-full.component').then((m) => m.DonateFullComponent),
+        loadComponent: () =>
+            import('./donate-full.component').then(
+                (m) => m.DonateFullComponent
+            ),
     },
 ];
 ```
@@ -435,21 +417,18 @@ nx affected:test
 ### Public Assets
 
 Located in `/public/`:
-
 - Images
 - Fonts
 - Static files
 
 Reference in templates:
-
 ```html
-<img src="/assets/logo.png" alt="Logo" />
+<img src="/assets/logo.png" alt="Logo">
 ```
 
 ### Component Assets
 
 Component-specific assets in `src/assets/`:
-
 ```
 apps/enrollment-portal/src/assets/
 ├── images/
