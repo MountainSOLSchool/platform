@@ -3,7 +3,7 @@ import type { ReactNode } from 'react';
 // Base URL of the live enrollment portal. Override via NEXT_PUBLIC_PORTAL_BASE
 // if the domain ever changes.
 const PORTAL_BASE =
-    process.env.NEXT_PUBLIC_PORTAL_BASE ?? 'https://enrollment.mountainsol.org';
+    process.env.NEXT_PUBLIC_PORTAL_BASE ?? 'https://my.mountainsol.org';
 
 export interface PortalProps {
     /** Route on the live portal, e.g. "/admin/classes/management". */
