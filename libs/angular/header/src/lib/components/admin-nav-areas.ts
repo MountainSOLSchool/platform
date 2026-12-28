@@ -35,6 +35,7 @@ const AREAS: ReadonlyArray<
         icon: 'school',
         pages: [
             { label: 'Manage Classes', path: '/admin/classes/management' },
+            { label: 'Two-Year Map', path: '/admin/two-year-map' },
             { label: 'Class Forms & Contacts', path: '/admin/report' },
             { label: 'Class Calendar', path: '/calendar/classes' },
         ],

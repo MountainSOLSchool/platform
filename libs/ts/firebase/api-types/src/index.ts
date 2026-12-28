@@ -125,6 +125,8 @@ export type {
     FullUnitsAndPathsResponse,
     GetStudentCompletedUnitsRequest,
     GetStudentCompletedUnitsResponse,
+    UnitPlanRequest,
+    UnitPlanResponse,
     AllCompletedUnitsResponse,
     ChangeCompletedUnitsRequest,
     ChangeCompletedUnitsResponse,

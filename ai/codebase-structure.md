@@ -123,6 +123,12 @@ A student's learning path, drawn as an oak (epic #341): a limb for each path, a 
 - Allergies show as a count until someone opens the roster, and a roster that fails to load says so
 - `invite-families.component.ts` - Page at `/admin/invite/:semesterId`, opened from "Few sign-ups": who to invite and an email to send from Gmail. `needsFamilies` in `staff-class.ts` picks the classes for both. The `invitations` function finds the families and remembers what was sent and who asked not to be invited. The portal never sends it, because its mail queue is for receipts
 
+#### `/libs/angular/admin/planner/` (`@sol/angular/admin/planner`)
+
+- Page at `/admin/two-year-map`: which units each path taught in the past two years, and what's planned for the next two. The first page of the semester planner
+- `two-year-map.ts` decides what each square says, from plain data, so it's tested without a page
+- The plan is one document, `config/unitPlan`, read and changed by `unitPlan`. A semester nobody has changed repeats the one two years before it. That rule is in `unit-plan.ts` in `@sol/classes/domain`, so the page and the function share it
+
 #### `/libs/angular/admin/units/` (`@sol/angular/admin/units`)
 
 - Page at `/admin/units` where staff record the units a student has completed
