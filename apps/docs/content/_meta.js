@@ -9,4 +9,5 @@ export default {
     finance: 'Finance',
     medic: 'Medic Admin',
     'helping-families': 'Helping Families',
+    website: 'Public Website',
 };
