@@ -122,6 +122,9 @@ A student's learning path, drawn as an oak (epic #341): a limb for each path, a 
 - `progress.ts` - What changed is worked out by comparing what's saved with what's on screen, so nothing tracks each click. Saving replaces the student's whole list, so it always sends everything that was loaded
 - A give-back elective is stored with its path's name (`paths/Scout`), not its ID. The student portal reads it that way too
 
+#### `/libs/angular/data-grid/` (`@sol/angular/data-grid`)
+The spreadsheet-like table staff pages share: select, copy to Google Sheets, sort, download. See [Staff Tables](./angular-patterns.md#staff-tables).
+
 #### `/libs/angular/request/`
 HTTP request utilities:
 - `requested.type.ts` - Requested<T> type for async states

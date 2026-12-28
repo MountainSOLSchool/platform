@@ -1,142 +1,140 @@
-<h1>Enrollments</h1>
-@if (revokeError()) {
-    <div
-        role="alert"
-        style="
-            background: #fdecea;
-            color: #b00020;
-            padding: 0.75rem 1rem;
-            border-radius: 4px;
-            margin-bottom: 1rem;
-            display: flex;
-            justify-content: space-between;
-            align-items: center;
-        "
-    >
-        <span>{{ revokeError() }}</span>
-        <button
-            mat-button
-            style="color: #b00020"
-            (click)="revokeError.set(null)"
-        >
-            Dismiss
-        </button>
-    </div>
-}
-@if (enrollments() === undefined) {
-    <mat-progress-bar mode="indeterminate"></mat-progress-bar>
-}
-<div style="display: flex; justify-content: flex-end; margin-bottom: 1rem">
-    <button
-        type="button"
-        mat-raised-button
-        color="primary"
-        (click)="exportToCsv()"
-        class="mr-2"
-    >
-        <mat-icon>download</mat-icon>
-        Export to CSV
-    </button>
-</div>
-<div style="overflow-x: auto">
-    <table mat-table [dataSource]="dataSource" matSort style="min-width: 50rem">
-        <ng-container matColumnDef="studentName">
-            <th mat-header-cell *matHeaderCellDef mat-sort-header>
-                Student Name
-            </th>
-            <td mat-cell *matCellDef="let row">{{ row.studentName }}</td>
-        </ng-container>
-        <ng-container matColumnDef="date">
-            <th mat-header-cell *matHeaderCellDef mat-sort-header>Date</th>
-            <td mat-cell *matCellDef="let row">{{ row.date | date }}</td>
-        </ng-container>
-        <ng-container matColumnDef="classNamesDisplay">
-            <th mat-header-cell *matHeaderCellDef mat-sort-header>Classes</th>
-            <td mat-cell *matCellDef="let row">{{ row.classNamesDisplay }}</td>
-        </ng-container>
-        <ng-container matColumnDef="finalCost">
-            <th mat-header-cell *matHeaderCellDef mat-sort-header>
-                Final Cost
-            </th>
-            <td mat-cell *matCellDef="let row">
-                {{ row.finalCost | currency }}
-            </td>
-        </ng-container>
-        <ng-container matColumnDef="paidWith">
-            <th mat-header-cell *matHeaderCellDef mat-sort-header>Paid With</th>
-            <td mat-cell *matCellDef="let row">{{ row.paidWith }}</td>
-        </ng-container>
-        <ng-container matColumnDef="checkStatus">
-            <th mat-header-cell *matHeaderCellDef mat-sort-header>Check</th>
-            <td mat-cell *matCellDef="let row">{{ row.checkStatus }}</td>
-        </ng-container>
-        <ng-container matColumnDef="status">
-            <th mat-header-cell *matHeaderCellDef mat-sort-header>Status</th>
-            <td mat-cell *matCellDef="let row">
-                <span
-                    [style.color]="
-                        row.status === 'revoked'
-                            ? 'var(--sol-error, #b00020)'
-                            : 'inherit'
-                    "
-                    [style.font-weight]="
-                        row.status === 'revoked' ? '500' : 'normal'
-                    "
+<div class="page">
+    <h1>Enrollments</h1>
+    @if (revokeError()) {
+        <div role="alert" class="revoke-error">
+            <span>{{ revokeError() }}</span>
+            <button mat-button (click)="revokeError.set(null)">Dismiss</button>
+        </div>
+    }
+
+    @if (resource.isLoading()) {
+        <mat-progress-bar mode="indeterminate" />
+    }
+    @if (resource.error()) {
+        <p class="err" role="alert">
+            Could not load enrollments. Reload the page to try again.
+        </p>
+    }
+
+    @if (enrollments()) {
+        <div class="filters">
+            <mat-form-field subscriptSizing="dynamic">
+                <mat-label>Semester</mat-label>
+                <mat-select
+                    [value]="semesterId()"
+                    (selectionChange)="semesterId.set($event.value)"
                 >
-                    {{ row.status === 'revoked' ? 'Revoked' : 'Enrolled' }}
-                </span>
-            </td>
-        </ng-container>
-        @for (i of discountIndexes(); track i) {
-            <ng-container [matColumnDef]="'discount' + i + '_description'">
-                <th mat-header-cell *matHeaderCellDef mat-sort-header>
-                    Discount {{ i + 1 }} Name
-                </th>
-                <td mat-cell *matCellDef="let row">
-                    {{ row['discount' + i + '_description'] ?? '' }}
-                </td>
-            </ng-container>
-            <ng-container [matColumnDef]="'discount' + i + '_amount'">
-                <th mat-header-cell *matHeaderCellDef mat-sort-header>
-                    Discount {{ i + 1 }} Amount
-                </th>
-                <td mat-cell *matCellDef="let row">
-                    {{ row['discount' + i + '_amount'] ?? '' | currency }}
-                </td>
-            </ng-container>
-        }
-        <ng-container matColumnDef="actions">
-            <th mat-header-cell *matHeaderCellDef>Actions</th>
-            <td mat-cell *matCellDef="let row">
-                @if (row.status !== 'revoked') {
-                    <button
-                        mat-stroked-button
-                        color="warn"
-                        style="white-space: nowrap"
-                        [disabled]="revoking() === row.id"
-                        (click)="confirmRevoke(row)"
-                    >
-                        {{
-                            revoking() === row.id
-                                ? 'Revoking...'
-                                : row.check && !row.check.receivedOn
-                                  ? 'Revoke'
-                                  : 'Revoke & Refund'
-                        }}
-                    </button>
+                    <mat-option value="">All semesters</mat-option>
+                    @for (s of semesterOptions(); track s.id) {
+                        <mat-option [value]="s.id">{{ s.name }}</mat-option>
+                    }
+                </mat-select>
+            </mat-form-field>
+            <mat-form-field subscriptSizing="dynamic">
+                <mat-label>Classes</mat-label>
+                <mat-select
+                    multiple
+                    [value]="classIds()"
+                    (selectionChange)="classIds.set($event.value)"
+                >
+                    @for (c of classOptions(); track c.id) {
+                        <mat-option [value]="c.id">{{ c.name }}</mat-option>
+                    }
+                </mat-select>
+            </mat-form-field>
+            <mat-form-field class="search" subscriptSizing="dynamic">
+                <mat-label>Search</mat-label>
+                <input
+                    matInput
+                    [ngModel]="search()"
+                    (ngModelChange)="search.set($event)"
+                />
+            </mat-form-field>
+        </div>
+
+        <sol-total-chips
+            aria-label="Totals by status"
+            [totals]="totals()"
+            [(selected)]="standings"
+        />
+
+        <sol-data-grid
+            label="Enrollments"
+            [rows]="rows()"
+            [columns]="columns()"
+            [rowId]="enrollmentId"
+            [rowNote]="rowNote"
+            [isLoading]="resource.isLoading()"
+            isSortable
+            fileName="enrollments"
+            emptyText="No enrollments found."
+        >
+            Cost shown, without revoked:
+            <strong>{{ shownCost() | currency }}</strong>
+
+            <ng-template solGridCell="status" let-e>
+                <span [class.revoked]="e.status === 'revoked'">{{
+                    e.status === 'revoked' ? 'Revoked' : 'Enrolled'
+                }}</span>
+            </ng-template>
+
+            <ng-template solGridActions let-e>
+                <ng-container
+                    [ngTemplateOutlet]="revoke"
+                    [ngTemplateOutletContext]="{ $implicit: e }"
+                />
+            </ng-template>
+
+            <ng-template solGridCard let-e>
+                <div class="card-top">
+                    <strong>{{ e.studentName }}</strong>
+                    <strong>{{ e.finalCost | currency }}</strong>
+                </div>
+                @for (c of e.enrolledClasses; track c.id) {
+                    <div>{{ c.name }}</div>
                 }
-            </td>
-        </ng-container>
-        <tr mat-header-row *matHeaderRowDef="displayedColumns()"></tr>
-        <tr
-            mat-row
-            *matRowDef="let row; columns: displayedColumns()"
-            [style.opacity]="row.status === 'revoked' ? '0.6' : '1'"
-        ></tr>
-    </table>
-    <mat-paginator
-        [pageSize]="20"
-        [pageSizeOptions]="[5, 10, 20]"
-        showFirstLastButtons
-    ></mat-paginator>
+                <div class="about">
+                    <span [class.revoked]="e.status === 'revoked'">{{
+                        e.status === 'revoked' ? 'Revoked' : 'Enrolled'
+                    }}</span>
+                    · {{ e.timestamp._seconds * 1000 | date }}
+                </div>
+                @if (e.check) {
+                    <div class="about">Check: {{ describeCheck(e) }}</div>
+                }
+                @if (e.paidWith) {
+                    <div class="about">Paid with {{ e.paidWith }}</div>
+                }
+                @for (d of e.discounts; track $index) {
+                    <div class="about">
+                        {{ d.description }}: {{ d.amount | currency }}
+                    </div>
+                }
+                <ng-container
+                    [ngTemplateOutlet]="revoke"
+                    [ngTemplateOutletContext]="{ $implicit: e }"
+                />
+            </ng-template>
+        </sol-data-grid>
+    }
 </div>
+
+<ng-template #revoke let-e>
+    @if (e.status !== 'revoked') {
+        <button
+            mat-stroked-button
+            color="warn"
+            class="revoke"
+            [disabled]="revoking() === e.id"
+            (click)="confirmRevoke(e)"
+        >
+            {{
+                revoking() === e.id
+                    ? 'Revoking...'
+                    : e.check && !e.check.receivedOn
+                      ? 'Revoke'
+                      : 'Revoke & Refund'
+            }}
+        </button>
+    }
+</ng-template>
