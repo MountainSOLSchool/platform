@@ -516,7 +516,7 @@ Built next to the older flow, and takes over from it when switched on (epic #399
 
 ### Staff Pages on Phones
 
-`HeaderComponent` decides how staff get around (`libs/angular/header`): a bottom bar with the pages they open most and a labeled Menu on phones (`staff-bar.component.ts`), an always-open side menu from 1100px, and neither outside staff pages. Wide tables get cards below 700px, picked with `BreakpointObserver` so only one of the two is on the page: `student-info-table-view.component.ts`, `class-printouts.view.component.ts`. Put safety details first and never past the edge of the screen; `staff.spec.ts` checks that. The logo comes from our own assets, not mountainsol.org.
+`HeaderComponent` decides how staff get around (`libs/angular/header`): a bottom bar with the pages they open most and a labeled Menu on phones (`staff-bar.component.ts`), an always-open side menu from 1100px, and neither outside staff pages. The menu's areas and who sees each page are listed in `admin-nav-areas.ts`; add new staff pages there. In the side menu an area links to its first page; in the overlay menu it opens in place, because that menu closes when a page opens. Wide tables get cards below 700px, picked with `BreakpointObserver` so only one of the two is on the page: `student-info-table-view.component.ts`, `class-printouts.view.component.ts`. Put safety details first and never past the edge of the screen; `staff.spec.ts` checks that. The logo comes from our own assets, not mountainsol.org.
 
 ### Staff Tables
 

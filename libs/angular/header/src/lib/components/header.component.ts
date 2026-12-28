@@ -6,7 +6,6 @@ import {
     inject,
     signal,
 } from '@angular/core';
-import { NgTemplateOutlet } from '@angular/common';
 import { toSignal } from '@angular/core/rxjs-interop';
 import { NavigationEnd, Router, RouterModule } from '@angular/router';
 import { UserService } from '@sol/auth/user';
@@ -25,7 +24,6 @@ import { StaffBarComponent } from './staff-bar.component';
 @Component({
     changeDetection: ChangeDetectionStrategy.OnPush,
     imports: [
-        NgTemplateOutlet,
         RouterModule,
         MatToolbarModule,
         MatSidenavModule,
@@ -47,6 +45,8 @@ import { StaffBarComponent } from './staff-bar.component';
             .toolbar {
                 background: var(--sol-header-bg, rgb(20, 51, 0));
                 color: var(--sol-header-text, #fff);
+                /* What Material colors the toolbar's text buttons with. */
+                --mat-toolbar-container-text-color: #fff;
                 padding: 0 12px;
             }
             .programs {
@@ -94,23 +94,39 @@ import { StaffBarComponent } from './staff-bar.component';
                 background: rgba(255, 255, 255, 0.3);
             }
             .staff {
-                --mat-button-text-label-text-color: #fff;
                 --mat-button-text-label-text-size: 16px;
             }
             @media print {
-                mat-sidenav {
+                mat-sidenav,
+                .side-nav {
                     display: none;
                 }
                 mat-sidenav-content {
                     margin: 0 !important;
                 }
             }
+            .body {
+                display: flex;
+                flex: 1;
+            }
             mat-sidenav-container {
                 flex: 1;
+                min-width: 0;
                 background: #fff;
             }
-            mat-sidenav {
+            mat-sidenav,
+            .side-nav {
                 width: 260px;
+            }
+            /* Stays in view while the page scrolls. 64px is the toolbar. */
+            .side-nav {
+                position: sticky;
+                top: 0;
+                flex: none;
+                box-sizing: border-box;
+                height: calc(100vh - 64px);
+                border-right: 1px solid var(--sol-input-border);
+                background: #fff;
             }
             @media (max-width: 620px) {
                 .toolbar {
@@ -173,36 +189,42 @@ import { StaffBarComponent } from './staff-bar.component';
             }
         </header>
 
-        <mat-sidenav-container>
-            <!-- Two menus, not one that moves: a menu that is open while it
-                 moves to the other side covers the page. -->
+        <div class="body">
             @if (hasSideNav()) {
-                <mat-sidenav mode="side" opened>
-                    <ng-container [ngTemplateOutlet]="nav" />
-                </mat-sidenav>
-            } @else if (isAdminUser()) {
-                <mat-sidenav
-                    position="end"
-                    [opened]="drawerOpen()"
-                    fixedInViewport
-                    [fixedBottomGap]="hasStaffBar() ? 61 : 0"
-                    (openedChange)="drawerOpen.set($event)"
-                >
-                    <ng-container [ngTemplateOutlet]="nav" />
-                </mat-sidenav>
-            }
-            <ng-template #nav>
-                <sol-admin-drawer-nav
-                    [isMedicAdmin]="isMedicAdmin()"
-                    [isFinance]="isFinance()"
-                />
-            </ng-template>
-            <mat-sidenav-content>
-                <div style="padding: 1rem">
-                    <router-outlet></router-outlet>
+                <div class="side-nav">
+                    <sol-admin-drawer-nav
+                        [isAdmin]="isAdmin()"
+                        [isMedicAdmin]="isMedicAdmin()"
+                        [isFinance]="isFinance()"
+                    />
                 </div>
-            </mat-sidenav-content>
-        </mat-sidenav-container>
+            }
+            <mat-sidenav-container>
+                @if (isAdminUser() && !hasSideNav()) {
+                    <!-- Focusing the search box would bring up a phone's keyboard. -->
+                    <mat-sidenav
+                        position="end"
+                        autoFocus="dialog"
+                        [opened]="drawerOpen()"
+                        fixedInViewport
+                        [fixedBottomGap]="hasStaffBar() ? 61 : 0"
+                        (openedChange)="drawerOpen.set($event)"
+                    >
+                        <sol-admin-drawer-nav
+                            isOverlay
+                            [isAdmin]="isAdmin()"
+                            [isMedicAdmin]="isMedicAdmin()"
+                            [isFinance]="isFinance()"
+                        />
+                    </mat-sidenav>
+                }
+                <mat-sidenav-content>
+                    <div style="padding: 1rem">
+                        <router-outlet></router-outlet>
+                    </div>
+                </mat-sidenav-content>
+            </mat-sidenav-container>
+        </div>
         @if (hasStaffBar()) {
             <sol-staff-bar
                 [isAdmin]="isAdmin()"

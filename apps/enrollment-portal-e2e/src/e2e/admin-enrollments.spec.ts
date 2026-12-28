@@ -93,7 +93,7 @@ test.describe('Enrollments paid for together', () => {
             E2E_USERS.admin.password
         );
         await page.goto('/admin/enrollments');
-        await page.getByLabel('Search').fill('fern shared');
+        await page.getByLabel('Search', { exact: true }).fill('fern shared');
         await expect(
             page.getByRole('button', { name: 'Copy all 2 rows' })
         ).toBeVisible();
