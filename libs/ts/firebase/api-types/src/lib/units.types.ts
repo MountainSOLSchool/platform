@@ -94,3 +94,12 @@ export interface ChangeCompletedUnitsResponse {
     /** What changed: a unit a student already had isn't in `add`. */
     applied: Array<CompletedUnitsChange>;
 }
+
+// setClassUnits
+/** For a class with no units yet. */
+export interface SetClassUnitsRequest {
+    semesterId: string;
+    classId: string;
+    /** Empty when it taught none. */
+    unitIds: Array<string>;
+}

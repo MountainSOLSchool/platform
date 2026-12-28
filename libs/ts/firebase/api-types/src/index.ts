@@ -127,6 +127,7 @@ export type {
     GetStudentCompletedUnitsResponse,
     AllCompletedUnitsResponse,
     ChangeCompletedUnitsRequest,
+    SetClassUnitsRequest,
     ChangeCompletedUnitsResponse,
     CompletedUnitsChange,
     GetCompletedUnitsRequest,

@@ -284,6 +284,68 @@ test.describe('Student units', () => {
         await seedClass(CLASS.id, { ...ended, students: [] });
     });
 
+    test('staff catch up on past classes', async ({ page }) => {
+        const past = (id: string, change: Record<string, unknown>) =>
+            seedClass(id, {
+                live: false,
+                end: new FirestoreTimestamp(
+                    new Date(Date.now() - 2 * 86_400_000)
+                ),
+                students: [new FirestoreRef(`students/${OTHER.id}`)],
+                ...change,
+            });
+        const cooking = 'e2e-past-cooking';
+        const party = 'e2e-past-party';
+        await past(cooking, { name: 'Firemaking' });
+        await past(party, { name: 'Solstice Party' });
+        await open(page);
+        await page
+            .getByRole('link', { name: 'Past classes that need units' })
+            .click();
+
+        await page
+            .getByRole('button', { name: 'Choose units for Solstice Party' })
+            .click();
+        const save = page.getByRole('button', {
+            name: 'Save, then mark students',
+        });
+        await expect(save).toBeDisabled();
+        await page.getByRole('button', { name: 'It taught no units' }).click();
+        await expect(page.getByRole('status')).toContainText(
+            'Solstice Party taught no units'
+        );
+        await expect(
+            page.getByRole('button', { name: /Solstice Party/ })
+        ).toHaveCount(0);
+
+        await page
+            .getByRole('button', { name: 'Choose units for Firemaking' })
+            .click();
+        await page.getByLabel('Add another unit').click();
+        await page.getByRole('option', { name: 'E2E Knots' }).click();
+        await expect(page.getByLabel('E2E Knots')).toBeChecked();
+        await save.click();
+
+        // Straight on to marking who learned them.
+        await expect(
+            page.getByRole('heading', { name: 'Everyone in Firemaking' })
+        ).toBeVisible();
+        await page.getByRole('button', { name: 'Mark everyone' }).click();
+        await page.getByRole('button', { name: 'Save for 1 student' }).click();
+        await expect(page.getByText('Saved for 1 student')).toBeVisible();
+
+        await page
+            .getByRole('link', { name: 'Past classes that need units' })
+            .click();
+        await expect(
+            page.getByRole('heading', { name: 'Past classes' })
+        ).toBeVisible();
+        await expect(page.getByLabel('Loading past classes')).toHaveCount(0);
+        await expect(page.getByText('Firemaking')).toHaveCount(0);
+        await past(cooking, { students: [] });
+        await past(party, { students: [] });
+    });
+
     test('what staff record shows on the page families see', async ({
         page,
         browser,

@@ -200,6 +200,9 @@
             "@sol/firebase/enrollment-functions/all-completed-units": [
                 "libs/firebase/enrollment-functions/all-completed-units/src/index.ts"
             ],
+            "@sol/firebase/enrollment-functions/set-class-units": [
+                "libs/firebase/enrollment-functions/set-class-units/src/index.ts"
+            ],
             "@sol/firebase/enrollment-functions/change-completed-units": [
                 "libs/firebase/enrollment-functions/change-completed-units/src/index.ts"
             ],
