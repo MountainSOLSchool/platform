@@ -63,6 +63,13 @@ export const appRoutes: Routes = [
                                             ),
                                     },
                                     {
+                                        path: 'invite/:semesterId',
+                                        loadComponent: () =>
+                                            import('@sol/angular/admin/dashboard').then(
+                                                (m) => m.InviteFamiliesComponent
+                                            ),
+                                    },
+                                    {
                                         path: 'report',
                                         providers: [provideClassList()],
                                         loadComponent: () =>

@@ -235,6 +235,7 @@ libs/
     enrollment-functions/     # Cloud Functions (one library per function!)
       checks/                 # Router for the staff Checks page
       contact-audiences/      # Computed family email audiences (semester/recent/class/all)
+      invitations/            # Router for the staff Invite Families page
       class-pages/            # Serves the public class pages at /our-classes
       create-class/           # Create class function
       update-class/           # Update class function

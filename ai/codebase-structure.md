@@ -120,6 +120,7 @@ A student's learning path, drawn as an oak (epic #341): a limb for each path, a 
 - `dashboard-view.ts` decides what each card says, from plain data and a given day, so it's tested without a page. "Needs attention" is worked out each time, so an item goes away once it's fixed
 - Days come from what staff typed as a class's weekday, read by `meetingDays` in `@sol/classes/domain`. A class whose days can't be read is listed under "Needs attention" instead of silently missing
 - Allergies show as a count until someone opens the roster, and a roster that fails to load says so
+- `invite-families.component.ts` - Page at `/admin/invite/:semesterId`, opened from "Few sign-ups": who to invite and an email to send from Gmail. `needsFamilies` in `staff-class.ts` picks the classes for both. The `invitations` function finds the families and remembers what was sent and who asked not to be invited. The portal never sends it, because its mail queue is for receipts
 
 #### `/libs/angular/admin/units/` (`@sol/angular/admin/units`)
 

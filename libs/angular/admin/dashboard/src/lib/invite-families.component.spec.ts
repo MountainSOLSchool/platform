@@ -1,0 +1,187 @@
+import { TestBed } from '@angular/core/testing';
+import { ActivatedRoute, convertToParamMap } from '@angular/router';
+import { RequestState } from '@sol/angular/request';
+import { SolToastService } from '@sol/angular/toast';
+import { FirebaseFunctionsService } from '@sol/firebase/functions-api';
+import { from, of } from 'rxjs';
+import { InviteFamiliesComponent } from './invite-families.component';
+import { makeClass } from './make-class.test-helper';
+
+const contact = (name: string, email: string) => ({
+    name,
+    email,
+    students: ['Ash'],
+});
+const starting = {
+    startDate: '2027-01-04T17:00Z',
+    endDate: '2027-03-05T17:00Z',
+};
+
+describe('InviteFamiliesComponent', () => {
+    let answers: Record<string, unknown>;
+    const call = jest.fn((name: string, _body?: unknown) =>
+        // Saving takes a moment, as it does for real.
+        /leaveOut|markSent/.test(name)
+            ? from(
+                  new Promise((resolve) =>
+                      setTimeout(() => resolve(answers[name]))
+                  )
+              )
+            : of(answers[name])
+    );
+    const writeText = jest.fn(async (_text: string) => undefined);
+    const add = jest.fn();
+
+    const setUp = async (change: Record<string, unknown> = {}) => {
+        answers = {
+            historicalSemesters: {
+                semesters: [
+                    { id: 'winter', name: 'Winter 2027', archived: false },
+                ],
+                otherEnrollableSemesterIds: [],
+            },
+            getClassesForAdmin: {
+                classes: [
+                    makeClass({ ...starting, name: 'Trees', enrolledCount: 0 }),
+                    makeClass({ ...starting, id: 'b', name: 'Scouts' }),
+                    makeClass({
+                        ...starting,
+                        id: 'c',
+                        name: 'Paused Class',
+                        enrolledCount: 0,
+                        pausedForEnrollment: true,
+                    }),
+                ],
+            },
+            'invitations/getInvitation': {
+                contacts: [
+                    contact('Dana Cedar', 'dana@test.com'),
+                    contact('', 'lee@test.com'),
+                ],
+                leftOut: [],
+                mailingAddress: '1 School Road',
+            },
+            'invitations/getSent': { sent: [] },
+            'invitations/leaveOut': { isDone: true },
+            'invitations/markSent': { isDone: true },
+            ...change,
+        };
+        Object.assign(navigator, { clipboard: { writeText } });
+        TestBed.configureTestingModule({
+            imports: [InviteFamiliesComponent],
+            providers: [
+                {
+                    provide: ActivatedRoute,
+                    useValue: {
+                        paramMap: of(
+                            convertToParamMap({ semesterId: 'winter' })
+                        ),
+                    },
+                },
+                { provide: FirebaseFunctionsService, useValue: { call } },
+                { provide: SolToastService, useValue: { add } },
+            ],
+        });
+        const fixture = TestBed.createComponent(InviteFamiliesComponent);
+        const settle = async () => {
+            for (let i = 0; i < 3; i++) {
+                fixture.detectChanges();
+                await fixture.whenStable();
+            }
+        };
+        await settle();
+        const page: HTMLElement = fixture.nativeElement;
+        const click = async (name: string) => {
+            [...page.querySelectorAll('button')]
+                .find((button) =>
+                    (
+                        button.getAttribute('aria-label') ??
+                        button.textContent ??
+                        ''
+                    ).includes(name)
+                )!
+                .click();
+            await new Promise((resolve) => setTimeout(resolve, 5));
+            await settle();
+        };
+        return { page, click };
+    };
+
+    beforeEach(() => {
+        jest.clearAllMocks();
+        jest.useFakeTimers({
+            doNotFake: ['nextTick', 'queueMicrotask', 'setTimeout'],
+            now: new Date('2026-12-28T14:00:00Z'),
+        });
+    });
+    afterEach(() => jest.useRealTimers());
+
+    it('invites families only to classes that need them', async () => {
+        const { page, click } = await setUp();
+        expect(page.textContent).toContain('2 families');
+        await click('Copy email');
+        const [[email]] = writeText.mock.calls;
+        expect(email).toContain('Trees');
+        expect(email).not.toContain('Scouts');
+        expect(email).not.toContain('Paused Class');
+    });
+
+    it('copies addresses for Bcc', async () => {
+        const { click } = await setUp();
+        await click('Copy addresses');
+        expect(writeText).toHaveBeenCalledWith(
+            'Dana Cedar <dana@test.com>, lee@test.com'
+        );
+    });
+
+    it('leaves out a family that asked, and can undo it', async () => {
+        const { page, click } = await setUp();
+        await click("Don't invite Dana Cedar");
+        expect(call).toHaveBeenCalledWith('invitations/leaveOut', {
+            email: 'dana@test.com',
+            isLeftOut: true,
+        });
+        expect(page.textContent).toContain('1 family');
+        await click('Copy addresses');
+        expect(writeText).toHaveBeenLastCalledWith('lee@test.com');
+        await click('Invite Dana Cedar again');
+        expect(page.textContent).toContain('2 families');
+    });
+
+    it('keeps a family invited when leaving them out failed', async () => {
+        const { page, click } = await setUp({
+            'invitations/leaveOut': RequestState.Error,
+        });
+        await click("Don't invite Dana Cedar");
+        expect(page.textContent).toContain('2 families');
+        expect(add).toHaveBeenCalledWith(
+            expect.objectContaining({ severity: 'error' })
+        );
+    });
+
+    it('remembers it was sent, and can undo it', async () => {
+        const { page, click } = await setUp();
+        await click('Mark as sent');
+        expect(call).toHaveBeenCalledWith('invitations/markSent', {
+            semesterId: 'winter',
+            families: 2,
+            isSent: true,
+        });
+        expect(page.textContent).toContain('Sent Dec 28 to 2 families');
+        await click('Undo');
+        expect(page.textContent).toContain('Mark as sent');
+    });
+
+    it('says when no class needs children', async () => {
+        const { page } = await setUp({ getClassesForAdmin: { classes: [] } });
+        expect(page.textContent).toContain('No Winter 2027 classes need more');
+    });
+
+    it('offers another try when it fails', async () => {
+        const { page } = await setUp({
+            'invitations/getInvitation': RequestState.Error,
+        });
+        expect(page.querySelector('[role=alert]')).toBeTruthy();
+        expect(page.textContent).toContain('Try again');
+    });
+});
