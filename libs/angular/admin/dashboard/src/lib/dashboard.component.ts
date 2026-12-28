@@ -18,7 +18,10 @@ import { requestOrThrow } from '@sol/angular/request';
 import { schoolDay } from '@sol/classes/domain';
 import type { SemesterEnrollment } from '@sol/classes/domain';
 import { FirebaseFunctionsService } from '@sol/firebase/functions-api';
-import type { GetChecksResponse } from '@sol/ts/firebase/api-types';
+import type {
+    GetChecksResponse,
+    GetSentInvitationsResponse,
+} from '@sol/ts/firebase/api-types';
 import { forkJoin, fromEvent, map, of, switchMap } from 'rxjs';
 import { ClassFillsComponent } from './class-fills.component';
 import { ClassMeetingComponent } from './class-meeting.component';
@@ -87,6 +90,13 @@ export class DashboardComponent {
                 'checks/getChecks'
             ),
     });
+    readonly #invitations = rxResource({
+        stream: () =>
+            requestOrThrow<GetSentInvitationsResponse>(
+                this.#functions,
+                'invitations/getSent'
+            ),
+    });
     protected readonly enrollments = rxResource({
         stream: () =>
             requestOrThrow<Array<SemesterEnrollment>>(
@@ -119,7 +129,12 @@ export class DashboardComponent {
             this.checks.hasValue() ? this.checks.value().checks : [],
             this.today()
         ),
-        ...classConcerns(this.#classes() ?? [], this.today()),
+        // Without it, families only look as if nobody invited them yet.
+        ...classConcerns(
+            this.#classes() ?? [],
+            this.today(),
+            this.#invitations.hasValue() ? this.#invitations.value().sent : []
+        ),
     ]);
     protected readonly isEverythingChecked = computed(
         () => this.classList.hasValue() && this.checks.hasValue()
@@ -139,7 +154,13 @@ export class DashboardComponent {
     );
     protected readonly summary = computed(() => {
         const classes = this.todaysClasses();
-        return classes && describeToday(classes.length, this.concerns().length);
+        return (
+            classes &&
+            describeToday(
+                classes.length,
+                this.concerns().filter(({ isHandled }) => !isHandled).length
+            )
+        );
     });
 
     readonly #isWide = toSignal(
@@ -178,6 +199,7 @@ export class DashboardComponent {
                 this.today.set(day);
                 this.classList.reload();
                 this.checks.reload();
+                this.#invitations.reload();
                 this.enrollments.reload();
             });
     }

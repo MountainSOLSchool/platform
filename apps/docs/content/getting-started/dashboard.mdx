@@ -37,9 +37,13 @@ it's fixed.
 | Label | What it means | What to do |
 | --- | --- | --- |
 | **Check is late** | A family's check is past its due date | **Open Checks** to [mark it received or send a reminder](/enrollment-discounts/checks#when-a-check-is-late) |
-| **Few sign-ups** | The class starts within three weeks and has fewer children than its minimum | Tell more families, or decide whether to run it |
+| **Few sign-ups** | Classes start soon and have fewer children than their minimum | **Invite families** to [send them an email](/students-rosters/invite-families), or decide whether to run the class |
+| **Families invited** | Someone marked an invitation as sent in the past two weeks | Nothing, unless you want to check it |
 | **Still a draft** | The class starts within six weeks and families can't see it yet | **Edit class**, then turn on **Publish class** |
 | **Days are unclear** | The portal can't tell which days the class meets, so it won't show under **Today** | **Edit class** and check its dates and days |
+
+"Soon" is three weeks for winter and summer. For fall and spring it's one week, because most
+families sign up in the last few days.
 
 ## Next 6 days
 
@@ -105,7 +109,7 @@ together.
 {/*
   Doc-maintainer notes (not shown to readers):
   - Source: libs/angular/admin/dashboard/. dashboard-view.ts decides what each card says,
-    including the 21 days for few sign-ups and 42 for drafts.
+    including the 42 days for drafts. hasFewSignUps in staff-class.ts has the days for few sign-ups.
   - "Starts" is the first day the class meets on or after its start date, because staff enter
     the semester's first day for every class.
   - Semesters read: open ones, plus unarchived ones named for this year or next (and last

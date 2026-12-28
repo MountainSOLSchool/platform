@@ -1,0 +1,170 @@
+<a class="back" routerLink="/admin">Dashboard</a>
+<h1>Invite Families</h1>
+@if (page.error()) {
+    <p role="alert">We couldn't load the families and classes.</p>
+    <button mat-stroked-button type="button" (click)="page.reload()">
+        Try again
+    </button>
+} @else if (!page.hasValue()) {
+    <p role="status">Loading…</p>
+} @else if (!classes().length) {
+    <p>
+        No {{ semesterName() }} classes need more children right now. A class
+        shows here when it starts soon and is below its minimum.
+    </p>
+} @else {
+    <p>
+        For {{ classNames() }}. Check it, send it from Gmail, then mark it as
+        sent.
+    </p>
+
+    <section aria-labelledby="who">
+        <h2 id="who">1. Who to invite</h2>
+        <p>
+            <b>{{ describeFamilies(contacts().length) }}</b> from the past year
+            with nobody in a {{ semesterName() }} class.
+        </p>
+        <button
+            mat-flat-button
+            color="primary"
+            type="button"
+            [disabled]="!contacts().length"
+            (click)="copy(addresses(), 'Copied. Paste into Bcc.')"
+        >
+            Copy addresses
+        </button>
+        <p class="hint">
+            Paste them into <b>Bcc</b>, so families don't see each other's
+            addresses.
+        </p>
+        @if (contacts().length > mostInOneEmail) {
+            <p class="hint">
+                Gmail sends to about {{ mostInOneEmail }} addresses at a time,
+                so split them into more than one email.
+            </p>
+        }
+        <details>
+            <summary>See the families</summary>
+            <ul>
+                @for (contact of contacts(); track contact.email) {
+                    <li>
+                        <div>
+                            {{ contact.name || contact.email }}
+                            <small>{{ contact.students.join(', ') }}</small>
+                        </div>
+                        <button
+                            mat-button
+                            type="button"
+                            [attr.aria-label]="
+                                'Don\'t invite ' +
+                                (contact.name || contact.email)
+                            "
+                            (click)="leaveOut(contact, true)"
+                        >
+                            Don't invite
+                        </button>
+                    </li>
+                }
+            </ul>
+        </details>
+        @if (leftOut().length) {
+            <details>
+                <summary>
+                    Asked not to be invited ({{ leftOut().length }})
+                </summary>
+                <ul>
+                    @for (contact of leftOut(); track contact.email) {
+                        <li>
+                            <div>{{ contact.name || contact.email }}</div>
+                            <button
+                                mat-button
+                                type="button"
+                                [attr.aria-label]="
+                                    'Invite ' +
+                                    (contact.name || contact.email) +
+                                    ' again'
+                                "
+                                (click)="leaveOut(contact, false)"
+                            >
+                                Invite again
+                            </button>
+                        </li>
+                    }
+                </ul>
+            </details>
+        }
+    </section>
+
+    <section aria-labelledby="email">
+        <h2 id="email">2. The email</h2>
+        <p>Change anything you like. It starts from your class descriptions.</p>
+        <mat-form-field>
+            <mat-label>Subject</mat-label>
+            <input
+                matInput
+                [value]="subject()"
+                (input)="subject.set($any($event.target).value)"
+            />
+        </mat-form-field>
+        <mat-form-field>
+            <mat-label>Email</mat-label>
+            <textarea
+                matInput
+                cdkTextareaAutosize
+                cdkAutosizeMinRows="12"
+                [value]="text()"
+                (input)="text.set($any($event.target).value)"
+            ></textarea>
+        </mat-form-field>
+        @if (hasBlank()) {
+            <p class="hint" role="status">
+                Fill in the part in [brackets] before you send it.
+            </p>
+        }
+        <div class="buttons">
+            <button
+                mat-stroked-button
+                type="button"
+                (click)="copy(subject(), 'Copied the subject.')"
+            >
+                Copy subject
+            </button>
+            <button
+                mat-flat-button
+                color="primary"
+                type="button"
+                (click)="copy(text(), 'Copied the email.')"
+            >
+                Copy email
+            </button>
+        </div>
+    </section>
+
+    <section aria-labelledby="sent">
+        <h2 id="sent">3. After you send it</h2>
+        @if (sent(); as sent) {
+            <p role="status">
+                Sent {{ sentOn() }} to {{ describeFamilies(sent.families) }}.
+            </p>
+            <button
+                mat-stroked-button
+                type="button"
+                [disabled]="isSaving()"
+                (click)="markSent(false)"
+            >
+                Undo
+            </button>
+        } @else {
+            <p>So nobody sends it twice. The portal doesn't send it for you.</p>
+            <button
+                mat-flat-button
+                color="primary"
+                type="button"
+                [disabled]="isSaving()"
+                (click)="markSent(true)"
+            >
+                Mark as sent
+            </button>
+        }
+    </section>
+}

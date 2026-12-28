@@ -1,0 +1,60 @@
+---
+title: Invite families
+---
+
+# Invite families
+
+When a class starts soon and needs more children, the [dashboard](/getting-started/dashboard#needs-attention)
+says **Few sign-ups**. Click **Invite families** there. The page has the families to write to
+and an email ready to check. **The portal doesn't send it.** You send it from Gmail.
+
+<Shot slug="invite-families" caption="The Invite Families page, with two classes that need children." />
+
+## Send an invitation
+
+1. Click **Copy addresses**, start a new Gmail message, and paste them into **Bcc**.
+2. Read the subject and the email, and change anything you like. Fill in anything in
+   [brackets].
+3. Click **Copy subject** and **Copy email**, and paste each one into Gmail.
+4. Send it. Then come back and click **Mark as sent**.
+
+> Always use **Bcc**, never **To** or **Cc**, so families don't see each other's addresses.
+
+Changes you make to the email aren't saved if you leave the page.
+
+## Who is on the list
+
+Every family who enrolled in the past year and has no child in that semester's classes yet.
+Each family is listed once, with its primary contact. The list doesn't check children's ages,
+so the email gives each class's grades.
+
+## What the email says
+
+It lists each class that needs children, with its days, times, grades and the first few
+sentences of its description. To change what it says about a class every time, change the
+[class description](/class-management/creating-a-class).
+
+The mailing address at the end is the one on the [Checks](/enrollment-discounts/checks) page.
+Keep the address and the line about being taken off the list. Emails that promote classes
+need both.
+
+## When a family asks to stop
+
+Open **See the families** and click **Don't invite** beside their name. They stay off future
+invitations. To undo it, open **Asked not to be invited** and click **Invite again**.
+
+This only covers invitations from this page. The website's newsletter has its own unsubscribe
+link, and [Family contact lists](/students-rosters/contact-lists) still include them.
+
+## After it's sent
+
+The dashboard says **Families invited** for two weeks, so nobody sends it twice. If the classes
+still need children after that, it says **Few sign-ups** again. Clicked **Mark as sent** by
+mistake? Click **Undo**.
+
+{/*
+  Doc-maintainer notes (not shown to readers):
+  - Route: /admin/invite/:semesterId. InviteFamiliesComponent in libs/angular/admin/dashboard/.
+    invitation-email.ts writes the email; needsFamilies in staff-class.ts picks the classes.
+  - Backend: the `invitations` router. who-to-invite.ts builds on contact-audiences.
+*/}
