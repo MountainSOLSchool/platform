@@ -1,7 +1,11 @@
 import { type Concern, describeChildren } from './dashboard-view';
 import { shortDay, type StaffClass } from './staff-class';
 
-/** Fall 2026 is the first semester staff are reminded about, not every older one. */
+/**
+ * Fall 2026 is the first semester staff are reminded about, not every older one.
+ * From April 2027 the dashboard no longer loads any class from before it, so this
+ * can go.
+ */
 const FIRST_LAST_DAY = '2026-11-01';
 
 /**
