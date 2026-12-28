@@ -122,6 +122,7 @@ A student's learning path, drawn as an oak (epic #341): a limb for each path, a 
 - Days come from what staff typed as a class's weekday, read by `meetingDays` in `@sol/classes/domain`. A class whose days can't be read is listed under "Needs attention" instead of silently missing
 - Allergies show as a count until someone opens the roster, and a roster that fails to load says so
 - `invite-families.component.ts` - Page at `/admin/invite/:semesterId`, opened from "Few sign-ups": who to invite and an email to send from Gmail. `needsFamilies` in `staff-class.ts` picks the classes for both. The `invitations` function finds the families and remembers what was sent and who asked not to be invited. The portal never sends it, because its mail queue is for receipts
+- `outreach-tasks.ts` - The Reaching families card: what staff do through the year, worked out from today's date, open semesters, classes and what's marked done. Dates of classes are never copied here. Fall and spring classes below their minimum get a planned invitation here, not a warning, since most fill in the last week
 
 #### `/libs/angular/admin/units/` (`@sol/angular/admin/units`)
 

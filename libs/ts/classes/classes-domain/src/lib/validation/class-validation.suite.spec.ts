@@ -28,6 +28,7 @@ const completeClass = {
     dailyTimes: '9:00 AM - 12:00 PM',
     location: 'Room A',
     instructorIds: ['instructor-1'],
+    unitIds: ['unit-1'],
 };
 
 describe('validateClassForPublish', () => {
@@ -40,6 +41,17 @@ describe('validateClassForPublish', () => {
             valid: true,
             errors: [],
         });
+    });
+
+    it('needs units, or staff saying there are none', () => {
+        const noUnits = { ...completeClass, unitIds: [] };
+        expect(validateClassForPublish(noUnits)).toEqual({
+            valid: false,
+            errors: ["Choose units, or tick that it doesn't teach any"],
+        });
+        expect(
+            validateClassForPublish({ ...noUnits, teachesNoUnits: true }).valid
+        ).toBe(true);
     });
 
     it('treats a whitespace-only name and no instructors as missing', () => {

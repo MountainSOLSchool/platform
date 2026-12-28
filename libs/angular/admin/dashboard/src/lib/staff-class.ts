@@ -101,10 +101,8 @@ export function firstMeeting(c: StaffClass): string {
 }
 
 const FEW_SIGN_UPS_DAYS = 21;
-/** Most families sign up for fall and spring in the last days before. */
-const FEW_SIGN_UPS_DAYS_FALL_AND_SPRING = 7;
 
-const isFallOrSpring = (day: string): boolean => {
+export const isFallOrSpring = (day: string): boolean => {
     const monthAndDay = day.slice(5);
     return (
         (monthAndDay >= '02-15' && monthAndDay < '06-01') ||
@@ -112,29 +110,37 @@ const isFallOrSpring = (day: string): boolean => {
     );
 };
 
-/** Below its minimum, and too close to its first day to wait and see. */
-export function hasFewSignUps(c: StaffClass, today: string): boolean {
+export const isBelowMinimum = (c: StaffClass): boolean =>
+    c.live && !c.forInformationOnly && c.enrolledCount < c.minStudentSize;
+
+const isShortAndSoon = (c: StaffClass, today: string): boolean => {
     const start = firstMeeting(c);
-    const days = isFallOrSpring(start)
-        ? FEW_SIGN_UPS_DAYS_FALL_AND_SPRING
-        : FEW_SIGN_UPS_DAYS;
     return (
-        c.live &&
-        !c.forInformationOnly &&
-        c.enrolledCount < c.minStudentSize &&
+        isBelowMinimum(c) &&
         start > today &&
-        start <= addDays(today, days)
+        start <= addDays(today, FEW_SIGN_UPS_DAYS)
     );
-}
+};
+
+/** Not fall or spring, when nearly every class is short until the last week. */
+export const hasFewSignUps = (c: StaffClass, today: string): boolean =>
+    isShortAndSoon(c, today) && !isFallOrSpring(firstMeeting(c));
 
 export const takesSignUps = (c: StaffClass, today: string): boolean =>
     c.live &&
     !c.pausedForEnrollment &&
     (!c.signUpsClose || c.signUpsClose >= today);
 
-/** The ones worth inviting families to. */
+/** Takes sign-ups, has room, and hasn't started. */
+export const isOpenToFamilies = (c: StaffClass, today: string): boolean =>
+    takesSignUps(c, today) &&
+    !c.forInformationOnly &&
+    firstMeeting(c) > today &&
+    (!c.maxStudentSize || c.enrolledCount < c.maxStudentSize);
+
+/** The ones worth inviting families to, in any season. */
 export const needsFamilies = (c: StaffClass, today: string): boolean =>
-    hasFewSignUps(c, today) && takesSignUps(c, today);
+    isShortAndSoon(c, today) && takesSignUps(c, today);
 
 /** Nobody could tell from what staff typed which days it meets. */
 export const hasUnclearDays = ({

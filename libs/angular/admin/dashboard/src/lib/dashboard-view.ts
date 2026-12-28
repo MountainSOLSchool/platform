@@ -9,8 +9,8 @@ import {
     hasUnclearDays,
     isTaught,
     meetsOn,
-    needsFamilies,
     shortDay,
+    takesSignUps,
     type StaffClass,
 } from './staff-class';
 
@@ -220,7 +220,8 @@ function fewSignUps(
             ? `${first.name} has ${first.enrolledCount} of at least ${first.minStudentSize}, and starts ${starts}.`
             : `${list(classes.map(({ name }) => name))} need more children. The first starts ${starts}.`;
     const sentAt = sent.find(
-        ({ semesterId }) => semesterId === first.semesterId
+        ({ semesterId, fromSemesterId }) =>
+            semesterId === first.semesterId && !fromSemesterId
     )?.sentAt;
     const sentOn = sentAt && schoolDay(Date.parse(sentAt));
     const common = {
@@ -253,6 +254,8 @@ export function classConcerns(
     const startsWithin = (c: StaffClass, days: number) =>
         firstMeeting(c) > today && firstMeeting(c) <= addDays(today, days);
     const sorted = classes.filter((c) => !c.forInformationOnly).sort(byStart);
+    const isInvitable = (c: StaffClass) =>
+        hasFewSignUps(c, today) && takesSignUps(c, today);
     return sorted.flatMap((c): Array<Concern> => {
         const concern = {
             action: 'Edit class',
@@ -286,11 +289,11 @@ export function classConcerns(
                 },
             ];
         }
-        if (needsFamilies(c, today)) {
+        if (isInvitable(c)) {
             const together = sorted.filter(
                 (other) =>
                     other.semesterId === c.semesterId &&
-                    needsFamilies(other, today) &&
+                    isInvitable(other) &&
                     !hasUnclearDays(other)
             );
             return together[0] === c ? [fewSignUps(together, sent, today)] : [];

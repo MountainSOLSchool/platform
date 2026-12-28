@@ -200,7 +200,9 @@ export class ContactAudiencesComponent {
 
         navigator.clipboard.writeText(
             contacts
-                .map(({ name, email }) => (name ? `${name} <${email}>` : email))
+                .map(({ name, email }) =>
+                    name ? `${quoteName(name)} <${email}>` : email
+                )
                 .join(', ')
         );
 
@@ -210,3 +212,7 @@ export class ContactAudiencesComponent {
         });
     }
 }
+
+/** Gmail splits a name at a comma unless it's in quotes. */
+const quoteName = (name: string): string =>
+    /[",<>()@:;\\[\]]/.test(name) ? JSON.stringify(name) : name;

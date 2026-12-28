@@ -35,6 +35,8 @@ export interface CreateClassRequest {
     pausedForEnrollment?: boolean;
     forInformationOnly?: boolean;
     unitIds?: string[];
+    /** Staff said so, which is different from not having chosen units yet. */
+    teachesNoUnits?: boolean;
     ageGroup?: string;
     additionalOptions?: AdditionalOptionInput[];
 }
@@ -69,6 +71,8 @@ export interface UpdateClassRequest {
     pausedForEnrollment?: boolean;
     forInformationOnly?: boolean;
     unitIds?: string[];
+    /** Staff said so, which is different from not having chosen units yet. */
+    teachesNoUnits?: boolean;
     ageGroup?: string;
     additionalOptions?: AdditionalOptionInput[];
 }
