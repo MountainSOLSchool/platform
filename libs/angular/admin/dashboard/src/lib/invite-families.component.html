@@ -9,19 +9,28 @@
     <p role="status">Loading…</p>
 } @else if (!classes().length) {
     <p>
-        No {{ semesterName() }} classes need more children right now. A class
-        shows here when it starts soon and is below its minimum.
+        @if (fromSemesterName()) {
+            No {{ semesterName() }} classes are open to families yet.
+        } @else {
+            No {{ semesterName() }} classes need more children right now. A
+            class shows here when it starts soon and is below its minimum.
+        }
     </p>
 } @else {
     <p>
-        For {{ classNames() }}. Check it, send it from Gmail, then mark it as
-        sent.
+        @if (fromSemesterName()) {
+            For {{ semesterName() }}, to families from {{ fromSemesterName() }}.
+        } @else {
+            For {{ classNames() }}.
+        }
+        Check it, send it from Gmail, then mark it as sent.
     </p>
 
     <section aria-labelledby="who">
         <h2 id="who">1. Who to invite</h2>
         <p>
-            <b>{{ describeFamilies(contacts().length) }}</b> from the past year
+            <b>{{ describeFamilies(contacts().length) }}</b> from
+            {{ fromSemesterName() || 'the past year' }}
             with nobody in a {{ semesterName() }} class.
         </p>
         <button
@@ -97,7 +106,9 @@
 
     <section aria-labelledby="email">
         <h2 id="email">2. The email</h2>
-        <p>Change anything you like. It starts from your class descriptions.</p>
+        <p>
+            Change anything you like. It starts from what the class form says.
+        </p>
         <mat-form-field>
             <mat-label>Subject</mat-label>
             <input

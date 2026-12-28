@@ -32,11 +32,15 @@ describe('InviteFamiliesComponent', () => {
     const writeText = jest.fn(async (_text: string) => undefined);
     const add = jest.fn();
 
-    const setUp = async (change: Record<string, unknown> = {}) => {
+    const setUp = async (
+        change: Record<string, unknown> = {},
+        query: Record<string, string> = {}
+    ) => {
         answers = {
             historicalSemesters: {
                 semesters: [
                     { id: 'winter', name: 'Winter 2027', archived: false },
+                    { id: 'fall', name: 'Fall 2026', archived: false },
                 ],
                 otherEnrollableSemesterIds: [],
             },
@@ -73,6 +77,7 @@ describe('InviteFamiliesComponent', () => {
                 {
                     provide: ActivatedRoute,
                     useValue: {
+                        queryParamMap: of(convertToParamMap(query)),
                         paramMap: of(
                             convertToParamMap({ semesterId: 'winter' })
                         ),
@@ -134,6 +139,20 @@ describe('InviteFamiliesComponent', () => {
         );
     });
 
+    it('keeps a name with a comma in one piece', async () => {
+        const { click } = await setUp({
+            'invitations/getInvitation': {
+                contacts: [contact('Dana Cedar, MD', 'dana@test.com')],
+                leftOut: [],
+                mailingAddress: '',
+            },
+        });
+        await click('Copy addresses');
+        expect(writeText).toHaveBeenCalledWith(
+            '"Dana Cedar, MD" <dana@test.com>'
+        );
+    });
+
     it('leaves out a family that asked, and can undo it', async () => {
         const { page, click } = await setUp();
         await click("Don't invite Dana Cedar");
@@ -170,6 +189,28 @@ describe('InviteFamiliesComponent', () => {
         expect(page.textContent).toContain('Sent Dec 28 to 2 families');
         await click('Undo');
         expect(page.textContent).toContain('Mark as sent');
+    });
+
+    it("invites one semester's families to all of the next", async () => {
+        const { page, click } = await setUp({}, { from: 'fall' });
+        expect(call).toHaveBeenCalledWith('invitations/getInvitation', {
+            semesterId: 'winter',
+            fromSemesterId: 'fall',
+        });
+        expect(page.textContent).toMatch(/2 families\s+from\s+Fall 2026/);
+        await click('Copy email');
+        const [[email]] = writeText.mock.calls;
+        expect(email).toContain('Winter 2027 sign-ups are open!');
+        expect(email).toContain('Trees');
+        expect(email).toContain('Scouts');
+        expect(email).not.toContain('Paused Class');
+        await click('Mark as sent');
+        expect(call).toHaveBeenLastCalledWith('invitations/markSent', {
+            semesterId: 'winter',
+            fromSemesterId: 'fall',
+            families: 2,
+            isSent: true,
+        });
     });
 
     it('says when no class needs children', async () => {

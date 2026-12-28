@@ -42,8 +42,29 @@ it's fixed.
 | **Still a draft** | The class starts within six weeks and families can't see it yet | **Edit class**, then turn on **Publish class** |
 | **Days are unclear** | The portal can't tell which days the class meets, so it won't show under **Today** | **Edit class** and check its dates and days |
 
-"Soon" is three weeks for winter and summer. For fall and spring it's one week, because most
-families sign up in the last few days.
+**Few sign-ups** is for winter and summer classes that start within three weeks. Fall and spring
+classes don't show here, because most of them are short until the last week and then fill. For
+those, see **Reaching families** below.
+
+## Reaching families
+
+What to do through the year to tell families about classes: newsletters, invitations, fliers and
+opening summer. Each task shows only in the weeks it matters, so the card is gone when there's
+nothing to do.
+
+<Shot slug="reaching-families" caption="The Reaching families card in early February." />
+
+- **Choose who does it** puts a name on a task, so everyone knows who has it.
+- **See invitation** opens [Invite families](/students-rosters/invite-families) with the families
+  and email ready.
+- **Mark as sent** and **Mark as done** are for things the portal can't see, such as a newsletter
+  or fliers. **Done** at the bottom lists them, with **Undo**.
+- **When summer opens** means the task is waiting. It starts once families can enroll.
+- Some tasks check themselves off: opening summer, and invitations you marked as sent.
+
+In the week before fall and spring classes start, a task reminds you to invite families to the ones
+below their minimum. If classes start and are still short, another task lists them so you can decide
+whether to run them.
 
 ## Next 6 days
 
@@ -110,6 +131,8 @@ together.
   Doc-maintainer notes (not shown to readers):
   - Source: libs/angular/admin/dashboard/. dashboard-view.ts decides what each card says,
     including the 42 days for drafts. hasFewSignUps in staff-class.ts has the days for few sign-ups.
+  - Reaching families: outreach-tasks.ts has every task and its dates. It finds semesters by
+    name ("Summer 2027"), so a differently named one is never seen as open.
   - "Starts" is the first day the class meets on or after its start date, because staff enter
     the semester's first day for every class.
   - Semesters read: open ones, plus unarchived ones named for this year or next (and last

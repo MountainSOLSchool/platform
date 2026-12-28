@@ -19,15 +19,23 @@ export function writeInvitation(
     classes: ReadonlyArray<StaffClass>,
     semesterName: string,
     mailingAddress: string,
-    today: string
+    today: string,
+    /** Sign-ups just opened, so it lists every class, briefly. */
+    isOpening = false
 ): InvitationEmail {
-    const start = `${semesterName} classes ${describeStart(classes, today)}`;
+    const start = isOpening
+        ? `${semesterName} sign-ups are open`
+        : `${semesterName} classes ${describeStart(classes, today)}`;
     return {
         subject: `Mountain SOL ${start}!`,
         text: [
             'Greetings, Mountain SOL families!',
-            `${start}, and there is still room in:`,
-            ...classes.map(describeClass),
+            isOpening
+                ? `${start}! Here are our classes:`
+                : `${start}, and there is still room in:`,
+            ...classes.map((c) =>
+                isOpening ? nameAndTimes(c) : describeClass(c)
+            ),
             `See our classes and sign up: ${CLASSES_PAGE}`,
             "If you'd rather not get class news, reply to this email and we'll take you off the list.",
             `Mountain SOL School\n${mailingAddress || '[our mailing address]'}`,
@@ -35,12 +43,14 @@ export function writeInvitation(
     };
 }
 
-const describeClass = (c: StaffClass): string =>
+const nameAndTimes = (c: StaffClass): string =>
     [
         c.name,
         `${[describeDays(c.weekday), c.dailyTimes, `starting ${shortDay(firstMeeting(c))}`].filter(Boolean).join(', ')}. ${describeGrades(c)}.`,
-        firstSentences(plainText(c.description)),
-    ]
+    ].join('\n');
+
+const describeClass = (c: StaffClass): string =>
+    [nameAndTimes(c), firstSentences(plainText(c.description))]
         .filter(Boolean)
         .join('\n');
 

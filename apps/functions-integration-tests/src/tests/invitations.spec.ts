@@ -118,9 +118,48 @@ describe('invitations (the staff Invite Families page)', () => {
         expect(await sent()).toEqual([]);
     });
 
+    it("invites one semester's families to the next", async () => {
+        await setFirestoreDoc('semesters/last-summer/classes', 'camp', {
+            name: 'Camp',
+            students: [
+                new FirestoreRef('students/enrolled'),
+                new FirestoreRef('students/invited'),
+            ],
+        });
+        const both = { semesterId: SEMESTER_ID, fromSemesterId: 'last-summer' };
+        const { data } = await call<GetInvitationResponse>(
+            'getInvitation',
+            both
+        );
+        expect(emails(data!.contacts)).toEqual(['invited@test.com']);
+
+        // Each has its own record, so one doesn't stand in for the other.
+        for (const invited of [both, { semesterId: SEMESTER_ID }]) {
+            await call('markSent', { ...invited, families: 1, isSent: true });
+        }
+        const sent = async () =>
+            (await call<GetSentInvitationsResponse>('getSent')).data!.sent;
+        expect(await sent()).toHaveLength(2);
+        await call('markSent', { ...both, families: 1, isSent: false });
+        expect(await sent()).toMatchObject([{ semesterId: SEMESTER_ID }]);
+        expect((await sent())[0]).not.toHaveProperty('fromSemesterId');
+    });
+
+    it('remembers who does a task and whether it is done', async () => {
+        const task = { taskId: 'open-summer-2027', who: ' Robin ' };
+        await call('saveProgress', { ...task, isDone: false });
+        await call('saveProgress', { ...task, isDone: true });
+        const { data } = await call<GetSentInvitationsResponse>('getSent');
+        expect(data!.progress).toEqual([
+            { taskId: 'open-summer-2027', who: 'Robin', isDone: true },
+        ]);
+    });
+
     it('refuses what it cannot use', async () => {
         for (const [name, data] of [
             ['getInvitation', { semesterId: 'a/b' }],
+            ['getInvitation', { semesterId: 'a', fromSemesterId: 'b/c' }],
+            ['saveProgress', { taskId: 'a/b', who: '', isDone: true }],
             [
                 'markSent',
                 { semesterId: SEMESTER_ID, families: -1, isSent: true },
@@ -131,15 +170,18 @@ describe('invitations (the staff Invite Families page)', () => {
         }
     });
 
-    it.each(['getInvitation', 'getSent', 'markSent', 'leaveOut'])(
-        'is only for staff: %s',
-        async (name) => {
-            const { status } = await call(
-                name,
-                { semesterId: SEMESTER_ID },
-                parent
-            );
-            expect(status).toBe(403);
-        }
-    );
+    it.each([
+        'getInvitation',
+        'getSent',
+        'markSent',
+        'leaveOut',
+        'saveProgress',
+    ])('is only for staff: %s', async (name) => {
+        const { status } = await call(
+            name,
+            { semesterId: SEMESTER_ID },
+            parent
+        );
+        expect(status).toBe(403);
+    });
 });
