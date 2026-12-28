@@ -55,7 +55,7 @@ describe('DashboardComponent', () => {
             classRoster: { students: [student()] },
             'checks/getChecks': { checks: [], instructions: {} },
             adminEnrollments: [],
-            'invitations/getSent': { sent: [] },
+            'invitations/getSent': { sent: [], progress: [] },
             ...change,
         };
         TestBed.configureTestingModule({
@@ -174,6 +174,7 @@ describe('DashboardComponent', () => {
         });
         expect(titles()).toEqual([
             'Needs attention',
+            'Reaching families',
             'How full classes are',
             'Today',
             'New enrollments',
@@ -181,6 +182,34 @@ describe('DashboardComponent', () => {
         expect(card('Today').textContent).toMatch(
             /Forest Explorers starts\s+Tuesday, March 2/
         );
+    });
+
+    it('shows what to do to reach families, and saves who does it', async () => {
+        const { card, click, page } = await setUp({
+            'invitations/saveProgress': { isDone: true },
+        });
+        const text = () => card('Reaching families').textContent;
+        expect(text()).toContain('Open summer sign-ups');
+        await click('Choose who does it: Open summer sign-ups');
+        const who = page.querySelector<HTMLInputElement>('form input')!;
+        who.value = 'Robin';
+        who.dispatchEvent(new Event('input'));
+        await click('Save');
+        expect(call).toHaveBeenCalledWith('invitations/saveProgress', {
+            taskId: 'open-summer-2027',
+            who: 'Robin',
+            isDone: false,
+        });
+        expect(text()).toContain('Who: Robin');
+    });
+
+    it("doesn't guess what's done when that didn't load", async () => {
+        const { card } = await setUp({
+            'invitations/getSent': RequestState.Error,
+        });
+        const { textContent } = card('Reaching families');
+        expect(textContent).toContain("couldn't load what's been done");
+        expect(textContent).not.toContain('Open summer sign-ups');
     });
 
     it('offers another try when classes fail, and uses it', async () => {

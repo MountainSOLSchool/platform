@@ -24,5 +24,6 @@ export const makeClass = (change: Partial<StaffClass> = {}): StaffClass => ({
     live: true,
     pausedForEnrollment: false,
     forInformationOnly: false,
+    unitsToMark: 0,
     ...change,
 });

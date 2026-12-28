@@ -48,7 +48,7 @@
                     @if (classes.hasValue()) {
                         @for (class of classes.value(); track class.id) {
                             <mat-option [value]="class.id">{{
-                                class.title
+                                class.name
                             }}</mat-option>
                         }
                     }
@@ -123,10 +123,13 @@
             </p>
         }
         <sol-mark-class
-            [title]="pickedClass()!.title"
+            [title]="pickedClass()!.name"
             [students]="students()"
-            [unitIds]="pickedClass()!.unitIds ?? []"
+            [unitIds]="pickedClass()!.unitIds"
             [units]="page.curriculum.units"
+            [classToFinish]="classToFinish()"
+            [isFinished]="!!pickedClass()!.unitsMarkedOn"
+            (finishedChange)="setFinished($event)"
         />
     } @else if (!student() && choosing() === 'close') {
         <sol-close-to-finishing

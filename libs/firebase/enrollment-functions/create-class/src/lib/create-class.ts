@@ -32,6 +32,8 @@ export const createClass = Functions.endpoint
                 dailyTimes: data.dailyTimes,
                 location: data.location,
                 instructorIds: data.instructorIds,
+                unitIds: data.unitIds,
+                teachesNoUnits: data.teachesNoUnits,
             });
 
             if (!validation.valid) {
@@ -66,6 +68,7 @@ export const createClass = Functions.endpoint
             live: data.live ?? false,
             paused_for_enrollment: data.pausedForEnrollment ?? false,
             for_information_only: data.forInformationOnly ?? false,
+            teaches_no_units: data.teachesNoUnits ?? false,
             students: [],
             min_student_size: data.minStudentSize ?? 5,
             max_student_size: data.maxStudentSize ?? 12,
@@ -90,7 +93,7 @@ export const createClass = Functions.endpoint
             classDoc['payment_range_highest'] = data.paymentRangeHighest;
         }
 
-        if (data.unitIds && data.unitIds.length > 0) {
+        if (!data.teachesNoUnits && data.unitIds?.length) {
             const unitCollection = data.ageGroup
                 ? `${data.ageGroup}_units`
                 : 'units';

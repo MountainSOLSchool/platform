@@ -84,7 +84,10 @@ export interface CompletedUnitsChange {
 }
 
 export interface ChangeCompletedUnitsRequest {
+    /** Can only be empty along with `markedClass`: nobody else learned any. */
     changes: Array<CompletedUnitsChange>;
+    /** Says whether staff are done marking a class's units, along with the changes. */
+    markedClass?: { semesterId: string; classId: string; isMarked: boolean };
 }
 
 export interface ChangeCompletedUnitsResponse {
