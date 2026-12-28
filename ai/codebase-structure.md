@@ -37,7 +37,6 @@ apps/enrollment-portal/
 │   │   ├── donate-full.component.ts    # Donation page (/make-donation)
 │   │   ├── payment.component.ts        # Service payment page (/make-payment)
 │   │   ├── giving.css                  # Shared look of the donation and payment pages
-│   │   ├── dashboard-component/         # User dashboard
 │   │   └── tshirts-component/           # T-shirt orders
 │   ├── assets/
 │   └── environments/
@@ -114,6 +113,13 @@ A student's learning path, drawn as an oak (epic #341): a limb for each path, a 
 - `utilities/student-oak.ts` - Pure builder: what a student has learned, is ready for, and where that sits on the oak
 - `utilities/curriculum.ts` - How unit names and descriptions are shown. The website's theme follows the same rules
 - `drawing/oak-drawing.js` - Generated. The drawing's source is in the website's repository, `tools/paths-tree`; its `portal.mjs` writes this file. A new unit gets a leaf on its own
+
+#### `/libs/angular/admin/dashboard/` (`@sol/angular/admin/dashboard`)
+
+- The staff home at `/admin`: today's classes and rosters, what needs attention, the next six days, how full classes are and new enrollments. Between semesters, sign-ups come first
+- `dashboard-view.ts` decides what each card says, from plain data and a given day, so it's tested without a page. "Needs attention" is worked out each time, so an item goes away once it's fixed
+- Days come from what staff typed as a class's weekday, read by `meetingDays` in `@sol/classes/domain`. A class whose days can't be read is listed under "Needs attention" instead of silently missing
+- Allergies show as a count until someone opens the roster, and a roster that fails to load says so
 
 #### `/libs/angular/admin/units/` (`@sol/angular/admin/units`)
 
@@ -355,7 +361,7 @@ export const appRoutes: Route[] = [
     {
         path: '',
         loadComponent: () =>
-            import('./dashboard-component/dashboard.component').then(
+            import('@sol/angular/admin/dashboard').then(
                 (m) => m.DashboardComponent
             ),
     },

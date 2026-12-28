@@ -137,7 +137,7 @@ readonly semesters = rxResource({
 });
 ```
 
-**Reference**: `libs/angular/admin/class-printouts/src/lib/components/class-printouts-component/class-printouts.component.ts:43-48`
+**Reference**: `libs/angular/admin/class-printouts/src/lib/components/class-printouts-component/class-printouts.component.ts:58-63`
 
 #### Parameterized Loading (Auto-Refetch)
 
@@ -158,7 +158,7 @@ readonly classRows = rxResource({
 });
 ```
 
-**Reference**: `libs/angular/admin/class-printouts/src/lib/components/class-printouts-component/class-printouts.component.ts:50-67`
+**Reference**: `libs/angular/admin/class-printouts/src/lib/components/class-printouts-component/class-printouts.component.ts:69-83`
 
 #### Accessing rxResource Data
 
@@ -268,7 +268,7 @@ copyEmailsClick(row: ClassPrintoutRow) {
 }
 ```
 
-**Reference**: `libs/angular/admin/class-printouts/src/lib/components/class-printouts-component/class-printouts.component.ts:69-108`
+**Reference**: `libs/angular/admin/class-printouts/src/lib/components/class-printouts-component/class-printouts.component.ts:85-107`
 
 #### Simpler Example: Opening a Dialog
 

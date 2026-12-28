@@ -30,6 +30,9 @@
             "@sol/angular/admin/checks": [
                 "libs/angular/admin/checks/src/index.ts"
             ],
+            "@sol/angular/admin/dashboard": [
+                "libs/angular/admin/dashboard/src/index.ts"
+            ],
             "@sol/angular/admin/contacts": [
                 "libs/angular/admin/contacts/src/index.ts"
             ],

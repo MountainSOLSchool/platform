@@ -120,6 +120,7 @@ interface AdminClass {
     id: string;
     name: string;
     enrolledCount: number;
+    minStudentSize: number;
     maxStudentSize: number;
     pausedForEnrollment: boolean;
 }
@@ -510,6 +511,7 @@ describe('Enrollment Capacity Enforcement', () => {
                 'admin-full-class',
                 makeClassDoc({
                     name: 'Admin Full Class',
+                    min_student_size: 2,
                     max_student_size: 3,
                     students: studentRefs(3),
                     paused_for_enrollment: false,
@@ -531,6 +533,7 @@ describe('Enrollment Capacity Enforcement', () => {
             );
             expect(fullClass).toBeDefined();
             expect(fullClass!.enrolledCount).toBe(3);
+            expect(fullClass!.minStudentSize).toBe(2);
             expect(fullClass!.maxStudentSize).toBe(3);
             expect(fullClass!.pausedForEnrollment).toBe(true);
         });

@@ -56,9 +56,10 @@ export const appRoutes: Routes = [
                                 children: [
                                     {
                                         path: '',
-                                        loadChildren: () =>
-                                            import('./dashboard-component/dashboard-routes').then(
-                                                (m) => m.dashboardRoutes
+                                        pathMatch: 'full',
+                                        loadComponent: () =>
+                                            import('@sol/angular/admin/dashboard').then(
+                                                (m) => m.DashboardComponent
                                             ),
                                     },
                                     {
