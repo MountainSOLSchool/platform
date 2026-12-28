@@ -36,6 +36,7 @@ import {
     buildPathMap,
     type Cell,
     CLOSE,
+    type Column,
     currentSemester,
     toColumns,
     unitsTaught,
@@ -98,9 +99,17 @@ export class TwoYearMapComponent {
     });
     protected readonly pathId = linkedSignal(() => this.paths()[0]?.id);
 
+    /** What the server has. */
+    private readonly savedPlan = linkedSignal<UnitPlan>(() =>
+        this.page.hasValue() ? this.page.value().plan : {}
+    );
+    /** What's on screen, which is ahead of it while changes are saving. */
     private readonly plan = linkedSignal<UnitPlan>(() =>
         this.page.hasValue() ? this.page.value().plan : {}
     );
+    /** One at a time, so quick presses can't arrive out of order. */
+    private saving = Promise.resolve();
+    private waiting = 0;
     protected readonly problem = signal('');
 
     protected readonly map = computed(() => {
@@ -130,10 +139,7 @@ export class TwoYearMapComponent {
         });
     }
 
-    protected async toggle(
-        unitId: string,
-        { column, state }: Cell
-    ): Promise<void> {
+    protected toggle(unitId: string, { column, state }: Cell): void {
         const change: UnitPlanChange = {
             semesterId: column.id,
             unitId,
@@ -141,19 +147,26 @@ export class TwoYearMapComponent {
         };
         this.problem.set('');
         this.plan.update((plan) => changePlan(plan, change));
+        this.waiting++;
+        this.saving = this.saving.then(() => this.save(change, column));
+    }
+
+    private async save(
+        change: UnitPlanChange,
+        { season, year }: Column
+    ): Promise<void> {
         try {
             const request: UnitPlanRequest = { change };
-            await firstValueFrom(
+            const { plan } = await firstValueFrom(
                 this.request<UnitPlanResponse>('unitPlan', request)
             );
+            this.savedPlan.set(plan);
         } catch {
-            this.plan.update((plan) =>
-                changePlan(plan, { ...change, isPlanned: !change.isPlanned })
-            );
             this.problem.set(
-                `That didn't save, so ${column.season} ${column.year} is back as it was. Try again.`
+                `That didn't save, so ${season} ${year} is back as it was. Try again.`
             );
         }
+        if (!--this.waiting) this.plan.set(this.savedPlan());
     }
 
     private loadTaught(semesterIds: Array<string>) {
