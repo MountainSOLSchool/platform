@@ -52,6 +52,7 @@ import {
 import { MarkClassComponent } from './mark-class.component';
 import { SuggestedUnitsComponent } from './suggested-units.component';
 import { newestFirst } from './newest-first';
+import { PastClassesLoader } from './past-classes-loader';
 import { UnitsChecklistComponent } from './units-checklist.component';
 
 interface Student {
@@ -254,6 +255,23 @@ export class UpdateUnitsComponent {
             ),
     });
 
+    private readonly loader = inject(PastClassesLoader);
+    private readonly hasPickedStudent = linkedSignal<
+        Student | undefined,
+        boolean
+    >({
+        source: this.student,
+        computation: (student, previous) => !!student || !!previous?.value,
+    });
+    /** Goes up when a class is finished, as that changes what's suggested. */
+    private readonly classesFinished = signal(0);
+    /** For suggesting units. Loaded with the first student, then kept. */
+    protected readonly pastClasses = rxResource({
+        params: () =>
+            this.hasPickedStudent() ? this.classesFinished() : undefined,
+        stream: () => this.loader.load(),
+    });
+
     protected readonly draft = linkedSignal(() =>
         this.saved.hasValue() ? this.saved.value().progress : undefined
     );
@@ -334,6 +352,7 @@ export class UpdateUnitsComponent {
     }
 
     protected setFinished(isFinished: boolean): void {
+        this.classesFinished.update((count) => count + 1);
         this.classes.update((classes) =>
             classes?.map((c) =>
                 c.id === this.classId()

@@ -6,8 +6,8 @@ import {
     input,
     linkedSignal,
     output,
+    type ResourceRef,
 } from '@angular/core';
-import { rxResource } from '@angular/core/rxjs-interop';
 import { MatButton } from '@angular/material/button';
 import { requestOrThrow } from '@sol/angular/request';
 import { schoolDay } from '@sol/classes/domain';
@@ -18,7 +18,7 @@ import type {
     UnitSummary,
 } from '@sol/ts/firebase/api-types';
 import { firstValueFrom } from 'rxjs';
-import { PastClassesLoader } from './past-classes-loader';
+import type { AllClasses } from './past-classes-loader';
 import {
     type SuggestedUnit,
     suggestedForStudent,
@@ -39,10 +39,10 @@ interface State {
     selector: 'sol-suggested-units',
     imports: [MatButton],
     template: `
-        @if (all.error()) {
+        @if (all().error()) {
             <div role="alert">
                 We couldn't check their past classes for units to suggest.
-                <button mat-button type="button" (click)="all.reload()">
+                <button mat-button type="button" (click)="all().reload()">
                     Try again
                 </button>
             </div>
@@ -151,17 +151,16 @@ interface State {
 })
 export class SuggestedUnitsComponent {
     private readonly functions = inject(FirebaseFunctionsService);
-    private readonly loader = inject(PastClassesLoader);
 
     readonly studentId = input.required<string>();
     /** What's saved for the student. */
     readonly learned = input.required<ReadonlyArray<string>>();
     readonly units = input.required<Readonly<Record<string, UnitSummary>>>();
+    /** Kept by the page, so it's loaded once and not for each student. */
+    readonly all = input.required<ResourceRef<AllClasses | undefined>>();
     readonly disabled = input(false);
     /** The unit was added to what the student has, or taken away again. */
     readonly learnedChange = output<{ unitId: string; isLearned: boolean }>();
-
-    protected readonly all = rxResource({ stream: () => this.loader.load() });
 
     protected readonly state = linkedSignal<string, State>({
         source: this.studentId,
@@ -171,17 +170,19 @@ export class SuggestedUnitsComponent {
     protected readonly isBusy = computed(
         () => this.disabled() || this.isSaving()
     );
-    protected readonly suggested = computed(() =>
-        this.all.hasValue()
+    protected readonly suggested = computed(() => {
+        const all = this.all();
+        const classes = all.hasValue() ? all.value() : undefined;
+        return classes
             ? suggestedForStudent(
                   this.studentId(),
                   this.learned(),
-                  this.all.value(),
+                  classes,
                   this.units(),
                   schoolDay(Date.now())
               )
-            : []
-    );
+            : [];
+    });
 
     protected async answer(unit: SuggestedUnit, answer: Answer): Promise<void> {
         if (await this.save(unit, answer, true)) {
@@ -248,13 +249,16 @@ export class SuggestedUnitsComponent {
         classes: SuggestedUnit['classes'],
         isNotLearned: boolean
     ): void {
-        const ids = new Set(classes.map(({ classId }) => classId));
-        this.all.update(
+        this.all().update(
             (all) =>
                 all && {
                     ...all,
                     classes: all.classes.map((c) => {
-                        if (!ids.has(c.id)) return c;
+                        const isAnswered = classes.some(
+                            ({ semesterId, classId }) =>
+                                semesterId === c.semesterId && classId === c.id
+                        );
+                        if (!isAnswered) return c;
                         const others = (c.notLearned[unitId] ?? []).filter(
                             (id) => id !== studentId
                         );

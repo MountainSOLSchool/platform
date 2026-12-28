@@ -328,6 +328,19 @@ test.describe('Student units', () => {
         await didNotLearn.click();
         await expect(suggestions).toContainText('saved as not learned');
         await expect(learned).toHaveCount(0);
+
+        // The classes aren't loaded again for each student.
+        let loads = 0;
+        page.on('request', (request) => {
+            if (request.url().includes('getClassesForAdmin')) loads++;
+        });
+        await page.getByLabel('Student', { exact: true }).fill('robin unit');
+        await page.getByRole('option', { name: OTHER.name }).click();
+        await expect(
+            page.getByRole('button', { name: `Save for ${OTHER.name}` })
+        ).toBeVisible();
+        await page.waitForLoadState('networkidle');
+        expect(loads).toBe(0);
         await page.reload();
         await pickStudent(page);
         await expect(scout.getByLabel('E2E Knots')).not.toBeChecked();

@@ -9,7 +9,8 @@ const MAX_CLASSES = 50;
 /**
  * Remembers that a student didn't learn a unit from classes that taught it, so
  * it isn't suggested again, or forgets it. The answer is kept on the class: a
- * later class that teaches the unit can still suggest it.
+ * later class that teaches the unit can still suggest it. Answers stay if the
+ * student or unit is taken off the class, and then nothing reads them.
  */
 export const setUnitsNotLearned = Functions.endpoint
     .restrictedToRoles(Role.Admin)
