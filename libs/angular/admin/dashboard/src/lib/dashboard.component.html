@@ -1,0 +1,202 @@
+<h1>{{ date() }}</h1>
+<p class="summary">{{ summary() }}</p>
+
+<div class="columns">
+    @for (column of columns(); track $index) {
+        <div class="column">
+            @for (card of column; track card) {
+                @switch (card) {
+                    @case ('today') {
+                        <sol-dashboard-card title="Today">
+                            @for (c of todaysClasses(); track c.id) {
+                                <sol-class-meeting [meeting]="c" />
+                            } @empty {
+                                @if (todaysClasses()) {
+                                    <p class="message">
+                                        No classes today.
+                                        @if (!ahead()?.length && next(); as n) {
+                                            {{ n.name }} starts
+                                            {{ longDay(firstMeeting(n)) }}.
+                                        }
+                                    </p>
+                                } @else {
+                                    <ng-container
+                                        [ngTemplateOutlet]="classesPending"
+                                    />
+                                }
+                            }
+                        </sol-dashboard-card>
+                    }
+                    @case ('attention') {
+                        <sol-dashboard-card title="Needs attention">
+                            <ul>
+                                @for (concern of concerns(); track concern.id) {
+                                    <li class="concern">
+                                        <div>
+                                            <span
+                                                class="label"
+                                                [class]="concern.look"
+                                                >{{ concern.label }}</span
+                                            >
+                                            <p>{{ concern.text }}</p>
+                                        </div>
+                                        <a
+                                            [routerLink]="concern.path"
+                                            [queryParams]="concern.query"
+                                            >{{ concern.action }}</a
+                                        >
+                                    </li>
+                                }
+                            </ul>
+                            @if (checks.error()) {
+                                <div class="message" role="alert">
+                                    We couldn't load the checks.
+                                    <button
+                                        mat-stroked-button
+                                        type="button"
+                                        (click)="checks.reload()"
+                                    >
+                                        Try again
+                                    </button>
+                                </div>
+                            }
+                            @if (classList.error()) {
+                                <ng-container
+                                    [ngTemplateOutlet]="classesPending"
+                                />
+                            }
+                            @if (isEverythingChecked()) {
+                                @if (!concerns().length) {
+                                    <p class="message">
+                                        Nothing needs attention.
+                                    </p>
+                                }
+                            } @else if (!checks.error() && !classList.error()) {
+                                <p class="message" role="status">Loading…</p>
+                            }
+                        </sol-dashboard-card>
+                    }
+                    @case ('ahead') {
+                        <sol-dashboard-card title="Next 6 days">
+                            <ul>
+                                @for (day of ahead(); track day.day) {
+                                    <li class="day">
+                                        <h3
+                                            [attr.aria-label]="longDay(day.day)"
+                                        >
+                                            {{ shortWeekday(day.day) }}
+                                        </h3>
+                                        <div>
+                                            @for (
+                                                c of day.classes;
+                                                track c.id
+                                            ) {
+                                                <sol-class-meeting
+                                                    [meeting]="c"
+                                                    isBrief
+                                                />
+                                            }
+                                        </div>
+                                    </li>
+                                } @empty {
+                                    <li>
+                                        @if (ahead()) {
+                                            <p class="message">No classes.</p>
+                                        } @else {
+                                            <ng-container
+                                                [ngTemplateOutlet]="
+                                                    classesPending
+                                                "
+                                            />
+                                        }
+                                    </li>
+                                }
+                            </ul>
+                        </sol-dashboard-card>
+                    }
+                    @case ('fills') {
+                        <sol-dashboard-card
+                            title="How full classes are"
+                            [link]="{
+                                label: 'Manage Classes',
+                                path: '/admin/classes/management',
+                            }"
+                        >
+                            @if (fills(); as fills) {
+                                <sol-class-fills [fills]="fills" />
+                            } @else {
+                                <ng-container
+                                    [ngTemplateOutlet]="classesPending"
+                                />
+                            }
+                        </sol-dashboard-card>
+                    }
+                    @case ('new') {
+                        <sol-dashboard-card
+                            title="New enrollments"
+                            [link]="{
+                                label: 'See all',
+                                path: '/admin/enrollments',
+                            }"
+                        >
+                            @if (newest(); as newest) {
+                                <ul>
+                                    @for (family of newest; track family.id) {
+                                        <li class="family">
+                                            <div>
+                                                <b>{{ family.children }}</b>
+                                                <p class="about">
+                                                    {{ family.classes }}
+                                                    @if (family.isCheckDue) {
+                                                        · check due
+                                                    }
+                                                </p>
+                                            </div>
+                                            <span class="about">{{
+                                                family.when
+                                            }}</span>
+                                        </li>
+                                    } @empty {
+                                        <li class="message">
+                                            Nobody has enrolled yet.
+                                        </li>
+                                    }
+                                </ul>
+                            } @else if (enrollments.error()) {
+                                <div class="message" role="alert">
+                                    We couldn't load the enrollments.
+                                    <button
+                                        mat-stroked-button
+                                        type="button"
+                                        (click)="enrollments.reload()"
+                                    >
+                                        Try again
+                                    </button>
+                                </div>
+                            } @else {
+                                <p class="message" role="status">Loading…</p>
+                            }
+                        </sol-dashboard-card>
+                    }
+                }
+            }
+        </div>
+    }
+</div>
+
+<ng-template #classesPending>
+    @if (classList.error()) {
+        <div class="message" role="alert">
+            We couldn't load the classes.
+            <button
+                mat-stroked-button
+                type="button"
+                (click)="classList.reload()"
+            >
+                Try again
+            </button>
+        </div>
+    } @else {
+        <p class="message" role="status">Loading…</p>
+    }
+</ng-template>
