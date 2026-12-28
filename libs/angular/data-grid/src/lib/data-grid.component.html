@@ -1,0 +1,200 @@
+<div class="actions">
+    @if (!showsCards()) {
+        <button
+            mat-flat-button
+            color="primary"
+            [disabled]="!selection()"
+            (click)="copySelection()"
+        >
+            <mat-icon>content_copy</mat-icon>
+            Copy selection{{
+                selectionSize() ? ' (' + selectionSize() + ')' : ''
+            }}
+        </button>
+    }
+    <button
+        mat-stroked-button
+        [disabled]="!sorted().length"
+        (click)="copyAll()"
+    >
+        <mat-icon>table_view</mat-icon> Copy all {{ sorted().length }}
+        {{ sorted().length === 1 ? 'row' : 'rows' }}
+    </button>
+    <button
+        mat-stroked-button
+        [disabled]="!sorted().length"
+        (click)="downloadCsv()"
+    >
+        <mat-icon>download</mat-icon> Download CSV
+    </button>
+    <span class="hint"><ng-content /></span>
+    @if (!showsCards()) {
+        <span class="hint">
+            Click or drag across cells, Shift-click to extend, Ctrl/⌘+C to copy
+        </span>
+    }
+</div>
+
+@if (showsCards()) {
+    <ul
+        [class.stale]="isLoading()"
+        [attr.aria-busy]="isLoading()"
+        [attr.aria-label]="label()"
+    >
+        @for (row of drawn(); track rowId()(row)) {
+            <li [class.dimmed]="!!rowNote()(row)">
+                <ng-container
+                    [ngTemplateOutlet]="card()!.template"
+                    [ngTemplateOutletContext]="{ $implicit: row }"
+                />
+            </li>
+        } @empty {
+            @if (!isLoading()) {
+                <li class="empty">{{ emptyText() }}</li>
+            }
+        }
+    </ul>
+} @else {
+    <!-- Keyboard-driven grid: arrows move, Shift extends, Ctrl/⌘+A selects all. -->
+    <div
+        #grid
+        class="grid"
+        [class.stale]="isLoading()"
+        [attr.aria-busy]="isLoading()"
+        tabindex="0"
+        role="grid"
+        [attr.aria-label]="label()"
+        [attr.aria-rowcount]="sorted().length"
+        (keydown)="onKeydown($event)"
+        (copy)="onCopy($event)"
+    >
+        <table>
+            <thead>
+                <tr>
+                    <th class="num" scope="col"><span class="sr">Row</span></th>
+                    @for (c of columns(); track c.key) {
+                        <th
+                            scope="col"
+                            [class.right]="c.money"
+                            [attr.aria-sort]="ariaSort(c.key)"
+                        >
+                            @if (isSortable()) {
+                                <button
+                                    type="button"
+                                    class="sort"
+                                    (click)="sortBy(c.key)"
+                                >
+                                    {{ c.header }}
+                                    @if (sort()?.key === c.key) {
+                                        <mat-icon inline aria-hidden="true">{{
+                                            sort()?.direction === 'asc'
+                                                ? 'arrow_upward'
+                                                : 'arrow_downward'
+                                        }}</mat-icon>
+                                    }
+                                </button>
+                            } @else {
+                                {{ c.header }}
+                            }
+                        </th>
+                    }
+                    @if (actions()) {
+                        <th scope="col" class="row-actions">Actions</th>
+                    }
+                </tr>
+            </thead>
+            <tbody>
+                @for (row of drawn(); track rowId()(row); let r = $index) {
+                    @let note = rowNote()(row);
+                    <tr
+                        [class.dimmed]="note?.look === 'dimmed'"
+                        [class.crossed-out]="note?.look === 'crossed-out'"
+                        [attr.title]="note?.why"
+                    >
+                        <th class="num" scope="row">
+                            <button
+                                type="button"
+                                class="rowsel"
+                                [attr.aria-label]="'Select row ' + (r + 1)"
+                                (click)="selectRow($event, r)"
+                            >
+                                {{ r + 1 }}
+                            </button>
+                            <button
+                                mat-icon-button
+                                class="rowcopy"
+                                matTooltip="Copy row"
+                                aria-label="Copy row"
+                                (click)="copyRow(row)"
+                            >
+                                <mat-icon>content_copy</mat-icon>
+                            </button>
+                        </th>
+                        @for (c of columns(); track c.key; let col = $index) {
+                            <td
+                                role="gridcell"
+                                [class.sel]="isSelected(r, col)"
+                                [class.right]="c.money"
+                                [class.wrap]="c.wrap"
+                                (mousedown)="onCellMouseDown($event, r, col)"
+                                (mouseenter)="onCellMouseEnter(r, col)"
+                            >
+                                @if (cellTemplates().get(c.key); as template) {
+                                    <ng-container
+                                        [ngTemplateOutlet]="template"
+                                        [ngTemplateOutletContext]="{
+                                            $implicit: row,
+                                        }"
+                                    />
+                                } @else if (c.money) {
+                                    {{
+                                        c.value(row)
+                                            ? (+c.value(row) | currency)
+                                            : ''
+                                    }}
+                                } @else {
+                                    {{ c.value(row) }}
+                                }
+                            </td>
+                        }
+                        @if (actions(); as actions) {
+                            <td class="row-actions">
+                                <ng-container
+                                    [ngTemplateOutlet]="actions.template"
+                                    [ngTemplateOutletContext]="{
+                                        $implicit: row,
+                                    }"
+                                />
+                            </td>
+                        }
+                    </tr>
+                } @empty {
+                    @if (!isLoading()) {
+                        <tr>
+                            <td
+                                [attr.colspan]="
+                                    columns().length + (actions() ? 2 : 1)
+                                "
+                                class="empty"
+                            >
+                                {{ emptyText() }}
+                            </td>
+                        </tr>
+                    }
+                }
+            </tbody>
+        </table>
+    </div>
+}
+
+@if (nextBatch()) {
+    <div class="more">
+        <button mat-stroked-button (click)="showMore()">
+            Show {{ nextBatch() }} more
+        </button>
+        <span class="hint">
+            Showing {{ drawn().length }} of {{ sorted().length }}. Copy all and
+            Download CSV include every one.
+        </span>
+    </div>
+}
