@@ -26,8 +26,9 @@ import { MatInput } from '@angular/material/input';
 import { MatProgressSpinner } from '@angular/material/progress-spinner';
 import { MatSelect } from '@angular/material/select';
 import { MatTab, MatTabGroup } from '@angular/material/tabs';
-import { RouterLink } from '@angular/router';
+import { ActivatedRoute, RouterLink } from '@angular/router';
 import { requestOrThrow } from '@sol/angular/request';
+import { schoolDay } from '@sol/classes/domain';
 import { FirebaseFunctionsService } from '@sol/firebase/functions-api';
 import type {
     FullUnitsAndPathsResponse,
@@ -58,9 +59,14 @@ interface Student {
 
 interface SemesterClass {
     id: string;
-    title: string;
-    studentIds?: Array<string>;
-    unitIds?: Array<string>;
+    name: string;
+    startDate: string;
+    endDate: string;
+    live: boolean;
+    studentIds: Array<string>;
+    unitIds: Array<string>;
+    unitsToMark: number;
+    unitsMarkedOn?: string;
 }
 
 type Choosing = 'all' | 'byClass' | 'close';
@@ -101,6 +107,8 @@ type SaveState = 'idle' | 'saving' | 'saved' | 'failed';
 export class UpdateUnitsComponent {
     private readonly functions = inject(FirebaseFunctionsService);
     private readonly injector = inject(Injector);
+    /** The dashboard opens a class that has ended. */
+    private readonly opened = inject(ActivatedRoute).snapshot.queryParamMap;
     private readonly element = inject<ElementRef<HTMLElement>>(ElementRef);
     private readonly back = viewChild<string, ElementRef<HTMLElement>>('back', {
         read: ElementRef,
@@ -142,7 +150,9 @@ export class UpdateUnitsComponent {
             ),
     });
 
-    protected readonly choosing = signal<Choosing>('all');
+    protected readonly choosing = signal<Choosing>(
+        this.opened.has('classId') ? 'byClass' : 'all'
+    );
     protected readonly closeFilter = signal<CloseFilter>({
         within: 2,
         pathId: '',
@@ -156,16 +166,22 @@ export class UpdateUnitsComponent {
               )
             : []
     );
-    protected readonly semesterId = signal<string | undefined>(undefined);
+    protected readonly semesterId = signal(
+        this.opened.get('semesterId') ?? undefined
+    );
 
     protected readonly classes = rxResource({
         params: () => this.semesterId(),
         stream: ({ params: semesterId }) =>
-            this.request<{ classes: Array<SemesterClass> }>('classes', {
-                query: { semesterId },
-            }).pipe(
+            this.request<{ classes: Array<SemesterClass> }>(
+                'getClassesForAdmin',
+                { semesterId }
+            ).pipe(
+                // One taken down after it was taught still needs marking.
                 map(({ classes }) =>
-                    classes.sort((a, b) => a.title.localeCompare(b.title))
+                    classes.filter(
+                        ({ live, studentIds }) => live || studentIds.length
+                    )
                 )
             ),
     });
@@ -173,7 +189,11 @@ export class UpdateUnitsComponent {
     private readonly pickedClassId = linkedSignal<
         string | undefined,
         string | undefined
-    >({ source: this.semesterId, computation: () => undefined });
+    >({
+        source: this.semesterId,
+        computation: (_, previous) =>
+            previous ? undefined : (this.opened.get('classId') ?? undefined),
+    });
 
     protected readonly classId = this.pickedClassId.asReadonly();
 
@@ -181,6 +201,21 @@ export class UpdateUnitsComponent {
         this.classes.hasValue()
             ? this.classes.value().find(({ id }) => id === this.classId())
             : undefined
+    );
+
+    protected readonly classToFinish = computed(
+        () => {
+            const semesterId = this.semesterId();
+            const picked = this.pickedClass();
+            const last = picked?.endDate || picked?.startDate;
+            return semesterId &&
+                picked?.unitsToMark &&
+                last &&
+                schoolDay(Date.parse(last)) <= schoolDay(Date.now())
+                ? { semesterId, classId: picked.id }
+                : undefined;
+        },
+        { equal: (a, b) => a?.classId === b?.classId }
     );
 
     protected readonly students = computed((): Array<Student> => {
@@ -287,6 +322,21 @@ export class UpdateUnitsComponent {
     protected pickClass(classId: string): void {
         this.pickedClassId.set(classId);
         this.pickStudent(undefined);
+    }
+
+    protected setFinished(isFinished: boolean): void {
+        this.classes.update((classes) =>
+            classes?.map((c) =>
+                c.id === this.classId()
+                    ? {
+                          ...c,
+                          unitsMarkedOn: isFinished
+                              ? schoolDay(Date.now())
+                              : undefined,
+                      }
+                    : c
+            )
+        );
     }
 
     protected pickStudent(student: Student | undefined): void {

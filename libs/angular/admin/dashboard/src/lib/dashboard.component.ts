@@ -38,6 +38,7 @@ import {
     semestersToShow,
     type SemesterList,
 } from './dashboard-view';
+import { unmarkedUnits } from './unmarked-units';
 import {
     firstMeeting,
     formatDay,
@@ -129,6 +130,7 @@ export class DashboardComponent {
             this.checks.hasValue() ? this.checks.value().checks : [],
             this.today()
         ),
+        ...unmarkedUnits(this.#classes() ?? [], this.today()),
         // Without it, families only look as if nobody invited them yet.
         ...classConcerns(
             this.#classes() ?? [],

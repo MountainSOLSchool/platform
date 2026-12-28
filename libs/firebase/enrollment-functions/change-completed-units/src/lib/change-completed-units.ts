@@ -1,3 +1,4 @@
+import { schoolDay } from '@sol/classes/domain';
 import { DatabaseUtility } from '@sol/firebase/database';
 import { Functions, Role } from '@sol/firebase/functions';
 import type {
@@ -19,8 +20,11 @@ const MAX_STUDENTS = 200;
 export const changeCompletedUnits = Functions.endpoint
     .restrictedToRoles(Role.Admin)
     .handle<ChangeCompletedUnitsRequest>(async (request, response) => {
-        const changes = request.body.data?.changes;
-        if (!isValid(changes)) {
+        const { changes, markedClass } = request.body.data ?? {};
+        if (
+            !isValid(changes, !!markedClass) ||
+            (markedClass && !isMarkedClass(markedClass))
+        ) {
             response.status(400).send();
             return;
         }
@@ -34,11 +38,25 @@ export const changeCompletedUnits = Functions.endpoint
                 changes.flatMap(({ add, remove }) => [...add, ...remove])
             ),
         ].map((id) => db.doc(`units/${id}`));
+        const classes = markedClass
+            ? [
+                  db.doc(
+                      `semesters/${markedClass.semesterId}/classes/${markedClass.classId}`
+                  ),
+              ]
+            : [];
 
         const applied = await db.runTransaction(async (transaction) => {
-            const found = await transaction.getAll(...students, ...units);
+            const found = await transaction.getAll(
+                ...students,
+                ...units,
+                ...classes
+            );
             const studentDocs = found.slice(0, students.length);
-            const unitDocs = found.slice(students.length);
+            const unitDocs = found.slice(
+                students.length,
+                students.length + units.length
+            );
             // Give-back units count toward one path, so they're recorded one by one.
             if (
                 !found.every(({ exists }) => exists) ||
@@ -47,6 +65,13 @@ export const changeCompletedUnits = Functions.endpoint
                 return undefined;
             }
 
+            classes.forEach((ref) =>
+                transaction.update(ref, {
+                    units_marked_on: markedClass?.isMarked
+                        ? schoolDay(Date.now())
+                        : FieldValue.delete(),
+                })
+            );
             return studentDocs.map((student, i): CompletedUnitsChange => {
                 const has = learnedUnitIds(student.get('completed_units'));
                 const add = changes[i].add.filter((id) => !has.has(id));
@@ -89,10 +114,20 @@ const isId = (id: unknown): id is string =>
 const isIds = (ids: unknown): ids is Array<string> =>
     Array.isArray(ids) && ids.every(isId);
 
-function isValid(changes: unknown): changes is Array<CompletedUnitsChange> {
+const isMarkedClass = (
+    markedClass: NonNullable<ChangeCompletedUnitsRequest['markedClass']>
+): boolean =>
+    isId(markedClass.semesterId) &&
+    isId(markedClass.classId) &&
+    typeof markedClass.isMarked === 'boolean';
+
+function isValid(
+    changes: unknown,
+    canBeEmpty: boolean
+): changes is Array<CompletedUnitsChange> {
     return (
         Array.isArray(changes) &&
-        changes.length > 0 &&
+        (canBeEmpty || changes.length > 0) &&
         changes.length <= MAX_STUDENTS &&
         changes.every(
             (change) =>

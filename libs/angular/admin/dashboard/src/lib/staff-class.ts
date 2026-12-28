@@ -20,6 +20,8 @@ export interface StaffClassAnswer {
     live: boolean;
     pausedForEnrollment: boolean;
     forInformationOnly: boolean;
+    unitsToMark: number;
+    unitsMarkedOn?: string;
 }
 
 /** Days are `yyyy-mm-dd` at school, or empty if staff left them out. */
