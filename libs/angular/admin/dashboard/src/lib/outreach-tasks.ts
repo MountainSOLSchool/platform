@@ -105,6 +105,15 @@ function throughTheYear(
     const summer = find(`Summer ${year}`);
     const lastSummer = find(`Summer ${year - 1}`);
     const fall = find(`Fall ${year}`);
+    /** Otherwise a semester named differently would look closed forever. */
+    const orMissing = (
+        semester: typeof summer,
+        name: string,
+        detail: string
+    ) =>
+        semester
+            ? detail
+            : `There's no semester named "${name}" yet. The name has to match.`;
     const untilOpen = (semester: typeof summer, season: string) =>
         isOpen(semester?.id) ? {} : { waitsFor: `When ${season} opens` };
 
@@ -145,7 +154,11 @@ function throughTheYear(
                   {
                       id: `open-summer-${year}`,
                       title: 'Open summer sign-ups',
-                      detail: 'This checks itself off once families can enroll.',
+                      detail: orMissing(
+                          summer,
+                          `Summer ${year}`,
+                          'This checks itself off once families can enroll.'
+                      ),
                       due: due('02-05'),
                       isSeenDone: isOpen(summer?.id),
                       link: {
@@ -201,7 +214,11 @@ function throughTheYear(
                   {
                       id: `newsletter-fall-${year}`,
                       title: 'Newsletter: fall',
-                      detail: 'Say that fall is open, with news and a photo from summer.',
+                      detail: orMissing(
+                          fall,
+                          `Fall ${year}`,
+                          'Say that fall is open, with news and a photo from summer.'
+                      ),
                       due: due('08-08'),
                       mark: 'Mark as sent' as const,
                       ...untilOpen(fall, 'fall'),

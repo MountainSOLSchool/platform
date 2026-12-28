@@ -101,6 +101,18 @@ describe('through the year', () => {
         ).not.toHaveProperty('invite-last-summer-2027');
     });
 
+    it("says when it can't find the semester by name", () => {
+        const none = { semesters: [], otherEnrollableSemesterIds: [] };
+        for (const [day, name] of [
+            ['2027-01-20', 'Summer 2027'],
+            ['2027-08-01', 'Fall 2027'],
+        ]) {
+            expect(on(day, { semesters: none })[0].detail).toContain(
+                `no semester named "${name}"`
+            );
+        }
+    });
+
     it('remembers who does it and that it was done, and can undo it', () => {
         const [task] = on('2027-11-10', {
             progress: [
