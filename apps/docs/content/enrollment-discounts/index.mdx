@@ -8,7 +8,7 @@ The **Enrollments** screen (`/admin/enrollments`, or **Enrollments** on the
 dashboard) lists every enrollment from every semester, newest first, and is where you **revoke and refund**. For
 discount codes, see [Discounts](/enrollment-discounts/discounts).
 
-<Shot slug="admin-enrollments" caption="The admin Enrollments table." />
+<Shot slug="admin-enrollments" caption="The admin Enrollments table, with filters and totals above it." />
 
 ## The enrollments table
 
@@ -17,7 +17,7 @@ Each row is one enrollment:
 | Column | What it shows |
 | --- | --- |
 | **Student Name** | The enrolled student |
-| **Date** | When they enrolled |
+| **Date** | When they enrolled, with the time |
 | **Classes** | The classes in the enrollment |
 | **Final Cost** | This child's share, after discounts. It goes down if you refund part of it. For a check that hasn't come, it's what they owe. |
 | **Paid With** | Other children the same payment was for. Only shown when there are any. |
@@ -25,13 +25,30 @@ Each row is one enrollment:
 | **Status** | **Enrolled**, or **Revoked** (shown in red) |
 | **Discount columns** | If discounts were applied, each one's name and amount |
 
-There's no search box. To find someone, click **Student Name** to sort, or export the list
-and search the file.
+Revoked enrollments appear dimmed. If the table is wider than your screen, scroll it
+sideways. On a phone, each enrollment is a card instead.
 
-- **Sort** by clicking any column header.
-- **Pages** of 20 by default (5/10/20 options).
-- **Export to CSV** (top right) downloads every row, not just the page you see, as `enrollments.csv`.
-- Revoked enrollments appear dimmed.
+### Find an enrollment
+
+- **Search**: matches any text in a row, such as a child's name or a discount code.
+- **Semester** and **Classes**: show only one semester, or only the classes you pick.
+- **Enrolled**, **Check due** and **Revoked**: these buttons show how many there are
+  and what they cost. Click one to show only those, and click it again to show
+  everything. They count the semester you picked, whatever you choose under Classes
+  or Search.
+- **Sort** by clicking any column header. Click again to reverse it, and a third time
+  to go back to newest first.
+
+**Cost shown** adds up the rows you can see, leaving out revoked ones. It includes
+checks that haven't come yet. For money received, use the [Finance page](/finance).
+
+### Copy or download the list
+
+This works like the [Finance page](/finance#copy-into-google-sheets). Drag across cells
+and click **Copy selection**, or use **Copy all … rows**, then paste into Google Sheets.
+**Download CSV** saves the rows you can see as `enrollments.csv`. Clear the filters
+first if you want everyone. On a phone you can copy or download the whole list, but
+not pick out cells.
 
 ## Revoke & refund
 
