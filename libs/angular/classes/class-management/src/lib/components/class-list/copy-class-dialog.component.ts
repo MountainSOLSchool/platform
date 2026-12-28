@@ -245,7 +245,7 @@ export class CopyClassDialogComponent {
                                 pausedForEnrollment: false,
                                 forInformationOnly: cls.forInformationOnly,
                                 unitIds: cls.unitIds ?? [],
-                                teachesNoUnits: cls.teachesNoUnits,
+                                teachesNoUnits: cls.teachesNoUnits ?? false,
                                 ageGroup: cls.ageGroup || undefined,
                             };
 

@@ -785,6 +785,7 @@ const WEEKDAY_OPTIONS = [
                                     <h3>Visibility</h3>
 
                                     <div class="toggle-group">
+                                        <!-- A published class can always be taken down, even with something missing. -->
                                         <mat-slide-toggle
                                             [(ngModel)]="live"
                                             name="live"
