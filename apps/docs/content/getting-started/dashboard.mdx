@@ -4,37 +4,68 @@ title: Dashboard overview
 
 # Dashboard overview
 
-When you sign in with Admin access and go to `/admin`, you land on the **Admin
-Dashboard** — a good place to start. It has two parts: a **Quick
-Navigation** list and an **enrollment chart**.
+When you sign in with Admin access and go to `/admin`, you land on the **dashboard**.
+It starts with today's classes, then shows what needs doing and how sign-ups are going.
 
-<Shot slug="admin-dashboard" caption="The Admin Dashboard: quick navigation and the enrollment chart." />
+<Shot slug="admin-dashboard" caption="The dashboard on a day with two classes." />
 
-## Quick Navigation
+## Today
 
-The list links to most admin areas. Here's what each one is, and where to read more:
+Each class that meets today, earliest first, with its time, place, teachers and number of
+children. **Life-threatening allergies** are counted in red, and add-ons such as late
+pickup are counted too. The buttons are:
 
-| Link | What it's for |
+| Button | What it does |
 | --- | --- |
-| **Manage Classes** | Create, edit, copy, and bundle classes — see [Class Management](/class-management) |
-| **Enrollments** | View, revoke, and refund enrollments — see [Enrollment & Discounts](/enrollment-discounts) |
-| **Checks** | Who owes a check, and marking them received — see [Paying by check](/enrollment-discounts/checks) |
-| **Manage Discounts** | Create and manage discount codes — see [Enrollment & Discounts](/enrollment-discounts) |
-| **Student Info Sheets** | Look up student details, allergies, and health notes — see [Students & Rosters](/students-rosters) |
-| **Class Forms and Contacts** | Per-class rosters, printable forms, and email lists — see [Students & Rosters](/students-rosters) |
-| **T-shirt Sizes** | Size selections and counts for ordering — see [Students & Rosters](/students-rosters) |
-| **Enrollment Messages** | Banners shown on the enrollment page — see [Semester Setup](/semester-setup) |
-| **Finance** | Every payment, tagged by what it was for, to filter, copy and export. Shown only if you have Finance access — see [Finance](/finance) |
-| **Payment Categories** | The list of payment categories — see [Payment categories](/finance/payment-categories) |
-| **Permissions** | The medical and liability releases parents sign — see [Changing the permissions](/how-families-enroll/for-staff#changing-the-permissions) |
-| **Class Calendar** | The current semester's classes on a calendar — see [below](#the-class-calendar) |
+| **Roster** | Opens the children under the class: allergies, medications, code word, and phone numbers you can tap to call. Click it again to close it. |
+| **Forms** | The class's [printable forms](/students-rosters/reports#printable-forms) |
+| **Emails** | The main email for each child, ready to copy |
 
-Three things are in the menu but not in this list:
-[Family Contact Lists](/students-rosters/contact-lists),
-[Student Units](/students-rosters/units) and **Admin Guide**, which opens this guide.
+<Shot phone slug="dashboard-phone" caption="Today's classes on a phone, with a roster open." />
 
-> The **Medic program** has its own separate dashboard and isn't listed here —
-> see [Medic Admin](/medic).
+> **If it says the roster couldn't load**, the allergies haven't been checked. Click
+> **Try again**, or look at the class's printed forms.
+
+The dashboard goes by the days and dates on the [class form](/class-management/creating-a-class).
+**It doesn't know about snow days or holidays**, so a class still shows on those.
+
+## Needs attention
+
+This list is worked out fresh each time. There's nothing to tick off: an item goes away once
+it's fixed.
+
+| Label | What it means | What to do |
+| --- | --- | --- |
+| **Check is late** | A family's check is past its due date | **Open Checks** to [mark it received or send a reminder](/enrollment-discounts/checks#when-a-check-is-late) |
+| **Few sign-ups** | The class starts within three weeks and has fewer children than its minimum | Tell more families, or decide whether to run it |
+| **Still a draft** | The class starts within six weeks and families can't see it yet | **Edit class**, then turn on **Publish class** |
+| **Days are unclear** | The portal can't tell which days the class meets, so it won't show under **Today** | **Edit class** and check its dates and days |
+
+## Next 6 days
+
+The classes coming up after today. Click one to see its roster, forms and emails.
+
+## How full classes are
+
+How many children are in each class and how many it has room for. Classes families can still
+join come first, and the soonest to start is at the top. Click a class's name to edit it.
+
+- **Full**: every place is taken.
+- **Needs 2 more**: it hasn't started yet, and that's how many more would reach its minimum.
+- **Paused** and **Draft**: see [class statuses](/class-management#class-statuses).
+
+## New enrollments
+
+The five newest, with children who were enrolled together on one line. **See all** opens
+[Enrollments](/enrollment-discounts).
+
+## Between semesters
+
+When there are no classes today or in the next six days, sign-ups move to the top, and **Today**
+says which class starts next.
+
+> The **Medic program** isn't on the dashboard. It has its own pages. See
+> [Medic Admin](/medic).
 
 ## Getting around
 
@@ -54,23 +85,12 @@ Three things are in the menu but not in this list:
 
 <Shot phone slug="staff-phone" caption="The staff menu on a phone, after tapping Menu." />
 
-## The enrollment chart
-
-Next to the navigation is an **Enrollment** chart — a radar chart showing how many
-students are enrolled in each published class. It doesn't show how many spots are left.
-For that, see the **Enrolled** column on [Manage Classes](/class-management).
-
-Use the **Semester** dropdown above the chart to switch semesters. It lists only the
-semesters families can enroll in now.
-
-<Shot phone slug="admin-dashboard-chart" caption="The enrollment radar chart with the semester selector." />
-
 ## The class calendar
 
 **Class Calendar** shows the published classes of the
 [primary semester](/semester-setup#active-semesters) by month, week or day. Each class
 is one bar from its first date to its last, so it doesn't show which days or times the
-class meets. For those, see [Manage Classes](/class-management). Clicking a class doesn't
+class meets. For those, see the dashboard or [Manage Classes](/class-management). Clicking a class doesn't
 open anything useful yet.
 
 ## A note on semesters
@@ -84,11 +104,10 @@ together.
 
 {/*
   Doc-maintainer notes (not shown to readers):
-  - Source: libs/angular/admin/dashboard/ (dashboard.component.ts + .html). The text
-    above still describes the page before #513, until the follow-up guide change.
-  - Quick-nav links: /admin/report (Class Forms and Contacts), /admin/students,
-    /admin/t-shirts, /admin/enrollments, /admin/checks, /calendar/classes, /admin/classes/management,
-    /admin/discounts, /admin/messages, /admin/finance, /admin/payment-categories.
-  - Chart: radar of enrolledCount per class from the `classes` function for the
-    selected semester; selector = getEnrollableSemesters(), defaults to first.
+  - Source: libs/angular/admin/dashboard/. dashboard-view.ts decides what each card says,
+    including the 21 days for few sign-ups and 42 for drafts.
+  - "Starts" is the first day the class meets on or after its start date, because staff enter
+    the semester's first day for every class.
+  - Semesters read: open ones, plus unarchived ones named for this year or next (and last
+    year, until the end of March).
 */}
