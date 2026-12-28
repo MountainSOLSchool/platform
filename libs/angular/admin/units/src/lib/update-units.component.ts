@@ -50,6 +50,7 @@ import {
     type GiveBack,
 } from './progress';
 import { MarkClassComponent } from './mark-class.component';
+import { SuggestedUnitsComponent } from './suggested-units.component';
 import { newestFirst } from './newest-first';
 import { UnitsChecklistComponent } from './units-checklist.component';
 
@@ -99,6 +100,7 @@ type SaveState = 'idle' | 'saving' | 'saved' | 'failed';
         MatTab,
         MatTabGroup,
         RouterLink,
+        SuggestedUnitsComponent,
         UnitsChecklistComponent,
     ],
     host: { '(window:beforeunload)': 'warnBeforeClosing($event)' },
@@ -268,6 +270,11 @@ export class UpdateUnitsComponent {
     });
 
     private readonly markClass = viewChild(MarkClassComponent);
+    private readonly suggestions = viewChild(SuggestedUnitsComponent);
+    /** Saving the whole list at the same time could lose the answer. */
+    protected readonly isAnswering = computed(
+        () => !!this.suggestions()?.isSaving()
+    );
 
     protected readonly hasStudentChanges = computed(
         () => this.changes().length > 0
@@ -283,6 +290,7 @@ export class UpdateUnitsComponent {
         () =>
             this.hasChanges() ||
             this.isSaving() ||
+            this.isAnswering() ||
             !!this.markClass()?.isSaving()
     );
 
@@ -368,6 +376,18 @@ export class UpdateUnitsComponent {
             (draft) => draft && setUnit(draft, unitId, isComplete)
         );
         this.saveState.set('idle');
+    }
+
+    /** An answered suggestion is already saved. Other changes stay as they are. */
+    protected setLearned(unitId: string, isLearned: boolean): void {
+        const draft = this.draft();
+        if (!draft || !this.saved.hasValue()) return;
+        const { unitLinkId, progress } = this.saved.value();
+        this.saved.set({
+            unitLinkId,
+            progress: setUnit(progress, unitId, isLearned),
+        });
+        this.draft.set(setUnit(draft, unitId, isLearned));
     }
 
     protected setGiveBacks(giveBacks: ReadonlyArray<GiveBack>): void {

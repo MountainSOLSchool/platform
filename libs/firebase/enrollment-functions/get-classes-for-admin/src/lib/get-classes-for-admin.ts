@@ -33,6 +33,8 @@ export interface AdminClass {
     teachesNoUnits: boolean;
     /** A Mallards or Mapaches class. */
     hasOwnTopics: boolean;
+    /** Students who staff said didn't learn a unit here, by unit. */
+    notLearned: Record<string, Array<string>>;
     /** The day (`yyyy-mm-dd`) staff finished marking them. */
     unitsMarkedOn?: string;
     live: boolean;
@@ -173,6 +175,7 @@ export const getClassesForAdmin = Functions.endpoint
                         !!data.age_group ||
                         (data.units ?? []).filter(Boolean).length >
                             unitIds.length,
+                    notLearned: data.units_not_learned ?? {},
                     unitsMarkedOn: data.units_marked_on,
                     live: data.live ?? false,
                     pausedForEnrollment: takesNobodyElse(data),

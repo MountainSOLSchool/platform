@@ -284,6 +284,62 @@ test.describe('Student units', () => {
         await seedClass(CLASS.id, { ...ended, students: [] });
     });
 
+    test('staff answer units suggested for one student', async ({ page }) => {
+        const ended = {
+            name: CLASS.name,
+            live: false,
+            units: [unit('fire'), unit('knots')],
+            end: new FirestoreTimestamp(new Date(Date.now() - 2 * 86_400_000)),
+        };
+        await seedClass(CLASS.id, {
+            ...ended,
+            students: [new FirestoreRef(`students/${STUDENT.id}`)],
+        });
+        await open(page);
+        await pickStudent(page);
+
+        // Wren already has the other unit this class taught.
+        const suggestions = page.locator('sol-suggested-units');
+        await expect(suggestions.getByRole('listitem')).toHaveCount(1);
+        await expect(suggestions).toContainText(CLASS.name);
+        const learned = suggestions.getByRole('button', {
+            name: 'Learned E2E Knots',
+        });
+        const didNotLearn = suggestions.getByRole('button', {
+            name: "Didn't learn E2E Knots",
+        });
+        const undo = suggestions.getByRole('button', { name: 'Undo' });
+
+        // Another change, not saved yet, is still there after an answer.
+        const scout = page.getByRole('region', { name: 'E2E Scout' });
+        await scout.getByLabel('E2E Fire').uncheck();
+        await learned.click();
+        await expect(suggestions).toContainText('saved as learned');
+        await expect(scout.getByLabel('E2E Knots')).toBeChecked();
+        await expect(scout.getByLabel('E2E Fire')).not.toBeChecked();
+        await expect(page.getByText('1 change to save')).toBeVisible();
+        expect(await completed()).toHaveLength(4);
+        await page.getByRole('button', { name: 'Undo changes' }).click();
+
+        await undo.click();
+        await expect(learned).toBeVisible();
+        expect(await completed()).toHaveLength(3);
+
+        await didNotLearn.click();
+        await expect(suggestions).toContainText('saved as not learned');
+        await expect(learned).toHaveCount(0);
+        await page.reload();
+        await pickStudent(page);
+        await expect(scout.getByLabel('E2E Knots')).not.toBeChecked();
+        // Its past classes load after the student does.
+        await page.waitForLoadState('networkidle');
+        await expect(
+            page.getByText('Suggested from their classes')
+        ).toHaveCount(0);
+        expect(await completed()).toHaveLength(3);
+        await seedClass(CLASS.id, { ...ended, students: [] });
+    });
+
     test('staff catch up on past classes', async ({ page }) => {
         const past = (id: string, change: Record<string, unknown>) =>
             seedClass(id, {
