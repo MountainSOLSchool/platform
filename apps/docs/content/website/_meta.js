@@ -5,6 +5,7 @@ export default {
     photos: 'Photos',
     links: 'Links',
     'classes-and-seasons': 'Classes & season words',
+    calendar: 'The calendar',
     news: 'News & field notes',
     sponsors: 'Sponsor logos',
     staff: 'Staff bios',
