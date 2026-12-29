@@ -46,6 +46,7 @@ export { getAgeGroupUnits } from '@sol/firebase/enrollment-functions/get-age-gro
 export { getCompletedUnits } from '@sol/firebase/enrollment-functions/get-completed-units';
 export { getEnrollmentForAddendum } from '@sol/firebase/enrollment-functions/get-enrollment-for-addendum';
 export { allCompletedUnits } from '@sol/firebase/enrollment-functions/all-completed-units';
+export { setUnitsNotLearned } from '@sol/firebase/enrollment-functions/set-units-not-learned';
 export { setClassUnits } from '@sol/firebase/enrollment-functions/set-class-units';
 export { changeCompletedUnits } from '@sol/firebase/enrollment-functions/change-completed-units';
 export { updateCompletedUnits } from '@sol/firebase/enrollment-functions/update-completed-units';

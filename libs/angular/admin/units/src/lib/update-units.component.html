@@ -169,6 +169,16 @@
                 >See learning path</a
             >
         }
+        @if (saved.value(); as saved) {
+            <sol-suggested-units
+                [studentId]="student()!.id"
+                [learned]="saved.progress.unitIds"
+                [units]="page.curriculum.units"
+                [all]="pastClasses"
+                [disabled]="isSaving()"
+                (learnedChange)="setLearned($event.unitId, $event.isLearned)"
+            />
+        }
         <mat-tab-group mat-stretch-tabs="false" animationDuration="0">
             @if (pickedClass()?.unitIds; as only) {
                 @if (only.length > 0) {
@@ -239,7 +249,9 @@
                 <button
                     mat-flat-button
                     type="button"
-                    [disabled]="!hasStudentChanges() || isSaving()"
+                    [disabled]="
+                        !hasStudentChanges() || isSaving() || isAnswering()
+                    "
                     (click)="save()"
                 >
                     {{ isSaving() ? 'Saving…' : 'Save for ' + student()?.name }}

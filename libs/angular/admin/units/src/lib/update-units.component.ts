@@ -50,7 +50,9 @@ import {
     type GiveBack,
 } from './progress';
 import { MarkClassComponent } from './mark-class.component';
+import { SuggestedUnitsComponent } from './suggested-units.component';
 import { newestFirst } from './newest-first';
+import { PastClassesLoader } from './past-classes-loader';
 import { UnitsChecklistComponent } from './units-checklist.component';
 
 interface Student {
@@ -99,6 +101,7 @@ type SaveState = 'idle' | 'saving' | 'saved' | 'failed';
         MatTab,
         MatTabGroup,
         RouterLink,
+        SuggestedUnitsComponent,
         UnitsChecklistComponent,
     ],
     host: { '(window:beforeunload)': 'warnBeforeClosing($event)' },
@@ -252,6 +255,23 @@ export class UpdateUnitsComponent {
             ),
     });
 
+    private readonly loader = inject(PastClassesLoader);
+    private readonly hasPickedStudent = linkedSignal<
+        Student | undefined,
+        boolean
+    >({
+        source: this.student,
+        computation: (student, previous) => !!student || !!previous?.value,
+    });
+    /** Goes up when a class is finished, as that changes what's suggested. */
+    private readonly classesFinished = signal(0);
+    /** For suggesting units. Loaded with the first student, then kept. */
+    protected readonly pastClasses = rxResource({
+        params: () =>
+            this.hasPickedStudent() ? this.classesFinished() : undefined,
+        stream: () => this.loader.load(),
+    });
+
     protected readonly draft = linkedSignal(() =>
         this.saved.hasValue() ? this.saved.value().progress : undefined
     );
@@ -268,6 +288,11 @@ export class UpdateUnitsComponent {
     });
 
     private readonly markClass = viewChild(MarkClassComponent);
+    private readonly suggestions = viewChild(SuggestedUnitsComponent);
+    /** Saving the whole list at the same time could lose the answer. */
+    protected readonly isAnswering = computed(
+        () => !!this.suggestions()?.isSaving()
+    );
 
     protected readonly hasStudentChanges = computed(
         () => this.changes().length > 0
@@ -283,6 +308,7 @@ export class UpdateUnitsComponent {
         () =>
             this.hasChanges() ||
             this.isSaving() ||
+            this.isAnswering() ||
             !!this.markClass()?.isSaving()
     );
 
@@ -326,6 +352,7 @@ export class UpdateUnitsComponent {
     }
 
     protected setFinished(isFinished: boolean): void {
+        this.classesFinished.update((count) => count + 1);
         this.classes.update((classes) =>
             classes?.map((c) =>
                 c.id === this.classId()
@@ -368,6 +395,18 @@ export class UpdateUnitsComponent {
             (draft) => draft && setUnit(draft, unitId, isComplete)
         );
         this.saveState.set('idle');
+    }
+
+    /** An answered suggestion is already saved. Other changes stay as they are. */
+    protected setLearned(unitId: string, isLearned: boolean): void {
+        const draft = this.draft();
+        if (!draft || !this.saved.hasValue()) return;
+        const { unitLinkId, progress } = this.saved.value();
+        this.saved.set({
+            unitLinkId,
+            progress: setUnit(progress, unitId, isLearned),
+        });
+        this.draft.set(setUnit(draft, unitId, isLearned));
     }
 
     protected setGiveBacks(giveBacks: ReadonlyArray<GiveBack>): void {

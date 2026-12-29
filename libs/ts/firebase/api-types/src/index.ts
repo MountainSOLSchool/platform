@@ -133,6 +133,7 @@ export type {
     AllCompletedUnitsResponse,
     ChangeCompletedUnitsRequest,
     SetClassUnitsRequest,
+    SetUnitsNotLearnedRequest,
     ChangeCompletedUnitsResponse,
     CompletedUnitsChange,
     GetCompletedUnitsRequest,

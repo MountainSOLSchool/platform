@@ -104,6 +104,16 @@ export interface SetClassUnitsRequest {
     unitIds: Array<string>;
 }
 
+// setUnitsNotLearned
+/** The student was in classes that taught a unit, and didn't learn it. */
+export interface SetUnitsNotLearnedRequest {
+    studentId: string;
+    unitId: string;
+    classes: Array<{ semesterId: string; classId: string }>;
+    /** False takes it back. */
+    isNotLearned: boolean;
+}
+
 // unitPlan
 export interface UnitPlanRequest {
     change?: { semesterId: string; unitId: string; isPlanned: boolean };
