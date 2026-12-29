@@ -1,0 +1,47 @@
+:host {
+    --mat-button-toggle-selected-state-background-color: var(--sol-primary);
+    --mat-button-toggle-selected-state-text-color: #fff;
+    display: block;
+    max-width: 560px;
+    margin: 0 auto;
+    padding: 0.5rem 0 2rem;
+}
+h2 {
+    margin: 1.5rem 0 0.5rem;
+    font-size: 1.125rem;
+}
+ul {
+    display: flex;
+    flex-direction: column;
+    gap: 0.75rem;
+    margin: 0;
+    padding: 0;
+    list-style: none;
+}
+li {
+    display: flex;
+    flex-direction: column;
+    gap: 0.25rem;
+    padding: 0.875rem 1rem;
+    border: 1px solid var(--sol-input-border);
+    border-radius: 12px;
+}
+li mat-button-toggle-group {
+    margin-top: 0.5rem;
+}
+mat-button-toggle-group {
+    display: flex;
+}
+mat-button-toggle {
+    flex: 1;
+}
+mat-form-field,
+.send {
+    width: 100%;
+}
+.send {
+    min-height: 48px;
+}
+.problem {
+    color: var(--sol-error);
+}

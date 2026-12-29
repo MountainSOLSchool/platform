@@ -166,6 +166,13 @@ export const appRoutes: Routes = [
                                             ),
                                     },
                                     {
+                                        path: 'ask-teachers',
+                                        loadComponent: () =>
+                                            import('@sol/angular/admin/planner').then(
+                                                (m) => m.AskTeachersComponent
+                                            ),
+                                    },
+                                    {
                                         path: 'messages',
                                         loadComponent: () =>
                                             import('@sol/angular/admin/enrollment-messages').then(
@@ -183,6 +190,14 @@ export const appRoutes: Routes = [
                         loadComponent: () =>
                             import('@sol/angular/units').then(
                                 (m) => m.StudentUnitsPageComponent
+                            ),
+                    },
+                    {
+                        // Teachers open this from a private link, signed out.
+                        path: 'teach/:linkId',
+                        loadComponent: () =>
+                            import('@sol/angular/admin/planner').then(
+                                (m) => m.TeacherAnswerComponent
                             ),
                     },
                     {

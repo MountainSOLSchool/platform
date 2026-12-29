@@ -1,0 +1,85 @@
+@if (page.error()) {
+    <div role="alert">
+        <p>
+            We couldn't open this page. Check the link and your connection, then
+            try again.
+        </p>
+        <button mat-button type="button" (click)="page.reload()">
+            Try again
+        </button>
+    </div>
+} @else if (page.value(); as page) {
+    <h1>What could you teach in {{ page.semester }}?</h1>
+    <p>Hi {{ page.firstName }}. These units would help our students most.</p>
+    <ul>
+        @for (unit of page.units; track unit.id) {
+            <li>
+                <b [id]="'unit-' + unit.id">{{ unit.name }}</b>
+                @if (unit.reason) {
+                    <span>{{ unit.reason }}</span>
+                }
+                <mat-button-toggle-group
+                    hideSingleSelectionIndicator
+                    [attr.aria-labelledby]="'unit-' + unit.id"
+                    [disabled]="state() === 'sending'"
+                    [value]="answer().replies[unit.id]"
+                    (change)="reply(unit.id, $event.value)"
+                >
+                    @for (choice of choices; track choice.reply) {
+                        <mat-button-toggle [value]="choice.reply">{{
+                            choice.label
+                        }}</mat-button-toggle>
+                    }
+                </mat-button-toggle-group>
+            </li>
+        }
+    </ul>
+    <h2 id="days">Days you're free</h2>
+    <mat-button-toggle-group
+        multiple
+        hideMultipleSelectionIndicator
+        aria-labelledby="days"
+        [disabled]="state() === 'sending'"
+        [value]="answer().days"
+        (change)="change({ days: $event.value })"
+    >
+        @for (day of days; track day) {
+            <mat-button-toggle [value]="day">{{ day }}</mat-button-toggle>
+        }
+    </mat-button-toggle-group>
+    <h2 id="idea">Something else you'd love to teach</h2>
+    <mat-form-field appearance="outline">
+        <mat-label>Your idea</mat-label>
+        <textarea
+            matInput
+            rows="3"
+            aria-describedby="idea"
+            [attr.maxlength]="longestIdea"
+            [disabled]="state() === 'sending'"
+            [ngModel]="answer().idea"
+            (ngModelChange)="change({ idea: $event })"
+        ></textarea>
+    </mat-form-field>
+    <button
+        mat-flat-button
+        color="primary"
+        type="button"
+        class="send"
+        [disabled]="isEmpty() || state() === 'sending' || state() === 'sent'"
+        (click)="send()"
+    >
+        {{ state() === 'sent' ? 'Sent' : 'Send my answers' }}
+    </button>
+    <p role="status">
+        @if (state() === 'sent') {
+            Thank you! To change your answers, change them here and send again.
+        }
+    </p>
+    @if (state() === 'error') {
+        <p class="problem" role="alert">
+            Your answers didn't send. They're still here, so try again.
+        </p>
+    }
+} @else {
+    <mat-spinner diameter="40" aria-label="Loading" />
+}

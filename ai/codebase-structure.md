@@ -128,6 +128,8 @@ A student's learning path, drawn as an oak (epic #341): a limb for each path, a 
 - Page at `/admin/two-year-map`: which units each path taught in the past two years, and what's planned for the next two. The first page of the semester planner
 - `two-year-map.ts` decides what each square says, from plain data, so it's tested without a page
 - The plan is one document, `config/unitPlan`, read and changed by `unitPlan`. A semester nobody has changed repeats the one two years before it. That rule is in `unit-plan.ts` in `@sol/classes/domain`, so the page and the function share it
+- Page at `/admin/ask-teachers`: staff choose units to ask about, copy a private link for each teacher, and see the answers. `ask-teachers.ts` counts who each unit helps
+- Teachers answer at `/teach/:linkId`, signed out. The counts are worked out on the staff page and saved with the question (`teacher_asks/{semesterId}`), so the public `teacherAnswer` function never reads a student. `teacher_links/{linkId}` holds one teacher's answer for one semester
 
 #### `/libs/angular/admin/units/` (`@sol/angular/admin/units`)
 

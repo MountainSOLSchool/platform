@@ -27,11 +27,11 @@ import {
 } from '@sol/classes/domain';
 import { FirebaseFunctionsService } from '@sol/firebase/functions-api';
 import type {
-    AllCompletedUnitsResponse,
     UnitPlanRequest,
     UnitPlanResponse,
 } from '@sol/ts/firebase/api-types';
 import { firstValueFrom, forkJoin, map, switchMap } from 'rxjs';
+import { RecentStudentsLoader } from './recent-students-loader';
 import {
     buildPathMap,
     type Cell,
@@ -60,6 +60,7 @@ const PHONE = 600;
 export class TwoYearMapComponent {
     private readonly functions = inject(FirebaseFunctionsService);
     private readonly curriculum = inject(CurriculumLoader).curriculum;
+    private readonly recentStudents = inject(RecentStudentsLoader);
 
     protected readonly page = rxResource({
         stream: () =>
@@ -78,7 +79,7 @@ export class TwoYearMapComponent {
                             map(({ plan }) => plan)
                         ),
                         taught: this.loadTaught(columns.map(({ id }) => id)),
-                        students: this.loadStudents(
+                        students: this.recentStudents.load(
                             pastYear.map(({ id }) => id)
                         ),
                     }).pipe(map((loaded) => ({ ...loaded, columns })));
@@ -198,31 +199,6 @@ export class TwoYearMapComponent {
                         )
                     )
             )
-        );
-    }
-
-    /** What everyone with a class in these semesters has learned. */
-    private loadStudents(semesterIds: Array<string>) {
-        return forkJoin({
-            all: this.request<AllCompletedUnitsResponse>('allCompletedUnits'),
-            semesters: forkJoin(
-                semesterIds.map((semesterId) =>
-                    this.request<{
-                        classes: Array<{ studentIds?: Array<string> }>;
-                    }>('classes', { query: { semesterId } })
-                )
-            ),
-        }).pipe(
-            map(({ all, semesters }) => {
-                const recent = new Set(
-                    semesters.flatMap(({ classes }) =>
-                        classes.flatMap(({ studentIds = [] }) => studentIds)
-                    )
-                );
-                return all.students
-                    .filter(({ studentId }) => recent.has(studentId))
-                    .map(({ unitIds }) => new Set(unitIds));
-            })
         );
     }
 

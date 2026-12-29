@@ -1,0 +1,163 @@
+<h1>Ask teachers</h1>
+@if (page.error() || ask.error()) {
+    <div role="alert">
+        <p>We couldn't load this page. Check your connection and try again.</p>
+        <button mat-button type="button" (click)="reload()">Try again</button>
+    </div>
+} @else if (page.hasValue()) {
+    <p>
+        Choose what to ask about, then send each teacher their own link. They
+        can answer on a phone without signing in. They see how many students a
+        unit helps, never who.
+    </p>
+    <div class="semesters">
+        <mat-button-toggle-group
+            aria-label="Semester"
+            [disabled]="isSaving()"
+            [value]="semesterId()"
+            (change)="pickSemester($event.value)"
+        >
+            @for (semester of semesters(); track semester.id) {
+                <mat-button-toggle [value]="semester.id">
+                    {{ semester.season }} {{ semester.year }}
+                </mat-button-toggle>
+            }
+        </mat-button-toggle-group>
+    </div>
+    @if (ask.isLoading()) {
+        <mat-spinner diameter="40" aria-label="Loading the answers" />
+    } @else {
+        <div class="columns">
+            <section aria-labelledby="units">
+                <h2 id="units">What to ask about</h2>
+                @if (planned().length) {
+                    <h3>Planned for {{ semester() }}</h3>
+                    <ul>
+                        @for (unit of planned(); track unit.unitId) {
+                            <ng-container
+                                [ngTemplateOutlet]="row"
+                                [ngTemplateOutletContext]="{ $implicit: unit }"
+                            />
+                        }
+                    </ul>
+                } @else {
+                    <p>
+                        Nothing is planned for {{ semester() }} yet. You can
+                        plan it on the
+                        <a routerLink="/admin/two-year-map">Two-Year Map</a>, or
+                        choose units below.
+                    </p>
+                }
+                @if (others().length) {
+                    <h3>Other units students need</h3>
+                    <ul>
+                        @for (unit of shownOthers(); track unit.unitId) {
+                            <ng-container
+                                [ngTemplateOutlet]="row"
+                                [ngTemplateOutletContext]="{ $implicit: unit }"
+                            />
+                        }
+                    </ul>
+                    @if (shownOthers().length < others().length) {
+                        <button
+                            mat-button
+                            type="button"
+                            (click)="showsAll.set(true)"
+                        >
+                            Show all {{ others().length }}
+                        </button>
+                    }
+                }
+                <div class="save">
+                    <button
+                        mat-flat-button
+                        color="primary"
+                        type="button"
+                        [disabled]="
+                            isSaving() || !hasChanges() || !chosen().size
+                        "
+                        (click)="save()"
+                    >
+                        {{ isAsked() ? 'Save changes' : 'Get the links' }}
+                    </button>
+                    <span role="status">{{ status() }}</span>
+                    @if (problem()) {
+                        <p class="problem" role="alert">{{ problem() }}</p>
+                    }
+                </div>
+            </section>
+            @if (isAsked()) {
+                <section aria-labelledby="teachers">
+                    <h2 id="teachers">Teachers</h2>
+                    <p>
+                        {{ answered() }} of {{ teachers().length }}
+                        {{ answered() === 1 ? 'has' : 'have' }} answered.
+                    </p>
+                    <ul>
+                        @for (teacher of teachers(); track teacher.id) {
+                            <li>
+                                <b>{{ teacher.name }}</b>
+                                @if (teacher.answer; as answer) {
+                                    <span class="soft">{{ teacher.days }}</span>
+                                    @if (answer.idea) {
+                                        <span
+                                            >Would also love to teach:
+                                            {{ answer.idea }}</span
+                                        >
+                                    }
+                                } @else {
+                                    <span class="soft">No answer yet</span>
+                                }
+                                <span class="actions">
+                                    <button
+                                        mat-stroked-button
+                                        type="button"
+                                        [attr.aria-label]="
+                                            'Copy message for ' + teacher.name
+                                        "
+                                        (click)="
+                                            copyMessage(
+                                                teacher.firstName,
+                                                teacher.linkId
+                                            )
+                                        "
+                                    >
+                                        Copy message
+                                    </button>
+                                    <a
+                                        mat-button
+                                        target="_blank"
+                                        [href]="linkTo(teacher.linkId)"
+                                        [attr.aria-label]="
+                                            'Open the page for ' + teacher.name
+                                        "
+                                        >Open their page</a
+                                    >
+                                </span>
+                            </li>
+                        }
+                    </ul>
+                </section>
+            }
+        </div>
+    }
+} @else {
+    <mat-spinner diameter="40" aria-label="Loading" />
+}
+
+<ng-template #row let-unit>
+    <li>
+        <mat-checkbox
+            [checked]="chosen().has(unit.unitId)"
+            [disabled]="isSaving()"
+            (change)="choose(unit.unitId, $event.checked)"
+            >{{ unit.name }}</mat-checkbox
+        >
+        @if (unit.reason) {
+            <span class="soft under">{{ unit.reason }}</span>
+        }
+        @if (unit.replies) {
+            <span class="replies under">{{ unit.replies }}</span>
+        }
+    </li>
+</ng-template>
