@@ -166,6 +166,13 @@ export const appRoutes: Routes = [
                                             ),
                                     },
                                     {
+                                        path: 'ask-teachers',
+                                        loadComponent: () =>
+                                            import('@sol/angular/admin/planner').then(
+                                                (m) => m.AskTeachersComponent
+                                            ),
+                                    },
+                                    {
                                         path: 'messages',
                                         loadComponent: () =>
                                             import('@sol/angular/admin/enrollment-messages').then(

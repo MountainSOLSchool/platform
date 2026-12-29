@@ -218,7 +218,7 @@ libs/
     admin/
       dashboard/              # Staff home (/admin): today's classes, what needs attention, sign-ups
       contacts/               # Family contact lists (email audiences for Gmail)
-      planner/                # Two-year map of what each path teaches
+      planner/                # Two-year map of what each path teaches, asking teachers what they'd teach
       units/                  # Staff record completed units (/admin/units)
       checks/                 # Who owes a check, and marking them received
       payment-categories/     # Admin-configurable payment categories (finance tagging)
@@ -242,6 +242,7 @@ libs/
       update-class/           # Update class function
       upload-class-image/     # Upload class image to Storage
       unit-plan/              # Which units are planned for which semester
+      ask-teachers/           # What teachers are asked, and what they said
       full-units-and-paths/   # Fetch paths & units for standard classes
       get-age-group-units/    # Fetch units for Mallards/Mapaches
       get-family/             # A parent's shared family details and children

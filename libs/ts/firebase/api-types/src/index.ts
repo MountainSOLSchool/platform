@@ -217,3 +217,16 @@ export type {
     FamilyPayment,
     MyEnrollmentsResponse,
 } from './lib/my-enrollments.types';
+
+export {
+    LONGEST_TEACHING_IDEA,
+    TEACHING_DAYS,
+    TEACHING_REPLIES,
+} from './lib/teaching.types';
+export type {
+    AskTeachersRequest,
+    AskTeachersResponse,
+    TeachingAnswer,
+    TeachingDay,
+    TeachingReply,
+} from './lib/teaching.types';
