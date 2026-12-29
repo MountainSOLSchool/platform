@@ -133,6 +133,53 @@ describe('SemesterDraftComponent', () => {
         expect(JSON.stringify(sent)).not.toMatch(/Fern|Birch|s1/);
     });
 
+    it("counts a student who'd only have a give-back left, and says so", async () => {
+        const { paths, units } = page['fullUnitsAndPaths'] as {
+            paths: Array<{ unitIds: Array<string> }>;
+            units: object;
+        };
+        TestBed.resetTestingModule();
+        TestBed.configureTestingModule({
+            providers: [
+                {
+                    provide: FirebaseFunctionsService,
+                    useValue: {
+                        call: (
+                            name: string,
+                            request?: SemesterDraftsRequest
+                        ) =>
+                            name === 'fullUnitsAndPaths'
+                                ? of({
+                                      paths: paths.map((path) => ({
+                                          ...path,
+                                          unitIds: [...path.unitIds, 'give'],
+                                      })),
+                                      units: {
+                                          ...units,
+                                          give: {
+                                              ...unit('give', 'Give'),
+                                              isRepeatable: true,
+                                          },
+                                      },
+                                  }).pipe(delay(0))
+                                : call(name, request),
+                    },
+                },
+            ],
+        });
+        fixture = TestBed.createComponent(SemesterDraftComponent);
+        fixture.detectChanges();
+        await settle();
+        await press('Start a draft');
+        expect(text()).toContain('1 student could graduate');
+        expect(text()).toMatch(/Fern Birch Still needs a give-back/);
+        expect(text()).toContain('needs Knots and a give-back');
+        expect(text()).toContain('1 more could graduate');
+        el().querySelector<HTMLElement>('button[role=switch]')?.click();
+        await settle();
+        expect(text()).toContain('1 still needs a give-back');
+    });
+
     it('hides every student name for a shared screen', async () => {
         await press('Start a draft');
         el().querySelector<HTMLElement>('button[role=switch]')?.click();

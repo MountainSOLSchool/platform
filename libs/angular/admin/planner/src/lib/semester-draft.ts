@@ -36,6 +36,8 @@ export interface Journey {
     path: string;
     /** A unit, or a "choose one" that any of its units would meet. */
     needs: Array<{ title: string; unitIds: Array<string> }>;
+    /** How many more only a give-back would meet. Those aren't taught in class. */
+    giveBacks: number;
 }
 
 export const list = (words: ReadonlyArray<string>): string =>
@@ -66,28 +68,25 @@ export function journeys(
     students: ReadonlyArray<RecentStudent & { name: string }>,
     before: ReadonlySet<string>
 ): Array<Journey> {
-    return [...students]
-        .sort((a, b) => a.name.localeCompare(b.name))
-        .flatMap(({ id, name, learned }) =>
-            paths
-                // A path counts as started only by what they really learned.
-                .filter(({ unitIds, electives }) =>
-                    [
-                        ...unitIds,
-                        ...electives.flatMap(({ unitIds }) => unitIds),
-                    ].some((unitId) => learned.has(unitId))
-                )
-                .map((path) => {
-                    const { unitIds, choices } = pathProgress(
-                        path,
-                        new Set([...learned, ...before]),
-                        units
-                    );
-                    return {
-                        studentId: id,
-                        name,
-                        path: pathTitle(path.name),
-                        needs: [
+    return (
+        [...students]
+            .sort((a, b) => a.name.localeCompare(b.name))
+            .flatMap(({ id, name, learned }) =>
+                paths
+                    // A path counts as started only by what they really learned.
+                    .filter(({ unitIds, electives }) =>
+                        [
+                            ...unitIds,
+                            ...electives.flatMap(({ unitIds }) => unitIds),
+                        ].some((unitId) => learned.has(unitId))
+                    )
+                    .map((path) => {
+                        const { unitIds, choices } = pathProgress(
+                            path,
+                            new Set([...learned, ...before]),
+                            units
+                        );
+                        const needs = [
                             ...unitIds.map((unitId) => ({
                                 title: unitTitle(units[unitId].name),
                                 unitIds: [unitId],
@@ -96,14 +95,32 @@ export function journeys(
                                 title: choiceTitle(name),
                                 unitIds,
                             })),
-                        ],
-                    };
-                })
-        )
-        .filter(({ needs }) => needs.length);
+                        ];
+                        const taught = needs.filter(({ unitIds }) =>
+                            unitIds.some(
+                                (unitId) => !units[unitId].isRepeatable
+                            )
+                        );
+                        return {
+                            studentId: id,
+                            name,
+                            path: pathTitle(path.name),
+                            needs: taught,
+                            giveBacks: needs.length - taught.length,
+                        };
+                    })
+            )
+            // With only give-backs left, no class would help them finish.
+            .filter(({ needs }) => needs.length)
+    );
 }
 
-export const isClose = ({ needs }: Journey): boolean => needs.length <= CLOSE;
+/** Counts give-backs, as every other page does. */
+export const isClose = ({ needs, giveBacks }: Journey): boolean =>
+    needs.length + giveBacks <= CLOSE;
+
+export const giveBackText = (count: number): string =>
+    count > 1 ? `${count} give-backs` : count ? 'a give-back' : '';
 
 export function needsAfter(
     { needs }: Journey,
