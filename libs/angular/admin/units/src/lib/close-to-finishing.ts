@@ -1,5 +1,9 @@
-import { missingFirst, pathProgress, pathTitle } from '@sol/angular/units';
-import type { SemesterClass } from '@sol/classes/domain';
+import { pathTitle } from '@sol/angular/units';
+import {
+    missingFirst,
+    pathProgress,
+    type SemesterClass,
+} from '@sol/classes/domain';
 import type { FullUnitsAndPathsResponse } from '@sol/ts/firebase/api-types';
 
 const FIRST_PATH = 'Ranger';

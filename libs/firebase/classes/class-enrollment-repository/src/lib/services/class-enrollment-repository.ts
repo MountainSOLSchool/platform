@@ -167,21 +167,22 @@ export class ClassEnrollmentRepository {
      * Every completed enrollment since the given date, for building
      * time-windowed contact audiences ("families from the last two years").
      */
-    static async getEnrolledSince(
-        cutoff: Date
-    ): Promise<
+    static async getEnrolledSince(cutoff: Date): Promise<
         Array<
             Pick<
                 ClassEnrollmentDbo,
                 'studentId' | 'studentName' | 'contactEmail'
-            >
+            > & {
+                /** Missing on old ones. */
+                classes?: Array<{ id: string; semesterId: string }>;
+            }
         >
     > {
         const snapshot = await this.database
             .collection('enrollment')
             .where('status', '==', 'enrolled')
             .where('timestamp', '>=', cutoff)
-            .select('studentId', 'studentName', 'contactEmail')
+            .select('studentId', 'studentName', 'contactEmail', 'classes')
             .get();
 
         return snapshot.docs.map((doc) => doc.data() as ClassEnrollmentDbo);

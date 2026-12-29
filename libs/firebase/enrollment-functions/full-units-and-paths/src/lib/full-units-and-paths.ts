@@ -2,6 +2,7 @@ import { UnitDbEntry, type PathDbEntry } from '@sol/classes/domain';
 import { DatabaseUtility } from '@sol/firebase/database';
 import { type DocumentReference } from 'firebase-admin/firestore';
 import { Functions } from '@sol/firebase/functions';
+import type { FullUnitsAndPathsResponse } from '@sol/ts/firebase/api-types';
 
 function extractIdFromRef(ref: unknown): string | null {
     if (!ref) return null;
@@ -22,61 +23,62 @@ function extractIdFromRef(ref: unknown): string | null {
 
 export const fullUnitsAndPaths = Functions.endpoint
     .publicAccess('The curriculum, with no student information.')
-    .handle(async (request, response) => {
-        const paths = await getPaths();
-        const units = await getUnits();
+    .handle(async (_request, response) => {
+        response.send(await getCurriculum());
+    });
 
-        const responsePaths = paths.map((path) => {
-            const requirementRefs = (path.requirements as Array<unknown>) ?? [];
-            const unitIds = requirementRefs
+export async function getCurriculum(): Promise<FullUnitsAndPathsResponse> {
+    const paths = await getPaths();
+    const units = await getUnits();
+
+    const responsePaths = paths.map((path) => {
+        const requirementRefs = (path.requirements as Array<unknown>) ?? [];
+        const unitIds = requirementRefs
+            .map(extractIdFromRef)
+            .filter((id): id is string => id !== null);
+
+        const electives = (path.electives ?? []).map((elective) => {
+            const optionRefs = (elective.options as Array<unknown>) ?? [];
+            const electiveUnitIds = optionRefs
                 .map(extractIdFromRef)
                 .filter((id): id is string => id !== null);
-
-            const electives = (path.electives ?? []).map((elective) => {
-                const optionRefs = (elective.options as Array<unknown>) ?? [];
-                const electiveUnitIds = optionRefs
-                    .map(extractIdFromRef)
-                    .filter((id): id is string => id !== null);
-                return {
-                    name: elective.name,
-                    unitIds: electiveUnitIds,
-                };
-            });
-
             return {
-                id: path.id,
-                name: path.name,
-                description: path.description,
-                unitIds,
-                electives,
+                name: elective.name,
+                unitIds: electiveUnitIds,
             };
         });
 
-        const responseUnits = units
-            .map((unit) => ({
-                id: unit.id,
-                name: unit.name,
-                description: unit.description,
-                category: unit.category,
-                isRepeatable: unit.is_repeatable,
-                prereqUnitIds:
-                    (unit.prereqs as Array<DocumentReference> | undefined)?.map(
-                        (reference) => reference.id
-                    ) ?? [],
-            }))
-            .reduce(
-                (acc, unit) => ({
-                    ...acc,
-                    [unit.id]: unit,
-                }),
-                {}
-            );
-
-        response.send({
-            paths: responsePaths,
-            units: responseUnits,
-        });
+        return {
+            id: path.id,
+            name: path.name,
+            description: path.description,
+            unitIds,
+            electives,
+        };
     });
+
+    const responseUnits = units
+        .map((unit) => ({
+            id: unit.id,
+            name: unit.name,
+            description: unit.description,
+            category: unit.category,
+            isRepeatable: unit.is_repeatable,
+            prereqUnitIds:
+                (unit.prereqs as Array<DocumentReference> | undefined)?.map(
+                    (reference) => reference.id
+                ) ?? [],
+        }))
+        .reduce(
+            (acc, unit) => ({
+                ...acc,
+                [unit.id]: unit,
+            }),
+            {}
+        );
+
+    return { paths: responsePaths, units: responseUnits };
+}
 
 async function getPaths(): Promise<Array<PathDbEntry>> {
     const db = DatabaseUtility.getDatabase();

@@ -1,5 +1,6 @@
-import { choiceTitle, pathProgress } from '@sol/angular/units';
+import { choiceTitle } from '@sol/angular/units';
 import {
+    pathProgress,
     plannedUnits,
     semesterAt,
     semesterOrder,
