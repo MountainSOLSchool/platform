@@ -14,6 +14,7 @@ export interface PastClass extends TaughtClass {
     studentIds: ReadonlyArray<string>;
     teachesNoUnits: boolean;
     hasOwnTopics: boolean;
+    notLearned: Readonly<Record<string, ReadonlyArray<string>>>;
     unitsMarkedOn?: string;
 }
 
@@ -25,7 +26,7 @@ export interface ToDo {
     isOlder: boolean;
     /** Set when nobody has said what the class taught. */
     suggestions?: Array<Suggestion>;
-    /** Otherwise, what it taught, and how many students have all of it. */
+    /** Otherwise, what it taught, and how many students are done with all of it. */
     units: Array<string>;
     marked: number;
 }
@@ -61,7 +62,11 @@ export function toDos(
                 return unit && !unit.isRepeatable ? [unit] : [];
             });
             const marked = students.filter((student) =>
-                units.every(({ id }) => learned.get(student)?.has(id))
+                units.every(
+                    ({ id }) =>
+                        learned.get(student)?.has(id) ||
+                        c.notLearned[id]?.includes(student)
+                )
             ).length;
             const toDo = {
                 id: c.id,
@@ -87,7 +92,7 @@ export function toDos(
         });
 }
 
-const lastDayOf = ({ startDate, endDate }: PastClass): string => {
+export const lastDayOf = ({ startDate, endDate }: PastClass): string => {
     const last = endDate || startDate;
     return last ? schoolDay(Date.parse(last)) : '';
 };

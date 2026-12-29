@@ -17,10 +17,10 @@ import type {
     FullUnitsAndPathsResponse,
     SetClassUnitsRequest,
 } from '@sol/ts/firebase/api-types';
-import { firstValueFrom, forkJoin, map, of, switchMap } from 'rxjs';
+import { firstValueFrom, forkJoin, map } from 'rxjs';
 import { ChooseUnitsComponent } from './choose-units.component';
-import { newestFirst } from './newest-first';
-import { type PastClass, type ToDo, toDos } from './past-classes';
+import { type ToDo, toDos } from './past-classes';
+import { PastClassesLoader } from './past-classes-loader';
 import { choosableUnits } from './suggest-units';
 
 /** Classes from before staff were reminded, for catching up on their units. */
@@ -187,6 +187,7 @@ import { choosableUnits } from './suggest-units';
 })
 export class PastClassesComponent {
     private readonly functions = inject(FirebaseFunctionsService);
+    private readonly pastClasses = inject(PastClassesLoader);
     private readonly router = inject(Router);
 
     protected readonly page = rxResource({
@@ -209,31 +210,8 @@ export class PastClassesComponent {
                             )
                     )
                 ),
-                semesters: this.request<{
-                    semesters: Array<{
-                        id: string;
-                        name: string;
-                        archived: boolean;
-                    }>;
-                }>('historicalSemesters').pipe(
-                    map(({ semesters }) =>
-                        semesters
-                            .filter(({ archived }) => !archived)
-                            .sort((a, b) => newestFirst(a.id, b.id))
-                    )
-                ),
-            }).pipe(
-                switchMap((page) =>
-                    (page.semesters.length
-                        ? forkJoin(
-                              page.semesters.map(({ id }) =>
-                                  this.getClasses(id)
-                              )
-                          )
-                        : of([])
-                    ).pipe(map((found) => ({ ...page, classes: found.flat() })))
-                )
-            ),
+                past: this.pastClasses.load(),
+            }).pipe(map(({ past, ...page }) => ({ ...page, ...past }))),
     });
 
     protected readonly isOlderShown = signal(false);
@@ -322,17 +300,6 @@ export class PastClassesComponent {
                         c.id === id ? { ...c, teachesNoUnits: true } : c
                     ),
                 }
-        );
-    }
-
-    private getClasses(semesterId: string) {
-        return this.request<{ classes: Array<Omit<PastClass, 'semesterId'>> }>(
-            'getClassesForAdmin',
-            { semesterId }
-        ).pipe(
-            map(({ classes }) =>
-                classes.map((c): PastClass => ({ ...c, semesterId }))
-            )
         );
     }
 

@@ -12,6 +12,7 @@ const pastClass = (change: Partial<PastClass> = {}): PastClass => ({
     unitIds: ['cookfires'],
     teachesNoUnits: false,
     hasOwnTopics: false,
+    notLearned: {},
     ...change,
 });
 const find = (
@@ -37,6 +38,12 @@ describe('toDos', () => {
             }),
         ]);
         expect(find({ unitIds }, { juniper, rowan: juniper })).toEqual([]);
+    });
+
+    it('counts a student who was said not to have learned it', () => {
+        const notLearned = { cookfires: ['rowan'] };
+        expect(find({ notLearned })[0].marked).toBe(1);
+        expect(find({ notLearned }, { juniper: ['cookfires'] })).toEqual([]);
     });
 
     it('asks what a class taught when nobody said', () => {
