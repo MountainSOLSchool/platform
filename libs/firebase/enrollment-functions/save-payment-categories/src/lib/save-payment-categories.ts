@@ -23,8 +23,9 @@ function parseCategories(inputs: unknown): Parsed {
     for (const c of inputs as Partial<
         Record<keyof PaymentCategoryInput, unknown>
     >[]) {
+        // The Firebase client sends a new category's missing id as null
         if (
-            c.id !== undefined &&
+            c.id != null &&
             (typeof c.id !== 'string' ||
                 !PAYMENT_CATEGORY_ID_PATTERN.test(c.id))
         ) {

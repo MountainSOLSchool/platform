@@ -104,9 +104,10 @@ export const updateClass = Functions.endpoint
             updateData['registration_end_date'] = FieldValue.delete();
         }
 
+        // The Firebase client sends fields left undefined as null
         if (
-            data.paymentRangeLowest !== undefined &&
-            data.paymentRangeHighest !== undefined
+            data.paymentRangeLowest != null &&
+            data.paymentRangeHighest != null
         ) {
             updateData['payment_range_lowest'] = data.paymentRangeLowest;
             updateData['payment_range_highest'] = data.paymentRangeHighest;
