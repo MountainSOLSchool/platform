@@ -103,7 +103,8 @@ selector** shows a header with how many are selected and a **Clear All** button.
   **Other** column for units not in a path.
 - For **Mallards / Mapaches**, units show as a simple list.
 
-Check the units this class grants. Three is the usual limit: a fourth asks if you're sure,
+Check the units this class grants. If there aren't any, tick **This class doesn't teach any
+units**. You need to do one or the other before you can publish. Three is the usual limit: a fourth asks if you're sure,
 and **Add Anyway** allows it. Hover the info icon on a unit to see its
 description.
 
@@ -130,9 +131,12 @@ Leaving **Publish** off keeps the class a **Draft** (admin-only).
 
 You can save a **Draft** with missing fields, but to **publish** (turn on
 *Publish class*) every required field must be valid: Semester, Class Name, Class
-Type, Start/End/Registration dates, days, times, Location, and at least one
-instructor. It doesn't check the price, photo, description or units, so look those over
-yourself.
+Type, Start/End/Registration dates, days, times, Location, at least one instructor, and
+units (or a tick that there aren't any). It doesn't check the price, photo or description,
+so look those over yourself.
+
+Classes published before the units question was added stay up. When you next edit one,
+answer it before you save. You can still turn **Publish class** off without answering.
 
 If something's missing, the **Publish** toggle is disabled and a **Why can't I
 publish?** link appears that lists exactly what to fix.
@@ -147,7 +151,7 @@ publish?** link appears that lists exactly what to fix.
   Doc-maintainer notes (not shown to readers):
   - Component: ClassFormComponent. Routes: .../create?semesterId, .../edit/:classId?semesterId.
   - Required (classValidationSuite): semesterId, name, classType, startDate, endDate,
-    registrationEndDate, weekday, dailyTimes, location, instructorIds(length>0).
+    registrationEndDate, weekday, dailyTimes, location, instructorIds(length>0), unitIds(length>0) or teachesNoUnits.
   - Draft (live:false) saves without validation; live:true blocked while invalid.
   - Sub-widgets: sol-markdown-editor, sol-image-upload (always re-encodes to a 1600px JPEG, which drops HDR and EXIF; GIFs
     as they are, 5MB; no crop UI),
