@@ -3,6 +3,7 @@ import {
     blankClass,
     classTitle,
     graduateCount,
+    isClose,
     journeys,
     needsAfter,
     startingClasses,
@@ -152,6 +153,62 @@ describe('who a draft helps', () => {
             ['knots', 2],
             ['aid2', 0],
         ]);
+    });
+});
+
+describe('give-backs, as on the live Ranger path', () => {
+    const withGiveBacks = {
+        units: {
+            ...units,
+            own: unit('own', 'Community 2.1: Own', true),
+            give2: unit('give2', 'Give back 2', true),
+        },
+        paths: [
+            {
+                ...curriculum.paths[0],
+                unitIds: ['aid1', 'fire', 'own'],
+                electives: [
+                    { name: 'Give Back Elective', unitIds: ['give'] },
+                    // One a class can teach, so it stays an ordinary need.
+                    { name: 'Shelter elective', unitIds: ['knots', 'give2'] },
+                ],
+            },
+        ],
+    };
+    const on = (...learned: Array<string>) =>
+        journeys(withGiveBacks, [student('w', 'Wren', learned)], new Set());
+
+    it("don't stop a student counting as able to graduate", () => {
+        const wren = on('aid1');
+        expect(wren[0]).toMatchObject({
+            needs: [{ title: 'Basic fire' }, { title: 'Shelter' }],
+            giveBacks: 2,
+        });
+        expect(graduateCount(wren, new Set(['fire', 'knots']))).toBe(1);
+        const [first] = suggestUnits({
+            units: withGiveBacks.units,
+            all: wren,
+            taught: new Set(['fire']),
+            skip: new Set(['fire']),
+            plannedIds: ['own'],
+        });
+        expect(first).toMatchObject({ unitId: 'knots', more: 1 });
+    });
+
+    it('still count toward the 4 left, as on every other page', () => {
+        expect(on('aid1').map(isClose)).toEqual([true]);
+        expect(on('fire').map(isClose)).toEqual([true]);
+        // Fire, first aid and shelter, and two give-backs.
+        expect(
+            isClose({
+                ...on('aid1')[0],
+                needs: Array(3).fill(on('aid1')[0].needs[0]),
+            })
+        ).toBe(false);
+    });
+
+    it('are not something a draft helps with once nothing else is left', () => {
+        expect(on('aid1', 'fire', 'knots')).toEqual([]);
     });
 });
 

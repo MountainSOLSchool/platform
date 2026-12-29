@@ -26,8 +26,8 @@
 <section class="students" aria-labelledby="students">
     <h2 id="students" aria-live="polite">{{ title() }}</h2>
     <p>
-        Each square is a unit a student still needs. A filled square is covered
-        by this draft.
+        Each square is a unit a student still needs from a class. A filled
+        square is covered by this draft.
     </p>
     <h3>Close to graduating</h3>
     <ul class="tiles">
@@ -67,6 +67,11 @@
                             }
                         </span>
                         <span [class.good]="tile.isDone">{{ tile.note }}</span>
+                        @if (tile.needs) {
+                            <span class="soft"
+                                >Still needs {{ tile.needs }}</span
+                            >
+                        }
                     </li>
                 }
             </ul>

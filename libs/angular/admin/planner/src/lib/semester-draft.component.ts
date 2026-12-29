@@ -44,6 +44,7 @@ import {
 import {
     blankClass,
     classTitle,
+    giveBackText,
     graduateCount,
     type Helped,
     isClose,
@@ -327,11 +328,25 @@ export class SemesterDraftComponent {
         return {
             title: `${count} ${count === 1 ? 'student' : 'students'} ${this.might()} graduate`,
             rows: this.showsNames()
-                ? done.map(({ name, path }) => ({ name, path }))
-                : paths.map((path) => ({
-                      name: `${done.filter((one) => one.path === path).length}`,
+                ? done.map(({ name, path, giveBacks }) => ({
+                      name,
                       path,
-                  })),
+                      giveBacks:
+                          giveBacks && `Still needs ${giveBackText(giveBacks)}`,
+                  }))
+                : paths.map((path) => {
+                      const onPath = done.filter((one) => one.path === path);
+                      const waiting = onPath.filter(
+                          ({ giveBacks }) => giveBacks
+                      ).length;
+                      return {
+                          name: `${onPath.length}`,
+                          path,
+                          giveBacks:
+                              waiting &&
+                              `${waiting} still ${waiting === 1 ? 'needs' : 'need'} a give-back`,
+                      };
+                  }),
         };
     });
     protected readonly almost = computed(() =>
@@ -343,16 +358,24 @@ export class SemesterDraftComponent {
             }))
             .filter(({ left }) => left.length)
             .sort((a, b) => a.left.length - b.left.length)
-            .map(({ journey: { name, path }, left }) => ({
+            .map(({ journey: { name, path, giveBacks }, left }) => ({
                 name: this.showsNames() ? name : 'Student',
                 path,
-                needs: list(left.map(({ title }) => title)),
+                needs: list([
+                    ...left.map(({ title }) => title),
+                    ...(giveBacks ? [giveBackText(giveBacks)] : []),
+                ]),
             }))
     );
     protected readonly leftOut = computed(() =>
         list(
             this.plannedIds()
-                .filter((id) => this.units()[id] && !this.taught().has(id))
+                .filter(
+                    (id) =>
+                        this.units()[id] &&
+                        !this.units()[id].isRepeatable &&
+                        !this.taught().has(id)
+                )
                 .map((id) => unitTitle(this.units()[id].name))
         )
     );

@@ -261,12 +261,22 @@
                 </section>
                 <aside>
                     <h2>{{ graduates().title }}</h2>
-                    <p>if they take what they need from this draft.</p>
+                    <p>
+                        if they take what they need from this draft and finish
+                        any give-backs.
+                    </p>
                     <ul>
                         @for (row of graduates().rows; track $index) {
                             <li>
-                                <span>{{ row.name }}</span
-                                ><b>{{ row.path }}</b>
+                                <span>
+                                    {{ row.name }}
+                                    @if (row.giveBacks) {
+                                        <span class="soft">{{
+                                            row.giveBacks
+                                        }}</span>
+                                    }
+                                </span>
+                                <b>{{ row.path }}</b>
                             </li>
                         }
                     </ul>

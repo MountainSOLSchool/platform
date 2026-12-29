@@ -7,7 +7,13 @@ import {
 } from '@angular/core';
 import { MatButton } from '@angular/material/button';
 import { MatCheckbox } from '@angular/material/checkbox';
-import { isClose, type Journey, list, needsAfter } from './semester-draft';
+import {
+    giveBackText,
+    isClose,
+    type Journey,
+    list,
+    needsAfter,
+} from './semester-draft';
 
 const FIRST_FEW = 8;
 
@@ -58,7 +64,7 @@ export class PlanningTableComponent {
         const nearest = new Map<string, Journey>();
         for (const journey of this.journeys()) {
             const best = nearest.get(journey.studentId);
-            if (!best || journey.needs.length < best.needs.length) {
+            if (!best || unitsLeft(journey) < unitsLeft(best)) {
                 nearest.set(journey.studentId, journey);
             }
         }
@@ -83,10 +89,16 @@ export class PlanningTableComponent {
                     : covered
                       ? `${covered} of ${total} units covered`
                       : 'Nothing in this draft yet',
-                needs: isClose(journey)
-                    ? list(left.map(({ title }) => title))
-                    : '',
+                needs: list([
+                    ...(isClose(journey) ? left.map(({ title }) => title) : []),
+                    ...(journey.giveBacks && (isClose(journey) || !left.length)
+                        ? [giveBackText(journey.giveBacks)]
+                        : []),
+                ]),
             };
         });
     }
 }
+
+const unitsLeft = ({ needs, giveBacks }: Journey): number =>
+    needs.length + giveBacks;
