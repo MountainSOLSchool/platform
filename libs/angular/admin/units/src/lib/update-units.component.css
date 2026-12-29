@@ -20,6 +20,9 @@ sol-give-backs {
     flex: 1 1 220px;
     max-width: 360px;
 }
+.past {
+    color: var(--sol-primary);
+}
 .hint {
     color: var(--sol-on-surface-variant);
 }

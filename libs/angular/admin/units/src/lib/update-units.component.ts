@@ -1,8 +1,11 @@
 import {
+    afterNextRender,
     ChangeDetectionStrategy,
     Component,
     computed,
+    ElementRef,
     inject,
+    Injector,
     linkedSignal,
     signal,
     viewChild,
@@ -23,14 +26,20 @@ import { MatInput } from '@angular/material/input';
 import { MatProgressSpinner } from '@angular/material/progress-spinner';
 import { MatSelect } from '@angular/material/select';
 import { MatTab, MatTabGroup } from '@angular/material/tabs';
-import { RouterLink } from '@angular/router';
+import { ActivatedRoute, RouterLink } from '@angular/router';
 import { requestOrThrow } from '@sol/angular/request';
+import { schoolDay } from '@sol/classes/domain';
 import { FirebaseFunctionsService } from '@sol/firebase/functions-api';
 import type {
     FullUnitsAndPathsResponse,
     GetCompletedUnitsResponse,
 } from '@sol/ts/firebase/api-types';
 import { firstValueFrom, forkJoin, map } from 'rxjs';
+import { pastYear } from './close-to-finishing';
+import {
+    CloseToFinishingComponent,
+    type CloseFilter,
+} from './close-to-finishing.component';
 import { GiveBacksComponent } from './give-backs.component';
 import {
     describeChanges,
@@ -41,6 +50,9 @@ import {
     type GiveBack,
 } from './progress';
 import { MarkClassComponent } from './mark-class.component';
+import { SuggestedUnitsComponent } from './suggested-units.component';
+import { newestFirst } from './newest-first';
+import { PastClassesLoader } from './past-classes-loader';
 import { UnitsChecklistComponent } from './units-checklist.component';
 
 interface Student {
@@ -50,11 +62,17 @@ interface Student {
 
 interface SemesterClass {
     id: string;
-    title: string;
-    studentIds?: Array<string>;
-    unitIds?: Array<string>;
+    name: string;
+    startDate: string;
+    endDate: string;
+    live: boolean;
+    studentIds: Array<string>;
+    unitIds: Array<string>;
+    unitsToMark: number;
+    unitsMarkedOn?: string;
 }
 
+type Choosing = 'all' | 'byClass' | 'close';
 type SaveState = 'idle' | 'saving' | 'saved' | 'failed';
 
 /**
@@ -65,6 +83,7 @@ type SaveState = 'idle' | 'saving' | 'saved' | 'failed';
     changeDetection: ChangeDetectionStrategy.OnPush,
     selector: 'sol-update-units',
     imports: [
+        CloseToFinishingComponent,
         GiveBacksComponent,
         MarkClassComponent,
         MatAnchor,
@@ -82,6 +101,7 @@ type SaveState = 'idle' | 'saving' | 'saved' | 'failed';
         MatTab,
         MatTabGroup,
         RouterLink,
+        SuggestedUnitsComponent,
         UnitsChecklistComponent,
     ],
     host: { '(window:beforeunload)': 'warnBeforeClosing($event)' },
@@ -90,6 +110,13 @@ type SaveState = 'idle' | 'saving' | 'saved' | 'failed';
 })
 export class UpdateUnitsComponent {
     private readonly functions = inject(FirebaseFunctionsService);
+    private readonly injector = inject(Injector);
+    /** The dashboard opens a class that has ended. */
+    private readonly opened = inject(ActivatedRoute).snapshot.queryParamMap;
+    private readonly element = inject<ElementRef<HTMLElement>>(ElementRef);
+    private readonly back = viewChild<string, ElementRef<HTMLElement>>('back', {
+        read: ElementRef,
+    });
 
     protected readonly page = rxResource({
         stream: () =>
@@ -113,27 +140,52 @@ export class UpdateUnitsComponent {
                         name: string;
                         archived: boolean;
                     }>;
+                    activeSemesterId?: string;
                 }>('historicalSemesters').pipe(
-                    map(({ semesters }) =>
-                        semesters
+                    map(({ semesters, activeSemesterId }) => ({
+                        activeSemesterId,
+                        semesters: semesters
                             .filter(({ archived }) => !archived)
-                            .sort((a, b) => newestFirst(a.id, b.id))
-                    )
+                            .sort((a, b) => newestFirst(a.id, b.id)),
+                    }))
                 ),
-            }),
+            }).pipe(
+                map(({ semesters, ...page }) => ({ ...page, ...semesters }))
+            ),
     });
 
-    protected readonly choosing = signal<'all' | 'byClass'>('all');
-    protected readonly semesterId = signal<string | undefined>(undefined);
+    protected readonly choosing = signal<Choosing>(
+        this.opened.has('classId') ? 'byClass' : 'all'
+    );
+    protected readonly closeFilter = signal<CloseFilter>({
+        within: 2,
+        pathId: '',
+        isEveryone: false,
+    });
+    protected readonly pastYear = computed(() =>
+        this.page.hasValue()
+            ? pastYear(
+                  this.page.value().semesters,
+                  this.page.value().activeSemesterId
+              )
+            : []
+    );
+    protected readonly semesterId = signal(
+        this.opened.get('semesterId') ?? undefined
+    );
 
     protected readonly classes = rxResource({
         params: () => this.semesterId(),
         stream: ({ params: semesterId }) =>
-            this.request<{ classes: Array<SemesterClass> }>('classes', {
-                query: { semesterId },
-            }).pipe(
+            this.request<{ classes: Array<SemesterClass> }>(
+                'getClassesForAdmin',
+                { semesterId }
+            ).pipe(
+                // One taken down after it was taught still needs marking.
                 map(({ classes }) =>
-                    classes.sort((a, b) => a.title.localeCompare(b.title))
+                    classes.filter(
+                        ({ live, studentIds }) => live || studentIds.length
+                    )
                 )
             ),
     });
@@ -141,7 +193,11 @@ export class UpdateUnitsComponent {
     private readonly pickedClassId = linkedSignal<
         string | undefined,
         string | undefined
-    >({ source: this.semesterId, computation: () => undefined });
+    >({
+        source: this.semesterId,
+        computation: (_, previous) =>
+            previous ? undefined : (this.opened.get('classId') ?? undefined),
+    });
 
     protected readonly classId = this.pickedClassId.asReadonly();
 
@@ -151,10 +207,25 @@ export class UpdateUnitsComponent {
             : undefined
     );
 
+    protected readonly classToFinish = computed(
+        () => {
+            const semesterId = this.semesterId();
+            const picked = this.pickedClass();
+            const last = picked?.endDate || picked?.startDate;
+            return semesterId &&
+                picked?.unitsToMark &&
+                last &&
+                schoolDay(Date.parse(last)) <= schoolDay(Date.now())
+                ? { semesterId, classId: picked.id }
+                : undefined;
+        },
+        { equal: (a, b) => a?.classId === b?.classId }
+    );
+
     protected readonly students = computed((): Array<Student> => {
         if (!this.page.hasValue()) return [];
         const { students } = this.page.value();
-        if (this.choosing() === 'all') return students;
+        if (this.choosing() !== 'byClass') return students;
         const inClass = this.pickedClass()?.studentIds ?? [];
         return students.filter(({ id }) => inClass.includes(id));
     });
@@ -184,6 +255,23 @@ export class UpdateUnitsComponent {
             ),
     });
 
+    private readonly loader = inject(PastClassesLoader);
+    private readonly hasPickedStudent = linkedSignal<
+        Student | undefined,
+        boolean
+    >({
+        source: this.student,
+        computation: (student, previous) => !!student || !!previous?.value,
+    });
+    /** Goes up when a class is finished, as that changes what's suggested. */
+    private readonly classesFinished = signal(0);
+    /** For suggesting units. Loaded with the first student, then kept. */
+    protected readonly pastClasses = rxResource({
+        params: () =>
+            this.hasPickedStudent() ? this.classesFinished() : undefined,
+        stream: () => this.loader.load(),
+    });
+
     protected readonly draft = linkedSignal(() =>
         this.saved.hasValue() ? this.saved.value().progress : undefined
     );
@@ -200,6 +288,11 @@ export class UpdateUnitsComponent {
     });
 
     private readonly markClass = viewChild(MarkClassComponent);
+    private readonly suggestions = viewChild(SuggestedUnitsComponent);
+    /** Saving the whole list at the same time could lose the answer. */
+    protected readonly isAnswering = computed(
+        () => !!this.suggestions()?.isSaving()
+    );
 
     protected readonly hasStudentChanges = computed(
         () => this.changes().length > 0
@@ -215,6 +308,7 @@ export class UpdateUnitsComponent {
         () =>
             this.hasChanges() ||
             this.isSaving() ||
+            this.isAnswering() ||
             !!this.markClass()?.isSaving()
     );
 
@@ -241,7 +335,7 @@ export class UpdateUnitsComponent {
     protected readonly nameOf = (student: Student | string | null): string =>
         typeof student === 'string' ? student : (student?.name ?? '');
 
-    protected chooseFrom(choosing: 'all' | 'byClass'): void {
+    protected chooseFrom(choosing: Choosing): void {
         this.choosing.set(choosing);
         this.semesterId.set(undefined);
         this.pickStudent(undefined);
@@ -257,10 +351,38 @@ export class UpdateUnitsComponent {
         this.pickStudent(undefined);
     }
 
+    protected setFinished(isFinished: boolean): void {
+        this.classesFinished.update((count) => count + 1);
+        this.classes.update((classes) =>
+            classes?.map((c) =>
+                c.id === this.classId()
+                    ? {
+                          ...c,
+                          unitsMarkedOn: isFinished
+                              ? schoolDay(Date.now())
+                              : undefined,
+                      }
+                    : c
+            )
+        );
+    }
+
     protected pickStudent(student: Student | undefined): void {
         this.student.set(student);
         this.search.set(student?.name ?? '');
         this.saveState.set('idle');
+    }
+
+    protected pickStudentById(studentId: string): void {
+        this.pickStudent(this.students().find(({ id }) => id === studentId));
+        // The list was scrolled, and the name that was tapped is gone.
+        afterNextRender(
+            () => {
+                this.back()?.nativeElement.focus({ preventScroll: true });
+                this.element.nativeElement.scrollIntoView();
+            },
+            { injector: this.injector }
+        );
     }
 
     /** Typing doesn't pick anyone, so the box must never name someone else. */
@@ -273,6 +395,18 @@ export class UpdateUnitsComponent {
             (draft) => draft && setUnit(draft, unitId, isComplete)
         );
         this.saveState.set('idle');
+    }
+
+    /** An answered suggestion is already saved. Other changes stay as they are. */
+    protected setLearned(unitId: string, isLearned: boolean): void {
+        const draft = this.draft();
+        if (!draft || !this.saved.hasValue()) return;
+        const { unitLinkId, progress } = this.saved.value();
+        this.saved.set({
+            unitLinkId,
+            progress: setUnit(progress, unitId, isLearned),
+        });
+        this.draft.set(setUnit(draft, unitId, isLearned));
     }
 
     protected setGiveBacks(giveBacks: ReadonlyArray<GiveBack>): void {
@@ -330,19 +464,4 @@ function toStudents(
             seen.set(name, count);
             return { id, name: count > 1 ? `${name} (${count})` : name };
         });
-}
-
-/** IDs look like `fall2026`. Any others go last. */
-function newestFirst(a: string, b: string): number {
-    const order = (id: string) => {
-        const [, season, year] =
-            /^(winter|spring|summer|fall)(\d{4})$/i.exec(id) ?? [];
-        return season
-            ? Number(year) * 4 +
-                  ['winter', 'spring', 'summer', 'fall'].indexOf(
-                      season.toLowerCase()
-                  )
-            : 0;
-    };
-    return order(b) - order(a);
 }

@@ -31,6 +31,7 @@ export interface ClassForEdit {
     forInformationOnly: boolean;
     thumbnailUrl?: string;
     unitIds?: string[];
+    teachesNoUnits: boolean;
     ageGroup?: string;
     additionalOptions?: Array<{
         id: string;
@@ -74,7 +75,8 @@ export const getClassForEdit = Functions.endpoint
         const instructorIds = instructorRefs.map((ref) => ref.id);
 
         const unitRefs = (data.units as DocumentReference[]) || [];
-        const unitIds = unitRefs.map((ref) => ref.id);
+        // Fall 2023 classes hold a blank instead of a unit.
+        const unitIds = unitRefs.filter(Boolean).map((ref) => ref.id);
 
         // Options live in the `additional_options` subcollection for classes
         // created/edited via the admin UI; fall back to the legacy inline field
@@ -115,8 +117,8 @@ export const getClassForEdit = Functions.endpoint
             gradeRangeStart: data.grade_range_start ?? 0,
             gradeRangeEnd: data.grade_range_end ?? 12,
             cost: Number(data.cost) || 0,
-            paymentRangeLowest: data.payment_range_lowest,
-            paymentRangeHighest: data.payment_range_highest,
+            paymentRangeLowest: data.payment_range_lowest ?? undefined,
+            paymentRangeHighest: data.payment_range_highest ?? undefined,
             location: data.location || '',
             instructorIds,
             weekday: data.weekday || '',
@@ -132,6 +134,7 @@ export const getClassForEdit = Functions.endpoint
             forInformationOnly: data.for_information_only ?? false,
             thumbnailUrl: data.thumbnailUrl,
             unitIds: unitIds.length > 0 ? unitIds : undefined,
+            teachesNoUnits: data.teaches_no_units ?? false,
             ageGroup: data.age_group || undefined,
             additionalOptions,
         };

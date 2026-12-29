@@ -5,6 +5,7 @@ import {
     inject,
     input,
     linkedSignal,
+    output,
 } from '@angular/core';
 import { rxResource } from '@angular/core/rxjs-interop';
 import { MatButton } from '@angular/material/button';
@@ -59,6 +60,30 @@ type SaveState =
                 </button>
             </div>
         } @else if (learned.value(); as learned) {
+            @if (classToFinish()) {
+                <p class="soft">
+                    @if (isFinished()) {
+                        This class's units are marked. You can still change
+                        them.
+                    } @else if (hasChanges()) {
+                        @if (unlearned().length) {
+                            Nobody has {{ unlearned().join(', ') }} yet, so this
+                            class stays on the dashboard after you save.
+                        } @else {
+                            This class has ended. Saving takes it off the
+                            dashboard.
+                        }
+                    } @else if (unlearned().length) {
+                        This class has ended, and nobody has
+                        {{ unlearned().join(', ') }} yet. Mark who learned
+                        {{ unlearned().length === 1 ? 'it' : 'them' }}, or tap
+                        Nobody else learned these.
+                    } @else {
+                        This class has ended. Mark anyone who's missing, or tap
+                        Nobody else learned these.
+                    }
+                </p>
+            }
             @for (unit of taught(); track unit.id) {
                 <section [attr.aria-labelledby]="'unit-' + unit.id">
                     <div class="unit">
@@ -149,6 +174,14 @@ type SaveState =
                         <button mat-button type="button" (click)="clear()">
                             Clear
                         </button>
+                    } @else if (canFinish() && !isSaving()) {
+                        <button
+                            mat-stroked-button
+                            type="button"
+                            (click)="save()"
+                        >
+                            Nobody else learned these
+                        </button>
                     }
                     <span role="status">{{ message() }}</span>
                     @if (canUndo() && !isSaving()) {
@@ -211,6 +244,10 @@ export class MarkClassComponent {
     /** What the class was set up to teach. */
     readonly unitIds = input<ReadonlyArray<string>>([]);
     readonly units = input<Readonly<Record<string, UnitSummary>>>({});
+    /** Set once the class has ended, when staff can say they're done with it. */
+    readonly classToFinish = input<{ semesterId: string; classId: string }>();
+    readonly isFinished = input(false);
+    readonly finishedChange = output<boolean>();
 
     private readonly studentIds = computed(
         () => this.students().map(({ id }) => id),
@@ -287,6 +324,23 @@ export class MarkClassComponent {
     });
     readonly hasChanges = computed(() => this.changes().length > 0);
 
+    /** Units nobody in the class has, counting what's ticked. */
+    protected readonly unlearned = computed(() => {
+        const learned = this.learned.hasValue()
+            ? [...this.learned.value().values()]
+            : [];
+        return this.taught()
+            .filter(
+                ({ id }) =>
+                    !this.marks().get(id)?.size &&
+                    !learned.some((units) => units.has(id))
+            )
+            .map(({ name }) => name);
+    });
+    protected readonly canFinish = computed(
+        () => !!this.classToFinish() && !this.isFinished()
+    );
+
     protected readonly state = linkedSignal<ReadonlyArray<string>, SaveState>({
         source: this.studentIds,
         computation: () => 'idle',
@@ -298,8 +352,15 @@ export class MarkClassComponent {
         ReadonlyArray<string>,
         Array<CompletedUnitsChange>
     >({ source: this.studentIds, computation: () => [] });
+    /** Whether the last save also finished the class. */
+    private readonly didFinish = linkedSignal<ReadonlyArray<string>, boolean>({
+        source: this.studentIds,
+        computation: () => false,
+    });
     private readonly toUndo = computed(() => toUndo(this.lastSaved()));
-    protected readonly canUndo = computed(() => this.toUndo().length > 0);
+    protected readonly canUndo = computed(
+        () => this.toUndo().length > 0 || this.didFinish()
+    );
 
     protected readonly saveLabel = computed(() =>
         this.isSaving()
@@ -310,9 +371,9 @@ export class MarkClassComponent {
     );
     protected readonly message = computed(() => {
         if (this.state() === 'undone') return 'Undone';
-        return this.state() === 'saved'
-            ? `Saved for ${count(this.toUndo().length, 'student')}`
-            : '';
+        if (this.state() !== 'saved') return '';
+        const students = this.toUndo().length;
+        return students ? `Saved for ${count(students, 'student')}` : 'Saved';
     });
     // A lost connection can fail after the server has saved, so neither says
     // that nothing changed. The lists are loaded again to show what did.
@@ -354,6 +415,7 @@ export class MarkClassComponent {
         );
         this.state.set('idle');
         this.lastSaved.set([]);
+        this.didFinish.set(false);
     }
 
     protected addUnit(unitId: string): void {
@@ -366,29 +428,47 @@ export class MarkClassComponent {
     }
 
     protected async save(): Promise<void> {
-        const applied = await this.change(this.changes());
+        // With a unit still unmarked, staff may only be partway through.
+        const isFinishing =
+            this.canFinish() &&
+            (!this.hasChanges() || this.unlearned().length === 0);
+        const applied = await this.change(
+            this.changes(),
+            isFinishing || undefined
+        );
         if (!applied) {
             this.state.set('saveFailed');
             return;
         }
         this.marks.set(new Map());
         this.lastSaved.set(applied);
+        this.didFinish.set(isFinishing);
         this.state.set('saved');
     }
 
     protected async undo(): Promise<void> {
-        if (!(await this.change(this.toUndo()))) {
+        const wasFinished = this.didFinish() ? false : undefined;
+        if (!(await this.change(this.toUndo(), wasFinished))) {
             this.state.set('undoFailed');
             return;
         }
         this.lastSaved.set([]);
+        this.didFinish.set(false);
         this.state.set('undone');
     }
 
     private async change(
-        changes: Array<CompletedUnitsChange>
+        changes: Array<CompletedUnitsChange>,
+        isMarked?: boolean
     ): Promise<Array<CompletedUnitsChange> | undefined> {
-        const request: ChangeCompletedUnitsRequest = { changes };
+        const classToFinish = this.classToFinish();
+        const request: ChangeCompletedUnitsRequest = {
+            changes,
+            ...(classToFinish &&
+                isMarked !== undefined && {
+                    markedClass: { ...classToFinish, isMarked },
+                }),
+        };
         this.state.set('saving');
         try {
             const { applied } = await firstValueFrom(
@@ -408,6 +488,8 @@ export class MarkClassComponent {
                 });
                 return next;
             });
+            if (request.markedClass)
+                this.finishedChange.emit(request.markedClass.isMarked);
             return applied;
         } catch {
             this.learned.reload();

@@ -37,6 +37,8 @@ export const updateClass = Functions.endpoint
                 dailyTimes: data.dailyTimes,
                 location: data.location,
                 instructorIds: data.instructorIds,
+                unitIds: data.unitIds,
+                teachesNoUnits: data.teachesNoUnits,
             });
 
             if (!validation.valid) {
@@ -77,6 +79,7 @@ export const updateClass = Functions.endpoint
             live: data.live ?? false,
             paused_for_enrollment: data.pausedForEnrollment ?? false,
             for_information_only: data.forInformationOnly ?? false,
+            teaches_no_units: data.teachesNoUnits ?? false,
             min_student_size: data.minStudentSize ?? 5,
             max_student_size: data.maxStudentSize ?? 12,
             thumbnailUrl: data.thumbnailUrl || '',
@@ -101,9 +104,10 @@ export const updateClass = Functions.endpoint
             updateData['registration_end_date'] = FieldValue.delete();
         }
 
+        // The Firebase client sends fields left undefined as null
         if (
-            data.paymentRangeLowest !== undefined &&
-            data.paymentRangeHighest !== undefined
+            data.paymentRangeLowest != null &&
+            data.paymentRangeHighest != null
         ) {
             updateData['payment_range_lowest'] = data.paymentRangeLowest;
             updateData['payment_range_highest'] = data.paymentRangeHighest;
@@ -112,7 +116,7 @@ export const updateClass = Functions.endpoint
             updateData['payment_range_highest'] = FieldValue.delete();
         }
 
-        if (data.unitIds && data.unitIds.length > 0) {
+        if (!data.teachesNoUnits && data.unitIds?.length) {
             const unitCollection = data.ageGroup
                 ? `${data.ageGroup}_units`
                 : 'units';

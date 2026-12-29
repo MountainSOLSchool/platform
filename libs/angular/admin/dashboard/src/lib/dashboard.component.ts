@@ -21,6 +21,7 @@ import { FirebaseFunctionsService } from '@sol/firebase/functions-api';
 import type {
     GetChecksResponse,
     GetSentInvitationsResponse,
+    OutreachProgress,
 } from '@sol/ts/firebase/api-types';
 import { forkJoin, fromEvent, map, of, switchMap } from 'rxjs';
 import { ClassFillsComponent } from './class-fills.component';
@@ -38,6 +39,9 @@ import {
     semestersToShow,
     type SemesterList,
 } from './dashboard-view';
+import { OutreachCardComponent } from './outreach-card.component';
+import { outreachTasks } from './outreach-tasks';
+import { unmarkedUnits } from './unmarked-units';
 import {
     firstMeeting,
     formatDay,
@@ -45,7 +49,7 @@ import {
     type StaffClassAnswer,
 } from './staff-class';
 
-type Card = 'today' | 'attention' | 'ahead' | 'fills' | 'new';
+type Card = 'today' | 'attention' | 'reach' | 'ahead' | 'fills' | 'new';
 
 /** What staff need today, then what needs doing, then how sign-ups are going. */
 @Component({
@@ -57,6 +61,7 @@ type Card = 'today' | 'attention' | 'ahead' | 'fills' | 'new';
         DashboardCardComponent,
         MatButton,
         NgTemplateOutlet,
+        OutreachCardComponent,
         RouterLink,
     ],
     templateUrl: './dashboard.component.html',
@@ -74,13 +79,19 @@ export class DashboardComponent {
                 this.#functions,
                 'historicalSemesters'
             ).pipe(
-                map((list) => semestersToShow(list, this.today())),
-                switchMap((ids) =>
-                    ids.length
-                        ? forkJoin(ids.map((id) => this.#getClasses(id)))
-                        : of([])
-                ),
-                map((semesters) => semesters.flat())
+                switchMap((semesters) => {
+                    const ids = semestersToShow(semesters, this.today());
+                    return (
+                        ids.length
+                            ? forkJoin(ids.map((id) => this.#getClasses(id)))
+                            : of([])
+                    ).pipe(
+                        map((classes) => ({
+                            semesters,
+                            classes: classes.flat(),
+                        }))
+                    );
+                })
             ),
     });
     protected readonly checks = rxResource({
@@ -90,11 +101,17 @@ export class DashboardComponent {
                 'checks/getChecks'
             ),
     });
-    readonly #invitations = rxResource({
+    protected readonly invitations = rxResource({
         stream: () =>
             requestOrThrow<GetSentInvitationsResponse>(
                 this.#functions,
                 'invitations/getSent'
+            ).pipe(
+                // Missing until the functions are released too.
+                map((answer) => ({
+                    ...answer,
+                    progress: answer.progress ?? [],
+                }))
             ),
     });
     protected readonly enrollments = rxResource({
@@ -106,7 +123,7 @@ export class DashboardComponent {
     });
 
     readonly #classes = computed(() =>
-        this.classList.hasValue() ? this.classList.value() : undefined
+        this.classList.hasValue() ? this.classList.value().classes : undefined
     );
 
     protected readonly todaysClasses = computed(() => {
@@ -129,13 +146,26 @@ export class DashboardComponent {
             this.checks.hasValue() ? this.checks.value().checks : [],
             this.today()
         ),
+        ...unmarkedUnits(this.#classes() ?? [], this.today()),
         // Without it, families only look as if nobody invited them yet.
         ...classConcerns(
             this.#classes() ?? [],
             this.today(),
-            this.#invitations.hasValue() ? this.#invitations.value().sent : []
+            this.invitations.hasValue() ? this.invitations.value().sent : []
         ),
     ]);
+    /** Undefined until it's known which ones staff have already done. */
+    protected readonly outreach = computed(() =>
+        this.classList.hasValue() && this.invitations.hasValue()
+            ? outreachTasks(
+                  {
+                      ...this.classList.value(),
+                      ...this.invitations.value(),
+                  },
+                  this.today()
+              )
+            : undefined
+    );
     protected readonly isEverythingChecked = computed(
         () => this.classList.hasValue() && this.checks.hasValue()
     );
@@ -177,16 +207,16 @@ export class DashboardComponent {
             return isBetweenSemesters
                 ? [
                       ['fills', 'today'],
-                      ['attention', 'new'],
+                      ['attention', 'reach', 'new'],
                   ]
                 : [
                       ['today', 'fills'],
-                      ['attention', 'ahead', 'new'],
+                      ['attention', 'reach', 'ahead', 'new'],
                   ];
         }
         return isBetweenSemesters
-            ? [['attention', 'fills', 'today', 'new']]
-            : [['today', 'attention', 'ahead', 'fills', 'new']];
+            ? [['attention', 'reach', 'fills', 'today', 'new']]
+            : [['today', 'attention', 'reach', 'ahead', 'fills', 'new']];
     });
 
     constructor() {
@@ -199,9 +229,24 @@ export class DashboardComponent {
                 this.today.set(day);
                 this.classList.reload();
                 this.checks.reload();
-                this.#invitations.reload();
+                this.invitations.reload();
                 this.enrollments.reload();
             });
+    }
+
+    protected saveProgress(saved: OutreachProgress): void {
+        this.invitations.update(
+            (answer) =>
+                answer && {
+                    ...answer,
+                    progress: [
+                        ...answer.progress.filter(
+                            ({ taskId }) => taskId !== saved.taskId
+                        ),
+                        saved,
+                    ],
+                }
+        );
     }
 
     #getClasses(semesterId: string) {

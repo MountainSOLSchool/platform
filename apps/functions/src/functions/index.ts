@@ -45,6 +45,9 @@ export { fullUnitsAndPaths } from '@sol/firebase/enrollment-functions/full-units
 export { getAgeGroupUnits } from '@sol/firebase/enrollment-functions/get-age-group-units';
 export { getCompletedUnits } from '@sol/firebase/enrollment-functions/get-completed-units';
 export { getEnrollmentForAddendum } from '@sol/firebase/enrollment-functions/get-enrollment-for-addendum';
+export { allCompletedUnits } from '@sol/firebase/enrollment-functions/all-completed-units';
+export { setUnitsNotLearned } from '@sol/firebase/enrollment-functions/set-units-not-learned';
+export { setClassUnits } from '@sol/firebase/enrollment-functions/set-class-units';
 export { changeCompletedUnits } from '@sol/firebase/enrollment-functions/change-completed-units';
 export { updateCompletedUnits } from '@sol/firebase/enrollment-functions/update-completed-units';
 export { getStudentCompletedUnits } from '@sol/firebase/enrollment-functions/get-student-completed-units';
@@ -102,3 +105,4 @@ export { revokeEnrollment } from '@sol/firebase/enrollment-functions/revoke-enro
 export { previewPartialRevoke } from '@sol/firebase/enrollment-functions/preview-partial-revoke';
 export { reportBrowserError } from '@sol/firebase/enrollment-functions/report-browser-error';
 export { classPages } from '@sol/firebase/enrollment-functions/class-pages';
+export { unitPlan } from '@sol/firebase/enrollment-functions/unit-plan';

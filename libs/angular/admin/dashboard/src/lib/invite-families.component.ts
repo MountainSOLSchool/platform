@@ -1,3 +1,4 @@
+import { NgTemplateOutlet } from '@angular/common';
 import { CdkTextareaAutosize } from '@angular/cdk/text-field';
 import {
     ChangeDetectionStrategy,
@@ -17,21 +18,40 @@ import { SolToastService } from '@sol/angular/toast';
 import { schoolDay } from '@sol/classes/domain';
 import { FirebaseFunctionsService } from '@sol/firebase/functions-api';
 import type {
-    AudienceContact,
+    GetInvitationRequest,
     GetInvitationResponse,
     GetSentInvitationsResponse,
+    PastFamily,
 } from '@sol/ts/firebase/api-types';
-import { firstValueFrom, forkJoin, map } from 'rxjs';
+import {
+    firstValueFrom,
+    forkJoin,
+    map,
+    type Observable,
+    of,
+    switchMap,
+} from 'rxjs';
 import type { SemesterList } from './dashboard-view';
 import { writeInvitation } from './invitation-email';
 import {
     firstMeeting,
     hasUnclearDays,
+    isOpenToFamilies,
     needsFamilies,
     shortDay,
     toStaffClass,
+    type StaffClass,
     type StaffClassAnswer,
 } from './staff-class';
+
+interface FamilyGroup {
+    title: string;
+    /** What the title doesn't say. */
+    hint?: string;
+    families: Array<PastFamily>;
+}
+
+const MOST_NAMED = 3;
 
 /** Who to invite to classes that need children, and what to say. */
 @Component({
@@ -43,6 +63,7 @@ import {
         MatFormField,
         MatInput,
         MatLabel,
+        NgTemplateOutlet,
         RouterLink,
     ],
     templateUrl: './invite-families.component.html',
@@ -60,26 +81,42 @@ export class InviteFamiliesComponent {
         { initialValue: '' }
     );
 
+    /** Set when inviting one semester's families to the next. */
+    readonly #fromSemesterId = toSignal(
+        inject(ActivatedRoute).queryParamMap.pipe(
+            map((params) => params.get('from') ?? undefined)
+        )
+    );
+
     protected readonly mostInOneEmail = 500;
     protected readonly isSaving = signal(false);
 
     protected readonly page = rxResource({
-        params: () => this.#semesterId() || undefined,
-        stream: ({ params: semesterId }) =>
+        params: () => {
+            const semesterId = this.#semesterId();
+            return semesterId
+                ? { semesterId, fromSemesterId: this.#fromSemesterId() }
+                : undefined;
+        },
+        stream: ({ params: { semesterId, fromSemesterId } }) =>
             forkJoin({
                 semesters: requestOrThrow<SemesterList>(
                     this.#functions,
                     'historicalSemesters'
                 ),
-                classes: requestOrThrow<{ classes: Array<StaffClassAnswer> }>(
+                invited: requestOrThrow<{ classes: Array<StaffClassAnswer> }>(
                     this.#functions,
                     'getClassesForAdmin',
                     { semesterId }
-                ),
-                invitation: requestOrThrow<GetInvitationResponse>(
-                    this.#functions,
-                    'invitations/getInvitation',
-                    { semesterId }
+                ).pipe(
+                    map(({ classes }) =>
+                        this.#toInviteTo(classes, semesterId, !!fromSemesterId)
+                    ),
+                    switchMap((classes) =>
+                        this.#whoFits(classes, semesterId, fromSemesterId).pipe(
+                            map((invitation) => ({ classes, invitation }))
+                        )
+                    )
                 ),
                 sent: requestOrThrow<GetSentInvitationsResponse>(
                     this.#functions,
@@ -91,21 +128,14 @@ export class InviteFamiliesComponent {
         this.page.hasValue() ? this.page.value() : undefined
     );
 
-    protected readonly semesterName = computed(
-        () =>
-            this.#answer()?.semesters.semesters.find(
-                ({ id }) => id === this.#semesterId()
-            )?.name ?? ''
+    protected readonly semesterName = computed(() =>
+        this.#nameOf(this.#semesterId())
     );
-    protected readonly classes = computed(() =>
-        (this.#answer()?.classes.classes ?? [])
-            .map((answer) => toStaffClass(answer, this.#semesterId()))
-            .filter((c) => needsFamilies(c, this.#today) && !hasUnclearDays(c))
-            .sort(
-                (a, b) =>
-                    firstMeeting(a).localeCompare(firstMeeting(b)) ||
-                    a.name.localeCompare(b.name)
-            )
+    protected readonly fromSemesterName = computed(() =>
+        this.#nameOf(this.#fromSemesterId())
+    );
+    protected readonly classes = computed(
+        () => this.#answer()?.invited.classes ?? []
     );
     protected readonly classNames = computed(() =>
         new Intl.ListFormat('en-US').format(
@@ -113,24 +143,42 @@ export class InviteFamiliesComponent {
         )
     );
 
-    protected readonly contacts = linkedSignal(
-        () => this.#answer()?.invitation.contacts ?? []
+    readonly #families = linkedSignal(
+        () => this.#answer()?.invited.invitation.families ?? []
     );
-    protected readonly leftOut = linkedSignal(
-        () => this.#answer()?.invitation.leftOut ?? []
+    readonly #notLeftOut = computed(() =>
+        this.#families().filter(({ isLeftOut }) => !isLeftOut)
     );
-    protected readonly addresses = computed(() =>
-        this.contacts()
-            .map(({ name, email }) => (name ? `${name} <${email}>` : email))
-            .join(', ')
+    protected readonly invited = computed(() =>
+        this.#notLeftOut().filter(({ reason }) => reason !== 'noFit')
     );
+    protected readonly noFit = computed(() =>
+        this.#notLeftOut().filter(({ reason }) => reason === 'noFit')
+    );
+    protected readonly leftOut = computed(() =>
+        this.#families().filter(({ isLeftOut }) => isLeftOut)
+    );
+    /** They come in the order to show them. */
+    protected readonly groups = computed(() => {
+        const groups = new Map<string, FamilyGroup>();
+        for (const family of this.invited()) {
+            const group = this.#groupOf(family);
+            const { families } = groups.get(group.title) ?? group;
+            groups.set(group.title, {
+                ...group,
+                families: [...families, family],
+            });
+        }
+        return [...groups.values()];
+    });
 
     readonly #email = computed(() =>
         writeInvitation(
             this.classes(),
             this.semesterName(),
-            this.#answer()?.invitation.mailingAddress ?? '',
-            this.#today
+            this.#answer()?.invited.invitation.mailingAddress ?? '',
+            this.#today,
+            !!this.#fromSemesterId()
         )
     );
     protected readonly subject = linkedSignal(() => this.#email().subject);
@@ -141,7 +189,9 @@ export class InviteFamiliesComponent {
 
     protected readonly sent = linkedSignal(() =>
         this.#answer()?.sent.sent.find(
-            ({ semesterId }) => semesterId === this.#semesterId()
+            ({ semesterId, fromSemesterId }) =>
+                semesterId === this.#semesterId() &&
+                fromSemesterId === this.#fromSemesterId()
         )
     );
     protected readonly sentOn = computed(() => {
@@ -162,30 +212,103 @@ export class InviteFamiliesComponent {
     }
 
     protected async leaveOut(
-        contact: AudienceContact,
+        { email }: PastFamily,
         isLeftOut: boolean
     ): Promise<void> {
-        const { email } = contact;
         if (!(await this.#save('leaveOut', { email, isLeftOut }))) return;
-        const without = (contacts: Array<AudienceContact>) =>
-            contacts.filter((other) => other.email !== email);
-        const [from, to] = isLeftOut
-            ? [this.contacts, this.leftOut]
-            : [this.leftOut, this.contacts];
-        from.update(without);
-        to.update((contacts) => [...without(contacts), contact]);
+        this.#families.update((families) =>
+            families.map((family) =>
+                family.email === email ? { ...family, isLeftOut } : family
+            )
+        );
     }
 
     protected async markSent(isSent: boolean): Promise<void> {
-        const semesterId = this.#semesterId();
-        const families = this.contacts().length;
-        if (await this.#save('markSent', { semesterId, families, isSent })) {
+        const invited = {
+            semesterId: this.#semesterId(),
+            fromSemesterId: this.#fromSemesterId(),
+        };
+        const families = this.invited().length;
+        if (await this.#save('markSent', { ...invited, families, isSent })) {
             this.sent.set(
                 isSent
-                    ? { semesterId, families, sentAt: new Date().toISOString() }
+                    ? { ...invited, families, sentAt: new Date().toISOString() }
                     : undefined
             );
         }
+    }
+
+    #toInviteTo(
+        answers: ReadonlyArray<StaffClassAnswer>,
+        semesterId: string,
+        isOpening: boolean
+    ): Array<StaffClass> {
+        return answers
+            .map((answer) => toStaffClass(answer, semesterId))
+            .filter(
+                (c) =>
+                    !hasUnclearDays(c) &&
+                    (isOpening
+                        ? isOpenToFamilies(c, this.#today)
+                        : needsFamilies(c, this.#today))
+            )
+            .sort(
+                (a, b) =>
+                    firstMeeting(a).localeCompare(firstMeeting(b)) ||
+                    a.name.localeCompare(b.name)
+            );
+    }
+
+    #whoFits(
+        classes: ReadonlyArray<StaffClass>,
+        semesterId: string,
+        fromSemesterId: string | undefined
+    ): Observable<GetInvitationResponse> {
+        if (!classes.length) return of({ families: [], mailingAddress: '' });
+        const request: GetInvitationRequest = {
+            semesterId,
+            fromSemesterId,
+            classIds: classes.map(({ id }) => id),
+        };
+        return requestOrThrow<GetInvitationResponse>(
+            this.#functions,
+            'invitations/getInvitation',
+            request
+        );
+    }
+
+    #groupOf({ reason, semesterId }: PastFamily): FamilyGroup {
+        switch (reason) {
+            case 'closeToFinishing':
+                return {
+                    title: 'Close to finishing a path',
+                    hint: 'One of these classes teaches a unit they still need.',
+                    families: [],
+                };
+            case 'gradeUnknown':
+                return {
+                    title: 'Grade not known',
+                    hint: "We don't have a birth date, so check that a class fits.",
+                    families: [],
+                };
+            default: {
+                const semester = this.#nameOf(semesterId);
+                return {
+                    title: semester
+                        ? `In a ${semester} class`
+                        : 'Enrolled in the past year',
+                    families: [],
+                };
+            }
+        }
+    }
+
+    #nameOf(semesterId: string | undefined): string {
+        return (
+            this.#answer()?.semesters.semesters.find(
+                ({ id }) => id === semesterId
+            )?.name ?? ''
+        );
     }
 
     async #save(name: string, body: unknown): Promise<boolean> {
@@ -206,6 +329,40 @@ export class InviteFamiliesComponent {
         }
     }
 
+    /** Says nothing when there's only one class it could be. */
+    protected describeFit({ fits, neededClassIds }: PastFamily): string {
+        const classes = this.classes();
+        const names = (ids: Array<string>) =>
+            new Intl.ListFormat('en-US').format(
+                classes
+                    .filter(({ id }) => ids.includes(id))
+                    .map(({ name }) => name)
+            );
+        if (classes.length < 2 || !fits.length) return '';
+        return [
+            fits.length > MOST_NAMED
+                ? `Fits ${fits.length} of ${classes.length} classes.`
+                : `Fits ${names(fits)}.`,
+            neededClassIds.length &&
+                `Needs a unit from ${names(neededClassIds)}.`,
+        ]
+            .filter(Boolean)
+            .join(' ');
+    }
+
+    protected readonly addresses = (
+        families: ReadonlyArray<PastFamily>
+    ): string =>
+        families
+            .map(({ name, email }) =>
+                name ? `${quoteName(name)} <${email}>` : email
+            )
+            .join(', ');
+
     protected readonly describeFamilies = (count: number) =>
         count === 1 ? '1 family' : `${count} families`;
 }
+
+/** Gmail splits a name at a comma unless it's in quotes. */
+const quoteName = (name: string): string =>
+    /[",<>()@:;\\[\]]/.test(name) ? JSON.stringify(name) : name;

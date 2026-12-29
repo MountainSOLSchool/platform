@@ -24,6 +24,19 @@ export interface AdminClass {
     minStudentSize: number;
     maxStudentSize: number;
     enrolledCount: number;
+    studentIds: Array<string>;
+    /** From the main unit list. Mallards and Mapaches have topics of their own. */
+    unitIds: Array<string>;
+    /** How many of them can be marked for a whole class, so no give-backs. */
+    unitsToMark: number;
+    /** Staff said so, which is different from not having chosen units yet. */
+    teachesNoUnits: boolean;
+    /** A Mallards or Mapaches class. */
+    hasOwnTopics: boolean;
+    /** Students who staff said didn't learn a unit here, by unit. */
+    notLearned: Record<string, Array<string>>;
+    /** The day (`yyyy-mm-dd`) staff finished marking them. */
+    unitsMarkedOn?: string;
     live: boolean;
     pausedForEnrollment: boolean;
     forInformationOnly: boolean;
@@ -43,6 +56,15 @@ export interface GetClassesForAdminResponse {
     classes: AdminClass[];
 }
 
+/** Some old classes hold a blank instead of a unit. */
+const mainUnits = (
+    units: Array<DocumentReference | ''> = []
+): Array<DocumentReference> =>
+    units.filter(
+        (unit): unit is DocumentReference =>
+            !!unit && unit.parent.id === 'units'
+    );
+
 export const getClassesForAdmin = Functions.endpoint
     .restrictedToRoles(Role.Admin)
     .handle<GetClassesForAdminRequest>(async (request, response) => {
@@ -57,6 +79,20 @@ export const getClassesForAdmin = Functions.endpoint
         const classesSnapshot = await db
             .collection(`semesters/${semesterId}/classes`)
             .get();
+
+        const unitRefs = new Map(
+            classesSnapshot.docs
+                .flatMap((doc) => mainUnits(doc.get('units')))
+                .map((ref) => [ref.id, ref])
+        );
+        const units = unitRefs.size
+            ? await db.getAll(...unitRefs.values())
+            : [];
+        const canBeMarked = new Set(
+            units
+                .filter((unit) => unit.exists && !unit.get('is_repeatable'))
+                .map(({ id }) => id)
+        );
 
         const classes: AdminClass[] = await Promise.all(
             classesSnapshot.docs.map(async (doc) => {
@@ -78,6 +114,7 @@ export const getClassesForAdmin = Functions.endpoint
 
                 const studentRefs =
                     (data.students as DocumentReference[]) || [];
+                const unitIds = mainUnits(data.units).map(({ id }) => id);
 
                 // Options live in the `additional_options` subcollection for
                 // classes created/edited via the admin UI; fall back to the
@@ -129,6 +166,17 @@ export const getClassesForAdmin = Functions.endpoint
                     minStudentSize: data.min_student_size || 0,
                     maxStudentSize: data.max_student_size || 0,
                     enrolledCount: studentRefs.length,
+                    studentIds: studentRefs.map(({ id }) => id),
+                    unitIds,
+                    unitsToMark: unitIds.filter((id) => canBeMarked.has(id))
+                        .length,
+                    teachesNoUnits: data.teaches_no_units ?? false,
+                    hasOwnTopics:
+                        !!data.age_group ||
+                        (data.units ?? []).filter(Boolean).length >
+                            unitIds.length,
+                    notLearned: data.units_not_learned ?? {},
+                    unitsMarkedOn: data.units_marked_on,
                     live: data.live ?? false,
                     pausedForEnrollment: takesNobodyElse(data),
                     forInformationOnly: data.for_information_only ?? false,
