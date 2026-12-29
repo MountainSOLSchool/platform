@@ -129,6 +129,7 @@ A student's learning path, drawn as an oak (epic #341): a limb for each path, a 
 - `two-year-map.ts` decides what each square says, from plain data, so it's tested without a page
 - The plan is one document, `config/unitPlan`, read and changed by `unitPlan`. A semester nobody has changed repeats the one two years before it. That rule is in `unit-plan.ts` in `@sol/classes/domain`, so the page and the function share it
 - Page at `/admin/ask-teachers`: staff see who needs each unit, choose which to ask about, and write down what each teacher says. Admins only, since it names students. `ask-teachers.ts` works out who needs what in the browser; `teacher_asks/{semesterId}` holds only unit IDs and teachers' answers
+- Page at `/admin/semester-draft`: staff keep several drafts of a semester and pick one. `semester-draft.ts` works out who each class helps in the browser, so `semester_drafts/{semesterId}` names no students. Each save sends one `DraftChange`, which `changeDrafts` in `@sol/classes/domain` applies on the page and again in a transaction, so two admins' changes to different things both stay
 
 #### `/libs/angular/admin/units/` (`@sol/angular/admin/units`)
 

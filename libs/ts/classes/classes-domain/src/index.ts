@@ -20,4 +20,5 @@ export * from './lib/utilities/describe-class';
 export * from './lib/utilities/meeting-days';
 export * from './lib/utilities/unit-plan';
 export * from './lib/utilities/path-progress';
+export * from './lib/utilities/semester-drafts';
 export * from './lib/utilities/school-grade';

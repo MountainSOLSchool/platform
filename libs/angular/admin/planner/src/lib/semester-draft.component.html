@@ -1,0 +1,287 @@
+<h1>Semester draft</h1>
+@if (page.error() || ask.error()) {
+    <div role="alert">
+        <p>We couldn't load this page. Check your connection and try again.</p>
+        <button mat-button type="button" (click)="reload()">Try again</button>
+    </div>
+} @else if (page.hasValue()) {
+    <p>
+        Decide together which classes to run. Changes save as you make them.
+        Only admins see this page.
+    </p>
+    <div class="scroll">
+        <mat-button-toggle-group
+            aria-label="Semester"
+            [value]="semesterId()"
+            (change)="pickSemester($event.value)"
+        >
+            @for (semester of semesters(); track semester.id) {
+                <mat-button-toggle [value]="semester.id">
+                    {{ semester.season }} {{ semester.year }}
+                </mat-button-toggle>
+            }
+        </mat-button-toggle-group>
+    </div>
+    <mat-slide-toggle
+        [checked]="showsNames()"
+        (change)="showsNames.set($event.checked)"
+        >Show student names</mat-slide-toggle
+    >
+    @if (beforeNames(); as names) {
+        <p class="ahead">
+            <b>Looking ahead:</b> this assumes students first learn what they
+            need in {{ names }}. That comes from the draft you're going with, or
+            your two-year map if you haven't picked one. Not everyone will, so
+            treat this as a guide.
+        </p>
+    }
+    @if (ask.isLoading()) {
+        <mat-spinner diameter="40" aria-label="Loading the draft" />
+    } @else if (draft(); as draft) {
+        <section class="drafts" aria-label="Drafts">
+            <div class="scroll">
+                <mat-button-toggle-group
+                    aria-label="Draft"
+                    [value]="draft.id"
+                    (change)="open($event.value)"
+                >
+                    @for (tab of tabs(); track tab.id) {
+                        <mat-button-toggle [value]="tab.id">{{
+                            tab.name
+                        }}</mat-button-toggle>
+                    }
+                </mat-button-toggle-group>
+            </div>
+            @switch (asking()) {
+                @case ('rename') {
+                    <form
+                        class="actions"
+                        (submit)="$event.preventDefault(); rename(draft, name)"
+                    >
+                        <mat-form-field
+                            appearance="outline"
+                            subscriptSizing="dynamic"
+                        >
+                            <mat-label>Draft name</mat-label>
+                            <input
+                                #name
+                                matInput
+                                autocomplete="off"
+                                [attr.maxlength]="longestName"
+                                [value]="draft.name"
+                            />
+                        </mat-form-field>
+                        <button mat-flat-button color="primary" type="submit">
+                            Save name
+                        </button>
+                        <button
+                            mat-button
+                            type="button"
+                            (click)="asking.set(undefined)"
+                        >
+                            Cancel
+                        </button>
+                    </form>
+                }
+                @case ('delete') {
+                    <div class="actions" role="alert">
+                        <b>Delete {{ draft.name }}? You can't undo this.</b>
+                        <button
+                            mat-flat-button
+                            color="warn"
+                            type="button"
+                            (click)="deleteDraft(draft.id)"
+                        >
+                            Delete it
+                        </button>
+                        <button
+                            mat-button
+                            type="button"
+                            (click)="asking.set(undefined)"
+                        >
+                            Keep it
+                        </button>
+                    </div>
+                }
+                @default {
+                    <div class="actions">
+                        @if (isPicked()) {
+                            <button
+                                mat-flat-button
+                                color="primary"
+                                type="button"
+                                aria-pressed="true"
+                                (click)="pick(draft.id, false)"
+                            >
+                                We're going with this one
+                            </button>
+                        } @else {
+                            <button
+                                mat-stroked-button
+                                type="button"
+                                aria-pressed="false"
+                                (click)="pick(draft.id, true)"
+                            >
+                                Go with this draft
+                            </button>
+                        }
+                        <button
+                            mat-button
+                            type="button"
+                            [disabled]="isFull()"
+                            (click)="startDraft()"
+                        >
+                            New draft
+                        </button>
+                        <button
+                            mat-button
+                            type="button"
+                            [disabled]="isFull()"
+                            (click)="copyDraft(draft)"
+                        >
+                            Copy
+                        </button>
+                        <button
+                            mat-button
+                            type="button"
+                            (click)="asking.set('rename')"
+                        >
+                            Rename
+                        </button>
+                        <button
+                            mat-button
+                            type="button"
+                            (click)="asking.set('delete')"
+                        >
+                            Delete
+                        </button>
+                    </div>
+                }
+            }
+        </section>
+        <div class="columns">
+            <section class="classes" aria-labelledby="classes">
+                <h2 id="classes" aria-live="polite">{{ countText() }}</h2>
+                @for (class of inDraft(); track class.id) {
+                    <sol-draft-class
+                        [class.agreed]="class.isAgreed"
+                        [draftClass]="class.draftClass"
+                        [title]="class.name"
+                        [units]="class.units"
+                        [says]="class.says"
+                        [close]="class.close"
+                        [others]="class.others"
+                        [teachers]="teachers()"
+                        [choices]="unitChoices()"
+                        [isEditing]="editing().has(class.id)"
+                        (changed)="changeClass(class.id, $event)"
+                        (editing)="edit(class.id, $event)"
+                        (takenOut)="takeOut(class.id, class.draftClass)"
+                    />
+                }
+                <button
+                    mat-stroked-button
+                    type="button"
+                    class="blank"
+                    (click)="addClass([])"
+                >
+                    Add another class
+                </button>
+                @if (couldRun().length) {
+                    <h2>You could also run</h2>
+                    <ul>
+                        @for (idea of shownCouldRun(); track idea.id) {
+                            <li>
+                                <span>
+                                    <b>{{ idea.name }}</b>
+                                    @if (idea.says) {
+                                        <span class="soft">{{
+                                            idea.says
+                                        }}</span>
+                                    }
+                                    @if (idea.close) {
+                                        <span
+                                            >Close to graduating:
+                                            {{ idea.close }}</span
+                                        >
+                                    }
+                                    @if (idea.others) {
+                                        <span class="soft">{{
+                                            idea.others
+                                        }}</span>
+                                    }
+                                    @if (idea.more) {
+                                        <span class="more">{{
+                                            idea.more
+                                        }}</span>
+                                    }
+                                </span>
+                                <button
+                                    mat-stroked-button
+                                    type="button"
+                                    [attr.aria-label]="'Add ' + idea.name"
+                                    (click)="idea.add()"
+                                >
+                                    Add
+                                </button>
+                            </li>
+                        }
+                    </ul>
+                    @if (shownCouldRun().length < couldRun().length) {
+                        <button
+                            mat-button
+                            type="button"
+                            (click)="showsAll.set(true)"
+                        >
+                            Show all {{ couldRun().length }}
+                        </button>
+                    }
+                }
+            </section>
+            <aside>
+                <h2>{{ graduates().title }}</h2>
+                <p>if they take what they need from this draft.</p>
+                <ul>
+                    @for (row of graduates().rows; track $index) {
+                        <li>
+                            <span>{{ row.name }}</span
+                            ><b>{{ row.path }}</b>
+                        </li>
+                    }
+                </ul>
+                @if (almost().length) {
+                    <h3>Close, but still missing something</h3>
+                    @for (row of almost(); track $index) {
+                        <p>
+                            <b>{{ row.name }}</b> ({{ row.path }}) needs
+                            {{ row.needs }}
+                        </p>
+                    }
+                }
+                @if (leftOut(); as leftOut) {
+                    <h3>On the map, not in this draft</h3>
+                    <p>{{ leftOut }}</p>
+                }
+            </aside>
+        </div>
+    } @else {
+        <h2>No draft for {{ semester() }} yet</h2>
+        <p>
+            A new draft starts with the units on your two-year map and what
+            teachers told you. Then you can change anything.
+        </p>
+        <button
+            mat-flat-button
+            color="primary"
+            type="button"
+            (click)="startDraft()"
+        >
+            Start a draft
+        </button>
+    }
+    @if (problem()) {
+        <p class="problem" role="alert">{{ problem() }}</p>
+    }
+} @else {
+    <mat-spinner diameter="40" aria-label="Loading" />
+}

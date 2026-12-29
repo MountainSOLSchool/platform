@@ -4,5 +4,6 @@ export default {
     'class-groups': 'Class groups',
     'two-year-map': 'Two-year map',
     'ask-teachers': 'Ask teachers',
+    'semester-draft': 'Semester draft',
     'public-class-pages': 'Public class pages',
 };

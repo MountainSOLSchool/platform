@@ -18,16 +18,14 @@ import { MatSlideToggle } from '@angular/material/slide-toggle';
 import { MatProgressSpinner } from '@angular/material/progress-spinner';
 import { RouterLink } from '@angular/router';
 import { requestOrThrow } from '@sol/angular/request';
-import { CurriculumLoader } from '@sol/angular/units';
-import { plannedUnits, semesterAt } from '@sol/classes/domain';
+import { plannedUnits } from '@sol/classes/domain';
 import { FirebaseFunctionsService } from '@sol/firebase/functions-api';
 import type {
     AskTeachersRequest,
     AskTeachersResponse,
     TeachingAnswer,
-    UnitPlanResponse,
 } from '@sol/ts/firebase/api-types';
-import { firstValueFrom, forkJoin, map, switchMap } from 'rxjs';
+import { firstValueFrom } from 'rxjs';
 import {
     fullName,
     repliesTo,
@@ -35,12 +33,9 @@ import {
     type UnitToAsk,
     unitsToAsk,
 } from './ask-teachers';
-import { RecentStudentsLoader } from './recent-students-loader';
+import { PlannerLoader } from './planner-loader';
 import { TeacherAnswerComponent } from './teacher-answer.component';
-import { currentSemester } from './two-year-map';
 
-const SEMESTERS_AHEAD = [1, 2, 3, 4];
-const PAST_YEAR = [3, 2, 1, 0];
 const FIRST_FEW = 8;
 
 /** Staff see who needs each unit, choose what to ask teachers, and write down what they say. */
@@ -63,37 +58,9 @@ const FIRST_FEW = 8;
 })
 export class AskTeachersComponent {
     private readonly functions = inject(FirebaseFunctionsService);
-    private readonly curriculum = inject(CurriculumLoader).curriculum;
-    private readonly recentStudents = inject(RecentStudentsLoader);
+    private readonly planner = inject(PlannerLoader);
 
-    protected readonly page = rxResource({
-        stream: () =>
-            this.request<{ activeSemesterId?: string }>(
-                'historicalSemesters'
-            ).pipe(
-                map(({ activeSemesterId }) =>
-                    currentSemester(activeSemesterId, new Date())
-                ),
-                switchMap((now) =>
-                    forkJoin({
-                        curriculum: this.curriculum,
-                        plan: this.request<UnitPlanResponse>('unitPlan').pipe(
-                            map(({ plan }) => plan)
-                        ),
-                        students: this.loadStudents(
-                            PAST_YEAR.map((ago) => semesterAt(now - ago).id)
-                        ),
-                    }).pipe(
-                        map((loaded) => ({
-                            ...loaded,
-                            semesters: SEMESTERS_AHEAD.map((ahead) =>
-                                semesterAt(now + ahead)
-                            ),
-                        }))
-                    )
-                )
-            ),
-    });
+    protected readonly page = rxResource({ stream: () => this.planner.load() });
 
     protected readonly semesters = computed(() =>
         this.page.hasValue() ? this.page.value().semesters : []
@@ -286,35 +253,6 @@ export class AskTeachersComponent {
                 replies: repliesTo(unit.id, teachers),
             };
         });
-    }
-
-    private loadStudents(semesterIds: Array<string>) {
-        return forkJoin({
-            recent: this.recentStudents.load(semesterIds),
-            all: this.request<{
-                students: Array<{
-                    id: string;
-                    first_name?: string;
-                    last_name?: string;
-                }>;
-            }>('allStudents', { fields: ['id', 'first_name', 'last_name'] }),
-        }).pipe(
-            map(({ recent, all }) => {
-                const names = new Map(
-                    all.students.map(({ id, first_name, last_name }) => [
-                        id,
-                        fullName({
-                            firstName: first_name,
-                            lastName: last_name,
-                        }),
-                    ])
-                );
-                return recent.flatMap((student) => {
-                    const name = names.get(student.id);
-                    return name ? [{ ...student, name }] : [];
-                });
-            })
-        );
     }
 
     private request<T>(name: string, body?: unknown) {

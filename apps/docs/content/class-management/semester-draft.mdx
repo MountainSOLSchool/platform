@@ -1,0 +1,72 @@
+---
+title: Semester draft
+---
+
+# Semester draft
+
+Decide which classes a coming semester will have, and see which students each one helps. Open
+<Portal path="/admin/semester-draft">Semester Draft</Portal> from **Classes** in the menu.
+
+<Shot slug="semester-draft" caption="Made-up teachers and students." />
+
+Only admins can open this page, because it names students. If other people can see your
+screen, turn off **Show student names**.
+
+## Start a draft
+
+1. Pick the semester at the top. You can plan up to a year ahead.
+2. Press **Start a draft**.
+
+The draft starts with the units planned on your
+[two-year map](/class-management/two-year-map). Units on the same theme go together in one
+class. If someone said yes or maybe to all of a class's units on
+[Ask teachers](/class-management/ask-teachers), they're chosen for it, on a day they're free.
+You can change all of it.
+
+Everything saves as you go. Two admins can work on the same draft at once. Reload the page to
+see what the other has changed.
+
+## Go through the classes
+
+Each class shows its day and teacher, what the teacher said, and who needs it.
+**Close to graduating** names students with 4 units or fewer left on a path.
+
+- **Agree** marks a class everyone is happy with. If you later change its units, teacher or
+  day, you'll need to agree to it again.
+- **Change** opens a form for its units, teacher, day, name and who it's for.
+- **Take out** removes it from the draft. It moves to **You could also run**, where **Add**
+  brings it back as it was.
+
+<Shot slug="draft-class" caption="Changing a class." />
+
+**You could also run** also lists units students need that aren't in the draft, starting with
+those that help most students finish a path. To add anything else, such as a class for
+Mallards and Mapaches, press **Add another class**.
+
+Beside the classes, you can see who could graduate if they take what they need from this
+draft, who is close but still missing something, and what's on the map but not in the draft.
+
+## Compare more than one draft
+
+A semester can have up to 10 drafts. Press **Copy** to try a change without losing the draft
+you have, or **New draft** to start again from the map. Press a draft's name to switch to it.
+
+When you've decided, press **Go with this draft**. It's then marked **our pick** for every
+admin. You can change your pick at any time.
+
+**Delete** removes a draft for good.
+
+## Plan further ahead
+
+What students need next fall depends on what they learn before then. When you plan a later
+semester, the page assumes students first learn what they need in the semesters before it. It
+uses the draft you're going with for each one, or the two-year map if you haven't picked one.
+Not everyone will take every class, so treat the numbers as a guide.
+
+A draft doesn't create any classes, and families never see it. When you're ready,
+[create the classes](/class-management/creating-a-class) as usual.
+
+{/*
+  Doc-maintainer notes (not shown to readers):
+  - libs/angular/admin/planner. The semesterDrafts function stores it.
+*/}

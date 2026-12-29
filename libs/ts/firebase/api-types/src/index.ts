@@ -230,3 +230,13 @@ export type {
     TeachingDay,
     TeachingReply,
 } from './lib/teaching.types';
+
+export {
+    LONGEST_DRAFT_TEXT,
+    MOST_DRAFT_CLASSES,
+    MOST_DRAFTS,
+} from './lib/semester-drafts.types';
+export type {
+    SemesterDraftsRequest,
+    SemesterDraftsResponse,
+} from './lib/semester-drafts.types';
