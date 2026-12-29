@@ -37,6 +37,7 @@ const AREAS: ReadonlyArray<
             { label: 'Manage Classes', path: '/admin/classes/management' },
             { label: 'Two-Year Map', path: '/admin/two-year-map' },
             { label: 'Ask Teachers', path: '/admin/ask-teachers' },
+            { label: 'Semester Draft', path: '/admin/semester-draft' },
             { label: 'Class Forms & Contacts', path: '/admin/report' },
             { label: 'Class Calendar', path: '/calendar/classes' },
         ],

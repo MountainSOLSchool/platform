@@ -1,0 +1,104 @@
+:host {
+    display: block;
+    max-width: 1200px;
+    padding: 1rem;
+}
+.scroll {
+    overflow-x: auto;
+}
+mat-slide-toggle {
+    display: block;
+    margin-top: 1rem;
+}
+.ahead {
+    max-width: 800px;
+    padding: 0.75rem 1rem;
+    border-radius: 12px;
+    background: var(--sol-surface-variant);
+}
+.drafts {
+    margin-top: 1.5rem;
+    padding: 1rem;
+    border: 1px solid var(--sol-input-border);
+    border-radius: 12px;
+}
+.actions {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 0.5rem;
+    margin-top: 0.75rem;
+}
+.columns {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 0 2.5rem;
+    align-items: flex-start;
+}
+.classes {
+    display: flex;
+    flex: 999 1 min(100%, 480px);
+    flex-direction: column;
+    gap: 0.875rem;
+    min-width: 0;
+}
+aside {
+    flex: 1 1 280px;
+    min-width: 0;
+    overflow-wrap: anywhere;
+}
+h2 {
+    margin: 1.5rem 0 0;
+}
+h3 {
+    margin: 1.5rem 0 0.25rem;
+}
+p {
+    margin: 0.5rem 0;
+}
+ul {
+    margin: 0;
+    padding: 0;
+    list-style: none;
+}
+li {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    gap: 1rem;
+    padding: 0.5rem 0;
+    border-bottom: 1px solid var(--sol-disabled-bg, #e5e7eb);
+}
+li > span {
+    display: flex;
+    flex-direction: column;
+    min-width: 0;
+    overflow-wrap: anywhere;
+}
+.blank,
+.classes > .mat-mdc-button {
+    align-self: start;
+}
+.soft {
+    color: var(--sol-on-surface-variant);
+}
+.more {
+    color: var(--sol-primary);
+    font-weight: 700;
+}
+/* Always in view, whatever part of the page was changed. */
+.problem {
+    position: sticky;
+    bottom: 1rem;
+    z-index: 2;
+    padding: 0.75rem 1rem;
+    border: 1px solid var(--sol-error);
+    border-radius: 12px;
+    background: var(--sol-surface, #fff);
+    color: var(--sol-error);
+}
+@media (max-width: 700px) {
+    .problem {
+        bottom: 5rem;
+    }
+}

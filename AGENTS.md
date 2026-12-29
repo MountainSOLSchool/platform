@@ -243,6 +243,7 @@ libs/
       upload-class-image/     # Upload class image to Storage
       unit-plan/              # Which units are planned for which semester
       ask-teachers/           # What teachers are asked, and what they said
+      semester-drafts/        # The drafts each semester is planned from
       full-units-and-paths/   # Fetch paths & units for standard classes
       get-age-group-units/    # Fetch units for Mallards/Mapaches
       get-family/             # A parent's shared family details and children

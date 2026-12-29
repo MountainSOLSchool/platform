@@ -107,3 +107,4 @@ export { reportBrowserError } from '@sol/firebase/enrollment-functions/report-br
 export { classPages } from '@sol/firebase/enrollment-functions/class-pages';
 export { unitPlan } from '@sol/firebase/enrollment-functions/unit-plan';
 export { askTeachers } from '@sol/firebase/enrollment-functions/ask-teachers';
+export { semesterDrafts } from '@sol/firebase/enrollment-functions/semester-drafts';
