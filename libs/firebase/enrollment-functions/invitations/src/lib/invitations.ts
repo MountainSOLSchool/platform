@@ -1,5 +1,4 @@
 import { CheckRepository } from '@sol/classes/enrollment/repository';
-import { resolveAudience } from '@sol/firebase/enrollment-functions/contact-audiences';
 import { Functions, Role } from '@sol/firebase/functions';
 import type {
     GetInvitationRequest,
@@ -14,29 +13,32 @@ import { whoToInvite } from './who-to-invite';
 
 const LONGEST_EMAIL = 254;
 const LONGEST_NAME = 60;
+const MOST_CLASSES = 100;
 
 const getInvitation = Functions.endpoint
     .restrictedToRoles(Role.Admin)
     .handle<GetInvitationRequest>(async (request, response) => {
-        const { semesterId, fromSemesterId } = request.body.data ?? {};
-        if (!isId(semesterId) || !isIdOrMissing(fromSemesterId)) {
-            response.status(400).send({ error: 'semesterId is required' });
+        const { semesterId, fromSemesterId, classIds } =
+            request.body.data ?? {};
+        if (
+            !isId(semesterId) ||
+            !isIdOrMissing(fromSemesterId) ||
+            !Array.isArray(classIds) ||
+            !classIds.length ||
+            classIds.length > MOST_CLASSES ||
+            !classIds.every(isId)
+        ) {
+            response
+                .status(400)
+                .send({ error: 'semesterId and classIds are required' });
             return;
         }
-        const [recent, enrolled, leftOut, checks] = await Promise.all([
-            resolveAudience(
-                fromSemesterId
-                    ? { type: 'semester', semesterId: fromSemesterId }
-                    : { type: 'recentYears', years: 1 },
-                false
-            ),
-            // Either parent may have enrolled the child.
-            resolveAudience({ type: 'semester', semesterId }, true),
-            InvitationRepository.getLeftOut(),
+        const [families, checks] = await Promise.all([
+            whoToInvite({ semesterId, fromSemesterId, classIds }),
             CheckRepository.getSavedInstructions(),
         ]);
         const answer: GetInvitationResponse = {
-            ...whoToInvite(recent.contacts, enrolled.contacts, leftOut),
+            families,
             mailingAddress: checks.mailTo,
         };
         response.send(answer);

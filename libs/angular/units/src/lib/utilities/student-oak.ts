@@ -1,9 +1,11 @@
-import type { SemesterClass } from '@sol/classes/domain';
+import {
+    missingFirst,
+    pathProgress,
+    type SemesterClass,
+} from '@sol/classes/domain';
 import type { FullUnitsAndPathsResponse } from '@sol/ts/firebase/api-types';
 import type { OakPath } from '../drawing/oak-drawing';
 import { choiceTitle, pathTitle, unitLead, unitTitle } from './curriculum';
-import { pathProgress } from './path-progress';
-import { missingFirst } from './ready-units';
 
 const FIRST_PATH = 'Ranger';
 /** Any more units than this, learned ahead of Ranger, and their paths get limbs. */

@@ -3,14 +3,25 @@ import { ActivatedRoute, convertToParamMap } from '@angular/router';
 import { RequestState } from '@sol/angular/request';
 import { SolToastService } from '@sol/angular/toast';
 import { FirebaseFunctionsService } from '@sol/firebase/functions-api';
+import type { PastFamily } from '@sol/ts/firebase/api-types';
 import { from, of } from 'rxjs';
 import { InviteFamiliesComponent } from './invite-families.component';
 import { makeClass } from './make-class.test-helper';
 
-const contact = (name: string, email: string) => ({
+const contact = (
+    name: string,
+    email: string,
+    change: Partial<PastFamily> = {}
+): PastFamily => ({
     name,
     email,
     students: ['Ash'],
+    reason: 'semester',
+    semesterId: 'fall',
+    fits: ['a'],
+    neededClassIds: [],
+    isLeftOut: false,
+    ...change,
 });
 const starting = {
     startDate: '2027-01-04T17:00Z',
@@ -58,11 +69,10 @@ describe('InviteFamiliesComponent', () => {
                 ],
             },
             'invitations/getInvitation': {
-                contacts: [
+                families: [
                     contact('Dana Cedar', 'dana@test.com'),
                     contact('', 'lee@test.com'),
                 ],
-                leftOut: [],
                 mailingAddress: '1 School Road',
             },
             'invitations/getSent': { sent: [] },
@@ -133,21 +143,93 @@ describe('InviteFamiliesComponent', () => {
 
     it('copies addresses for Bcc', async () => {
         const { click } = await setUp();
-        await click('Copy addresses');
+        await click('Copy everyone');
         expect(writeText).toHaveBeenCalledWith(
             'Dana Cedar <dana@test.com>, lee@test.com'
+        );
+    });
+
+    it('groups families by why they are included', async () => {
+        const { page, click } = await setUp({
+            'invitations/getInvitation': {
+                families: [
+                    contact('Lee Ash', 'lee@test.com', {
+                        reason: 'closeToFinishing',
+                        semesterId: undefined,
+                    }),
+                    contact('Dana Cedar', 'dana@test.com'),
+                    contact('Kim Dell', 'kim@test.com', {
+                        semesterId: undefined,
+                    }),
+                    contact('Jo Fern', 'jo@test.com', {
+                        reason: 'gradeUnknown',
+                        fits: [],
+                    }),
+                    contact('Ray Grove', 'ray@test.com', {
+                        reason: 'noFit',
+                        fits: [],
+                    }),
+                ],
+                mailingAddress: '',
+            },
+        });
+        expect(
+            [...page.querySelectorAll('summary')].map((summary) =>
+                summary.textContent?.trim()
+            )
+        ).toEqual([
+            'Close to finishing a path (1)',
+            'In a Fall 2026 class (1)',
+            'Enrolled in the past year (1)',
+            'Grade not known (1)',
+            'No child in the right grade (1)',
+        ]);
+        expect(page.textContent).toContain('4 families');
+        await click('Copy everyone');
+        expect(writeText.mock.lastCall![0]).not.toContain('ray@test.com');
+        await click('Copy addresses: In a Fall 2026 class');
+        expect(writeText).toHaveBeenLastCalledWith(
+            'Dana Cedar <dana@test.com>'
+        );
+        await click('Copy addresses: No child in the right grade');
+        expect(writeText).toHaveBeenLastCalledWith('Ray Grove <ray@test.com>');
+    });
+
+    it('says which classes fit when there is more than one', async () => {
+        const { page } = await setUp(
+            {
+                'invitations/getInvitation': {
+                    families: [
+                        contact('Lee Ash', 'lee@test.com', {
+                            fits: ['trees', 'b'],
+                            neededClassIds: ['b'],
+                        }),
+                    ],
+                    mailingAddress: '',
+                },
+                getClassesForAdmin: {
+                    classes: [
+                        makeClass({ ...starting, id: 'trees', name: 'Trees' }),
+                        makeClass({ ...starting, id: 'b', name: 'Scouts' }),
+                        makeClass({ ...starting, id: 'c', name: 'Forts' }),
+                    ],
+                },
+            },
+            { from: 'fall' }
+        );
+        expect(page.textContent).toContain(
+            'Fits Scouts and Trees. Needs a unit from Scouts.'
         );
     });
 
     it('keeps a name with a comma in one piece', async () => {
         const { click } = await setUp({
             'invitations/getInvitation': {
-                contacts: [contact('Dana Cedar, MD', 'dana@test.com')],
-                leftOut: [],
+                families: [contact('Dana Cedar, MD', 'dana@test.com')],
                 mailingAddress: '',
             },
         });
-        await click('Copy addresses');
+        await click('Copy everyone');
         expect(writeText).toHaveBeenCalledWith(
             '"Dana Cedar, MD" <dana@test.com>'
         );
@@ -161,7 +243,7 @@ describe('InviteFamiliesComponent', () => {
             isLeftOut: true,
         });
         expect(page.textContent).toContain('1 family');
-        await click('Copy addresses');
+        await click('Copy everyone');
         expect(writeText).toHaveBeenLastCalledWith('lee@test.com');
         await click('Invite Dana Cedar again');
         expect(page.textContent).toContain('2 families');
@@ -196,6 +278,7 @@ describe('InviteFamiliesComponent', () => {
         expect(call).toHaveBeenCalledWith('invitations/getInvitation', {
             semesterId: 'winter',
             fromSemesterId: 'fall',
+            classIds: expect.arrayContaining(['b']),
         });
         expect(page.textContent).toMatch(/2 families\s+from\s+Fall 2026/);
         await click('Copy email');

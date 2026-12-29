@@ -112,6 +112,8 @@ export type {
 export type {
     GetInvitationRequest,
     GetInvitationResponse,
+    InviteReason,
+    PastFamily,
     SentInvitation,
     OutreachProgress,
     GetSentInvitationsResponse,

@@ -2,7 +2,7 @@ import type { SemesterClass } from '@sol/classes/domain';
 import type { UnitSummary } from '@sol/ts/firebase/api-types';
 import { toOakPaths } from './curriculum';
 import { drawStudentOak, planOak } from './oak-picture';
-import { pathProgress } from './path-progress';
+import { pathProgress } from '@sol/classes/domain';
 import { openClassesByUnit } from './open-classes';
 import { buildStudentOak } from './student-oak';
 

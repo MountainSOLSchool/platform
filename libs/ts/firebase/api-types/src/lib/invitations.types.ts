@@ -5,12 +5,30 @@ export interface GetInvitationRequest {
     semesterId: string;
     /** Invite that semester's families, instead of the past year's. */
     fromSemesterId?: string;
+    /** The classes the invitation is for, to see which children fit. */
+    classIds: Array<string>;
+}
+
+/** Why a family is on the list, strongest first. The last isn't invited. */
+export type InviteReason =
+    'closeToFinishing' | 'semester' | 'gradeUnknown' | 'noFit';
+
+/** Says nothing about which child it is, or their age. */
+export interface PastFamily extends AudienceContact {
+    reason: InviteReason;
+    /** With `semester`: the latest one they were in, if it's known. */
+    semesterId?: string;
+    /** Classes that at least one of their children could join. */
+    fits: Array<string>;
+    /** Classes with a unit one of them needs to finish a path. */
+    neededClassIds: Array<string>;
+    /** Asked not to be invited. */
+    isLeftOut: boolean;
 }
 
 export interface GetInvitationResponse {
-    contacts: Array<AudienceContact>;
-    /** Would be invited, but asked not to be. */
-    leftOut: Array<AudienceContact>;
+    /** In the order to show them. */
+    families: Array<PastFamily>;
     /** Where checks are mailed, or empty if staff haven't said. */
     mailingAddress: string;
 }

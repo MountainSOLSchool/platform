@@ -111,7 +111,6 @@ A student's learning path, drawn as an oak (epic #341): a limb for each path, a 
 - `components/student-oak-preview.component.ts` - The oak at a glance, on Account → Students, inside `@defer`
 - `curriculum-loader.ts`, `utilities/ready-units.ts` - Which units a class would teach a student next. The new enrollment imports this library only when a child has learned something (`unit-readiness.ts`), so other families don't download the drawing
 - `utilities/student-oak.ts` - Pure builder: what a student has learned, is ready for, and where that sits on the oak
-- `utilities/path-progress.ts` - How many units a student has left on a path. A unit that's also one of a "choose one" counts only as the choice
 - `utilities/curriculum.ts` - How unit names and descriptions are shown. The website's theme follows the same rules
 - `drawing/oak-drawing.js` - Generated. The drawing's source is in the website's repository, `tools/paths-tree`; its `portal.mjs` writes this file. A new unit gets a leaf on its own
 
@@ -121,7 +120,7 @@ A student's learning path, drawn as an oak (epic #341): a limb for each path, a 
 - `dashboard-view.ts` decides what each card says, from plain data and a given day, so it's tested without a page. "Needs attention" is worked out each time, so an item goes away once it's fixed
 - Days come from what staff typed as a class's weekday, read by `meetingDays` in `@sol/classes/domain`. A class whose days can't be read is listed under "Needs attention" instead of silently missing
 - Allergies show as a count until someone opens the roster, and a roster that fails to load says so
-- `invite-families.component.ts` - Page at `/admin/invite/:semesterId`, opened from "Few sign-ups": who to invite and an email to send from Gmail. `needsFamilies` in `staff-class.ts` picks the classes for both. The `invitations` function finds the families and remembers what was sent and who asked not to be invited. The portal never sends it, because its mail queue is for receipts
+- `invite-families.component.ts` - Page at `/admin/invite/:semesterId`, opened from "Few sign-ups": who to invite and an email to send from Gmail. `needsFamilies` in `staff-class.ts` picks the classes for both. The `invitations` function finds the families and remembers what was sent and who asked not to be invited. It also says why each family is on the list and which classes fit, so birth dates never reach the page. Families give no grade: `possibleGrades` in `@sol/classes/domain` works out a range from the birth date. The portal never sends it, because its mail queue is for receipts
 - `outreach-tasks.ts` - The Reaching families card: what staff do through the year, worked out from today's date, open semesters, classes and what's marked done. Dates of classes are never copied here. Fall and spring classes below their minimum get a planned invitation here, not a warning, since most fill in the last week
 
 #### `/libs/angular/admin/planner/` (`@sol/angular/admin/planner`)
@@ -134,7 +133,7 @@ A student's learning path, drawn as an oak (epic #341): a limb for each path, a 
 
 - Page at `/admin/units` where staff record the units a student has completed
 - `mark-class.component.ts` - Marks what a class taught for everyone in it. Uses `changeCompletedUnits`, which only adds or removes the units named, so Undo takes back exactly what was added
-- `close-to-finishing.ts` - Who has a few units left on a path (#502). `allCompletedUnits` answers for every student at once. It counts with `pathProgress` from `@sol/angular/units`, as the oak does, so the two can't disagree
+- `close-to-finishing.ts` - Who has a few units left on a path (#502). `allCompletedUnits` answers for every student at once. It counts with `pathProgress` from `@sol/classes/domain`, as the oak and Invite Families do, so they can't disagree. A unit that's also one of a "choose one" counts only as the choice
 - `past-classes.component.ts` - Page at `/admin/units/past`, for catching up on classes that ended without units chosen or marked. `past-classes.ts` decides what's listed and `suggest-units.ts` guesses what a class taught. Staff confirm everything. `setClassUnits` only fills in a class with no units; the class form changes the rest
 - A class stores `units_marked_on`, the day staff finished marking it, because a completion has no date or class. The dashboard's `unmarked-units.ts` reads it. `teaches_no_units` means staff said so, which isn't the same as no units chosen
 - `progress.ts` - What changed is worked out by comparing what's saved with what's on screen, so nothing tracks each click. Saving replaces the student's whole list, so it always sends everything that was loaded

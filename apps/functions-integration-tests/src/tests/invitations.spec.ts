@@ -30,6 +30,7 @@ describe('invitations (the staff Invite Families page)', () => {
         (
             await call<GetInvitationResponse>('getInvitation', {
                 semesterId: SEMESTER_ID,
+                classIds: ['trees'],
             })
         ).data!;
 
@@ -76,6 +77,8 @@ describe('invitations (the staff Invite Families page)', () => {
         }
         await setFirestoreDoc(`semesters/${SEMESTER_ID}/classes`, 'trees', {
             name: 'Trees',
+            grade_range_start: 0,
+            grade_range_end: 0,
             students: [new FirestoreRef('students/enrolled')],
         });
     });
@@ -85,24 +88,161 @@ describe('invitations (the staff Invite Families page)', () => {
         await clearFirestoreEmulator();
     });
 
-    const emails = (contacts: Array<{ email: string }>) =>
-        contacts.map(({ email }) => email);
+    const emails = (families: Array<{ email: string }>) =>
+        families.map(({ email }) => email);
+    const listed = async (isLeftOut: boolean) =>
+        emails(
+            (await invitation()).families.filter(
+                (family) => family.isLeftOut === isLeftOut
+            )
+        );
 
     it('invites past families with nobody in the semester', async () => {
-        const { contacts, leftOut } = await invitation();
-        expect(emails(contacts)).toEqual(['invited@test.com']);
-        expect(leftOut).toEqual([]);
+        expect(await listed(false)).toEqual(['invited@test.com']);
+        expect(await listed(true)).toEqual([]);
     });
 
     it('leaves out a family that asked, until staff undo it', async () => {
         const leaveOut = (isLeftOut: boolean) =>
             call('leaveOut', { email: 'Invited@test.com', isLeftOut });
         await leaveOut(true);
-        const { contacts, leftOut } = await invitation();
-        expect(contacts).toEqual([]);
-        expect(emails(leftOut)).toEqual(['invited@test.com']);
+        expect(await listed(false)).toEqual([]);
+        expect(await listed(true)).toEqual(['invited@test.com']);
         await leaveOut(false);
-        expect(emails((await invitation()).contacts)).toHaveLength(1);
+        expect(await listed(false)).toHaveLength(1);
+    });
+
+    describe('why a family is on the list', () => {
+        // Third grade in winter 2027.
+        const THIRD_GRADER = '2018-03-09';
+        const enroll = async (
+            id: string,
+            student: Record<string, unknown>,
+            semesterIds: Array<string> = ['fall2026']
+        ) => {
+            const email = `${id}@test.com`;
+            await setFirestoreDoc('students', id, {
+                first_name: id,
+                primary_email: email,
+                ...student,
+            });
+            await setFirestoreDoc('enrollment', `enr-${id}`, {
+                status: 'enrolled',
+                studentId: id,
+                contactEmail: email,
+                classes: semesterIds.map((semesterId) => ({
+                    id: 'any',
+                    semesterId,
+                })),
+                timestamp: new FirestoreTimestamp(new Date()),
+            });
+        };
+        const whyFor = async (id: string) => {
+            const { data } = await call<GetInvitationResponse>(
+                'getInvitation',
+                { semesterId: SEMESTER_ID, classIds: ['knives', 'big'] }
+            );
+            return data!.families.find(
+                ({ email }) => email === `${id}@test.com`
+            )!;
+        };
+
+        beforeEach(async () => {
+            const start = new FirestoreTimestamp(
+                new Date('2027-01-04T17:00:00Z')
+            );
+            const classes = `semesters/${SEMESTER_ID}/classes`;
+            await setFirestoreDoc(classes, 'knives', {
+                start,
+                grade_range_start: 2,
+                grade_range_end: 5,
+                units: [new FirestoreRef('units/knife')],
+            });
+            await setFirestoreDoc(classes, 'big', {
+                start,
+                grade_range_start: 6,
+                grade_range_end: 12,
+            });
+            const ids = ['knife', 'fire', 'knots', 'maps', 'food'];
+            for (const id of ids) {
+                await setFirestoreDoc('units', id, { name: id });
+            }
+            await setFirestoreDoc('paths', 'ranger', {
+                name: 'Ranger',
+                requirements: ids.map((id) => new FirestoreRef(`units/${id}`)),
+            });
+        });
+
+        it('is the latest semester they were in', async () => {
+            await enroll('ash', { birth_date: THIRD_GRADER }, [
+                'summer2026',
+                'fall2026',
+                'spring2026',
+            ]);
+            expect(await whyFor('ash')).toMatchObject({
+                reason: 'semester',
+                semesterId: 'fall2026',
+                fits: ['knives'],
+                neededClassIds: [],
+            });
+        });
+
+        it('is a unit they need when they are close to finishing', async () => {
+            const learned = (...ids: Array<string>) => ({
+                birth_date: THIRD_GRADER,
+                completed_units: ids.map(
+                    (id) => new FirestoreRef(`units/${id}`)
+                ),
+            });
+            await enroll('close', learned('fire', 'knots', 'maps'));
+            await enroll('early', learned('fire'));
+            await enroll('has', learned('knife', 'knots', 'maps'));
+            expect(await whyFor('close')).toMatchObject({
+                reason: 'closeToFinishing',
+                neededClassIds: ['knives'],
+            });
+            expect((await whyFor('early')).reason).toBe('semester');
+            expect((await whyFor('has')).reason).toBe('semester');
+        });
+
+        it('says when no child is in the right grade', async () => {
+            await enroll('small', { birth_date: '2020-10-01' });
+            expect(await whyFor('small')).toMatchObject({
+                reason: 'noFit',
+                fits: [],
+            });
+        });
+
+        it('counts a brother or sister who fits', async () => {
+            await enroll('small', { birth_date: '2020-10-01' });
+            await setFirestoreDoc('students', 'older', {
+                primary_email: 'Small@test.com',
+                birth_date: '9/24/2013',
+            });
+            expect(await whyFor('small')).toMatchObject({
+                reason: 'semester',
+                fits: ['big'],
+            });
+        });
+
+        it("says when a grade isn't known", async () => {
+            await enroll('mystery', {});
+            expect((await whyFor('mystery')).reason).toBe('gradeUnknown');
+        });
+
+        it('sends no birth dates or grades', async () => {
+            await enroll('ash', { birth_date: THIRD_GRADER });
+            expect(Object.keys(await whyFor('ash')).sort()).toEqual([
+                'email',
+                'fits',
+                'isLeftOut',
+                'name',
+                'neededClassIds',
+                'reason',
+                'semesterId',
+                'students',
+            ]);
+        });
     });
 
     it('remembers when it was sent, until staff undo it', async () => {
@@ -127,11 +267,17 @@ describe('invitations (the staff Invite Families page)', () => {
             ],
         });
         const both = { semesterId: SEMESTER_ID, fromSemesterId: 'last-summer' };
-        const { data } = await call<GetInvitationResponse>(
-            'getInvitation',
-            both
-        );
-        expect(emails(data!.contacts)).toEqual(['invited@test.com']);
+        const { data } = await call<GetInvitationResponse>('getInvitation', {
+            ...both,
+            classIds: ['trees'],
+        });
+        expect(data!.families).toMatchObject([
+            {
+                email: 'invited@test.com',
+                reason: 'semester',
+                semesterId: 'last-summer',
+            },
+        ]);
 
         // Each has its own record, so one doesn't stand in for the other.
         for (const invited of [both, { semesterId: SEMESTER_ID }]) {
@@ -157,8 +303,14 @@ describe('invitations (the staff Invite Families page)', () => {
 
     it('refuses what it cannot use', async () => {
         for (const [name, data] of [
-            ['getInvitation', { semesterId: 'a/b' }],
-            ['getInvitation', { semesterId: 'a', fromSemesterId: 'b/c' }],
+            ['getInvitation', { semesterId: 'a/b', classIds: ['c'] }],
+            ['getInvitation', { semesterId: 'a' }],
+            ['getInvitation', { semesterId: 'a', classIds: [] }],
+            ['getInvitation', { semesterId: 'a', classIds: ['b/c'] }],
+            [
+                'getInvitation',
+                { semesterId: 'a', fromSemesterId: 'b/c', classIds: ['c'] },
+            ],
             ['saveProgress', { taskId: 'a/b', who: '', isDone: true }],
             [
                 'markSent',
