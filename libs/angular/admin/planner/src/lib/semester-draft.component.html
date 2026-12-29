@@ -159,121 +159,143 @@
                 }
             }
         </section>
-        <div class="columns">
-            <section class="classes" aria-labelledby="classes">
-                <h2 id="classes" aria-live="polite">{{ countText() }}</h2>
-                @for (class of inDraft(); track class.id) {
-                    <sol-draft-class
-                        [class.agreed]="class.isAgreed"
-                        [draftClass]="class.draftClass"
-                        [title]="class.name"
-                        [units]="class.units"
-                        [says]="class.says"
-                        [close]="class.close"
-                        [others]="class.others"
-                        [teachers]="teachers()"
-                        [choices]="unitChoices()"
-                        [isEditing]="editing().has(class.id)"
-                        (changed)="changeClass(class.id, $event)"
-                        (editing)="edit(class.id, $event)"
-                        (takenOut)="takeOut(class.id, class.draftClass)"
-                    />
-                }
-                <button
-                    mat-stroked-button
-                    type="button"
-                    class="blank"
-                    (click)="addClass([])"
-                >
-                    Add another class
-                </button>
-                @if (couldRun().length) {
-                    <h2>You could also run</h2>
+        <mat-button-toggle-group
+            class="view"
+            aria-label="View"
+            [value]="view()"
+            (change)="view.set($event.value)"
+        >
+            <mat-button-toggle value="classes"
+                >Class by class</mat-button-toggle
+            >
+            <mat-button-toggle value="table">Planning table</mat-button-toggle>
+        </mat-button-toggle-group>
+        @if (view() === 'table') {
+            <sol-planning-table
+                [classes]="possible()"
+                [title]="graduates().title"
+                [journeys]="journeys()"
+                [taught]="taught()"
+                [showsNames]="showsNames()"
+                [might]="might()"
+            />
+        } @else {
+            <div class="columns">
+                <section class="classes" aria-labelledby="classes">
+                    <h2 id="classes" aria-live="polite">{{ countText() }}</h2>
+                    @for (class of inDraft(); track class.id) {
+                        <sol-draft-class
+                            [class.agreed]="class.isAgreed"
+                            [draftClass]="class.draftClass"
+                            [title]="class.name"
+                            [units]="class.units"
+                            [says]="class.says"
+                            [close]="class.close"
+                            [others]="class.others"
+                            [teachers]="teachers()"
+                            [choices]="unitChoices()"
+                            [isEditing]="editing().has(class.id)"
+                            (changed)="changeClass(class.id, $event)"
+                            (editing)="edit(class.id, $event)"
+                            (takenOut)="takeOut(class.id, class.draftClass)"
+                        />
+                    }
+                    <button
+                        mat-stroked-button
+                        type="button"
+                        class="blank"
+                        (click)="addClass([])"
+                    >
+                        Add another class
+                    </button>
+                    @if (couldRun().length) {
+                        <h2>You could also run</h2>
+                        <ul>
+                            @for (idea of shownCouldRun(); track idea.id) {
+                                <li>
+                                    <span>
+                                        <b>{{ idea.name }}</b>
+                                        @if (idea.says) {
+                                            <span class="soft">{{
+                                                idea.says
+                                            }}</span>
+                                        }
+                                        @if (idea.close) {
+                                            <span
+                                                >Close to graduating:
+                                                {{ idea.close }}</span
+                                            >
+                                        }
+                                        @if (idea.others) {
+                                            <span class="soft">{{
+                                                idea.others
+                                            }}</span>
+                                        }
+                                        @if (idea.more) {
+                                            <span class="more">{{
+                                                idea.more
+                                            }}</span>
+                                        }
+                                    </span>
+                                    <button
+                                        mat-stroked-button
+                                        type="button"
+                                        [attr.aria-label]="'Add ' + idea.name"
+                                        (click)="idea.add()"
+                                    >
+                                        Add
+                                    </button>
+                                </li>
+                            }
+                        </ul>
+                        @if (shownCouldRun().length < couldRun().length) {
+                            <button
+                                mat-button
+                                type="button"
+                                (click)="showsAll.set(true)"
+                            >
+                                Show all {{ couldRun().length }}
+                            </button>
+                        }
+                    }
+                </section>
+                <aside>
+                    <h2>{{ graduates().title }}</h2>
+                    <p>
+                        if they take what they need from this draft and finish
+                        any give-backs.
+                    </p>
                     <ul>
-                        @for (idea of shownCouldRun(); track idea.id) {
+                        @for (row of graduates().rows; track $index) {
                             <li>
                                 <span>
-                                    <b>{{ idea.name }}</b>
-                                    @if (idea.says) {
+                                    {{ row.name }}
+                                    @if (row.giveBacks) {
                                         <span class="soft">{{
-                                            idea.says
-                                        }}</span>
-                                    }
-                                    @if (idea.close) {
-                                        <span
-                                            >Close to graduating:
-                                            {{ idea.close }}</span
-                                        >
-                                    }
-                                    @if (idea.others) {
-                                        <span class="soft">{{
-                                            idea.others
-                                        }}</span>
-                                    }
-                                    @if (idea.more) {
-                                        <span class="more">{{
-                                            idea.more
+                                            row.giveBacks
                                         }}</span>
                                     }
                                 </span>
-                                <button
-                                    mat-stroked-button
-                                    type="button"
-                                    [attr.aria-label]="'Add ' + idea.name"
-                                    (click)="idea.add()"
-                                >
-                                    Add
-                                </button>
+                                <b>{{ row.path }}</b>
                             </li>
                         }
                     </ul>
-                    @if (shownCouldRun().length < couldRun().length) {
-                        <button
-                            mat-button
-                            type="button"
-                            (click)="showsAll.set(true)"
-                        >
-                            Show all {{ couldRun().length }}
-                        </button>
+                    @if (almost().length) {
+                        <h3>Close, but still missing something</h3>
+                        @for (row of almost(); track $index) {
+                            <p>
+                                <b>{{ row.name }}</b> ({{ row.path }}) needs
+                                {{ row.needs }}
+                            </p>
+                        }
                     }
-                }
-            </section>
-            <aside>
-                <h2>{{ graduates().title }}</h2>
-                <p>
-                    if they take what they need from this draft and finish any
-                    give-backs.
-                </p>
-                <ul>
-                    @for (row of graduates().rows; track $index) {
-                        <li>
-                            <span>
-                                {{ row.name }}
-                                @if (row.giveBacks) {
-                                    <span class="soft">{{
-                                        row.giveBacks
-                                    }}</span>
-                                }
-                            </span>
-                            <b>{{ row.path }}</b>
-                        </li>
+                    @if (leftOut(); as leftOut) {
+                        <h3>On the map, not in this draft</h3>
+                        <p>{{ leftOut }}</p>
                     }
-                </ul>
-                @if (almost().length) {
-                    <h3>Close, but still missing something</h3>
-                    @for (row of almost(); track $index) {
-                        <p>
-                            <b>{{ row.name }}</b> ({{ row.path }}) needs
-                            {{ row.needs }}
-                        </p>
-                    }
-                }
-                @if (leftOut(); as leftOut) {
-                    <h3>On the map, not in this draft</h3>
-                    <p>{{ leftOut }}</p>
-                }
-            </aside>
-        </div>
+                </aside>
+            </div>
+        }
     } @else {
         <h2>No draft for {{ semester() }} yet</h2>
         <p>

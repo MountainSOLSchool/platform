@@ -29,6 +29,9 @@ mat-slide-toggle {
     gap: 0.5rem;
     margin-top: 0.75rem;
 }
+.view {
+    margin-top: 1.5rem;
+}
 .columns {
     display: flex;
     flex-wrap: wrap;
