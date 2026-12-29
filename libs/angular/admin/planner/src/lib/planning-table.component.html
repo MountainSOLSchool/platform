@@ -1,0 +1,81 @@
+<section class="classes" aria-labelledby="possible">
+    <h2 id="possible">Classes we could run</h2>
+    <p>Check a class to put it in the draft.</p>
+    <ul>
+        @for (class of shownClasses(); track class.id) {
+            <li [class.in]="class.isIn">
+                <mat-checkbox [checked]="class.isIn" (change)="class.toggle()">
+                    <b>{{ class.name }}</b>
+                </mat-checkbox>
+                @if (class.says) {
+                    <span class="soft">{{ class.says }}</span>
+                }
+                <span>{{ class.helps }}</span>
+                @if (class.more) {
+                    <span class="good">{{ class.more }}</span>
+                }
+            </li>
+        }
+    </ul>
+    @if (shownClasses().length < classes().length) {
+        <button mat-button type="button" (click)="showsAllClasses.set(true)">
+            Show all {{ classes().length }}
+        </button>
+    }
+</section>
+<section class="students" aria-labelledby="students">
+    <h2 id="students" aria-live="polite">{{ title() }}</h2>
+    <p>
+        Each square is a unit a student still needs. A filled square is covered
+        by this draft.
+    </p>
+    <h3>Close to graduating</h3>
+    <ul class="tiles">
+        @for (tile of close(); track tile.id) {
+            <li [class.in]="tile.isDone">
+                <span class="who"
+                    ><b>{{ tile.name }}</b
+                    ><span>{{ tile.path }}</span></span
+                >
+                <span class="squares" aria-hidden="true">
+                    @for (isCovered of tile.squares; track $index) {
+                        <i [class.covered]="isCovered"></i>
+                    }
+                </span>
+                <span [class.good]="tile.isDone">{{ tile.note }}</span>
+                @if (tile.needs) {
+                    <span class="soft">Still needs {{ tile.needs }}</span>
+                }
+            </li>
+        } @empty {
+            <li>No student has 4 units or fewer left on a path.</li>
+        }
+    </ul>
+    @if (further().length) {
+        @if (showsEveryone()) {
+            <h3>Further to go</h3>
+            <ul class="tiles">
+                @for (tile of further(); track tile.id) {
+                    <li [class.in]="tile.isDone">
+                        <span class="who"
+                            ><b>{{ tile.name }}</b
+                            ><span>{{ tile.path }}</span></span
+                        >
+                        <span class="squares" aria-hidden="true">
+                            @for (isCovered of tile.squares; track $index) {
+                                <i [class.covered]="isCovered"></i>
+                            }
+                        </span>
+                        <span [class.good]="tile.isDone">{{ tile.note }}</span>
+                    </li>
+                }
+            </ul>
+        } @else {
+            <button mat-button type="button" (click)="showsEveryone.set(true)">
+                Show {{ further().length }} more
+                {{ further().length === 1 ? 'student' : 'students' }} with
+                further to go
+            </button>
+        }
+    }
+</section>

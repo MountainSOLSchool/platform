@@ -153,7 +153,7 @@ describe('SemesterDraftComponent', () => {
             teacherId: 'ash',
             day: 'Thu',
             isOut: false,
-            isAgreed: false,
+            isAgreed: true,
         });
     });
 
@@ -174,6 +174,35 @@ describe('SemesterDraftComponent', () => {
         await press('Delete it');
         expect(spring().drafts.map(({ name }) => name)).toEqual(['Draft 1']);
         expect(text()).toContain("We're going with this one");
+    });
+
+    it('moves students forward on the planning table, in the same draft', async () => {
+        await press('Start a draft');
+        await press('Planning table');
+        const tiles = () =>
+            [...el().querySelectorAll('.tiles li')].map(({ textContent }) =>
+                (textContent ?? '').replace(/\s+/g, ' ').trim()
+            );
+        const toggle = async (index: number) => {
+            el()
+                .querySelectorAll<HTMLInputElement>('input[type=checkbox]')
+                [index].click();
+            await settle();
+        };
+        expect(tiles()).toEqual([
+            expect.stringMatching(/^Fern Birch.*Could graduate$/),
+            expect.stringMatching(/^Jay Ever.*draft yet ?Still needs Knots$/),
+        ]);
+        await toggle(1);
+        expect(tiles()[1]).toContain('Could graduate');
+        expect(spring().drafts[0].classes).toHaveLength(2);
+        await toggle(0);
+        expect(spring().drafts[0].classes[0].isOut).toBe(true);
+        expect(tiles()[0]).toContain('Nothing in this draft yet');
+
+        el().querySelector<HTMLElement>('button[role=switch]')?.click();
+        await settle();
+        expect(text()).not.toMatch(/Fern|Jay/);
     });
 
     it('looks ahead from the semesters before it, and says so', async () => {

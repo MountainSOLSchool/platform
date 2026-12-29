@@ -38,6 +38,10 @@ import { repliesTo, semesterName } from './ask-teachers';
 import { DraftClassComponent } from './draft-class.component';
 import { PlannerLoader } from './planner-loader';
 import {
+    PlanningTableComponent,
+    type PossibleClass,
+} from './planning-table.component';
+import {
     blankClass,
     classTitle,
     graduateCount,
@@ -74,6 +78,7 @@ type Semesters = SemesterDraftsResponse['semesters'];
         MatLabel,
         MatProgressSpinner,
         MatSlideToggle,
+        PlanningTableComponent,
     ],
     templateUrl: './semester-draft.component.html',
     styleUrl: './semester-draft.component.css',
@@ -175,6 +180,8 @@ export class SemesterDraftComponent {
     >({ source: this.draftId, computation: () => undefined });
     protected readonly longestName = LONGEST_DRAFT_TEXT;
 
+    protected readonly view = signal<'classes' | 'table'>('classes');
+
     /** Off for a screen other people can see. */
     protected readonly showsNames = signal(true);
     protected readonly showsAll = linkedSignal({
@@ -196,7 +203,7 @@ export class SemesterDraftComponent {
             : []
     );
     /** Every unfinished path, as it should stand when the semester starts. */
-    private readonly journeys = computed(() => {
+    protected readonly journeys = computed(() => {
         if (!this.page.hasValue()) return [];
         const { curriculum, students, plan } = this.page.value();
         return journeys(
@@ -205,7 +212,7 @@ export class SemesterDraftComponent {
             unitsBefore(this.before(), this.shown(), plan)
         );
     });
-    private readonly taught = computed(() => {
+    protected readonly taught = computed(() => {
         const draft = this.draft();
         return new Set(draft ? unitsIn(draft) : []);
     });
@@ -257,17 +264,17 @@ export class SemesterDraftComponent {
         const now = graduateCount(all, taught);
         const out = this.classes()
             .filter(({ isOut }) => isOut)
-            .map(({ id, name, unitIds, close, others, says }) => ({
+            .map(({ id, name, unitIds, close, others, helps, says }) => ({
                 id,
                 name,
                 says: says.text,
                 close,
                 others,
+                helps,
                 more: this.moreText(
                     graduateCount(all, new Set([...taught, ...unitIds])) - now
                 ),
-                add: () =>
-                    this.changeClass(id, { isOut: false, isAgreed: false }),
+                add: () => this.changeClass(id, { isOut: false }),
             }));
         const suggested = suggestUnits({
             units,
@@ -288,6 +295,28 @@ export class SemesterDraftComponent {
     protected readonly shownCouldRun = computed(() =>
         this.showsAll() ? this.couldRun() : this.couldRun().slice(0, FIRST_FEW)
     );
+
+    /** What's in the draft, then what else could be. */
+    protected readonly possible = computed<Array<PossibleClass>>(() => [
+        ...this.inDraft().map(({ id, name, helps, says, draftClass }) => ({
+            id,
+            name,
+            says: says.text,
+            helps,
+            more: '',
+            isIn: true,
+            toggle: () => this.takeOut(id, draftClass),
+        })),
+        ...this.couldRun().map(({ id, name, says, helps, more, add }) => ({
+            id,
+            name,
+            says,
+            helps,
+            more,
+            isIn: false,
+            toggle: add,
+        })),
+    ]);
 
     protected readonly graduates = computed(() => {
         const done = this.journeys().filter(
@@ -410,7 +439,7 @@ export class SemesterDraftComponent {
         if (!title && !unitIds.length) {
             this.change({ type: 'removeClass', draftId, classId });
         } else {
-            this.changeClass(classId, { isOut: true, isAgreed: false });
+            this.changeClass(classId, { isOut: true });
         }
     }
 
@@ -466,7 +495,11 @@ export class SemesterDraftComponent {
         const more = close.length ? 'more ' : '';
         const count = others.length;
         const people = (n: number) => (n === 1 ? 'student' : 'students');
+        const all = close.length + count;
         return {
+            helps: all
+                ? `Helps ${all} ${people(all)}`
+                : 'No student is waiting for this',
             close: !close.length
                 ? ''
                 : this.showsNames()

@@ -75,6 +75,14 @@ test.describe('Semester draft', () => {
         await expect(
             page.getByText('0 classes in the draft, 0 agreed')
         ).toBeVisible();
+
+        await page.getByRole('radio', { name: 'Planning table' }).click();
+        await page.getByRole('checkbox', { name: 'Fire Club' }).check();
+        await page.getByRole('radio', { name: 'Class by class' }).click();
+        // Back as it was, and still agreed.
+        await expect(
+            page.getByText('1 class in the draft, 1 agreed')
+        ).toBeVisible();
     });
 
     test('nobody signed out can open it', async ({ browser }) => {
