@@ -193,14 +193,6 @@ export const appRoutes: Routes = [
                             ),
                     },
                     {
-                        // Teachers open this from a private link, signed out.
-                        path: 'teach/:linkId',
-                        loadComponent: () =>
-                            import('@sol/angular/admin/planner').then(
-                                (m) => m.TeacherAnswerComponent
-                            ),
-                    },
-                    {
                         path: 'calendar',
                         loadChildren: () =>
                             import('@sol/classes/calendar').then(

@@ -79,9 +79,13 @@ export class TwoYearMapComponent {
                             map(({ plan }) => plan)
                         ),
                         taught: this.loadTaught(columns.map(({ id }) => id)),
-                        students: this.recentStudents.load(
-                            pastYear.map(({ id }) => id)
-                        ),
+                        students: this.recentStudents
+                            .load(pastYear.map(({ id }) => id))
+                            .pipe(
+                                map((students) =>
+                                    students.map(({ learned }) => learned)
+                                )
+                            ),
                     }).pipe(map((loaded) => ({ ...loaded, columns })));
                 })
             ),

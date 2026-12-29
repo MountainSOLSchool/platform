@@ -4,48 +4,45 @@ title: Ask teachers
 
 # Ask teachers
 
-Find out who would teach what in a coming semester, and which days they're free. Open
-<Portal path="/admin/ask-teachers">Ask Teachers</Portal> from **Classes** in the menu.
+See which students need each unit in a coming semester, and keep track of which teachers
+would teach it. Open <Portal path="/admin/ask-teachers">Ask Teachers</Portal> from
+**Classes** in the menu.
 
 <Shot slug="ask-teachers" caption="Made-up teachers and students." />
+
+Only admins can open this page, because it names students.
 
 ## Choose what to ask about
 
 1. Pick the semester at the top.
-2. Check the units you want teachers to consider. Units planned on the
+2. Check the units you want to ask about. Units planned on the
    [two-year map](/class-management/two-year-map) are already checked. Below them are
    other units students need.
-3. Press **Get the links**.
+3. Press **Save this list**. Every admin sees the same list.
 
-Under each unit, you can see how many students it helps. That counts students with a class
-in the past year who have started a path and still need the unit. **Close to graduating**
-means they have 4 units or fewer left on a path.
+Under each unit are the students who have started a path, still need the unit, and had a
+class in the past year. **Close to graduating** names those with 4 units or fewer left on a
+path. Press the line below it to see everyone else.
 
-You can change the units later. Press **Save changes**, and the links you already sent will
-show the new list.
+## Write down what teachers say
 
-## Send each teacher their link
+Ask your teachers however you like. Then, for each one:
 
-Press **Copy message** beside a teacher, then paste it into an email or text. The portal
-doesn't send anything itself.
+1. Press **Write down answer** beside their name.
+2. Choose yes, maybe or no for each unit, and the days they're free. Add anything else
+   they'd love to teach.
+3. Press **Save answer**.
 
-- **Each link belongs to one teacher and one semester.** Anyone who has the link can
-  answer for that teacher, so send it only to them.
-- **Teachers don't sign in.** The page works on a phone.
-- **Teachers never see student names**, only how many students each unit helps.
+<Shot slug="teacher-answer" caption="Writing down what a teacher said." />
 
-<Shot slug="teacher-answer" caption="What a teacher sees." />
-
-## See the answers
-
-Answers appear under each unit and beside each teacher's name. Reload the page to see new
-ones. Teachers can open their link again to change what they said.
+Their answers also show under each unit. If something changes, press **Change answer**. To
+remove an answer, press **Clear**, then **Save answer**.
 
 An answer doesn't make a class or assign anyone. You still decide what to offer.
 
-If someone is missing from the list, or shouldn't be on it, contact david@mountainsol.org.
+If a teacher is missing, or shouldn't be on the list, contact david@mountainsol.org.
 
 {/*
   Doc-maintainer notes (not shown to readers):
-  - libs/angular/admin/planner. The askTeachers and teacherAnswer functions store it.
+  - libs/angular/admin/planner. The askTeachers function stores it.
 */}

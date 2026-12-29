@@ -1,10 +1,5 @@
 import type { UnitSummary } from '@sol/ts/firebase/api-types';
-import {
-    reasonToTeach,
-    repliesTo,
-    semesterName,
-    unitsToAsk,
-} from './ask-teachers';
+import { fullName, repliesTo, semesterName, unitsToAsk } from './ask-teachers';
 
 const unit = (id: string, isRepeatable = false): [string, UnitSummary] => [
     id,
@@ -44,68 +39,71 @@ const curriculum = {
         unit('video', true),
     ]),
 };
+/** Students by name, with what each has learned. */
 const ask = (
-    students: Array<Array<string>>,
+    students: Record<string, Array<string>>,
     plannedIds: Array<string> = [],
     askedIds: Array<string> = []
 ) =>
     unitsToAsk({
         curriculum,
-        students: students.map((learned) => new Set(learned)),
+        students: Object.entries(students).map(([name, learned]) => ({
+            id: name,
+            name,
+            learned: new Set(learned),
+        })),
         plannedIds,
         askedIds,
     });
 
 describe('unitsToAsk', () => {
-    it('counts each student once, on the paths they have started', () => {
-        // One student needs knots for both of their paths.
-        const { others } = ask([['fire', 'soil']]);
-        expect(
-            others.map(({ unitId, helps, close }) => [unitId, helps, close])
-        ).toEqual([
-            ['fish', 1, 1],
-            ['jam', 1, 1],
-            ['knots', 1, 1],
+    it('names each student once, on the paths they have started', () => {
+        // Fern needs knots for both of their paths.
+        const { others } = ask({ Fern: ['fire', 'soil'], Ash: ['soil'] });
+        expect(others.map(({ id, close }) => [id, close])).toEqual([
+            ['knots', ['Ash', 'Fern']],
+            ['fish', ['Fern']],
+            ['jam', ['Fern']],
         ]);
     });
 
     it('lists what would help students finish first', () => {
-        const { others } = ask([['a'], ['a'], ['soil']]);
-        expect(others.map(({ unitId }) => unitId)).toEqual([
-            'knots',
-            ...long.slice(1),
-        ]);
-        expect(others[1]).toMatchObject({ helps: 2, close: 0 });
+        const { others } = ask({ Fern: ['a'], Ash: ['a'], Jay: ['soil'] });
+        expect(others.map(({ id }) => id)).toEqual(['knots', ...long.slice(1)]);
+        expect(others[0]).toMatchObject({ close: ['Jay'], others: [] });
+        expect(others[1]).toMatchObject({ close: [], others: ['Ash', 'Fern'] });
+    });
+
+    it('counts a student as close if either path is nearly done', () => {
+        const shared = {
+            paths: [path('Long', long), path('Short', ['b', 'soil'])],
+            units: curriculum.units,
+        };
+        const { others } = unitsToAsk({
+            curriculum: shared,
+            students: [
+                { id: '1', name: 'Fern', learned: new Set(['a', 'soil']) },
+            ],
+            plannedIds: [],
+            askedIds: [],
+        });
+        expect(others.find(({ id }) => id === 'b')?.close).toEqual(['Fern']);
+        expect(others.find(({ id }) => id === 'c')?.others).toEqual(['Fern']);
     });
 
     it('keeps a planned unit apart, even one on no path', () => {
-        const { planned, others } = ask([['soil']], ['hunting', 'knots']);
-        expect(planned.map(({ unitId }) => unitId)).toEqual([
-            'knots',
+        const { planned, others } = ask({ Jay: ['soil'] }, [
             'hunting',
+            'knots',
         ]);
+        expect(planned.map(({ id }) => id)).toEqual(['knots', 'hunting']);
         expect(others).toEqual([]);
     });
 
-    it('still lists a unit teachers were asked about, once nobody needs it', () => {
-        expect(ask([], [], ['fire', 'gone']).others).toEqual([
-            { unitId: 'fire', name: 'Unit fire', helps: 0, close: 0 },
+    it('still lists a unit staff chose, once nobody needs it', () => {
+        expect(ask({}, [], ['fire', 'gone']).others).toEqual([
+            { id: 'fire', name: 'Unit fire', close: [], others: [] },
         ]);
-    });
-});
-
-describe('reasonToTeach', () => {
-    it.each([
-        [0, 0, ''],
-        [1, 0, 'It helps 1 student.'],
-        [1, 1, 'It helps 1 student, who is close to graduating.'],
-        [3, 0, 'It helps 3 students.'],
-        [3, 1, 'It helps 3 students, and 1 of them is close to graduating.'],
-        [9, 4, 'It helps 9 students, and 4 of them are close to graduating.'],
-        [2, 2, 'It helps 2 students, both close to graduating.'],
-        [3, 3, 'It helps 3 students, all close to graduating.'],
-    ])('%i helped, %i close', (helps, close, words) => {
-        expect(reasonToTeach({ helps, close })).toBe(words);
     });
 });
 
@@ -114,7 +112,6 @@ it('says who would teach a unit', () => {
         id: firstName,
         firstName,
         lastName: '',
-        linkId: '',
         ...(reply && {
             answer: { replies: { fire: reply }, days: [], idea: '' },
         }),
@@ -129,6 +126,11 @@ it('says who would teach a unit', () => {
         'Yes: Ash and Birch. Maybe: Cedar.'
     );
     expect(repliesTo('knots', teachers)).toBe('');
+});
+
+it('names a person, even with only half a name', () => {
+    expect(fullName({ firstName: 'Ash' })).toBe('Ash');
+    expect(fullName({})).toBe('No name');
 });
 
 it('names a semester', () => {

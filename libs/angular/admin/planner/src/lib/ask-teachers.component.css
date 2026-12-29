@@ -41,11 +41,14 @@ li {
     color: var(--sol-primary);
     font-weight: 700;
 }
-.actions {
-    display: flex;
-    flex-wrap: wrap;
-    gap: 0.5rem;
+.write {
+    align-self: start;
     margin-top: 0.5rem;
+}
+summary {
+    padding: 0.25rem 0;
+    color: var(--sol-on-surface-variant);
+    cursor: pointer;
 }
 .save {
     position: sticky;

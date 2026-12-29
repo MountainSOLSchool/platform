@@ -1,105 +1,113 @@
-import { randomBytes } from 'node:crypto';
 import { semesterOrder } from '@sol/classes/domain';
 import { DatabaseUtility } from '@sol/firebase/database';
 import { Functions, Role } from '@sol/firebase/functions';
-import type {
-    AskedUnit,
-    AskTeachersRequest,
-    AskTeachersResponse,
+import {
+    LONGEST_TEACHING_IDEA,
+    TEACHING_DAYS,
+    TEACHING_REPLIES,
+    type AskTeachersRequest,
+    type AskTeachersResponse,
+    type TeachingAnswer,
 } from '@sol/ts/firebase/api-types';
 
 const MOST_UNITS = 100;
 
 /**
- * What teachers are asked about a semester, and what they've said. Each teacher
- * gets a private link per semester, which `teacherAnswer` opens without signing
- * in, so it's a random value. Deleting its document turns it off.
+ * What staff are asking teachers about a semester, and what each one said.
+ * Holds no student details: the page works out who needs each unit.
  */
 export const askTeachers = Functions.endpoint
     .restrictedToRoles(Role.Admin)
     .handle<AskTeachersRequest | undefined>(async (request, response) => {
-        const { semesterId, units: newUnits } = request.body.data ?? {};
+        const { semesterId, units, said } = request.body.data ?? {};
         if (
             typeof semesterId !== 'string' ||
             semesterOrder(semesterId) === undefined ||
-            (newUnits !== undefined && !areUnits(newUnits))
+            (units !== undefined && !areUnits(units)) ||
+            (said !== undefined && !isSaid(said))
         ) {
             response.status(400).send();
             return;
         }
 
         const db = DatabaseUtility.getDatabase();
-        const asked = db.collection('teacher_asks').doc(semesterId);
-        const allLinks = db.collection('teacher_links');
+        const { docs } = await db.collection('teachers').get();
+        const teachers = docs.filter((teacher) => !teacher.get('archived'));
+        if (said && !teachers.some(({ id }) => id === said.teacherId)) {
+            response.status(400).send();
+            return;
+        }
 
-        // One transaction, so two admins can't give a teacher two links.
-        const answer = await db.runTransaction(
-            async (transaction): Promise<AskTeachersResponse> => {
-                const [ask, links, { docs }] = await Promise.all([
-                    transaction.get(asked),
-                    transaction.get(
-                        allLinks.where('semester_id', '==', semesterId)
-                    ),
-                    transaction.get(db.collection('teachers')),
-                ]);
-                const units: Array<AskedUnit> =
-                    newUnits?.map(({ unitId, helps, close }) => ({
-                        unitId,
-                        helps,
-                        close,
-                    })) ??
-                    ask.get('units') ??
-                    [];
-                if (!units.length) return { units, teachers: [] };
-
-                if (newUnits) transaction.set(asked, { units });
-                const linkOf = new Map(
-                    links.docs.map((link) => [link.get('teacher_id'), link])
-                );
-                const teachers = docs
-                    .filter((teacher) => !teacher.get('archived'))
-                    .map((teacher) => {
-                        const link = linkOf.get(teacher.id);
-                        const linkId =
-                            link?.id ?? randomBytes(16).toString('base64url');
-                        if (!link) {
-                            transaction.create(allLinks.doc(linkId), {
-                                teacher_id: teacher.id,
-                                semester_id: semesterId,
-                            });
-                        }
-                        const answer = link?.get('answer');
-                        return {
-                            id: teacher.id,
-                            firstName: teacher.get('first_name') ?? '',
-                            lastName: teacher.get('last_name') ?? '',
-                            linkId,
-                            ...(answer && { answer }),
-                        };
-                    })
-                    .sort((a, b) =>
-                        `${a.firstName} ${a.lastName}`.localeCompare(
-                            `${b.firstName} ${b.lastName}`
-                        )
-                    );
-                return { units, teachers };
+        const stored = db.collection('teacher_asks').doc(semesterId);
+        // So two admins writing down answers at once both keep theirs.
+        const ask = await db.runTransaction(async (transaction) => {
+            const current = await transaction.get(stored);
+            const answers: Record<string, TeachingAnswer> = {
+                ...current.get('answers'),
+            };
+            if (said) {
+                const { teacherId, answer } = said;
+                if (isEmpty(answer)) delete answers[teacherId];
+                else answers[teacherId] = tidy(answer);
             }
-        );
-        response.send(answer);
+            const next = {
+                units: units ?? (current.get('units') as string[]) ?? [],
+                answers,
+            };
+            if (units || said) transaction.set(stored, next);
+            return next;
+        });
+
+        const page: AskTeachersResponse = {
+            units: ask.units,
+            teachers: teachers
+                .map((teacher) => ({
+                    id: teacher.id,
+                    firstName: teacher.get('first_name') ?? '',
+                    lastName: teacher.get('last_name') ?? '',
+                    ...(ask.answers[teacher.id] && {
+                        answer: ask.answers[teacher.id],
+                    }),
+                }))
+                .sort((a, b) =>
+                    `${a.firstName} ${a.lastName}`.localeCompare(
+                        `${b.firstName} ${b.lastName}`
+                    )
+                ),
+        };
+        response.send(page);
     });
 
-const isCount = (value: unknown): boolean =>
-    Number.isInteger(value) && Number(value) >= 0;
+const isId = (id: unknown): boolean =>
+    typeof id === 'string' && /^[\w-]+$/.test(id);
 
 const areUnits = (units: unknown): boolean =>
     Array.isArray(units) &&
     units.length > 0 &&
     units.length <= MOST_UNITS &&
-    units.every(
-        (unit) =>
-            typeof unit?.unitId === 'string' &&
-            /^[\w-]+$/.test(unit.unitId) &&
-            isCount(unit.helps) &&
-            isCount(unit.close)
+    units.every(isId) &&
+    new Set(units).size === units.length;
+
+const isSaid = (said: Partial<AskTeachersRequest['said']>): boolean =>
+    isId(said?.teacherId) && isAnswer(said?.answer);
+
+const isAnswer = (answer: Partial<TeachingAnswer> | undefined): boolean =>
+    !!answer?.replies &&
+    typeof answer.replies === 'object' &&
+    Object.keys(answer.replies).length <= MOST_UNITS &&
+    Object.entries(answer.replies).every(
+        ([unitId, reply]) => isId(unitId) && TEACHING_REPLIES.includes(reply)
     ) &&
-    new Set(units.map(({ unitId }) => unitId)).size === units.length;
+    Array.isArray(answer.days) &&
+    answer.days.every((day) => TEACHING_DAYS.includes(day)) &&
+    typeof answer.idea === 'string' &&
+    answer.idea.length <= LONGEST_TEACHING_IDEA;
+
+const isEmpty = ({ replies, days, idea }: TeachingAnswer): boolean =>
+    !Object.keys(replies).length && !days.length && !idea.trim();
+
+const tidy = ({ replies, days, idea }: TeachingAnswer): TeachingAnswer => ({
+    replies: { ...replies },
+    days: TEACHING_DAYS.filter((day) => days.includes(day)),
+    idea: idea.trim(),
+});

@@ -242,8 +242,7 @@ libs/
       update-class/           # Update class function
       upload-class-image/     # Upload class image to Storage
       unit-plan/              # Which units are planned for which semester
-      ask-teachers/           # What teachers are asked, their private links and answers
-      teacher-answer/         # One teacher's page, opened by private link
+      ask-teachers/           # What teachers are asked, and what they said
       full-units-and-paths/   # Fetch paths & units for standard classes
       get-age-group-units/    # Fetch units for Mallards/Mapaches
       get-family/             # A parent's shared family details and children

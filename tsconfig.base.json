@@ -200,9 +200,6 @@
             "@sol/firebase/enrollment-functions/ask-teachers": [
                 "libs/firebase/enrollment-functions/ask-teachers/src/index.ts"
             ],
-            "@sol/firebase/enrollment-functions/teacher-answer": [
-                "libs/firebase/enrollment-functions/teacher-answer/src/index.ts"
-            ],
             "@sol/firebase/enrollment-functions/unit-plan": [
                 "libs/firebase/enrollment-functions/unit-plan/src/index.ts"
             ],

@@ -31,7 +31,6 @@ const { semesterId, classId, groupId, enrollmentId, studentId } = FAMILY;
 const theClass = { id: classId, semesterId };
 
 const UNIT_LINK_ID = 'unit-link';
-const TEACHER_LINK_ID = 'teacher-link';
 
 const ROLE_COLLECTIONS: Record<string, string> = {
     admin: 'admins',
@@ -74,7 +73,6 @@ const PUBLIC_REQUESTS: Record<string, [data: unknown, status: number]> = {
     paymentToken: [{ anonymous: true }, 200],
     reportBrowserError: [{ message: 'Broken', page: '/', places: [] }, 200],
     semestersAvailableToEnroll: [undefined, 200],
-    teacherAnswer: [{ linkId: TEACHER_LINK_ID }, 200],
 };
 
 /** Requests that ask a signed-in endpoint for another family's records. */
@@ -134,13 +132,6 @@ describe('Endpoint access', () => {
         await seedFamily(parent);
         await setFirestoreDoc('student_unit_links', UNIT_LINK_ID, {
             studentId,
-        });
-        await setFirestoreDoc('teacher_asks', 'spring2027', {
-            units: [{ unitId: 'unit-1', helps: 1, close: 0 }],
-        });
-        await setFirestoreDoc('teacher_links', TEACHER_LINK_ID, {
-            teacher_id: 'teacher',
-            semester_id: 'spring2027',
         });
         for (const role of Object.keys(ROLE_COLLECTIONS)) {
             const user = await createTestUser(

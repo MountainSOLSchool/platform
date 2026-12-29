@@ -4,14 +4,17 @@ import { FirebaseFunctionsService } from '@sol/firebase/functions-api';
 import type { AllCompletedUnitsResponse } from '@sol/ts/firebase/api-types';
 import { forkJoin, map, type Observable } from 'rxjs';
 
+export interface RecentStudent {
+    id: string;
+    learned: ReadonlySet<string>;
+}
+
 /** What everyone with a class in these semesters has learned. */
 @Injectable({ providedIn: 'root' })
 export class RecentStudentsLoader {
     private readonly functions = inject(FirebaseFunctionsService);
 
-    load(
-        semesterIds: ReadonlyArray<string>
-    ): Observable<Array<ReadonlySet<string>>> {
+    load(semesterIds: ReadonlyArray<string>): Observable<Array<RecentStudent>> {
         return forkJoin({
             all: requestOrThrow<AllCompletedUnitsResponse>(
                 this.functions,
@@ -33,7 +36,10 @@ export class RecentStudentsLoader {
                 );
                 return all.students
                     .filter(({ studentId }) => recent.has(studentId))
-                    .map(({ unitIds }) => new Set(unitIds));
+                    .map(({ studentId, unitIds }) => ({
+                        id: studentId,
+                        learned: new Set(unitIds),
+                    }));
             })
         );
     }

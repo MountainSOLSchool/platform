@@ -6,9 +6,9 @@
     </div>
 } @else if (page.hasValue()) {
     <p>
-        Choose what to ask about, then send each teacher their own link. They
-        can answer on a phone without signing in. They see how many students a
-        unit helps, never who.
+        See who needs each unit and choose what to ask about. Then ask your
+        teachers however you like, and write down what they say. Only admins see
+        this page.
     </p>
     <div class="semesters">
         <mat-button-toggle-group
@@ -33,7 +33,7 @@
                 @if (planned().length) {
                     <h3>Planned for {{ semester() }}</h3>
                     <ul>
-                        @for (unit of planned(); track unit.unitId) {
+                        @for (unit of planned(); track unit.id) {
                             <ng-container
                                 [ngTemplateOutlet]="row"
                                 [ngTemplateOutletContext]="{ $implicit: unit }"
@@ -51,7 +51,7 @@
                 @if (others().length) {
                     <h3>Other units students need</h3>
                     <ul>
-                        @for (unit of shownOthers(); track unit.unitId) {
+                        @for (unit of shownOthers(); track unit.id) {
                             <ng-container
                                 [ngTemplateOutlet]="row"
                                 [ngTemplateOutletContext]="{ $implicit: unit }"
@@ -76,13 +76,15 @@
                         [disabled]="
                             isSaving() || !hasChanges() || !chosen().size
                         "
-                        (click)="save()"
+                        (click)="saveUnits()"
                     >
-                        {{ isAsked() ? 'Save changes' : 'Get the links' }}
+                        {{ isAsked() ? 'Save changes' : 'Save this list' }}
                     </button>
                     <span role="status">{{ status() }}</span>
-                    @if (problem()) {
-                        <p class="problem" role="alert">{{ problem() }}</p>
+                    @if (failed() === 'units') {
+                        <p class="problem" role="alert">
+                            That didn't save. Try again.
+                        </p>
                     }
                 </div>
             </section>
@@ -108,32 +110,39 @@
                                 } @else {
                                     <span class="soft">No answer yet</span>
                                 }
-                                <span class="actions">
+                                @if (writing().has(teacher.id)) {
+                                    <sol-teacher-answer
+                                        [teacher]="teacher"
+                                        [units]="askedUnits()"
+                                        [isSaving]="isSaving()"
+                                        (saved)="saveAnswer(teacher.id, $event)"
+                                        (canceled)="write(teacher.id, false)"
+                                    />
+                                    @if (failed() === teacher.id) {
+                                        <p class="problem" role="alert">
+                                            That didn't save. Try again.
+                                        </p>
+                                    }
+                                } @else {
                                     <button
                                         mat-stroked-button
                                         type="button"
+                                        class="write"
                                         [attr.aria-label]="
-                                            'Copy message for ' + teacher.name
+                                            (teacher.answer
+                                                ? 'Change answer from '
+                                                : 'Write down answer from ') +
+                                            teacher.name
                                         "
-                                        (click)="
-                                            copyMessage(
-                                                teacher.firstName,
-                                                teacher.linkId
-                                            )
-                                        "
+                                        (click)="write(teacher.id, true)"
                                     >
-                                        Copy message
+                                        {{
+                                            teacher.answer
+                                                ? 'Change answer'
+                                                : 'Write down answer'
+                                        }}
                                     </button>
-                                    <a
-                                        mat-button
-                                        target="_blank"
-                                        [href]="linkTo(teacher.linkId)"
-                                        [attr.aria-label]="
-                                            'Open the page for ' + teacher.name
-                                        "
-                                        >Open their page</a
-                                    >
-                                </span>
+                                }
                             </li>
                         }
                     </ul>
@@ -148,13 +157,21 @@
 <ng-template #row let-unit>
     <li>
         <mat-checkbox
-            [checked]="chosen().has(unit.unitId)"
+            [checked]="chosen().has(unit.id)"
             [disabled]="isSaving()"
-            (change)="choose(unit.unitId, $event.checked)"
+            (change)="choose(unit.id, $event.checked)"
             >{{ unit.name }}</mat-checkbox
         >
-        @if (unit.reason) {
-            <span class="soft under">{{ unit.reason }}</span>
+        @if (unit.close.length) {
+            <span class="under"
+                ><b>Close to graduating:</b> {{ unit.close.join(', ') }}</span
+            >
+        }
+        @if (unit.others.length) {
+            <details class="under">
+                <summary>{{ unit.othersTitle }}</summary>
+                {{ unit.others.join(', ') }}
+            </details>
         }
         @if (unit.replies) {
             <span class="replies under">{{ unit.replies }}</span>

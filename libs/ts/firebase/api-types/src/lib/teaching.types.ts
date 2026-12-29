@@ -13,17 +13,9 @@ export type TeachingDay = (typeof TEACHING_DAYS)[number];
 
 export const LONGEST_TEACHING_IDEA = 500;
 
-/** Counts only: teachers never see which students. */
-export interface AskedUnit {
-    unitId: string;
-    /** Students who still need it. */
-    helps: number;
-    /** How many of those are close to finishing a path. */
-    close: number;
-}
-
+/** What a teacher said, written down by staff. */
 export interface TeachingAnswer {
-    /** By unit ID. Units they skipped aren't here. */
+    /** By unit ID. Units they haven't said anything about aren't here. */
     replies: Record<string, TeachingReply>;
     days: Array<TeachingDay>;
     /** Something else they'd love to teach. */
@@ -33,34 +25,19 @@ export interface TeachingAnswer {
 // askTeachers
 export interface AskTeachersRequest {
     semesterId: string;
-    /** Replaces what teachers are asked about. */
-    units?: Array<AskedUnit>;
+    /** Unit IDs. Replaces what teachers are asked about. */
+    units?: Array<string>;
+    /** Replaces one teacher's answer. An empty one removes it. */
+    said?: { teacherId: string; answer: TeachingAnswer };
 }
 
 export interface AskTeachersResponse {
-    /** Empty until staff have asked. */
-    units: Array<AskedUnit>;
-    /** Empty until staff have asked. */
+    /** Unit IDs. Empty until staff have chosen some. */
+    units: Array<string>;
     teachers: Array<{
         id: string;
         firstName: string;
         lastName: string;
-        /** Opens their page at `/teach/:linkId`. */
-        linkId: string;
         answer?: TeachingAnswer;
     }>;
-}
-
-// teacherAnswer
-export interface TeacherAnswerRequest {
-    linkId: string;
-    /** Replaces their answer. */
-    answer?: TeachingAnswer;
-}
-
-export interface TeacherAnswerResponse {
-    firstName: string;
-    semesterId: string;
-    units: Array<AskedUnit>;
-    answer?: TeachingAnswer;
 }

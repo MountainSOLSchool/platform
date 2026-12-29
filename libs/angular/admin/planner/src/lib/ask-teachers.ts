@@ -1,22 +1,27 @@
 import { pathProgress, semesterAt, semesterOrder } from '@sol/classes/domain';
 import type {
-    AskedUnit,
     AskTeachersResponse,
     FullUnitsAndPathsResponse,
     TeachingReply,
 } from '@sol/ts/firebase/api-types';
+import type { RecentStudent } from './recent-students-loader';
 import { CLOSE } from './two-year-map';
 
 type Teacher = AskTeachersResponse['teachers'][number];
 
-export interface UnitToAsk extends AskedUnit {
+export interface UnitToAsk {
+    id: string;
     name: string;
+    /** Names of students who need it and are close to finishing a path. */
+    close: Array<string>;
+    /** Names of everyone else who needs it. */
+    others: Array<string>;
 }
 
 export interface UnitsToAsk {
     /** Planned for the semester on the two-year map. */
     planned: Array<UnitToAsk>;
-    /** Anything else students need, or that teachers were asked about. */
+    /** Anything else students need, or that staff chose to ask about. */
     others: Array<UnitToAsk>;
 }
 
@@ -28,20 +33,18 @@ export function unitsToAsk({
     askedIds,
 }: {
     curriculum: FullUnitsAndPathsResponse;
-    /** What each recent student has learned. */
-    students: ReadonlyArray<ReadonlySet<string>>;
+    students: ReadonlyArray<RecentStudent & { name: string }>;
     plannedIds: ReadonlyArray<string>;
     askedIds: ReadonlyArray<string>;
 }): UnitsToAsk {
-    const helps = new Map<string, number>();
-    const close = new Map<string, number>();
-    const count = (counts: Map<string, number>, ids: ReadonlySet<string>) =>
-        ids.forEach((id) => counts.set(id, (counts.get(id) ?? 0) + 1));
+    const close = new Map<string, Array<string>>();
+    const others = new Map<string, Array<string>>();
 
-    for (const learned of students) {
-        // Sets, so a unit on two of a student's paths counts them once.
-        const needed = new Set<string>();
-        const finishing = new Set<string>();
+    for (const { name, learned } of [...students].sort((a, b) =>
+        a.name.localeCompare(b.name)
+    )) {
+        // By unit, so one on two of a student's paths lists them once.
+        const needed = new Map<string, boolean>();
         for (const path of paths) {
             const isStarted = [
                 ...path.unitIds,
@@ -54,53 +57,40 @@ export function unitsToAsk({
                 units
             );
             [...unitIds, ...choices.flatMap(({ unitIds }) => unitIds)].forEach(
-                (id) => {
-                    needed.add(id);
-                    if (left <= CLOSE) finishing.add(id);
-                }
+                (id) => needed.set(id, needed.get(id) || left <= CLOSE)
             );
         }
-        count(helps, needed);
-        count(close, finishing);
+        needed.forEach((isClose, id) => {
+            const names = isClose ? close : others;
+            names.set(id, [...(names.get(id) ?? []), name]);
+        });
     }
 
     const toList = (ids: Iterable<string>): Array<UnitToAsk> =>
         [...new Set(ids)]
             .filter((id) => units[id])
             .map((id) => ({
-                unitId: id,
+                id,
                 name: units[id].name,
-                helps: helps.get(id) ?? 0,
-                close: close.get(id) ?? 0,
+                close: close.get(id) ?? [],
+                others: others.get(id) ?? [],
             }))
             .sort(
                 (a, b) =>
-                    b.close - a.close ||
-                    b.helps - a.helps ||
+                    b.close.length - a.close.length ||
+                    b.others.length - a.others.length ||
                     a.name.localeCompare(b.name)
             );
     // Give-backs happen any time, so nobody has to be asked to teach them.
-    const needed = [...helps.keys()].filter((id) => !units[id].isRepeatable);
+    const needed = [...close.keys(), ...others.keys()].filter(
+        (id) => !units[id].isRepeatable
+    );
     return {
         planned: toList(plannedIds),
         others: toList(
             [...needed, ...askedIds].filter((id) => !plannedIds.includes(id))
         ),
     };
-}
-
-/** Why a unit is worth teaching, in words staff and teachers both see. */
-export function reasonToTeach({
-    helps,
-    close,
-}: Pick<AskedUnit, 'helps' | 'close'>): string {
-    if (!helps) return '';
-    const students = `It helps ${helps} ${helps === 1 ? 'student' : 'students'}`;
-    if (!close) return `${students}.`;
-    if (helps === 1) return `${students}, who is close to graduating.`;
-    return close === helps
-        ? `${students}, ${helps === 2 ? 'both' : 'all'} close to graduating.`
-        : `${students}, and ${close} of them ${close === 1 ? 'is' : 'are'} close to graduating.`;
 }
 
 /** Such as "Yes: Ash and Birch. Maybe: Cedar." */
@@ -112,7 +102,7 @@ export function repliesTo(
         new Intl.ListFormat('en-US').format(
             teachers
                 .filter(({ answer }) => answer?.replies[unitId] === reply)
-                .map(teacherName)
+                .map(fullName)
         );
     return [
         { label: 'Yes', names: who('yes') },
@@ -124,11 +114,13 @@ export function repliesTo(
         .join(' ');
 }
 
-export const teacherName = ({
+export const fullName = ({
     firstName,
     lastName,
-}: Pick<Teacher, 'firstName' | 'lastName'>): string =>
-    `${firstName} ${lastName}`.trim();
+}: {
+    firstName?: string;
+    lastName?: string;
+}): string => `${firstName ?? ''} ${lastName ?? ''}`.trim() || 'No name';
 
 /** "spring 2027", from its ID. */
 export function semesterName(semesterId: string): string {

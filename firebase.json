@@ -11,7 +11,11 @@
         {
             "target": "portal",
             "public": "public",
-            "ignore": ["firebase.json", "**/.*", "**/node_modules/**"],
+            "ignore": [
+                "firebase.json",
+                "**/.*",
+                "**/node_modules/**"
+            ],
             "rewrites": [
                 {
                     "source": "/roster",
@@ -160,19 +164,6 @@
                 },
                 {
                     "source": "/students/**",
-                    "headers": [
-                        {
-                            "key": "X-Robots-Tag",
-                            "value": "noindex, nofollow"
-                        },
-                        {
-                            "key": "Referrer-Policy",
-                            "value": "strict-origin"
-                        }
-                    ]
-                },
-                {
-                    "source": "/teach/**",
                     "headers": [
                         {
                             "key": "X-Robots-Tag",

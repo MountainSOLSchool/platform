@@ -8,7 +8,7 @@ import {
     signal,
 } from '@angular/core';
 import { rxResource } from '@angular/core/rxjs-interop';
-import { MatAnchor, MatButton } from '@angular/material/button';
+import { MatButton } from '@angular/material/button';
 import {
     MatButtonToggle,
     MatButtonToggleGroup,
@@ -17,36 +17,36 @@ import { MatCheckbox } from '@angular/material/checkbox';
 import { MatProgressSpinner } from '@angular/material/progress-spinner';
 import { RouterLink } from '@angular/router';
 import { requestOrThrow } from '@sol/angular/request';
-import { SolToastService } from '@sol/angular/toast';
 import { CurriculumLoader } from '@sol/angular/units';
 import { plannedUnits, semesterAt } from '@sol/classes/domain';
 import { FirebaseFunctionsService } from '@sol/firebase/functions-api';
 import type {
     AskTeachersRequest,
     AskTeachersResponse,
+    TeachingAnswer,
     UnitPlanResponse,
 } from '@sol/ts/firebase/api-types';
 import { firstValueFrom, forkJoin, map, switchMap } from 'rxjs';
 import {
-    reasonToTeach,
+    fullName,
     repliesTo,
     semesterName,
-    teacherName,
+    type UnitToAsk,
     unitsToAsk,
 } from './ask-teachers';
 import { RecentStudentsLoader } from './recent-students-loader';
+import { TeacherAnswerComponent } from './teacher-answer.component';
 import { currentSemester } from './two-year-map';
 
 const SEMESTERS_AHEAD = [1, 2, 3, 4];
 const PAST_YEAR = [3, 2, 1, 0];
 const FIRST_FEW = 8;
 
-/** Staff choose what to ask teachers about, send the links and see the answers. */
+/** Staff see who needs each unit, choose what to ask teachers, and write down what they say. */
 @Component({
     changeDetection: ChangeDetectionStrategy.OnPush,
     selector: 'sol-ask-teachers',
     imports: [
-        MatAnchor,
         MatButton,
         MatButtonToggle,
         MatButtonToggleGroup,
@@ -54,6 +54,7 @@ const FIRST_FEW = 8;
         MatProgressSpinner,
         NgTemplateOutlet,
         RouterLink,
+        TeacherAnswerComponent,
     ],
     templateUrl: './ask-teachers.component.html',
     styleUrl: './ask-teachers.component.css',
@@ -62,7 +63,6 @@ export class AskTeachersComponent {
     private readonly functions = inject(FirebaseFunctionsService);
     private readonly curriculum = inject(CurriculumLoader).curriculum;
     private readonly recentStudents = inject(RecentStudentsLoader);
-    private readonly toast = inject(SolToastService);
 
     protected readonly page = rxResource({
         stream: () =>
@@ -78,7 +78,7 @@ export class AskTeachersComponent {
                         plan: this.request<UnitPlanResponse>('unitPlan').pipe(
                             map(({ plan }) => plan)
                         ),
-                        students: this.recentStudents.load(
+                        students: this.loadStudents(
                             PAST_YEAR.map((ago) => semesterAt(now - ago).id)
                         ),
                     }).pipe(
@@ -111,7 +111,12 @@ export class AskTeachersComponent {
     private readonly asked = computed(() =>
         this.ask.hasValue() ? this.ask.value() : { units: [], teachers: [] }
     );
-    protected readonly isAsked = computed(() => !!this.asked().units.length);
+    /** Stays the same while answers are saved, so the checkboxes do too. */
+    private readonly askedIds = computed<ReadonlyArray<string>>(
+        () => this.asked().units,
+        { equal: (a, b) => a.join() === b.join() }
+    );
+    protected readonly isAsked = computed(() => !!this.askedIds().length);
 
     private readonly choices = computed(() => {
         const semesterId = this.semesterId();
@@ -121,7 +126,7 @@ export class AskTeachersComponent {
             curriculum,
             students,
             plannedIds: plannedUnits(plan, semesterId),
-            askedIds: this.asked().units.map(({ unitId }) => unitId),
+            askedIds: this.askedIds(),
         });
     });
     protected readonly planned = computed(() =>
@@ -137,29 +142,26 @@ export class AskTeachersComponent {
     });
     /** Anything already asked about always shows. */
     protected readonly shownOthers = computed(() => {
-        const asked = new Set(this.asked().units.map(({ unitId }) => unitId));
+        const asked = new Set(this.askedIds());
         return this.others().filter(
-            ({ unitId }, i) =>
-                this.showsAll() || i < FIRST_FEW || asked.has(unitId)
+            ({ id }, i) => this.showsAll() || i < FIRST_FEW || asked.has(id)
         );
     });
 
-    /** Starts as what teachers were asked, or else what's planned. */
+    /** Starts as what staff chose before, or else what's planned. */
     protected readonly chosen = linkedSignal<ReadonlySet<string>>(
         () =>
             new Set(
-                (this.isAsked()
-                    ? this.asked().units
-                    : (this.choices()?.planned ?? [])
-                ).map(({ unitId }) => unitId)
+                this.isAsked()
+                    ? this.askedIds()
+                    : this.choices()?.planned.map(({ id }) => id)
             )
     );
     protected readonly hasChanges = computed(() => {
-        const { units } = this.asked();
+        const asked = this.askedIds();
         const chosen = this.chosen();
         return (
-            units.length !== chosen.size ||
-            units.some(({ unitId }) => !chosen.has(unitId))
+            asked.length !== chosen.size || asked.some((id) => !chosen.has(id))
         );
     });
     protected readonly status = computed(() => {
@@ -168,24 +170,33 @@ export class AskTeachersComponent {
         const units = `${count} ${count === 1 ? 'unit' : 'units'}`;
         if (!this.isAsked()) return `${units} chosen.`;
         return this.hasChanges()
-            ? `${units} chosen. Teachers see this once you save.`
-            : `Teachers see ${units}.`;
+            ? `${units} chosen. Not saved yet.`
+            : `Asking about ${units}.`;
     });
     protected readonly isSaving = signal(false);
-    protected readonly problem = signal('');
+    /** What failed to save: the list of units, or a teacher's answer by ID. */
+    protected readonly failed = signal<string | undefined>(undefined);
 
     protected readonly teachers = computed(() =>
-        this.asked().teachers.map((teacher) => {
-            const { answer } = teacher;
-            return {
-                ...teacher,
-                name: teacherName(teacher),
-                days: answer?.days.length
-                    ? `Free ${answer.days.join(', ')}`
-                    : 'No days chosen',
-            };
-        })
+        this.asked().teachers.map((teacher) => ({
+            ...teacher,
+            name: fullName(teacher),
+            days: teacher.answer?.days.length
+                ? `Free ${teacher.answer.days.join(', ')}`
+                : 'No days chosen',
+        }))
     );
+    /** The saved list, in the order it's shown. */
+    protected readonly askedUnits = computed(() => {
+        const asked = new Set(this.askedIds());
+        const { planned = [], others = [] } = this.choices() ?? {};
+        return [...planned, ...others].filter(({ id }) => asked.has(id));
+    });
+    /** Teachers whose answers are being written down. */
+    protected readonly writing = linkedSignal<
+        string | undefined,
+        ReadonlySet<string>
+    >({ source: this.semesterId, computation: () => new Set() });
     protected readonly answered = computed(
         () => this.teachers().filter(({ answer }) => answer).length
     );
@@ -196,75 +207,119 @@ export class AskTeachersComponent {
     }
 
     protected pickSemester(semesterId: string): void {
-        this.problem.set('');
+        this.failed.set(undefined);
         this.semesterId.set(semesterId);
     }
 
     protected choose(unitId: string, isChosen: boolean): void {
-        this.chosen.update((chosen) => {
-            const next = new Set(chosen);
-            if (isChosen) next.add(unitId);
-            else next.delete(unitId);
-            return next;
+        this.chosen.update((chosen) => toggled(chosen, unitId, isChosen));
+    }
+
+    protected async saveUnits(): Promise<void> {
+        const { planned = [], others = [] } = this.choices() ?? {};
+        await this.save({
+            units: [...planned, ...others]
+                .map(({ id }) => id)
+                .filter((id) => this.chosen().has(id)),
         });
     }
 
-    protected async save(): Promise<void> {
+    protected async saveAnswer(
+        teacherId: string,
+        answer: TeachingAnswer
+    ): Promise<void> {
+        if (await this.save({ said: { teacherId, answer } })) {
+            this.write(teacherId, false);
+        }
+    }
+
+    protected write(teacherId: string, isWriting: boolean): void {
+        this.failed.set(undefined);
+        this.writing.update((writing) =>
+            toggled(writing, teacherId, isWriting)
+        );
+    }
+
+    private async save(
+        changes: Pick<AskTeachersRequest, 'units' | 'said'>
+    ): Promise<boolean> {
         const semesterId = this.semesterId();
-        const choices = this.choices();
-        if (!semesterId || !choices) return;
-        const request: AskTeachersRequest = {
-            semesterId,
-            units: [...choices.planned, ...choices.others]
-                .filter(({ unitId }) => this.chosen().has(unitId))
-                .map(({ unitId, helps, close }) => ({ unitId, helps, close })),
-        };
-        this.problem.set('');
+        if (!semesterId) return false;
+        const request: AskTeachersRequest = { semesterId, ...changes };
+        this.failed.set(undefined);
         this.isSaving.set(true);
         try {
-            const asked = await firstValueFrom(
-                this.request<AskTeachersResponse>('askTeachers', request)
+            this.ask.set(
+                await firstValueFrom(
+                    this.request<AskTeachersResponse>('askTeachers', request)
+                )
             );
-            this.ask.set(asked);
+            return true;
         } catch {
-            this.problem.set("That didn't save. Try again.");
-        }
-        this.isSaving.set(false);
-    }
-
-    protected linkTo(linkId: string): string {
-        return `${location.origin}/teach/${linkId}`;
-    }
-
-    protected async copyMessage(
-        firstName: string,
-        linkId: string
-    ): Promise<void> {
-        const message = `Hi ${firstName}! What could you teach in ${this.semester()}? These units would help our students most. You can answer here without signing in: ${this.linkTo(linkId)}`;
-        try {
-            await navigator.clipboard.writeText(message);
-            this.toast.add({
-                severity: 'success',
-                detail: `Copied a message for ${firstName}. Paste it into an email or text`,
-            });
-        } catch {
-            this.toast.add({
-                severity: 'error',
-                detail: "That didn't copy. Open the page and copy its address",
-            });
+            this.failed.set(changes.said?.teacherId ?? 'units');
+            return false;
+        } finally {
+            this.isSaving.set(false);
         }
     }
 
-    private withReplies(units: ReturnType<typeof unitsToAsk>['planned'] = []) {
+    private withReplies(units: ReadonlyArray<UnitToAsk> = []) {
         const { teachers } = this.asked();
-        return units.map((unit) => ({
-            ...unit,
-            reason: reasonToTeach(unit),
-            replies: repliesTo(unit.unitId, teachers),
-        }));
+        return units.map((unit) => {
+            const more = unit.close.length ? 'more ' : '';
+            const count = unit.others.length;
+            return {
+                ...unit,
+                othersTitle:
+                    count === 1
+                        ? `1 ${more}student needs it`
+                        : `${count} ${more}students need it`,
+                replies: repliesTo(unit.id, teachers),
+            };
+        });
+    }
+
+    private loadStudents(semesterIds: Array<string>) {
+        return forkJoin({
+            recent: this.recentStudents.load(semesterIds),
+            all: this.request<{
+                students: Array<{
+                    id: string;
+                    first_name?: string;
+                    last_name?: string;
+                }>;
+            }>('allStudents', { fields: ['id', 'first_name', 'last_name'] }),
+        }).pipe(
+            map(({ recent, all }) => {
+                const names = new Map(
+                    all.students.map(({ id, first_name, last_name }) => [
+                        id,
+                        fullName({
+                            firstName: first_name,
+                            lastName: last_name,
+                        }),
+                    ])
+                );
+                return recent.flatMap((student) => {
+                    const name = names.get(student.id);
+                    return name ? [{ ...student, name }] : [];
+                });
+            })
+        );
     }
 
     private request<T>(name: string, body?: unknown) {
         return requestOrThrow<T>(this.functions, name, body);
     }
+}
+
+function toggled(
+    ids: ReadonlySet<string>,
+    id: string,
+    isIn: boolean
+): ReadonlySet<string> {
+    const next = new Set(ids);
+    if (isIn) next.add(id);
+    else next.delete(id);
+    return next;
 }

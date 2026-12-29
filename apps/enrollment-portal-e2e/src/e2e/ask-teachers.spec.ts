@@ -8,7 +8,7 @@ import { EnrollmentPage } from '../support/enrollment-page';
 import { E2E_USERS } from '../support/test-users';
 
 test.describe('Ask teachers', () => {
-    test.beforeEach(async ({ page, context }) => {
+    test.beforeEach(async ({ page }) => {
         for (const id of ['ask-fire', 'ask-knots']) {
             await setFirestoreDoc('units', id, {
                 name: id === 'ask-fire' ? 'Ask Fire' : 'Ask Knots',
@@ -35,12 +35,10 @@ test.describe('Ask teachers', () => {
             ),
         });
         await deleteFirestoreCollection('teacher_asks');
-        await deleteFirestoreCollection('teacher_links');
         await setFirestoreDoc('teachers', 'e2e-ash', {
             first_name: 'Ash',
             last_name: 'Example',
         });
-        await context.grantPermissions(['clipboard-read', 'clipboard-write']);
         await new EnrollmentPage(page).loginStandalone(
             E2E_USERS.admin.email,
             E2E_USERS.admin.password
@@ -48,44 +46,26 @@ test.describe('Ask teachers', () => {
         await page.goto('/admin/ask-teachers');
     });
 
-    test('a teacher answers from their link, signed out, and staff see it', async ({
+    test('staff choose units and write down an answer, still there later', async ({
         page,
-        browser,
     }) => {
         await page.getByRole('checkbox', { name: 'Ask Knots' }).uncheck();
-        await page.getByRole('button', { name: 'Get the links' }).click();
+        await page.getByRole('button', { name: 'Save this list' }).click();
         await page
-            .getByRole('button', { name: 'Copy message for Ash Example' })
+            .getByRole('button', {
+                name: 'Write down answer from Ash Example',
+            })
             .click();
-        await expect(page.getByText('Copied a message for Ash')).toBeVisible();
-        const message = await page.evaluate(() =>
-            navigator.clipboard.readText()
-        );
-        const [link] = /http\S+$/.exec(message) ?? [];
-        expect(link).toMatch(/\/teach\/[\w-]{22}$/);
-
-        const signedOut = await browser.newContext({
-            viewport: { width: 390, height: 844 },
-        });
-        const teacher = await signedOut.newPage();
-        await teacher.goto(link ?? '');
-        await expect(teacher.getByText('Hi Ash.')).toBeVisible();
-        await expect(teacher.getByText('Ask Knots')).toHaveCount(0);
-        const send = teacher.getByRole('button', { name: 'Send my answers' });
-        await expect(send).toBeDisabled();
-        await teacher
+        await page
             .getByRole('radiogroup', { name: 'Ask Fire' })
             .getByRole('radio', { name: 'Yes' })
             .click();
-        await teacher.getByRole('button', { name: 'Thu' }).click();
-        await teacher.getByLabel('Your idea').fill('Map-making');
-        await send.click();
-        await expect(teacher.getByText('Thank you!')).toBeVisible();
-
-        await teacher.reload();
-        await expect(teacher.getByRole('radio', { name: 'Yes' })).toBeChecked();
-        await expect(teacher.getByLabel('Your idea')).toHaveValue('Map-making');
-        await signedOut.close();
+        await page.getByRole('button', { name: 'Thu' }).click();
+        await page
+            .getByLabel("Something else they'd love to teach")
+            .fill('Map-making');
+        await page.getByRole('button', { name: 'Save answer' }).click();
+        await expect(page.getByText('Yes: Ash Example.')).toBeVisible();
 
         await page.reload();
         await expect(page.getByText('Yes: Ash Example.')).toBeVisible();
@@ -98,10 +78,12 @@ test.describe('Ask teachers', () => {
         ).not.toBeChecked();
     });
 
-    test('a link that opens nothing says so', async ({ page }) => {
-        await page.goto('/teach/wrong');
-        await expect(page.getByRole('alert')).toContainText(
-            "couldn't open this page"
-        );
+    test('nobody signed out can open it', async ({ browser }) => {
+        const signedOut = await browser.newContext();
+        const visitor = await signedOut.newPage();
+        await visitor.goto('/admin/ask-teachers');
+        await expect(visitor).toHaveURL(/\/user\/login/);
+        await expect(visitor.getByText('What to ask about')).toHaveCount(0);
+        await signedOut.close();
     });
 });

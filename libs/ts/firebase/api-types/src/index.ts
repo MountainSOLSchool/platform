@@ -224,11 +224,8 @@ export {
     TEACHING_REPLIES,
 } from './lib/teaching.types';
 export type {
-    AskedUnit,
     AskTeachersRequest,
     AskTeachersResponse,
-    TeacherAnswerRequest,
-    TeacherAnswerResponse,
     TeachingAnswer,
     TeachingDay,
     TeachingReply,
