@@ -140,5 +140,5 @@ export const invitations = Functions.router({
 const isId = (value: unknown): value is string =>
     typeof value === 'string' && /^[\w-]{1,60}$/.test(value);
 
-const isIdOrMissing = (value: unknown): value is string | undefined =>
-    value === undefined || isId(value);
+/** The Firebase client sends a field the page left undefined as null. */
+const isIdOrMissing = (value: unknown): boolean => value == null || isId(value);

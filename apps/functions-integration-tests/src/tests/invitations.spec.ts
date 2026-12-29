@@ -291,6 +291,37 @@ describe('invitations (the staff Invite Families page)', () => {
         expect((await sent())[0]).not.toHaveProperty('fromSemesterId');
     });
 
+    // The Firebase client sends undefined as null, as the page does without ?from=.
+    it('takes a null semester to invite from as none', async () => {
+        const invited = { semesterId: SEMESTER_ID, fromSemesterId: null };
+        const { status, data } = await call<GetInvitationResponse>(
+            'getInvitation',
+            { ...invited, classIds: ['trees'] }
+        );
+        expect(status).toBe(200);
+        expect(data).toEqual(await invitation());
+        expect(emails(data!.families)).toEqual(['invited@test.com']);
+
+        const mark = async (isSent: boolean) =>
+            (await call('markSent', { ...invited, families: 1, isSent }))
+                .status;
+        const sent = async () =>
+            (await call<GetSentInvitationsResponse>('getSent')).data!.sent;
+        expect(await mark(true)).toBe(200);
+        expect(await sent()).toMatchObject([{ semesterId: SEMESTER_ID }]);
+        expect((await sent())[0]).not.toHaveProperty('fromSemesterId');
+        // The same record as when it's left out, so either one can undo it.
+        await call('markSent', {
+            semesterId: SEMESTER_ID,
+            families: 1,
+            isSent: false,
+        });
+        expect(await sent()).toEqual([]);
+        await mark(true);
+        expect(await mark(false)).toBe(200);
+        expect(await sent()).toEqual([]);
+    });
+
     it('remembers who does a task and whether it is done', async () => {
         const task = { taskId: 'open-summer-2027', who: ' Robin ' };
         await call('saveProgress', { ...task, isDone: false });
