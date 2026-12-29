@@ -24,6 +24,11 @@
             }
         </mat-button-toggle-group>
     </div>
+    <mat-slide-toggle
+        [checked]="showsNames()"
+        (change)="showsNames.set($event.checked)"
+        >Show student names</mat-slide-toggle
+    >
     @if (ask.isLoading()) {
         <mat-spinner diameter="40" aria-label="Loading the answers" />
     } @else {
@@ -163,11 +168,17 @@
             >{{ unit.name }}</mat-checkbox
         >
         @if (unit.close.length) {
-            <span class="under"
-                ><b>Close to graduating:</b> {{ unit.close.join(', ') }}</span
-            >
+            <span class="under">
+                @if (showsNames()) {
+                    <b>Close to graduating:</b> {{ unit.close.join(', ') }}
+                } @else {
+                    <b>{{ unit.closeTitle }}</b>
+                }
+            </span>
         }
-        @if (unit.others.length) {
+        @if (unit.others.length && !showsNames()) {
+            <span class="soft under">{{ unit.othersTitle }}</span>
+        } @else if (unit.others.length) {
             <details class="under">
                 <summary>{{ unit.othersTitle }}</summary>
                 {{ unit.others.join(', ') }}

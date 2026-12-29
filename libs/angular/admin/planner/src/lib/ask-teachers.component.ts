@@ -14,6 +14,7 @@ import {
     MatButtonToggleGroup,
 } from '@angular/material/button-toggle';
 import { MatCheckbox } from '@angular/material/checkbox';
+import { MatSlideToggle } from '@angular/material/slide-toggle';
 import { MatProgressSpinner } from '@angular/material/progress-spinner';
 import { RouterLink } from '@angular/router';
 import { requestOrThrow } from '@sol/angular/request';
@@ -52,6 +53,7 @@ const FIRST_FEW = 8;
         MatButtonToggleGroup,
         MatCheckbox,
         MatProgressSpinner,
+        MatSlideToggle,
         NgTemplateOutlet,
         RouterLink,
         TeacherAnswerComponent,
@@ -135,6 +137,9 @@ export class AskTeachersComponent {
     protected readonly others = computed(() =>
         this.withReplies(this.choices()?.others)
     );
+
+    /** Off for a screen other people can see. */
+    protected readonly showsNames = signal(true);
 
     protected readonly showsAll = linkedSignal({
         source: this.semesterId,
@@ -270,6 +275,10 @@ export class AskTeachersComponent {
             const count = unit.others.length;
             return {
                 ...unit,
+                closeTitle:
+                    unit.close.length === 1
+                        ? '1 student is close to graduating'
+                        : `${unit.close.length} students are close to graduating`,
                 othersTitle:
                     count === 1
                         ? `1 ${more}student needs it`

@@ -121,6 +121,14 @@ describe('AskTeachersComponent', () => {
         expect(sent).toEqual([{ semesterId: 'spring2027', units: ['fire'] }]);
     });
 
+    it('hides every student name for a shared screen', async () => {
+        el().querySelector<HTMLElement>('button[role=switch]')?.click();
+        await settle();
+        const [fire] = [...el().querySelectorAll('.columns li')];
+        expect(fire.textContent).toContain('1 student is close to graduating');
+        expect(el().textContent).not.toMatch(/Fern|Jay/);
+    });
+
     it('keeps what staff wrote when it fails to save, and saves it again', async () => {
         await press('Save this list');
         await press('Write down answer');
