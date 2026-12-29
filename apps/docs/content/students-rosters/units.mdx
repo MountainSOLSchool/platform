@@ -23,6 +23,41 @@ record here.
 - **[Give-back electives](#give-back-electives)** are recorded one student at a time, because
   each counts toward one path.
 
+### When a class ends
+
+The day after a class's last day, **Units not marked** shows on the
+[dashboard](/getting-started/dashboard#needs-attention). **Mark units** opens the class, ready
+to mark as above.
+
+- **Saving finishes the class**, and the reminder goes away. If nobody has one of the class's
+  units yet, it stays, in case you're partway through.
+- **Nothing more to mark?** Tap **Nobody else learned these**. That finishes the class too.
+- **A student who missed most of the class:** leave them unticked.
+- **You can change it later.** Finishing only stops the reminder.
+
+You won't be reminded about classes with nothing to mark, such as **Mallards** and **Mapaches**,
+or about classes that ended before November 2026. Those are under
+[past classes](#catch-up-on-past-classes).
+
+### Catch up on past classes
+
+On <Portal path="/admin/units">Student units</Portal>, choose **Past classes that need units**.
+It lists classes that ended without their units chosen, or without everyone marked. The newest are
+first.
+
+1. **No units yet:** tap **Choose units**. Tick what the class taught, or use **Add another
+   unit**. Then tap **Save, then mark students**.
+2. **Not everyone is marked:** tap **Mark units**, then mark who learned them, as above.
+
+- **Suggested units are only a guide.** If classes with the same name usually taught a unit, it's
+  already ticked. If it only matches words in the name or description, it isn't. Please check
+  them all.
+- **It taught no units?** Tap **It taught no units**, and it leaves the list. To change that later,
+  edit the class.
+- **Someone missed the class?** On the marking page, tap **Nobody else learned these**. That
+  finishes the class, and it leaves the list.
+- **Classes from before summer 2025** stay hidden until you tap the button at the bottom.
+
 ## Record one student's units
 
 1. In the menu, choose **Student Units**.
@@ -37,6 +72,21 @@ record here.
 - **To pick another student**, save or undo first.
 - **If it says "That didn't save"**, your changes are still there. Tap the save button again.
 - **Unit descriptions** lists what each unit covers.
+
+### Units suggested from their classes
+
+When you pick a student, **Suggested from their classes** lists units their past classes taught that
+aren't recorded for them yet.
+
+- **Learned it** records the unit.
+- **Didn't learn it** stops suggesting it. If a later class teaches the unit, it can be suggested
+  again.
+
+Both save right away, and **Undo** takes back the last one. A student's other units and changes stay
+as they are.
+
+A class that you've [finished marking](#when-a-class-ends) isn't used for suggestions, because you've
+already said who learned its units.
 
 ### Give-back electives
 
@@ -101,7 +151,8 @@ send a child's link only to that child's family.
 {/*
   Doc-maintainer notes (not shown to readers):
   - /admin/units: libs/angular/admin/units. /students/:linkId/units: libs/angular/units.
-  - Whole class: mark-class.component.ts (#488). Small oak and "Ready for": #489.
+  - Past classes: past-classes.component.ts, suggest-units.ts, setClassUnits (only for a class with no units).
+  - Whole class: mark-class.component.ts (#488). Reminder: unmarked-units.ts in admin/dashboard; `units_marked_on` on the class. Small oak and "Ready for": #489.
   - Close to finishing: close-to-finishing.component.ts (#502). It and the oak count with pathProgress.
   - Only the description's opening is shown; rules in utilities/curriculum.ts.
 */}
