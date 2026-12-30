@@ -1,4 +1,8 @@
-import { changeDrafts, type SemesterDrafts } from './semester-drafts';
+import {
+    changeDrafts,
+    gradesFor,
+    type SemesterDrafts,
+} from './semester-drafts';
 
 const fire = {
     id: 'fire',
@@ -60,5 +64,24 @@ describe('changeDrafts', () => {
                 to: { day: 'Mon' },
             })
         ).toBeUndefined();
+    });
+});
+
+describe('gradesFor', () => {
+    it('reads only plain grades', () => {
+        expect(gradesFor('Grades 6 to 12')).toEqual({ start: 6, end: 12 });
+        expect(gradesFor(' grades K-5 ')).toEqual({ start: 0, end: 5 });
+        expect(gradesFor('Grade 4')).toEqual({ start: 4, end: 4 });
+        for (const unclear of [
+            '',
+            '6 to 12',
+            'Ages 6 to 12',
+            'Grades 6 to 12, or younger with a parent',
+            'Grades 9 to 6',
+            'Grades 6 to 14',
+            'Older kids',
+        ]) {
+            expect(gradesFor(unclear)).toBeUndefined();
+        }
     });
 });

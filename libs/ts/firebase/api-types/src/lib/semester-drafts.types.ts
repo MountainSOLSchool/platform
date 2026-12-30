@@ -15,3 +15,20 @@ export interface SemesterDraftsResponse {
     /** By semester ID, with every semester asked for. */
     semesters: Record<string, SemesterDrafts>;
 }
+
+/** Longer than a draft's own text, since it can be the names of several units. */
+export const LONGEST_CLASS_NAME = 300;
+
+// makeDraftClasses
+export interface MakeDraftClassesRequest {
+    semesterId: string;
+    /** The draft staff are going with. */
+    draftId: string;
+    /** Classes in it to make, by the names staff saw. */
+    classes: Array<{ id: string; name: string }>;
+}
+
+export interface MakeDraftClassesResponse {
+    /** The semester's drafts, now saying which classes were made. */
+    semester: SemesterDrafts;
+}

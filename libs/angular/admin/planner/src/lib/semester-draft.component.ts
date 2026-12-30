@@ -22,6 +22,7 @@ import {
     changeDrafts,
     type DraftChange,
     type DraftClass,
+    type PlannedClass,
     plannedUnits,
     type SemesterDraft,
 } from '@sol/classes/domain';
@@ -29,6 +30,8 @@ import { FirebaseFunctionsService } from '@sol/firebase/functions-api';
 import {
     type AskTeachersResponse,
     LONGEST_DRAFT_TEXT,
+    type MakeDraftClassesRequest,
+    type MakeDraftClassesResponse,
     MOST_DRAFTS,
     type SemesterDraftsRequest,
     type SemesterDraftsResponse,
@@ -36,6 +39,10 @@ import {
 import { firstValueFrom, map, switchMap } from 'rxjs';
 import { repliesTo, semesterName } from './ask-teachers';
 import { DraftClassComponent } from './draft-class.component';
+import {
+    type ClassToMake,
+    MakeClassesComponent,
+} from './make-classes.component';
 import { PlannerLoader } from './planner-loader';
 import {
     PlanningTableComponent,
@@ -43,6 +50,7 @@ import {
 } from './planning-table.component';
 import {
     blankClass,
+    classDetails,
     classTitle,
     giveBackText,
     graduateCount,
@@ -71,6 +79,7 @@ type Semesters = SemesterDraftsResponse['semesters'];
     selector: 'sol-semester-draft',
     imports: [
         DraftClassComponent,
+        MakeClassesComponent,
         MatButton,
         MatButtonToggle,
         MatButtonToggleGroup,
@@ -195,6 +204,61 @@ export class SemesterDraftComponent {
         ReadonlySet<string>
     >({ source: this.draftId, computation: () => new Set() });
 
+    /** Agreed, and not a real class yet. */
+    protected readonly toMake = computed<Array<ClassToMake>>(() =>
+        this.inDraft()
+            .filter(
+                ({ isAgreed, draftClass }) => isAgreed && !draftClass.madeId
+            )
+            .map(({ id, name, unitIds, draftClass }) => ({
+                id,
+                name,
+                unitIds,
+                details: classDetails(
+                    draftClass,
+                    this.teachers(),
+                    this.units()
+                ),
+            }))
+    );
+    protected readonly notAgreed = computed(() =>
+        list(
+            this.inDraft()
+                .filter(
+                    ({ isAgreed, draftClass }) =>
+                        !isAgreed && !draftClass.madeId
+                )
+                .map(({ name }) => name)
+        )
+    );
+    protected readonly madeCount = computed(
+        () =>
+            this.classes().filter(({ draftClass }) => draftClass.madeId).length
+    );
+    protected readonly makeText = computed(() => {
+        const say = (count: number, one: string, many: string) =>
+            count ? `${count} ${count === 1 ? one : many}` : '';
+        const made = say(
+            this.inDraft().filter(({ draftClass }) => draftClass.madeId).length,
+            'is a class now. Open it below to fill in the rest.',
+            'are classes now. Open each one below to fill in the rest.'
+        );
+        const ready = say(
+            this.toMake().length,
+            'agreed class is ready to make.',
+            'agreed classes are ready to make.'
+        );
+        return (
+            [made, ready].filter(Boolean).join(' ') ||
+            'Agree to the classes you want. Then you can make them from here.'
+        );
+    });
+    /** While staff check the list of classes to make. */
+    protected readonly isConfirming = linkedSignal<string | undefined, boolean>(
+        { source: this.draftId, computation: () => false }
+    );
+    protected readonly isMaking = signal(false);
+
     private readonly units = computed(() =>
         this.page.hasValue() ? this.page.value().curriculum.units : {}
     );
@@ -265,18 +329,32 @@ export class SemesterDraftComponent {
         const now = graduateCount(all, taught);
         const out = this.classes()
             .filter(({ isOut }) => isOut)
-            .map(({ id, name, unitIds, close, others, helps, says }) => ({
-                id,
-                name,
-                says: says.text,
-                close,
-                others,
-                helps,
-                more: this.moreText(
-                    graduateCount(all, new Set([...taught, ...unitIds])) - now
-                ),
-                add: () => this.changeClass(id, { isOut: false }),
-            }));
+            .map(
+                ({
+                    id,
+                    name,
+                    unitIds,
+                    close,
+                    others,
+                    helps,
+                    says,
+                    draftClass,
+                }) => ({
+                    id,
+                    name,
+                    says: draftClass.madeId
+                        ? `Already made into a class. ${says.text}`
+                        : says.text,
+                    close,
+                    others,
+                    helps,
+                    more: this.moreText(
+                        graduateCount(all, new Set([...taught, ...unitIds])) -
+                            now
+                    ),
+                    add: () => this.changeClass(id, { isOut: false }),
+                })
+            );
         const suggested = suggestUnits({
             units,
             all,
@@ -466,7 +544,10 @@ export class SemesterDraftComponent {
         }
     }
 
-    private addDraft(name: string, classes: ReadonlyArray<DraftClass>): void {
+    private addDraft(
+        name: string,
+        classes: ReadonlyArray<DraftClass | PlannedClass>
+    ): void {
         const id = crypto.randomUUID();
         this.change({
             type: 'add',
@@ -491,22 +572,69 @@ export class SemesterDraftComponent {
             [semesterId]:
                 changeDrafts(shown[semesterId], change) ?? shown[semesterId],
         }));
-        this.waiting++;
-        this.saving = this.saving.then(() => this.save(semesterId, change));
+        this.queue(
+            () => this.sendDrafts({ semesterId, ...change }),
+            "That didn't save. This is the draft as it was last saved. Try again."
+        );
     }
 
-    private async save(semesterId: string, change: DraftChange): Promise<void> {
-        const semesterIds = this.semesters().map(({ id }) => id);
-        const send = (changes?: SemesterDraftsRequest['change']) =>
-            firstValueFrom(this.requestDrafts(semesterIds, changes));
-        try {
-            this.saved.set(await send({ semesterId, ...change }));
-        } catch {
-            this.problem.set(
-                "That didn't save. This is the draft as it was last saved. Try again."
+    protected async makeClasses(
+        draftId: string,
+        classes: MakeDraftClassesRequest['classes']
+    ): Promise<void> {
+        const semesterId = this.semesterId();
+        if (!semesterId || this.isMaking()) return;
+        this.problem.set('');
+        this.isMaking.set(true);
+        const request: MakeDraftClassesRequest = {
+            semesterId,
+            draftId,
+            classes,
+        };
+        // After any change still saving, so the classes match what's on screen.
+        await this.queue(async () => {
+            const { semester } = await firstValueFrom(
+                this.request<MakeDraftClassesResponse>(
+                    'makeDraftClasses',
+                    request
+                )
             );
+            return { ...this.saved(), [semesterId]: semester };
+        }, "We couldn't tell if that worked. This is the draft as it was last saved, and any class that was made says so. Try again for the rest.");
+        this.isMaking.set(false);
+        this.isConfirming.set(false);
+    }
+
+    private queue(
+        send: () => Promise<Semesters>,
+        problem: string
+    ): Promise<void> {
+        this.waiting++;
+        this.saving = this.saving.then(() => this.save(send, problem));
+        return this.saving;
+    }
+
+    private sendDrafts(
+        change?: SemesterDraftsRequest['change']
+    ): Promise<Semesters> {
+        return firstValueFrom(
+            this.requestDrafts(
+                this.semesters().map(({ id }) => id),
+                change
+            )
+        );
+    }
+
+    private async save(
+        send: () => Promise<Semesters>,
+        problem: string
+    ): Promise<void> {
+        try {
+            this.saved.set(await send());
+        } catch {
+            this.problem.set(problem);
             // Someone else may have deleted what this changed.
-            await send().then(
+            await this.sendDrafts().then(
                 (latest) => this.saved.set(latest),
                 () => undefined
             );

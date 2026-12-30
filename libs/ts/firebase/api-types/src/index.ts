@@ -232,11 +232,14 @@ export type {
 } from './lib/teaching.types';
 
 export {
+    LONGEST_CLASS_NAME,
     LONGEST_DRAFT_TEXT,
     MOST_DRAFT_CLASSES,
     MOST_DRAFTS,
 } from './lib/semester-drafts.types';
 export type {
+    MakeDraftClassesRequest,
+    MakeDraftClassesResponse,
     SemesterDraftsRequest,
     SemesterDraftsResponse,
 } from './lib/semester-drafts.types';

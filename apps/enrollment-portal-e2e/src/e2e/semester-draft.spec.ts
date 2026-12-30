@@ -85,6 +85,34 @@ test.describe('Semester draft', () => {
         ).toBeVisible();
     });
 
+    test('staff turn the draft they picked into classes, once', async ({
+        page,
+    }) => {
+        await page.getByRole('button', { name: 'Start a draft' }).click();
+        await page.getByRole('button', { name: 'Agree: Draft Fire' }).click();
+        await page.getByRole('button', { name: 'Go with this draft' }).click();
+        await page.getByRole('button', { name: 'Make draft classes' }).click();
+        await page.getByRole('checkbox', { name: /Draft Fire/ }).check();
+        await page.getByRole('button', { name: 'Make 1 class' }).click();
+        await expect(page.getByText('This is a class now.')).toBeVisible();
+
+        await page.reload();
+        await expect(page.getByText('This is a class now.')).toBeVisible();
+        await expect(
+            page.getByRole('button', { name: 'Make draft classes' })
+        ).toHaveCount(0);
+        await page
+            .getByRole('link', { name: 'Edit the class: Draft Fire' })
+            .click();
+        await expect(page.getByLabel('Class Name')).toHaveValue('Draft Fire');
+        await expect(
+            page.getByRole('switch', { name: /Publish class/ })
+        ).not.toBeChecked();
+
+        const semesterId = new URL(page.url()).searchParams.get('semesterId');
+        await deleteFirestoreCollection(`semesters/${semesterId}/classes`);
+    });
+
     test('nobody signed out can open it', async ({ browser }) => {
         const signedOut = await browser.newContext();
         const visitor = await signedOut.newPage();
