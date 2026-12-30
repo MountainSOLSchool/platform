@@ -2,6 +2,7 @@
     position: relative;
     justify-content: space-between;
     background: #000;
+    color: #fff;
 }
 video,
 svg {
@@ -63,7 +64,7 @@ svg {
 .bar i {
     display: block;
     height: 100%;
-    background: var(--gold);
+    background: var(--sun);
 }
 .shutter {
     display: grid;
@@ -80,7 +81,7 @@ svg {
     width: 66px;
     height: 66px;
     border-radius: 50%;
-    background: var(--gold);
+    background: var(--sun);
     transition: 0.15s;
 }
 .is-filming i {
@@ -88,4 +89,8 @@ svg {
     height: 36px;
     border-radius: 10px;
     background: #ff3b30;
+}
+.round {
+    background: #0008;
+    color: #fff;
 }

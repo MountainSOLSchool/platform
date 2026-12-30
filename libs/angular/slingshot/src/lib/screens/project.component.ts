@@ -26,16 +26,15 @@ import { MinuteBarComponent } from './parts/minute-bar.component';
             <a class="pill" routerLink="send">{{ deadline() }}</a>
         </div>
         <div class="scroll">
-            <h1>{{ project().title || 'New video' }}</h1>
+            <h1>{{ project().title || 'My video' }}</h1>
             @if (project().scenes.length) {
                 <sol-minute-bar [project]="project()" />
             }
-            <section class="next on-gold">
+            <section class="next on-blue">
+                <p class="where">Step {{ next().step }} of 5</p>
                 <h2>{{ next().title }}</h2>
                 <p>{{ next().about }}</p>
-                <a class="go is-dark" [routerLink]="next().path">{{
-                    next().action
-                }}</a>
+                <a class="go" [routerLink]="next().path">{{ next().action }}</a>
             </section>
             <div>
                 @for (stage of stages(); track stage.name; let k = $index) {
@@ -60,8 +59,8 @@ import { MinuteBarComponent } from './parts/minute-bar.component';
                             <span class="unseen">Done:</span>
                         }
                     </span>
-                    <b>Ask a parent</b>
-                    <span class="note">Do this early</span>
+                    <b>Permission</b>
+                    <span class="note">Needed if you’re under 18</span>
                 </a>
             </div>
         </div>
@@ -71,13 +70,15 @@ import { MinuteBarComponent } from './parts/minute-bar.component';
             padding: 14px 16px 6px;
         }
         .next {
-            --size: 42px;
+            --size: 32px;
             display: grid;
             gap: 10px;
             padding: 24px;
-            border-radius: 32px;
-            background: var(--gold);
-            color: var(--ink);
+            border-radius: 24px;
+        }
+        .where {
+            font-size: 15px;
+            font-weight: 700;
         }
         .go {
             margin-top: 8px;
@@ -110,15 +111,15 @@ import { MinuteBarComponent } from './parts/minute-bar.component';
             place-items: center;
             width: 32px;
             height: 32px;
-            border: 3px solid #7a7467;
+            border: 3px solid #7d95a2;
             border-radius: 50%;
             --icon: 18px;
             --icon-line: 4;
         }
         .is-done {
-            border-color: var(--gold);
-            background: var(--gold);
-            color: var(--ink);
+            border-color: var(--blue);
+            background: var(--blue);
+            color: #fff;
         }
     `,
 })
@@ -131,9 +132,9 @@ export class ProjectComponent {
 
     protected readonly deadline = computed(() => {
         const days = this.store.daysLeft();
-        if (days === undefined) return 'How to share it';
+        if (days === undefined) return 'How to send it';
         if (days === 0) return 'Due today';
-        return days === 1 ? '1 day left' : `${days} days left`;
+        return days === 1 ? 'Due tomorrow' : `Due in ${days} days`;
     });
 
     protected readonly stages = computed(() => {
@@ -142,14 +143,14 @@ export class ProjectComponent {
         const done = stagesDone(project);
         const notes = [
             project.ideaId === 'own'
-                ? 'My own idea'
+                ? 'My own topic'
                 : (ideaOf(project.ideaId)?.name ?? ''),
             layoutOf(project.layoutId)?.name ?? '4 questions',
             scenes.length &&
-                `${scenes.filter((s) => s.clip).length} of ${scenes.length}`,
+                `${scenes.filter((s) => s.clip).length} of ${scenes.length} scenes`,
             scenes.length &&
-                `${scenes.filter(hasSound).length} of ${scenes.length}`,
-            project.isMade ? 'Made' : '',
+                `${scenes.filter(hasSound).length} of ${scenes.length} scenes`,
+            project.isMade ? 'Finished' : '',
         ];
         return STAGES.map((name, k) => ({
             name,
@@ -167,19 +168,27 @@ export class ProjectComponent {
         const path = 'path' in link ? link.path : base;
         if (stage === 0) {
             return {
-                title: 'Pick your idea',
-                about: 'Find something you care about.',
-                action: 'Look at ideas',
+                step: 1,
+                title: 'Choose a topic',
+                about: 'Choose an environmental problem you want to help solve. You can read about 40 of them here, or use your own.',
+                action: 'Look at topics',
                 path,
             };
         }
         if (stage === 1) {
             return {
-                title: 'Plan your story',
-                about: 'Four short questions. Your own words.',
-                action: path.includes('layout')
-                    ? 'Pick a layout'
-                    : 'Answer the questions',
+                step: 2,
+                ...(path.includes('layout')
+                    ? {
+                          title: 'Choose how to tell your story',
+                          about: 'Choose the scenes your video will have. Your answers are already saved.',
+                          action: 'Choose a layout',
+                      }
+                    : {
+                          title: 'Plan what you’ll say',
+                          about: 'Answer four questions about the problem and your idea. Your answers become the script for your video.',
+                          action: 'Answer the questions',
+                      }),
                 path,
             };
         }
@@ -187,40 +196,45 @@ export class ProjectComponent {
             const index = scenes.findIndex((s) => !s.clip);
             const { name, seconds, hint } = scenes[index];
             return {
-                title: `Film “${name}”`,
-                about: `${seconds} seconds. ${hint}`,
-                action: 'Film it',
+                step: 3,
+                title: `Film scene ${index + 1}: ${name}`,
+                about: `This scene is ${seconds} seconds long. Suggested shot: ${hint[0].toLowerCase()}${hint.slice(1)}`,
+                action: 'Film this scene',
                 path: [...base, 'film', `${index + 1}`],
             };
         }
         if (stage === 3) {
             const { name } = scenes.find((s) => !hasSound(s)) ?? scenes[0];
             return {
-                title: `Say “${name}”`,
-                about: 'Read your words out loud. Redo it as often as you like.',
+                step: 4,
+                title: `Record your voice for “${name}”`,
+                about: 'Read your script out loud while the scene plays. You can record it again as many times as you like.',
                 action: 'Record my voice',
                 path,
             };
         }
         if (project.isMade && !this.store.hasMade(id)) {
             return {
-                title: 'You made this before',
-                about: 'If you saved it to your phone, send it in. If you can’t find it, make it again.',
+                step: 5,
+                title: 'You finished this video earlier',
+                about: 'Look for it in the photos or downloads on your phone. If it isn’t there, you can make it again.',
                 action: 'Make it again',
                 path,
             };
         }
         if (project.isMade) {
             return {
-                title: 'Send it in',
-                about: 'Your video is ready for National Geographic.',
-                action: 'Show me how',
+                step: 5,
+                title: 'Send in your video',
+                about: 'Your video is finished. The last thing to do is upload it on the challenge website.',
+                action: 'See how to send it',
                 path: [...base, 'send'],
             };
         }
         return {
-            title: 'Put it together',
-            about: 'Watch it, then make your video.',
+            step: 5,
+            title: 'Finish your video',
+            about: 'Watch your scenes in order, then save them as one video.',
             action: 'Watch my video',
             path,
         };

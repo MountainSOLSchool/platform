@@ -37,7 +37,7 @@ export const SHOT_NAMES: Record<ShotKind, string> = {
                 <circle cx="116" cy="148" r="8" />
                 <path
                     d="M62 186q28 22 56 0"
-                    stroke="#0b0b0a"
+                    stroke="#14290a"
                     stroke-width="8"
                     fill="none"
                     stroke-linecap="round"
@@ -48,7 +48,7 @@ export const SHOT_NAMES: Record<ShotKind, string> = {
                 <path
                     d="M90 236v-76M90 178c-30 0-36-20-34-34 22 0 34 12 34 34zM90 168c26 0 32-18 30-30-20 0-30 10-30 30z"
                     class="gray"
-                    stroke="#b5b0a3"
+                    stroke="#1f6891"
                     stroke-width="7"
                 />
                 <path
@@ -78,16 +78,16 @@ export const SHOT_NAMES: Record<ShotKind, string> = {
             display: block;
             width: 100%;
             height: 100%;
-            fill: #0b0b0a;
+            fill: #14290a;
         }
         .gold {
-            fill: var(--gold);
+            fill: var(--sun);
         }
         .land {
-            fill: #4a463d;
+            fill: #8fbf6f;
         }
         .gray {
-            fill: #b5b0a3;
+            fill: #1f6891;
         }
     `,
 })

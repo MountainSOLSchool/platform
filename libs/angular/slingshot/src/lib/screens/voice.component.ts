@@ -69,7 +69,13 @@ type VoiceState =
                         [hasButton]="false"
                     />
                     <div>
-                        <h1>{{ scene().name }}</h1>
+                        <h1>
+                            <small
+                                >Record your voice for scene
+                                {{ index() + 1 }}</small
+                            >
+                            {{ scene().name }}
+                        </h1>
                         @if (state().status === 'idle') {
                             <p class="fit" [class.is-over]="isOver()">
                                 {{ fit() }}
@@ -84,16 +90,17 @@ type VoiceState =
                 <textarea
                     #words
                     [class.is-long]="scene().say.length > 90"
-                    aria-label="What you’ll say"
-                    placeholder="What do you want to say here?"
+                    aria-label="Your script for this scene"
+                    placeholder="Write what you want to say in this scene"
                     [readOnly]="state().status !== 'idle'"
                     [value]="scene().say"
                     (input)="write(words.value)"
                 ></textarea>
                 @if (scene().live) {
                     <p class="panel">
-                        <b>You’re already talking in this scene.</b> These words
-                        become the captions.
+                        You are already speaking in this scene, so you don’t
+                        need to record it again. The words above become the
+                        captions.
                     </p>
                 }
             </div>
@@ -114,7 +121,7 @@ type VoiceState =
                 } @else if (scene().live) {
                     <a class="go" [routerLink]="next()">{{ nextLabel() }}</a>
                     <button type="button" class="alt" (click)="talkOver()">
-                        Record over it instead
+                        Record my voice instead
                     </button>
                 } @else if (scene().voice) {
                     <a class="go" [routerLink]="next()">{{ nextLabel() }}</a>
@@ -123,7 +130,7 @@ type VoiceState =
                             Listen
                         </button>
                         <button type="button" class="alt" (click)="talk()">
-                            Do it again
+                            Record again
                         </button>
                     </div>
                 } @else {
@@ -141,10 +148,10 @@ type VoiceState =
                             class="alt"
                             (click)="file.click()"
                         >
-                            Use a recording
+                            Choose a recording
                         </button>
                         <a class="alt" [routerLink]="next()">{{
-                            isLast() ? 'Skip' : 'Skip for now'
+                            isLast() ? 'Skip' : 'Skip this scene'
                         }}</a>
                     </div>
                 }
@@ -175,7 +182,14 @@ type VoiceState =
             border-radius: 20px;
         }
         h1 {
-            --size: 34px;
+            --size: 27px;
+        }
+        h1 small {
+            display: block;
+            margin-bottom: 6px;
+            font-weight: 700;
+            letter-spacing: 0;
+            line-height: 1.2;
         }
         .fit {
             margin-top: 8px;
@@ -184,19 +198,19 @@ type VoiceState =
             font-weight: 700;
         }
         .is-over {
-            color: #ff9d92;
+            color: #b3261e;
         }
         textarea {
             flex: 1 0 auto;
             min-height: 150px;
             field-sizing: content;
-            font-size: 26px;
+            font-size: 23px;
             font-weight: 800;
             letter-spacing: -0.025em;
             line-height: 1.15;
         }
         .is-long {
-            font-size: 21px;
+            font-size: 20px;
         }
         .panel {
             display: block;
@@ -213,12 +227,12 @@ type VoiceState =
             overflow: hidden;
             height: 8px;
             border-radius: 9px;
-            background: #fff4;
+            background: var(--panel-2);
         }
         i {
             display: block;
             height: 100%;
-            background: var(--gold);
+            background: var(--blue);
         }
     `,
 })
@@ -246,7 +260,7 @@ export class VoiceComponent {
         ...(this.isLast() ? ['finish'] : ['voice', `${this.index() + 2}`]),
     ]);
     protected readonly nextLabel = computed(() =>
-        this.isLast() ? 'Put it together' : 'Next scene'
+        this.isLast() ? 'Next: finish my video' : 'Next scene'
     );
 
     private readonly secondsNeeded = computed(() =>
@@ -258,10 +272,10 @@ export class VoiceComponent {
     protected readonly fit = computed(() => {
         const { seconds } = this.scene();
         const needed = this.secondsNeeded();
-        if (!needed) return `You have ${seconds} seconds`;
+        if (!needed) return `This scene is ${seconds} seconds long.`;
         return this.isOver()
-            ? `About ${needed} seconds. Cut a few words to fit ${seconds}.`
-            : `About ${needed} of ${seconds} seconds. It fits.`;
+            ? `This takes about ${needed} seconds to read, but the scene is ${seconds} seconds long. Shorten it a little.`
+            : `This takes about ${needed} seconds to read. The scene is ${seconds} seconds long.`;
     });
 
     protected readonly state = signal<VoiceState>({ status: 'idle' });
@@ -325,7 +339,7 @@ export class VoiceComponent {
             stream = await openMicrophone();
         } catch {
             this.notices.show(
-                'The microphone is off here. Use your phone’s voice recorder, then tap “Use a recording”.'
+                'This page can’t use your microphone. Record with your phone’s voice recorder, then tap “Choose a recording”.'
             );
             this.state.set({ status: 'idle' });
             return;
@@ -359,7 +373,7 @@ export class VoiceComponent {
         } catch (error) {
             this.notices.showError(
                 error,
-                'That recording did not work. Try again.'
+                'That recording didn’t work. Please try again.'
             );
         } finally {
             this.player()?.stop();

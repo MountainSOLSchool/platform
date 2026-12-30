@@ -37,13 +37,13 @@ import { SlingshotStore } from '../state/slingshot-store';
                     <div class="banner" role="status">
                         <p>
                             @if (install.isApple) {
-                                Your iPhone can clear this page’s videos if you
-                                don’t visit for a week. Finish soon, and save
-                                your video to your phone.
+                                An iPhone can erase what you’ve made here if you
+                                don’t open this page for a week. When your video
+                                is finished, save it to your phone.
                             } @else {
-                                Your browser can clear this page’s videos when
-                                your phone runs low on space. Finish soon, and
-                                save your video to your phone.
+                                What you’ve made here can be erased if your
+                                phone runs low on space. When your video is
+                                finished, save it to your phone.
                             }
                         </p>
                         <button type="button" (click)="install.hideWarning()">
@@ -77,7 +77,7 @@ export class ShellComponent {
         documentElement.classList.add('slingshot-open');
         const viewport = document.querySelector('meta[name="viewport"]');
         const size = viewport?.getAttribute('content') ?? '';
-        // Lets the black reach under the notch.
+        // Lets the blue reach under the notch.
         viewport?.setAttribute('content', `${size}, viewport-fit=cover`);
 
         inject(DestroyRef).onDestroy(() => {

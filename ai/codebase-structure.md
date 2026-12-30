@@ -147,9 +147,9 @@ A student's learning path, drawn as an oak (epic #341): a limb for each path, a 
 - App at `/slingshot`, open to anyone: teens plan, film and export a one-minute video for the National Geographic Slingshot Challenge. Everything they write, film or record stays on their phone, so nothing here may call the server or report content
 - `content/` - The 40 ideas (each with a sourced fact and checked YouTube videos), layouts, questions and the judges' criteria. An idea's drawing is `src/assets/ideas/<id>.svg`
 - `movie/` - The engine, plain TypeScript: saving, recording, captions, playing, and making the MP4 in the browser with `mediabunny`. Its interface is in `movie/README.md`
-- `state/` and `screens/` - The store and one component per step. It has its own black and gold look on purpose, so it doesn't use Angular Material
+- `state/` and `screens/` - The store and one component per step. It borrows the website's colors, logo and button shape, led by the logo's blue, but has bolder type, so it doesn't use Angular Material. `/slingshot/topics` shows the topics without starting a video
 - `offline/` and `apps/enrollment-portal/src/slingshot/` - The service worker, manifest and icons. The worker answers only for `/slingshot`; see Development Workflow
-- The app never writes a student's words: the challenge asks entrants to avoid AI-made scripts, images and video
+- The student makes the video and the app is a set of tools, so its text never says we do it for them, and it never writes their words: the challenge asks entrants to avoid AI-made scripts, images and video
 
 #### `/libs/angular/data-grid/` (`@sol/angular/data-grid`)
 The spreadsheet-like table staff pages share: select, copy to Google Sheets, sort, download. See [Staff Tables](./angular-patterns.md#staff-tables).

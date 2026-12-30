@@ -25,7 +25,12 @@ import { StageBarComponent } from './parts/stage-bar.component';
             [back]="['/slingshot', project().id, 'plan', '4']"
         />
         <div class="scroll">
-            <h1>How will you tell it?</h1>
+            <h1>Choose how to tell your story</h1>
+            <p>
+                A layout is a set of scenes to build your video from, with your
+                answers already in the script. The bar shows how long each scene
+                is. You can change the words and the lengths later.
+            </p>
             @for (layout of layouts; track layout.id) {
                 <button
                     type="button"
@@ -43,27 +48,32 @@ import { StageBarComponent } from './parts/stage-bar.component';
                 </button>
                 @if (asking()?.layoutId === layout.id) {
                     <section class="panel">
-                        <h2 #question tabindex="-1">Something won’t fit</h2>
-                        <p>“{{ layout.name }}” has no place for:</p>
+                        <h2 #question tabindex="-1">
+                            This would delete some of your work
+                        </h2>
+                        <p>
+                            “{{ layout.name }}” has different scenes, so there
+                            is no place for:
+                        </p>
                         <ul>
                             @for (item of asking()?.lost; track item) {
                                 <li>{{ item }}</li>
                             }
                         </ul>
-                        <p>If you switch, that is deleted.</p>
+                        <p>If you switch, this is deleted.</p>
                         <button
                             type="button"
                             class="go"
                             (click)="asking.set(undefined)"
                         >
-                            Keep my layout
+                            Keep the layout I have
                         </button>
                         <button
                             type="button"
                             class="alt"
                             (click)="use(layout.id)"
                         >
-                            Switch and delete it
+                            Switch anyway
                         </button>
                     </section>
                 }
@@ -91,16 +101,16 @@ import { StageBarComponent } from './parts/stage-bar.component';
             gap: 6px;
             padding: 18px;
             border: 3px solid transparent;
-            border-radius: 28px;
+            border-radius: 20px;
             background: var(--panel);
             color: var(--muted);
             font-size: 16px;
         }
         .layout[aria-pressed='true'] {
-            border-color: var(--gold);
+            border-color: var(--blue);
         }
         b {
-            color: #fff;
+            color: var(--ink);
             font-size: 22px;
             font-weight: 900;
             letter-spacing: -0.03em;
@@ -115,13 +125,13 @@ import { StageBarComponent } from './parts/stage-bar.component';
         i {
             flex: 1 1 0;
             border-radius: 4px;
-            background: var(--gold);
+            background: var(--blue);
         }
         i:nth-child(even) {
-            background: #fff;
+            background: var(--sun);
         }
         h2 {
-            --size: 28px;
+            --size: 24px;
         }
         ul {
             margin: 0;
@@ -167,7 +177,7 @@ export class LayoutComponent {
         this.store.chooseLayout(this.project().id, layoutId);
         if (hasMovedClips) {
             this.notices.show(
-                'Your clips are all here. Some moved to a new scene, so check each one.'
+                'Your clips are saved, but some moved to a different scene. Check each one.'
             );
         }
     }

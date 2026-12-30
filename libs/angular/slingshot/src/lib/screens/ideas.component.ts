@@ -5,12 +5,12 @@ import {
     inject,
     viewChild,
 } from '@angular/core';
-import { Router, RouterLink } from '@angular/router';
+import { ActivatedRoute, Router, RouterLink } from '@angular/router';
 import { drawingOf } from '../content/ideas';
 import { TOPICS, topicOf } from '../content/topics';
 import type { TopicId } from '../model';
 import { IdeaBrowser } from '../state/idea-browser';
-import { injectProject } from '../state/route-state';
+import { injectProjectIfAny } from '../state/route-state';
 import { SlingshotStore } from '../state/slingshot-store';
 import { IconComponent } from './parts/icon.component';
 import { StageBarComponent } from './parts/stage-bar.component';
@@ -24,21 +24,34 @@ import { StageBarComponent } from './parts/stage-bar.component';
         '(window:keydown.arrowright)': 'move(1, $event)',
     },
     template: `
-        <sol-stage-bar
-            [project]="project()"
-            [current]="0"
-            [back]="['/slingshot', project().id]"
-        />
+        @if (project(); as project) {
+            <sol-stage-bar
+                [project]="project"
+                [current]="0"
+                [back]="['/slingshot', project.id]"
+            />
+        } @else {
+            <div class="top on-blue">
+                <a class="round" routerLink="/slingshot" aria-label="Back">
+                    <sol-icon name="back" />
+                </a>
+                National Geographic Slingshot Challenge
+            </div>
+        }
         <div class="scroll">
             <div class="line spread beside">
-                <h1>What bugs you?</h1>
+                <h1>{{ project() ? 'Choose a topic' : 'Topics' }}</h1>
                 <span class="count">
-                    <span class="unseen">Idea</span>
+                    <span class="unseen">Topic</span>
                     {{ browser.position() + 1 }} of
                     {{ browser.ideas().length }}
                 </span>
             </div>
-            <div class="slide" role="group" aria-label="Topics">
+            <p class="lead">
+                Each card is an environmental problem you could make your video
+                about. Tap one to learn more.
+            </p>
+            <div class="slide" role="group" aria-label="Areas">
                 <button
                     type="button"
                     class="pill"
@@ -80,8 +93,8 @@ import { StageBarComponent } from './parts/stage-bar.component';
                                     <b>{{ idea.name }}</b>
                                     <span>{{ idea.fact }}</span>
                                     <span class="videos"
-                                        >{{ idea.videos.length }} videos to
-                                        watch</span
+                                        >Learn more, with
+                                        {{ idea.videos.length }} videos</span
                                     >
                                 </span>
                             </a>
@@ -91,7 +104,7 @@ import { StageBarComponent } from './parts/stage-bar.component';
                 <button
                     type="button"
                     class="round arrow"
-                    aria-label="Previous idea"
+                    aria-label="Previous topic"
                     [disabled]="browser.position() === 0"
                     (click)="move(-1)"
                 >
@@ -100,7 +113,7 @@ import { StageBarComponent } from './parts/stage-bar.component';
                 <button
                     type="button"
                     class="round arrow is-next"
-                    aria-label="Next idea"
+                    aria-label="Next topic"
                     [disabled]="
                         browser.position() === browser.ideas().length - 1
                     "
@@ -112,21 +125,22 @@ import { StageBarComponent } from './parts/stage-bar.component';
         </div>
         <div class="foot">
             <button type="button" class="go" (click)="surprise()">
-                <sol-icon name="shuffle" /> Surprise me
+                <sol-icon name="shuffle" /> Show me one at random
             </button>
             <button type="button" class="alt" (click)="useOwn()">
-                I have my own idea
+                I have my own topic
             </button>
         </div>
     `,
 })
 export class IdeasComponent {
+    private readonly route = inject(ActivatedRoute);
     private readonly router = inject(Router);
     private readonly store = inject(SlingshotStore);
     protected readonly browser = inject(IdeaBrowser);
     private readonly deck = viewChild.required<ElementRef<HTMLElement>>('deck');
 
-    protected readonly project = injectProject();
+    protected readonly project = injectProjectIfAny();
     protected readonly topics = TOPICS;
     protected readonly topicOf = topicOf;
     protected readonly drawingOf = drawingOf;
@@ -158,19 +172,16 @@ export class IdeasComponent {
     }
 
     protected surprise(): void {
-        const ideaId = this.browser.surprise();
-        void this.router.navigate([
-            '/slingshot',
-            this.project().id,
-            'ideas',
-            ideaId,
-        ]);
+        void this.router.navigate([this.browser.surprise()], {
+            relativeTo: this.route,
+        });
     }
 
-    protected useOwn(): void {
-        const { id } = this.project();
+    protected async useOwn(): Promise<void> {
+        await this.store.ready;
+        const { id } = this.project() ?? this.store.start();
         this.store.chooseIdea(id, 'own');
-        void this.router.navigate(['/slingshot', id, 'plan', 1]);
+        await this.router.navigate(['/slingshot', id, 'plan', 1]);
     }
 
     private showCard(position: number, behavior: ScrollBehavior): void {

@@ -28,7 +28,7 @@ import { sceneAt } from './time';
 
 const MAX_ATTEMPTS = 3;
 const TOO_OLD =
-    'This phone’s browser is too old to make the video. Update it and try again. Your work is safe.';
+    'This browser is too old to finish the video. Your work is saved. Update your phone and try again.';
 
 type Mediabunny = typeof import('mediabunny');
 
@@ -73,7 +73,7 @@ export async function makeVideo(
                 if (!page.wasHidden || attempt === MAX_ATTEMPTS) {
                     console.error('Making the video failed', error);
                     throw new CannotMakeVideoError(
-                        'Something went wrong while making the video. Close other apps and try again. Your work is safe.'
+                        'Something went wrong while putting your video together. Your work is saved. Close other apps and try again.'
                     );
                 }
             }

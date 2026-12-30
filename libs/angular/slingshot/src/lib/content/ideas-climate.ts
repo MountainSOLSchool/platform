@@ -4,7 +4,7 @@ export const CLIMATE_IDEAS: Idea[] = [
     {
         id: 'spruce',
         topic: 'climate',
-        name: 'Bring back the spruce',
+        name: 'Red spruce forests',
         fact: 'Red spruce once covered more than 500,000 acres in and around West Virginia’s high mountains. Today about 29,600 acres are left in the state.',
         source: {
             name: 'US Forest Service',
@@ -56,7 +56,7 @@ export const CLIMATE_IDEAS: Idea[] = [
     {
         id: 'flood',
         topic: 'climate',
-        name: 'When the river rises',
+        name: 'Flooding',
         fact: 'In June 2016, 8 to 10 inches of rain fell on parts of Greenbrier County in less than 12 hours. Floods across West Virginia killed 23 people.',
         source: {
             name: 'National Weather Service',
@@ -108,7 +108,7 @@ export const CLIMATE_IDEAS: Idea[] = [
     {
         id: 'maple',
         topic: 'climate',
-        name: 'Maple syrup season',
+        name: 'Maple syrup and warmer winters',
         fact: 'Maple sap runs when nights freeze and days thaw. In 2023 West Virginia made less syrup than the year before, because the season was unusually warm.',
         source: {
             name: 'West Virginia Department of Agriculture',
@@ -160,7 +160,7 @@ export const CLIMATE_IDEAS: Idea[] = [
     {
         id: 'solar',
         topic: 'climate',
-        name: 'Sun on the roof',
+        name: 'Solar power at school',
         fact: 'Nearly 400 solar panels sit on the roof of Ceredo-Kenova Elementary in Wayne County, West Virginia. The school gets credit on its electric bill for the power they make.',
         source: {
             name: 'West Virginia Public Broadcasting',
@@ -206,7 +206,7 @@ export const CLIMATE_IDEAS: Idea[] = [
     {
         id: 'heat',
         topic: 'climate',
-        name: 'Hot parking lots',
+        name: 'Hot pavement',
         fact: 'In a study in Arizona, regular pavement like asphalt got as hot as 152°F at midday. Cooler kinds of pavement stayed 10 to 16 degrees cooler.',
         source: {
             name: 'US Environmental Protection Agency',
@@ -304,7 +304,7 @@ export const CLIMATE_IDEAS: Idea[] = [
     {
         id: 'drafts',
         topic: 'climate',
-        name: 'Drafty buildings',
+        name: 'Drafty buildings and wasted heat',
         fact: 'Sealing air leaks and adding insulation can save a home up to 10 percent on its energy bills each year. Less wasted heat means less fuel burned.',
         source: {
             name: 'ENERGY STAR',
@@ -350,7 +350,7 @@ export const CLIMATE_IDEAS: Idea[] = [
     {
         id: 'menu',
         topic: 'climate',
-        name: 'What’s for lunch',
+        name: 'Food and climate change',
         fact: 'Around the world, making a pound of beef gives off about 60 pounds of greenhouse gases on average, and a pound of peas about one. How far food travels is usually a small part.',
         source: {
             name: 'Our World in Data',

@@ -51,9 +51,9 @@ import { drawFilmstrip } from '../../movie';
             position: absolute;
             top: 0;
             bottom: 0;
-            border: 4px solid var(--gold);
+            border: 4px solid var(--blue);
             border-radius: 14px;
-            background: rgb(255 200 0 / 14%);
+            background: rgb(31 104 145 / 14%);
             pointer-events: none;
         }
         input {
@@ -66,7 +66,7 @@ import { drawFilmstrip } from '../../movie';
             cursor: grab;
         }
         :host:focus-within {
-            outline: 3px solid var(--gold);
+            outline: 3px solid var(--blue);
             outline-offset: 3px;
         }
     `,

@@ -18,7 +18,16 @@ import { StageBarComponent } from './parts/stage-bar.component';
             [back]="['/slingshot', project().id]"
         />
         <div class="scroll">
-            <h1>{{ left() ? left() + ' to film' : 'All filmed.' }}</h1>
+            <h1>Film your scenes</h1>
+            <p>
+                @if (left()) {
+                    You have filmed {{ scenes().length - left() }} of
+                    {{ scenes().length }}. Tap a scene to see a suggested shot.
+                } @else {
+                    You have filmed every scene. Tap one if you want to change
+                    it.
+                }
+            </p>
             <sol-minute-bar [project]="project()" />
             @for (scene of scenes(); track $index) {
                 <a class="scene" [routerLink]="[$index + 1]">
@@ -41,8 +50,8 @@ import { StageBarComponent } from './parts/stage-bar.component';
                 </a>
             }
             <small
-                >The last {{ cardSeconds }} seconds are the Mountain SOL card.
-                We add it for you.</small
+                >Videos made here end with a {{ cardSeconds }}-second Mountain
+                SOL credit, which is already counted in your minute.</small
             >
         </div>
         <div class="foot">
@@ -54,7 +63,7 @@ import { StageBarComponent } from './parts/stage-bar.component';
             display: flex;
             gap: 14px;
             padding: 12px;
-            border-radius: 28px;
+            border-radius: 20px;
             background: var(--panel);
             text-decoration: none;
         }
@@ -68,9 +77,9 @@ import { StageBarComponent } from './parts/stage-bar.component';
             background: var(--panel-2) center / cover;
         }
         .is-empty {
-            border: 3px dashed #7a7467;
+            border: 3px dashed #7d95a2;
             background: none;
-            color: var(--gold);
+            color: var(--blue);
         }
         .words {
             display: grid;
@@ -82,14 +91,14 @@ import { StageBarComponent } from './parts/stage-bar.component';
             line-height: 1.3;
         }
         b {
-            color: #fff;
+            color: var(--ink);
             font-size: 22px;
             font-weight: 900;
             letter-spacing: -0.03em;
             line-height: 1;
         }
         .seconds {
-            color: var(--gold);
+            color: var(--blue);
             font-weight: 900;
         }
     `,
@@ -116,14 +125,15 @@ export class FilmComponent {
         const index = project.scenes.findIndex((scene) => !scene.clip);
         if (index >= 0) {
             return {
-                label: `Film “${project.scenes[index].name}”`,
+                label: `Film scene ${index + 1}: ${project.scenes[index].name}`,
                 path: ['/slingshot', project.id, 'film', `${index + 1}`],
             };
         }
         const stage = Math.max(3, nextStage(project));
         const link = stageLink(project, stage);
         return {
-            label: stage === 3 ? 'Record my voice' : 'Put it together',
+            label:
+                stage === 3 ? 'Next: record my voice' : 'Next: finish my video',
             path: 'path' in link ? link.path : [],
         };
     });

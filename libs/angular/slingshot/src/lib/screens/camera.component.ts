@@ -146,7 +146,7 @@ export class CameraComponent {
     );
     protected readonly clock = computed(() => {
         if (this.state().status === 'saving') return 'Saving';
-        return this.secondsLeft() > 0 ? this.secondsLeft() : 'Got it';
+        return this.secondsLeft() > 0 ? this.secondsLeft() : 'Done';
     });
     /** Every second read aloud would drown out the student. */
     protected readonly spoken = computed(() => {
@@ -154,7 +154,7 @@ export class CameraComponent {
         if (status === 'saving') return 'Saving your clip';
         if (status !== 'filming') return '';
         const left = this.secondsLeft();
-        if (left <= 0) return 'Got it';
+        if (left <= 0) return 'Done';
         return left <= 3
             ? '3 seconds left'
             : `Filming. ${this.scene().seconds} seconds.`;
@@ -201,7 +201,7 @@ export class CameraComponent {
             this.state.set({ status: 'ready' });
         } catch {
             this.leave(
-                'The camera is off here. Use your phone’s camera app, then choose “Use one from my phone”.'
+                'This page can’t use your camera. Film with your phone’s camera app, then tap “Choose from my phone”.'
             );
         }
     }
@@ -237,7 +237,7 @@ export class CameraComponent {
         } catch (error) {
             this.notices.showError(
                 error,
-                'That recording did not work. Try again.'
+                'That recording didn’t work. Please try again.'
             );
         }
         this.recording = undefined;

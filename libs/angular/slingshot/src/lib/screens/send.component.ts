@@ -15,23 +15,24 @@ import { RouterLink } from '@angular/router';
             </a>
         </div>
         <div class="scroll">
-            <h1>Send it to National Geographic</h1>
+            <h1>Send your video to National Geographic</h1>
             @if (daysLeft() === undefined) {
                 <section class="panel">
-                    <h2>This year’s deadline has passed</h2>
+                    <h2>The deadline has passed</h2>
                     <p>
-                        Videos were due February 5. You can still show yours to
-                        your class, your family or your town, and ask Mountain
-                        SOL about next year.
+                        Videos were due February 5, 2027. You can still share
+                        yours with your class, your family or your town, and ask
+                        us about next year’s challenge.
                     </p>
                 </section>
             }
             <section class="panel">
-                <h2>1. Get a parent’s yes</h2>
+                <h2>1. Ask a parent or guardian</h2>
                 <p>
-                    If you’re under 18, National Geographic emails your parent
-                    or guardian a link. They must tap “I Consent” before you can
-                    send your video. Do this now, not on the last day.
+                    If you are under 18, you enter a parent or guardian’s email
+                    when you sign up. They get an email with a button that says
+                    “I Consent,” and they have to tap it before you can send
+                    your video. Ask them a few days before the deadline.
                 </p>
                 <label class="check">
                     <input
@@ -40,14 +41,14 @@ import { RouterLink } from '@angular/router';
                         [checked]="project().checks['parent']"
                         (change)="check(parent.checked)"
                     />
-                    <span>My parent or guardian said yes</span>
+                    <span>My parent or guardian gave consent</span>
                 </label>
             </section>
             <section class="panel">
-                <h2>2. Make your account</h2>
+                <h2>2. Create an account</h2>
                 <p>
-                    You sign up on their site. If you’re a team, each person
-                    joins, up to six.
+                    Sign up on the challenge website, which is run by Videos for
+                    Change. If you are on a team, each person needs an account.
                 </p>
                 <p>
                     <a
@@ -60,18 +61,24 @@ import { RouterLink } from '@angular/router';
             </section>
             <section class="panel">
                 <h2>3. Upload your video</h2>
-                <p>Copy these words, then choose the video you saved.</p>
+                <p>
+                    Choose the video you saved to your phone. If the website
+                    asks for a title and a description, you can copy these.
+                </p>
                 <p class="words">
                     <b>{{ project().title || 'Your title' }}</b
                     ><br />{{ description() }}
                 </p>
                 <button type="button" class="pill" (click)="copy()">
-                    Copy the words
+                    Copy the title and description
                 </button>
             </section>
             <section class="panel">
-                <h2>Stuck?</h2>
-                <p>Mountain SOL can help you in person or on a call.</p>
+                <h2>Need help?</h2>
+                <p>
+                    We are happy to meet with you, Zoom with you, or help in any
+                    way that you need.
+                </p>
                 <p>
                     <a href="mailto:slingshotchallenge@mountainsol.org"
                         >slingshotchallenge&#64;mountainsol.org</a
@@ -127,7 +134,7 @@ export class SendComponent {
             this.notices.show('Copied.');
         } catch {
             this.notices.show(
-                'Copying is off here. Press and hold the words instead.'
+                'This page can’t copy for you. Press and hold the text to copy it.'
             );
         }
     }

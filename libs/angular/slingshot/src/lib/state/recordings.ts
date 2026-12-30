@@ -29,7 +29,7 @@ export class Recordings {
         } catch (error) {
             this.notices.showError(
                 error,
-                'That one couldn’t be opened. Try another one.'
+                'That file couldn’t be opened. Please choose another one.'
             );
             return false;
         }
@@ -47,7 +47,7 @@ export class Recordings {
         } catch (error) {
             this.notices.showError(
                 error,
-                'That recording couldn’t be opened. Try again.'
+                'That recording couldn’t be opened. Please try again.'
             );
             return false;
         }
@@ -117,9 +117,9 @@ export class Recordings {
         const isShort = clip?.kind === 'video' && clip.duration < seconds - 0.5;
         const about = [
             wasCutShort &&
-                'Something stopped the recording early. Play it to check you got it all.',
+                'The recording stopped early. Play it to check that everything is there.',
             isShort &&
-                `This clip is ${Math.round(clip.duration)} seconds. We’ll hold the last picture to fill ${seconds}.`,
+                `This clip is ${Math.round(clip.duration)} seconds long and the scene is ${seconds}, so the last picture will stay on screen until the scene ends.`,
             voice && voiceWarning(scene),
         ].filter(Boolean);
         if (about.length) this.notices.show(about.join(' '));

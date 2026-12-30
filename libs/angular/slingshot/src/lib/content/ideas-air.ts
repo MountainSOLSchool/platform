@@ -4,7 +4,7 @@ export const AIR_IDEAS: Idea[] = [
     {
         id: 'car',
         topic: 'air',
-        name: 'The pickup line',
+        name: 'Cars idling at school',
         fact: 'Letting a car idle for more than 10 seconds burns more fuel, and makes more pollution, than turning it off and starting it again.',
         source: {
             name: 'US Department of Energy',
@@ -228,7 +228,7 @@ export const AIR_IDEAS: Idea[] = [
     {
         id: 'monitor',
         topic: 'air',
-        name: 'Measure the air',
+        name: 'Air quality near you',
         fact: 'West Virginia has 55 counties, but the state runs air monitors in only about a dozen of them. In the rest, it is hard to know exactly what you are breathing.',
         source: {
             name: 'West Virginia Department of Environmental Protection',
@@ -274,7 +274,7 @@ export const AIR_IDEAS: Idea[] = [
     {
         id: 'classroom',
         topic: 'air',
-        name: 'The air in your classroom',
+        name: 'Classroom air quality',
         fact: 'Most people spend about 90 percent of their time indoors. Some kinds of pollution can be two to five times higher inside than outside.',
         source: {
             name: 'US Environmental Protection Agency',

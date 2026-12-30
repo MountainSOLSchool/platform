@@ -45,8 +45,8 @@ const REBUILD_DELAY_MS = 500;
             max-width: 100%;
             aspect-ratio: 9 / 16;
             margin: 0 auto;
-            border-radius: 30px;
-            background: var(--panel);
+            border-radius: 24px;
+            background: var(--panel-2);
         }
         canvas {
             display: block;
@@ -71,7 +71,7 @@ const REBUILD_DELAY_MS = 500;
             width: 76px;
             height: 76px;
             border-radius: 50%;
-            background: var(--gold);
+            background: var(--sun);
             color: var(--ink);
             --icon: 32px;
             --icon-fill: currentColor;

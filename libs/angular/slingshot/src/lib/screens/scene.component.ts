@@ -54,7 +54,13 @@ import { TrimStripComponent } from './parts/trim-strip.component';
         } @else {
             <div class="scroll">
                 <div class="line spread beside">
-                    <h1>{{ scene().name }}</h1>
+                    <h1>
+                        <small
+                            >Scene {{ index() + 1 }} of
+                            {{ project().scenes.length }}</small
+                        >
+                        {{ scene().name }}
+                    </h1>
                     <div class="length" role="group" aria-label="Scene length">
                         <button
                             type="button"
@@ -94,10 +100,9 @@ import { TrimStripComponent } from './parts/trim-strip.component';
                         @if (clip.duration > scene().seconds + 0.3) {
                             <div class="trim">
                                 <p>
-                                    <b
-                                        >Slide the gold box to the best
-                                        {{ scene().seconds }} seconds.</b
-                                    >
+                                    Your clip is longer than this scene. Drag
+                                    the box to choose which
+                                    {{ scene().seconds }} seconds to use.
                                 </p>
                                 <sol-trim-strip
                                     [clip]="clip"
@@ -115,7 +120,8 @@ import { TrimStripComponent } from './parts/trim-strip.component';
                                 (change)="setLive(live.checked)"
                             />
                             <span
-                                >I’m talking in this clip. Use its sound.</span
+                                >I’m speaking in this clip, so use its
+                                sound</span
                             >
                         </label>
                     }
@@ -123,13 +129,14 @@ import { TrimStripComponent } from './parts/trim-strip.component';
                     <div class="line how beside">
                         <sol-shot-picture [shot]="scene().shot" />
                         <div>
+                            <small>Suggested shot</small>
                             <h2>{{ shotNames[scene().shot] }}</h2>
                             <p>{{ scene().hint }}</p>
                         </div>
                     </div>
                     @if (scene().say) {
                         <div class="panel">
-                            <small>What you’ll say here</small>
+                            <small>Your script for this scene</small>
                             <p>{{ scene().say }}</p>
                         </div>
                     }
@@ -138,21 +145,24 @@ import { TrimStripComponent } from './parts/trim-strip.component';
                             <sol-icon name="camera" />
                             <span>
                                 <b>Film it now</b>
-                                <span>We time it for you</span>
+                                <span>Opens the camera with a timer</span>
                             </span>
                         </a>
                         <button type="button" (click)="file.click()">
                             <sol-icon name="picture" />
                             <span>
-                                <b>Use one from my phone</b>
-                                <span>A video or a photo you took</span>
+                                <b>Choose from my phone</b>
+                                <span>A video or photo you already took</span>
                             </span>
                         </button>
                         <a routerLink="footage">
                             <sol-icon name="leaf" />
                             <span>
-                                <b>Nature footage</b>
-                                <span>Free to use, already credited</span>
+                                <b>Mountain SOL photos</b>
+                                <span
+                                    >Photos of Mountain SOL trails and
+                                    classes</span
+                                >
                             </span>
                         </a>
                     </div>
@@ -177,13 +187,13 @@ import { TrimStripComponent } from './parts/trim-strip.component';
                             Keep the clip I have
                         </button>
                     } @else {
-                        <a class="go" [routerLink]="next()">Keep it</a>
+                        <a class="go" [routerLink]="next()">Use this clip</a>
                         <button
                             type="button"
                             class="alt"
                             (click)="choose(true)"
                         >
-                            Try a different clip
+                            Choose a different clip
                         </button>
                     }
                 </div>
@@ -234,7 +244,7 @@ export class SceneComponent {
     protected changeLength(by: number): void {
         if (by > 0 && totalSeconds(this.project()) >= MAX_SECONDS) {
             this.notices.show(
-                'Your minute is full. Make another scene shorter first.'
+                'Your video is already a minute long, which is the limit. Make another scene shorter first.'
             );
             return;
         }

@@ -18,7 +18,7 @@ h2 {
     text-align: center;
 }
 .round:disabled {
-    color: #8d887c;
+    color: #7d95a2;
     cursor: default;
 }
 .trim {
@@ -45,7 +45,7 @@ h2 {
     width: 100%;
     min-height: 76px;
     padding: 14px 18px;
-    border-radius: 24px;
+    border-radius: 16px;
     background: var(--panel);
     color: var(--muted);
     font-size: 14px;
@@ -53,18 +53,25 @@ h2 {
 }
 .choices b {
     display: block;
-    color: #fff;
+    color: var(--ink);
     font-size: 20px;
     font-weight: 900;
     letter-spacing: -0.02em;
     line-height: 1.2;
 }
 .choices sol-icon {
-    color: #fff;
+    color: var(--blue);
 }
 .choices .first,
 .first b,
 .choices .first sol-icon {
-    background: var(--gold);
-    color: var(--ink);
+    background: var(--blue);
+    color: #fff;
+}
+h1 small {
+    display: block;
+    margin-bottom: 6px;
+    font-weight: 700;
+    letter-spacing: 0;
+    line-height: 1.2;
 }

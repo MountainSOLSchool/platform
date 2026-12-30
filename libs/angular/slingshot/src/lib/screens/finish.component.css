@@ -1,5 +1,5 @@
 h2 {
-    --size: 28px;
+    --size: 25px;
     margin-bottom: 12px;
 }
 .panel h2 {
@@ -26,9 +26,6 @@ h2 {
     justify-self: start;
     flex: none;
 }
-.silent .pill {
-    color: #fff;
-}
 .silent {
     color: var(--muted);
     font-size: 16px;
@@ -44,8 +41,6 @@ h2 {
     display: flex;
     flex: 1;
     flex-direction: column;
-    background: var(--gold);
-    color: var(--ink);
     text-align: center;
 }
 .making .scroll {

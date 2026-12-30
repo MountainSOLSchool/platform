@@ -3,22 +3,26 @@
 html.slingshot-open,
 html.slingshot-open body {
     overflow: hidden;
-    background: #000;
+    background: #1f6891;
 }
 html.slingshot-open sol-root > footer {
     display: none;
 }
 .sling {
-    --ink: #0b0b0a;
-    --panel: #1b1a17;
-    --panel-2: #2b2924;
-    --gold: #ffc800;
-    --muted: #b5b0a3;
+    /* The logo's lake blue leads. Sun, mist and ink are the website's. */
+    --blue: #1f6891;
+    --blue-dark: #123f5a;
+    --sun: #f6c445;
+    --ink: #14290a;
+    --ground: #fff;
+    --panel: #eaf2f6;
+    --panel-2: #d3e2ea;
+    --muted: #4b5c66;
     position: fixed;
     inset: 0;
-    background: #000;
-    color: #fff;
-    color-scheme: dark;
+    background: var(--panel-2);
+    color: var(--ink);
+    color-scheme: light;
     font:
         500 17px/1.4 Archivo,
         'Helvetica Neue',
@@ -34,7 +38,7 @@ html.slingshot-open sol-root > footer {
     max-width: 430px;
     margin: 0 auto;
     overflow: hidden;
-    background: var(--ink);
+    background: var(--ground);
 }
 @media (min-width: 600px) and (min-height: 700px) {
     .sling {
@@ -45,7 +49,7 @@ html.slingshot-open sol-root > footer {
         width: 400px;
         height: min(860px, 96vh);
         border-radius: 44px;
-        outline: 2px solid var(--panel-2);
+        box-shadow: 0 10px 50px #123f5a40;
     }
 }
 /* A screen. It only scrolls as a whole when text is so large that the button
@@ -72,19 +76,19 @@ html.slingshot-open sol-root > footer {
     font-family: inherit !important;
     font-weight: 900;
     font-stretch: 108%;
-    letter-spacing: -0.045em;
-    line-height: 0.9;
+    letter-spacing: -0.035em;
+    line-height: 1;
     overflow-wrap: break-word;
     text-wrap: balance;
 }
 .sling h1 {
-    font-size: var(--size, clamp(42px, 13.3vw, 52px)) !important;
+    font-size: var(--size, clamp(32px, 9.8vw, 38px)) !important;
 }
 .sling h1:focus {
     outline: none;
 }
 .sling h2 {
-    font-size: var(--size, 34px) !important;
+    font-size: var(--size, 27px) !important;
 }
 .sling h3 {
     font-size: var(--size, 22px) !important;
@@ -119,11 +123,11 @@ html.slingshot-open sol-root > footer {
     touch-action: manipulation;
 }
 .sling :focus-visible {
-    outline: 3px solid var(--gold);
+    outline: 3px solid var(--blue);
     outline-offset: 3px;
 }
-.sling .on-gold :focus-visible {
-    outline-color: var(--ink);
+.sling .on-blue :focus-visible {
+    outline-color: var(--sun);
 }
 .sling .unseen {
     position: absolute;

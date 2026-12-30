@@ -4,7 +4,7 @@ export const OCEAN_IDEAS: Idea[] = [
     {
         id: 'bottle',
         topic: 'ocean',
-        name: 'Creek to sea',
+        name: 'Trash in creeks and rivers',
         fact: 'The Monongahela runs to the Ohio, then the Mississippi, then the Gulf. Trash dropped anywhere in that huge river system can end up in the sea.',
         source: {
             name: 'U.S. Environmental Protection Agency',
@@ -50,7 +50,7 @@ export const OCEAN_IDEAS: Idea[] = [
     {
         id: 'salt',
         topic: 'ocean',
-        name: 'Road salt',
+        name: 'Road salt in streams',
         fact: 'In a federal study of 19 streams near cities, winter salt levels went up in 16. Some salt soaks into the ground and leaks into streams all summer.',
         source: {
             name: 'U.S. Geological Survey',
@@ -142,7 +142,7 @@ export const OCEAN_IDEAS: Idea[] = [
     {
         id: 'meds',
         topic: 'ocean',
-        name: 'Medicine down the drain',
+        name: 'Medicine in the water',
         fact: 'Scientists tested 444 small streams across the US and often found traces of medicine. Some of those streams had no sewage plant on them.',
         source: {
             name: 'U.S. Geological Survey',
@@ -188,7 +188,7 @@ export const OCEAN_IDEAS: Idea[] = [
     {
         id: 'microfiber',
         topic: 'ocean',
-        name: 'Laundry lint in the river',
+        name: 'Plastic fibers from laundry',
         fact: 'Polyester and nylon clothes shed tiny plastic fibers in the wash. Water treatment catches most of them, but some still reach rivers and the ocean.',
         source: {
             name: 'U.S. Environmental Protection Agency',
@@ -228,7 +228,7 @@ export const OCEAN_IDEAS: Idea[] = [
     {
         id: 'crayfish',
         topic: 'ocean',
-        name: 'Bait bucket crayfish',
+        name: 'Invasive crayfish',
         fact: 'Rusty crayfish spread when people empty their bait buckets, and they push out native crayfish. In West Virginia, crayfish can only go back where they were caught.',
         source: {
             name: 'West Virginia Fishing Regulations 2026',

@@ -17,14 +17,14 @@ import { MoviePlayerComponent } from './movie-player.component';
     imports: [MoviePlayerComponent],
     template: `
         <div class="scroll">
-            <h1 tabindex="-1">Which one?</h1>
+            <h1 tabindex="-1">Which recording do you want to keep?</h1>
             @if (take().wasCutShort) {
                 <p role="status">
-                    <b>Something stopped the new one early.</b> Play it to check
-                    you got it all.
+                    <b>The new recording stopped early.</b> Play it to check
+                    that everything is there.
                 </p>
             } @else {
-                <p>Play both. We delete the one you don’t pick.</p>
+                <p>Play both, then choose one. The other one is deleted.</p>
             }
             <div class="both">
                 <figure>

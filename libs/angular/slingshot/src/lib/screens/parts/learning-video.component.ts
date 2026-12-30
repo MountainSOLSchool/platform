@@ -106,8 +106,8 @@ const YOUTUBE_ID = /^[\w-]{11}$/;
             width: 56px;
             height: 56px;
             border-radius: 50%;
-            background: var(--ink);
-            color: var(--gold);
+            background: var(--blue);
+            color: #fff;
             --icon-fill: currentColor;
             --icon-line: 0;
         }
@@ -123,7 +123,7 @@ const YOUTUBE_ID = /^[\w-]{11}$/;
             align-items: center;
             min-height: 44px;
             margin-left: auto;
-            color: var(--muted);
+            color: var(--blue);
         }
     `,
 })
@@ -134,7 +134,7 @@ export class LearningVideoComponent {
     private readonly navigator = inject(DOCUMENT).defaultView?.navigator;
 
     readonly video = input.required<LearningVideo>();
-    readonly color = input('var(--gold)');
+    readonly color = input('var(--sun)');
 
     protected readonly isOffline = signal(false);
     protected readonly isPlaying = computed(

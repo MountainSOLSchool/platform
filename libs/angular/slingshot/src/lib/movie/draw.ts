@@ -122,7 +122,7 @@ function drawCaption(
     let y = height * 0.8 - ((lines.length - 1) * lineHeight) / 2;
     for (const line of lines) {
         const boxWidth = measure(line) + size * 0.7;
-        context.fillStyle = '#0b0b0a';
+        context.fillStyle = '#102a3a';
         fillRounded(
             context,
             (width - boxWidth) / 2,
@@ -210,13 +210,13 @@ export function drawFrame(
         drawCard(context, project, cardImage);
         return;
     }
-    context.fillStyle = '#1b1a17';
+    context.fillStyle = '#1f6891';
     context.fillRect(0, 0, width, height);
     if (picture) {
         drawClip(context, scene, index, localTime, picture);
     } else if (!scene.clip) {
         const size = width * 0.11;
-        setText(context, 900, size, '#FFC800');
+        setText(context, 900, size, '#F6C445');
         wrapLines(
             scene.name,
             width * 0.8,

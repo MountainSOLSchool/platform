@@ -82,7 +82,9 @@ async function open(
         ],
     });
     const harness = await RouterTestingHarness.create();
-    await harness.navigateByUrl(`/slingshot/a/${path}`);
+    await harness.navigateByUrl(
+        path.startsWith('/') ? path : `/slingshot/a/${path}`
+    );
     const update = async () => {
         await settle();
         harness.detectChanges();
@@ -122,21 +124,21 @@ it('shows both clips after a retake, and says it was cut short', async () => {
     await update();
     expect(TestBed.inject(Router).url).toBe('/slingshot/a/film/1');
     expect(page.querySelectorAll('sol-movie-player')).toHaveLength(2);
-    expect(page.textContent).toContain('stopped the new one early');
+    expect(page.textContent).toContain('new recording stopped early');
     press(page, 'Keep the old one');
     await update();
     expect(page.querySelectorAll('sol-movie-player')).toHaveLength(1);
-    expect(page.textContent).toContain('Try a different clip');
+    expect(page.textContent).toContain('Choose a different clip');
 });
 
 it('shows both voices after a retake', async () => {
     jest.mocked(voiceFromFile).mockResolvedValue({ key: 'new', duration: 4 });
     const { page, update } = await open('voice/1');
-    press(page, 'Do it again');
+    press(page, 'Record again');
     // The countdown.
     await new Promise((done) => setTimeout(done, 2300));
     await update();
-    expect(page.textContent).toContain('Which one?');
+    expect(page.textContent).toContain('Which recording do you want to keep?');
     press(page, 'Use the new one');
     await update();
     expect(page.textContent).toContain('Next scene');
@@ -151,25 +153,27 @@ it('warns when a scene gets shorter than its voice', async () => {
     )?.click();
     await update();
     expect(page.querySelector('.toast')?.textContent).toContain(
-        'Only the first 5 play'
+        'only the first 5 seconds'
     );
 });
 
 describe('finishing', () => {
     it('names scenes whose sound is gone, with a way to fix it', async () => {
-        missingSound.set(['The fix']);
+        missingSound.set(['Your idea']);
         const { page, update } = await open(
             'finish',
             filmed({ checks: { consent: true } })
         );
-        expect(page.textContent).toContain('“The fix” lost its sound');
+        expect(page.textContent).toContain(
+            'The sound is missing in “Your idea”'
+        );
         expect(
             page.querySelector('a[href="/slingshot/a/voice/4"]')
         ).not.toBeNull();
-        press(page, 'Make my video');
+        press(page, 'Finish my video');
         await update();
         expect(page.querySelector('.toast')?.textContent).toContain(
-            'First, fix the sound in “The fix”'
+            'First, fix the missing sound in “Your idea”'
         );
     });
 
@@ -178,16 +182,16 @@ describe('finishing', () => {
         project.scenes[2].voice = undefined;
         const { page } = await open('finish', project);
         expect(page.textContent?.replace(/\s+/g, ' ')).toContain(
-            'Scene 3, “Why it matters”, has no voice.'
+            'Scene 3, “Why it matters”, has no voice recording.'
         );
         expect(page.querySelector('.foot .go')?.textContent).toContain(
-            'Make my video'
+            'Finish my video'
         );
     });
 
     it('says a video from an earlier visit was made before', async () => {
         const { page } = await open('finish', filmed({ isMade: true }));
-        expect(page.textContent).toContain('You made this before');
+        expect(page.textContent).toContain('You finished this video earlier');
         expect(page.querySelector('.foot .go')?.textContent).toContain(
             'Make it again'
         );
@@ -206,3 +210,19 @@ it.each(['film/2', 'film/2/camera', 'voice/2', 'finish', 'plan/1'])(
         expect(page.textContent).toContain('That video was deleted.');
     }
 );
+
+describe('reading topics before starting a video', () => {
+    it('starts one with the topic they choose', async () => {
+        const { page } = await open('/slingshot/topics/bats');
+        press(page, 'Make a video about this');
+        await settle();
+        expect(TestBed.inject(Router).url).toMatch(
+            /^\/slingshot\/\w+\/plan\/1$/
+        );
+    });
+
+    it('goes back to the topics from a wrong address', async () => {
+        await open('/slingshot/topics/nope');
+        expect(TestBed.inject(Router).url).toBe('/slingshot/topics');
+    });
+});

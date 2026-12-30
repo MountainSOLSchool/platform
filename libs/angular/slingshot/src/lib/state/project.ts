@@ -11,7 +11,7 @@ import {
     type Scene,
 } from '../model';
 
-export const STAGES = ['Idea', 'Plan', 'Film', 'Voice', 'Finish'] as const;
+export const STAGES = ['Topic', 'Plan', 'Film', 'Voice', 'Finish'] as const;
 export const MIN_SCENE_SECONDS = 3;
 
 const DUE = new Date(2027, 1, 5);
@@ -31,23 +31,25 @@ export function blankProject(id: string): Project {
 }
 
 export function exampleProject(): Project {
+    // Written to fit the photos: a flooded trail, woodland plants, and
+    // students laying logs across the mud.
     const answers: Answers = {
         problem:
-            'Every time it rains, the creek behind our school turns brown. The bank is bare, so the dirt washes right in.',
-        why: 'I learned to catch crayfish in this creek. My little brother can’t find any now.',
-        fix: 'We could plant willow and dogwood along the bank. Their roots hold the dirt, and one Saturday is enough to start.',
-        act: 'Come plant with us in March. Bring boots and a friend.',
+            'When it rains, our trail fills with water. People walk around it to stay dry, and they step on the plants along the edge.',
+        why: 'I have walked this trail since I was little. Every year it gets wider, and fewer plants come up in the spring.',
+        fix: 'We are laying logs across the wet spots so people have a dry place to step. Our class can fix one spot in an afternoon.',
+        act: 'If you hike in the rain, stay on the trail, even when it is muddy. And come help us move logs.',
     };
     const scenes = scenesFor('fix', answers);
-    scenes[0].say = 'This is our creek after one night of rain.';
+    scenes[0].say = 'This is our trail after it rains.';
     scenes[0].clip = footageClip('creek');
-    scenes[1].clip = footageClip('mud');
-    scenes[3].clip = footageClip('planting');
+    scenes[1].clip = footageClip('violets');
+    scenes[3].clip = footageClip('mud');
     return {
         ...blankProject('example'),
         isExample: true,
-        title: 'Hold the bank',
-        ideaId: 'bank',
+        title: 'Fixing our muddy trail',
+        ideaId: 'own',
         answers,
         layoutId: 'fix',
         scenes,
@@ -93,7 +95,7 @@ export function stageLink(project: Project, stage: number): StageLink {
     const { answers, scenes } = project;
     const base = [HOME, project.id];
     if (stage === 0) return { path: [...base, 'ideas'] };
-    if (!project.ideaId) return { problem: 'Pick an idea first.' };
+    if (!project.ideaId) return { problem: 'Choose a topic first.' };
     if (stage === 1) {
         const question = QUESTIONS.findIndex(
             ({ key }) => !answers[key]?.trim()
@@ -105,7 +107,7 @@ export function stageLink(project: Project, stage: number): StageLink {
     }
     if (!scenes.length) {
         return {
-            problem: 'Answer the four questions and pick a layout first.',
+            problem: 'Answer the four questions and choose a layout first.',
         };
     }
     if (stage === 2) return { path: [...base, 'film'] };
@@ -275,7 +277,7 @@ function fitted(scenes: Scene[]): Scene[] {
 /** Set when a scene is too short for the voice recorded for it. */
 export function voiceWarning({ voice, live, seconds }: Scene): string {
     return voice && !live && voice.duration > seconds + 0.5
-        ? `Your voice here is ${Math.round(voice.duration)} seconds. Only the first ${seconds} play in this scene.`
+        ? `Your voice recording is ${Math.round(voice.duration)} seconds long, so only the first ${seconds} seconds will play in this scene.`
         : '';
 }
 

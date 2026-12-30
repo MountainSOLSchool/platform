@@ -1,21 +1,32 @@
 .hero {
-    --size: clamp(50px, 16.4vw, 64px);
+    --size: clamp(33px, 10.2vw, 41px);
     display: grid;
     gap: 14px;
     margin: -20px -20px 0;
-    padding: 26px 20px 0;
-    border-radius: 0 0 36px 36px;
+    padding: 14px 20px 0;
+    border-radius: 0 0 28px 28px;
     overflow: hidden;
-    background: var(--gold);
-    color: var(--ink);
 }
-.who {
-    font-size: 15px;
-    font-weight: 700;
+.brand {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    justify-self: start;
+    min-height: 48px;
+    font:
+        600 23px 'EB Garamond',
+        Georgia,
+        serif;
+    text-decoration: none;
+}
+.brand img {
+    width: 36px;
+    height: 36px;
+    border-radius: 7px;
 }
 .fan {
     position: relative;
-    height: 250px;
+    height: 170px;
     margin-top: 4px;
 }
 .fan div {
@@ -24,7 +35,7 @@
     left: 50%;
     width: 148px;
     height: 263px;
-    border: 5px solid var(--ink);
+    border: 5px solid var(--sun);
     border-radius: 24px;
     background: center / cover;
 }
@@ -32,8 +43,8 @@
     background-image: url('/assets/slingshot/footage/log.jpg');
     transform: translateX(-150px) rotate(-11deg);
 }
-.fan .autumn {
-    background-image: url('/assets/slingshot/footage/autumn.jpg');
+.fan .mud {
+    background-image: url('/assets/slingshot/footage/mud.jpg');
     transform: translateX(2px) rotate(10deg);
 }
 .fan .creek {
@@ -43,7 +54,7 @@
 }
 @media (max-height: 620px) {
     .fan {
-        height: 130px;
+        height: 110px;
     }
 }
 .small {
@@ -56,12 +67,12 @@
     justify-self: start;
 }
 .delete {
-    background: #ffb4ab;
-    color: var(--ink);
+    background: #c62828;
+    color: #fff;
 }
 .video {
     display: flex;
-    border-radius: 28px;
+    border-radius: 20px;
     background: var(--panel);
 }
 .video a {
@@ -106,4 +117,65 @@
 .winners > * {
     width: 88%;
     scroll-snap-align: center;
+}
+.steps,
+.facts {
+    display: grid;
+    gap: 14px;
+    margin: 0;
+    padding: 0;
+    list-style: none;
+}
+.steps {
+    counter-reset: step;
+}
+.steps li {
+    display: grid;
+    grid-template-columns: 40px 1fr;
+    column-gap: 14px;
+}
+.steps li::before {
+    content: counter(step);
+    counter-increment: step;
+    display: grid;
+    grid-row: span 2;
+    place-items: center;
+    width: 40px;
+    height: 40px;
+    border-radius: 50%;
+    background: var(--sun);
+    font-size: 19px;
+    font-weight: 900;
+}
+.steps b {
+    font-size: 19px;
+    font-weight: 900;
+    letter-spacing: -0.02em;
+    line-height: 1.2;
+}
+.facts li {
+    position: relative;
+    padding-left: 22px;
+}
+.facts li::before {
+    content: '';
+    position: absolute;
+    top: 0.45em;
+    left: 0;
+    width: 10px;
+    height: 10px;
+    border-radius: 50%;
+    background: var(--sun);
+}
+.scroll > h2 {
+    margin: 18px 0 -6px;
+}
+.link {
+    color: var(--blue);
+    font-weight: 700;
+}
+.hero .second {
+    margin-top: -4px;
+    background: var(--blue-dark);
+    color: #fff;
 }

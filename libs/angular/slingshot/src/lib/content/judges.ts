@@ -1,23 +1,30 @@
-/** The seven things the Slingshot panel scores, as questions. */
+/** The seven things National Geographic scores, said by the student. */
 export const JUDGE_QUESTIONS: { key: string; question: string }[] = [
     {
         key: 'issue',
         question:
-            'Is it clear what the problem is, with a real example from here?',
+            'It explains an environmental problem clearly, with an example from where I live.',
     },
-    { key: 'heart', question: 'Will someone feel something?' },
+    {
+        key: 'heart',
+        question: 'It shows why the problem matters to me and to other people.',
+    },
     {
         key: 'new',
-        question: 'Is there something in it nobody else would think of?',
+        question: 'My idea, or the way I tell the story, is original.',
     },
-    { key: 'craft', question: 'Can you see and hear everything?' },
-    { key: 'action', question: 'Does it end with one clear thing to do?' },
+    { key: 'craft', question: 'The picture and the sound are clear.' },
+    {
+        key: 'action',
+        question: 'It asks viewers to do something specific that they can do.',
+    },
     {
         key: 'explorer',
-        question: 'Did a National Geographic Explorer inspire part of it?',
+        question:
+            'It mentions a National Geographic Explorer whose work inspired me.',
     },
     {
         key: 'community',
-        question: 'Do we see people from your community helping?',
+        question: 'It shows people in my community taking part.',
     },
 ];

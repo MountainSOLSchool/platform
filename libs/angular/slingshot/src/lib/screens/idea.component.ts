@@ -3,7 +3,7 @@ import { Router, RouterLink } from '@angular/router';
 import { drawingOf, ideaOf } from '../content/ideas';
 import { topicOf } from '../content/topics';
 import { stageLink } from '../state/project';
-import { injectParam, injectProject } from '../state/route-state';
+import { injectParam, injectProjectIfAny } from '../state/route-state';
 import { SlingshotStore } from '../state/slingshot-store';
 import { IconComponent } from './parts/icon.component';
 import { LearningVideoComponent } from './parts/learning-video.component';
@@ -14,9 +14,9 @@ import { LearningVideoComponent } from './parts/learning-video.component';
     template: `
         @if (idea(); as idea) {
             <div class="scroll">
-                <section class="big on-gold" [style.background]="topic().color">
+                <section class="big" [style.background]="topic().color">
                     <img alt="" [src]="drawing()" />
-                    <a class="round" routerLink=".." aria-label="All ideas">
+                    <a class="round" routerLink=".." aria-label="All topics">
                         <sol-icon name="back" />
                     </a>
                     <p class="topic">{{ topic().name }}</p>
@@ -29,11 +29,11 @@ import { LearningVideoComponent } from './parts/learning-video.component';
                         target="_blank"
                         rel="noopener"
                         [href]="idea.source.url"
-                        >From {{ idea.source.name }}</a
+                        >Source: {{ idea.source.name }}</a
                     >
                 </section>
                 <section>
-                    <h2>Go and look</h2>
+                    <h2>Look for it where you live</h2>
                     <ul>
                         @for (question of idea.look; track question) {
                             <li>{{ question }}</li>
@@ -41,7 +41,7 @@ import { LearningVideoComponent } from './parts/learning-video.component';
                     </ul>
                 </section>
                 <section>
-                    <h2>Things people could do</h2>
+                    <h2>What people can do about it</h2>
                     <ul>
                         @for (fix of idea.fixes; track fix) {
                             <li>{{ fix }}</li>
@@ -49,7 +49,7 @@ import { LearningVideoComponent } from './parts/learning-video.component';
                     </ul>
                 </section>
                 <section>
-                    <h2>Watch and learn</h2>
+                    <h2>Videos to learn more</h2>
                     @for (video of idea.videos; track video.youtubeId) {
                         <sol-learning-video
                             [video]="video"
@@ -60,9 +60,13 @@ import { LearningVideoComponent } from './parts/learning-video.component';
             </div>
             <div class="foot">
                 <button type="button" class="go" (click)="pick()">
-                    Pick this idea
+                    {{
+                        project()
+                            ? 'Choose this topic'
+                            : 'Make a video about this'
+                    }}
                 </button>
-                <a class="alt" routerLink="..">Keep looking</a>
+                <a class="alt" routerLink="..">Back to all topics</a>
             </div>
         }
     `,
@@ -73,7 +77,7 @@ import { LearningVideoComponent } from './parts/learning-video.component';
             gap: 10px;
             margin: -20px -20px 0;
             padding: 0 20px 14px;
-            border-radius: 0 0 36px 36px;
+            border-radius: 0 0 28px 28px;
             overflow: hidden;
             color: var(--ink);
         }
@@ -88,7 +92,7 @@ import { LearningVideoComponent } from './parts/learning-video.component';
             position: absolute;
             top: 14px;
             left: 16px;
-            background: var(--ink);
+            background: var(--blue);
             color: #fff;
         }
         .topic {
@@ -129,14 +133,14 @@ import { LearningVideoComponent } from './parts/learning-video.component';
             width: 10px;
             height: 10px;
             border-radius: 50%;
-            background: var(--gold);
+            background: var(--blue);
         }
     `,
 })
 export class IdeaComponent {
     private readonly router = inject(Router);
     private readonly store = inject(SlingshotStore);
-    private readonly project = injectProject();
+    protected readonly project = injectProjectIfAny();
     private readonly ideaId = injectParam('ideaId');
 
     protected readonly idea = computed(() => ideaOf(this.ideaId()));
@@ -148,9 +152,12 @@ export class IdeaComponent {
         return idea ? drawingOf(idea) : '';
     });
 
-    protected pick(): void {
-        this.store.chooseIdea(this.project().id, this.ideaId());
-        const link = stageLink(this.project(), 1);
-        if ('path' in link) void this.router.navigate(link.path);
+    protected async pick(): Promise<void> {
+        await this.store.ready;
+        const { id } = this.project() ?? this.store.start();
+        this.store.chooseIdea(id, this.ideaId());
+        const project = this.store.find(id);
+        const link = project && stageLink(project, 1);
+        if (link && 'path' in link) await this.router.navigate(link.path);
     }
 }

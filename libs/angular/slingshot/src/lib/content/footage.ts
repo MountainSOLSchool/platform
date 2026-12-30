@@ -1,18 +1,17 @@
 import type { PhotoClip } from '../model';
 
+// Each name says only what the photo shows, because students choose by it.
 const pictures: [file: string, name: string][] = [
-    ['creek', 'Creek trail in the rain'],
-    ['planting', 'Planting on the bank'],
-    ['mud', 'Working in the wet meadow'],
-    ['violets', 'Violets'],
+    ['creek', 'Walking a flooded trail in the mist'],
+    ['mud', 'Students moving logs in the mud'],
+    ['planting', 'Students digging up sod'],
     ['log', 'Looking under a log'],
-    ['trail', 'Smoky trail'],
+    ['trail', 'A class on a trail in early spring'],
+    ['hillside', 'A hillside in summer'],
+    ['violets', 'Spring plants and a fern'],
+    ['berries', 'Blackberries ripening'],
     ['canopy', 'Birch leaves'],
-    ['hillside', 'Summer hillside'],
-    ['berries', 'Red berries'],
-    ['tracks', 'Tracks in snow'],
-    ['autumn', 'Fall leaves'],
-    ['sunleaves', 'Sun through leaves'],
+    ['tracks', 'Animal tracks in the snow'],
 ];
 
 export function footageClip(file: string): PhotoClip {

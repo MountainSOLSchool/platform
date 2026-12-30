@@ -11,26 +11,30 @@ export interface Question {
 export const QUESTIONS: Question[] = [
     {
         key: 'problem',
-        question: 'What is going wrong?',
-        help: 'Name a real place near you. What did you see there?',
-        starts: ['At our creek, ', 'Every day at school, ', 'Near my house, '],
+        question: 'What is the problem?',
+        help: 'Describe it in a place you know, like your school, your street or a creek nearby. What have you seen there?',
+        starts: [
+            'At our school, ',
+            'In the creek near my house, ',
+            'In my town, ',
+        ],
     },
     {
         key: 'why',
-        question: 'Why do you care?',
-        help: 'Tell it like you would tell a friend. This is the part people remember.',
-        starts: ['I grew up ', 'It makes me ', 'My family '],
+        question: 'Why does it matter to you?',
+        help: 'Tell how it affects you, your family or your town. National Geographic looks for a personal connection.',
+        starts: ['I care about this because ', 'My family '],
     },
     {
         key: 'fix',
-        question: 'What could we do about it?',
-        help: 'One thing that could really happen here. Who would help?',
-        starts: ['We could ', 'Our class could ', 'What if '],
+        question: 'What is your idea for solving it?',
+        help: 'Describe something people where you live could really do. Who would help, and what would they need?',
+        starts: ['We could ', 'Our school could ', 'My idea is to '],
     },
     {
         key: 'act',
-        question: 'What should people do next?',
-        help: 'One clear thing the person watching can do this week.',
-        starts: ['Come to ', 'This week, ', 'Ask your '],
+        question: 'What are you asking people to do?',
+        help: 'Your video ends with one clear thing a viewer can do, like coming to a clean-up or changing a habit at home.',
+        starts: ['You can help by ', 'Join us ', 'Ask your '],
     },
 ];

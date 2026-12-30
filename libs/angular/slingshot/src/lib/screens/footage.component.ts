@@ -17,11 +17,12 @@ import { StageBarComponent } from './parts/stage-bar.component';
             [back]="['/slingshot', project().id, 'film', index() + 1 + '']"
         />
         <div class="scroll">
-            <h1>Nature footage</h1>
+            <h1>Mountain SOL photos</h1>
             <p>
-                Photos from Mountain SOL that move slowly in your video. Best
-                for one or two scenes. Judges want to see your place and your
-                people.
+                These photos show Mountain SOL trails and classes. You can use
+                them if they fit what you are saying, and the credit appears at
+                the end of your video. National Geographic looks for your own
+                community, so your own scenes are usually the better choice.
             </p>
             <div class="pictures">
                 @for (picture of footage; track picture.name) {
@@ -55,6 +56,7 @@ import { StageBarComponent } from './parts/stage-bar.component';
             border-radius: 0 0 18px 18px;
             background: linear-gradient(#0000, #000c 45%);
             font-size: 14px;
+            color: #fff;
             font-weight: 700;
             line-height: 1.1;
         }

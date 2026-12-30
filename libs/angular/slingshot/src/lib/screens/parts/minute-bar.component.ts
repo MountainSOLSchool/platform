@@ -50,15 +50,15 @@ import { ClipPictures } from '../../state/clip-pictures';
             text-decoration: none;
         }
         [aria-current] {
-            outline: 3px solid var(--gold);
+            outline: 3px solid var(--sun);
             outline-offset: -3px;
         }
         a:focus-visible {
-            outline: 3px solid #fff;
+            outline: 3px solid var(--blue);
             outline-offset: 2px;
         }
         .card {
-            background: #1f7a00;
+            background: #006633;
         }
     `,
 })

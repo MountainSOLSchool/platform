@@ -1,8 +1,8 @@
 /** Every file in `src/assets`. A test fails when one is missing here. */
 export const FILES_TO_SAVE = [
     'card.jpg',
+    'logo.png',
     ...[
-        'autumn',
         'berries',
         'canopy',
         'creek',
@@ -10,7 +10,6 @@ export const FILES_TO_SAVE = [
         'log',
         'mud',
         'planting',
-        'sunleaves',
         'tracks',
         'trail',
         'violets',

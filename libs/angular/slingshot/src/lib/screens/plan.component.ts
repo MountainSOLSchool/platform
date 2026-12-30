@@ -28,7 +28,7 @@ import { StageBarComponent } from './parts/stage-bar.component';
                 #words
                 aria-labelledby="question"
                 aria-describedby="help"
-                placeholder="Type or tap the mic on your keyboard"
+                placeholder="Type here, or tap the microphone on your keyboard and talk"
                 [value]="answer()"
                 (input)="write(words.value)"
             ></textarea>
@@ -46,8 +46,9 @@ import { StageBarComponent } from './parts/stage-bar.component';
                 </div>
             }
             <small
-                >Use your own words. National Geographic asks you not to have AI
-                write it.</small
+                >Your answers become the script for your video, and you can
+                change them later. National Geographic recommends that you don’t
+                use AI to write them.</small
             >
         </div>
         <div class="foot">
@@ -91,7 +92,7 @@ export class PlanComponent {
         () => this.index() === QUESTIONS.length - 1
     );
     protected readonly nextLabel = computed(() =>
-        this.isLast() ? 'Pick a layout' : 'Next question'
+        this.isLast() ? 'Next: choose a layout' : 'Next question'
     );
     protected readonly next = computed(() => [
         '/slingshot',

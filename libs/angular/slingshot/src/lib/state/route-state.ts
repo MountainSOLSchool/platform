@@ -3,6 +3,7 @@ import {
     effect,
     inject,
     linkedSignal,
+    signal,
     type Signal,
 } from '@angular/core';
 import { toSignal } from '@angular/core/rxjs-interop';
@@ -50,6 +51,12 @@ export function injectProject(): Signal<Project> {
     }).asReadonly();
 }
 
+/** Topics can be read before there's a video to choose one for. */
+export function injectProjectIfAny(): Signal<Project | undefined> {
+    const { paramMap } = inject(ActivatedRoute).snapshot;
+    return paramMap.has('projectId') ? injectProject() : signal(undefined);
+}
+
 /** Addresses count from 1, lists from 0. */
 export function injectPosition(name: string): Signal<number> {
     const number = injectParam(name);
@@ -84,6 +91,10 @@ export const projectExists = projectGuard(() => undefined);
 export const ideaExists = projectGuard((_, param) =>
     ideaOf(param('ideaId')) ? undefined : ['ideas']
 );
+
+export const topicExists: CanActivateFn = (route) =>
+    !!ideaOf(route.paramMap.get('ideaId') ?? '') ||
+    inject(Router).createUrlTree(['/slingshot', 'topics']);
 
 export const questionExists = projectGuard((_, param) =>
     QUESTIONS[Number(param('question')) - 1] ? undefined : ['plan', '1']

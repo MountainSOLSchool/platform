@@ -75,7 +75,7 @@ describe('stages', () => {
         const project = blankProject('a');
         expect(nextStage(project)).toBe(0);
         expect(stageLink(project, 2)).toEqual({
-            problem: 'Pick an idea first.',
+            problem: 'Choose a topic first.',
         });
     });
 
@@ -132,7 +132,7 @@ it('warns when a scene is shorter than its voice', () => {
     const [scene] = planned('fix').scenes;
     const voiced = { ...scene, voice: voice('v', 6) };
     expect(voiceWarning(voiced)).toBe('');
-    expect(voiceWarning(withSeconds(voiced, 4))).toContain('first 4 play');
+    expect(voiceWarning(withSeconds(voiced, 4))).toContain('first 4 seconds');
     expect(voiceWarning({ ...voiced, seconds: 4, live: true })).toBe('');
 });
 
@@ -166,8 +166,8 @@ describe('changing the layout', () => {
     it('names the clip that has no place left', () => {
         const { lost } = withLayout(recorded('fix'), 'talk');
         expect(lost).toEqual([
-            'the clip in “Your turn”',
-            'your voice in “Your turn”',
+            'the clip in “What people can do”',
+            'your voice in “What people can do”',
         ]);
     });
 

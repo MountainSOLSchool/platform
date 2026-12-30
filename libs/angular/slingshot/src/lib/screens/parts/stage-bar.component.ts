@@ -34,7 +34,16 @@ import { IconComponent } from './icon.component';
             display: flex;
             align-items: center;
             gap: 8px;
-            padding: 14px 14px 6px 16px;
+            padding: calc(12px + env(safe-area-inset-top)) 14px 8px 16px;
+            margin-top: calc(-1 * env(safe-area-inset-top));
+            background: var(--blue);
+            color: #fff;
+        }
+        .round {
+            background: var(--blue-dark);
+        }
+        :host :focus-visible {
+            outline-color: var(--sun);
         }
         nav {
             display: flex;
@@ -47,7 +56,7 @@ import { IconComponent } from './icon.component';
             min-width: max-content;
             min-height: 44px;
             padding: 8px 0 6px;
-            color: var(--muted);
+            color: #d9e8f0;
             font-size: 13px;
             font-weight: 700;
             text-align: center;
@@ -58,20 +67,16 @@ import { IconComponent } from './icon.component';
             height: 6px;
             margin-bottom: 6px;
             border-radius: 9px;
-            background: var(--panel-2);
+            background: #ffffff40;
         }
         [aria-current] {
             color: #fff;
         }
         [aria-current]::before {
-            background: linear-gradient(
-                90deg,
-                var(--gold) 50%,
-                var(--panel-2) 50%
-            );
+            background: linear-gradient(90deg, var(--sun) 50%, #ffffff40 50%);
         }
         .is-done::before {
-            background: var(--gold);
+            background: var(--sun);
         }
     `,
 })

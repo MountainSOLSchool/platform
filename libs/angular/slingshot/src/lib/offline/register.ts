@@ -6,7 +6,7 @@ const SCOPE = '/slingshot';
 const TAGS: ReadonlyArray<[tag: 'link' | 'meta', attributes: object]> = [
     ['link', { rel: 'manifest', href: '/slingshot/manifest.webmanifest' }],
     ['link', { rel: 'apple-touch-icon', href: '/slingshot/icon-180.png' }],
-    ['meta', { name: 'theme-color', content: '#000000' }],
+    ['meta', { name: 'theme-color', content: '#1f6891' }],
     ['meta', { name: 'apple-mobile-web-app-title', content: 'Slingshot' }],
     [
         'meta',

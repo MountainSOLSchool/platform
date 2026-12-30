@@ -90,7 +90,7 @@ export const NATURE_IDEAS: Idea[] = [
     {
         id: 'orange',
         topic: 'nature',
-        name: 'Orange creeks',
+        name: 'Orange creeks from old mines',
         fact: 'Water draining from old coal mines pollutes nearly 2,500 miles of West Virginia streams. The iron in it can turn a creek orange.',
         source: {
             name: 'U.S. Environmental Protection Agency',
@@ -136,7 +136,7 @@ export const NATURE_IDEAS: Idea[] = [
     {
         id: 'firefly',
         topic: 'nature',
-        name: 'Fireflies and lights',
+        name: 'Fireflies and light pollution',
         fact: 'West Virginia has 40 kinds of fireflies, and their numbers have dropped. Bright lights at night make it hard for them to see each other flash.',
         source: {
             name: 'West Virginia Division of Natural Resources',
@@ -182,7 +182,7 @@ export const NATURE_IDEAS: Idea[] = [
     {
         id: 'lawn',
         topic: 'nature',
-        name: 'Less lawn',
+        name: 'Native plants instead of lawn',
         fact: 'Oaks feed more than 1,000 kinds of caterpillars, and songbirds feed those caterpillars to their chicks. Mowed grass offers them much less.',
         source: {
             name: 'National Wildlife Federation',
@@ -222,7 +222,7 @@ export const NATURE_IDEAS: Idea[] = [
     {
         id: 'hemlock',
         topic: 'nature',
-        name: 'Save the hemlocks',
+        name: 'Saving hemlock trees',
         fact: 'A tiny insect is killing the hemlocks that shade our creeks. In West Virginia, trees usually die 4 to 10 years after it arrives.',
         source: {
             name: 'National Park Service, Bluestone River',
@@ -268,7 +268,7 @@ export const NATURE_IDEAS: Idea[] = [
     {
         id: 'mayfly',
         topic: 'nature',
-        name: 'Creek bug detectives',
+        name: 'Mayflies and clean water',
         fact: 'Young mayflies need cool, clean water with plenty of oxygen. Finding them under a rock is a good sign for the creek.',
         source: {
             name: 'National Park Service, New River Gorge',
@@ -308,7 +308,7 @@ export const NATURE_IDEAS: Idea[] = [
     {
         id: 'bats',
         topic: 'nature',
-        name: 'Bats and caves',
+        name: 'Bats and white-nose syndrome',
         fact: 'A fungus that attacks bats in winter has caused a dramatic drop in some species at New River Gorge. Little brown bats are one of them.',
         source: {
             name: 'National Park Service, New River Gorge',
@@ -354,7 +354,7 @@ export const NATURE_IDEAS: Idea[] = [
     {
         id: 'ramps',
         topic: 'nature',
-        name: 'Leave some ramps',
+        name: 'Overharvested ramps',
         fact: 'A ramp grown from seed takes 5 to 7 years before the bulb is ready to dig. A patch can be gone much faster than it grows back.',
         source: {
             name: 'NC State Extension',
@@ -400,7 +400,7 @@ export const NATURE_IDEAS: Idea[] = [
     {
         id: 'crossing',
         topic: 'nature',
-        name: 'Salamander crossing',
+        name: 'Salamanders crossing roads',
         fact: 'On rainy nights in late February and March, spotted salamanders walk to small pools to lay eggs. Some have to cross roads to get there.',
         source: {
             name: 'West Virginia Division of Natural Resources',

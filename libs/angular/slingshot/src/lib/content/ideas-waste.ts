@@ -4,7 +4,7 @@ export const WASTE_IDEAS: Idea[] = [
     {
         id: 'lunch',
         topic: 'waste',
-        name: 'Lunch in the trash',
+        name: 'School food waste',
         fact: 'Food is the biggest part of what goes into US landfills. In 2018 it was about 24 percent of the total.',
         source: {
             name: 'U.S. Environmental Protection Agency',
@@ -50,7 +50,7 @@ export const WASTE_IDEAS: Idea[] = [
     {
         id: 'shirt',
         topic: 'waste',
-        name: 'Wear it again',
+        name: 'Clothing waste',
         fact: 'In 2018, about 9 million tons of clothes and shoes went to US landfills. Only 13 percent got recycled.',
         source: {
             name: 'U.S. Environmental Protection Agency',
@@ -96,7 +96,7 @@ export const WASTE_IDEAS: Idea[] = [
     {
         id: 'phones',
         topic: 'waste',
-        name: 'The drawer of old phones',
+        name: 'Old phones and electronics',
         fact: 'Recycling a million phones can bring back about 75 pounds of gold and 35,000 pounds of copper. In a drawer, that metal helps nobody.',
         source: {
             name: 'U.S. Environmental Protection Agency',
@@ -182,7 +182,7 @@ export const WASTE_IDEAS: Idea[] = [
     {
         id: 'paper',
         topic: 'waste',
-        name: 'Paper at school',
+        name: 'Paper waste at school',
         fact: 'Americans recycle about 68 percent of their paper and cardboard. Even so, about 17 million tons went to landfills in 2018.',
         source: {
             name: 'U.S. Environmental Protection Agency',
@@ -228,7 +228,7 @@ export const WASTE_IDEAS: Idea[] = [
     {
         id: 'forks',
         topic: 'waste',
-        name: 'Throwaway forks',
+        name: 'Disposable forks and spoons',
         fact: 'In one 2018 cleanup, volunteers around the world found nearly 2 million plastic forks, knives and spoons on beaches and along water.',
         source: {
             name: 'Ocean Conservancy',
@@ -320,7 +320,7 @@ export const WASTE_IDEAS: Idea[] = [
     {
         id: 'repair',
         topic: 'waste',
-        name: 'Fix it first',
+        name: 'Repairing broken things',
         fact: 'In 2018, Americans got rid of about 2 million tons of small appliances, like toasters and hair dryers. Only about 6 percent got recycled.',
         source: {
             name: 'U.S. Environmental Protection Agency',

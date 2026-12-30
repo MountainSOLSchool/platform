@@ -24,6 +24,7 @@ import {
     projectExists,
     questionExists,
     sceneExists,
+    topicExists,
 } from './state/route-state';
 import { SlingshotStore } from './state/slingshot-store';
 
@@ -56,8 +57,19 @@ export const slingshotRoutes: Routes = [
             {
                 path: '',
                 pathMatch: 'full',
-                title: 'Slingshot video maker | Mountain SOL',
+                title: 'National Geographic Slingshot Challenge | Mountain SOL',
                 component: HomeComponent,
+            },
+            {
+                path: 'topics',
+                title: titled('Topics'),
+                component: IdeasComponent,
+            },
+            {
+                path: 'topics/:ideaId',
+                title: titled('A topic'),
+                component: IdeaComponent,
+                canActivate: [topicExists],
             },
             {
                 path: ':projectId',
@@ -71,12 +83,12 @@ export const slingshotRoutes: Routes = [
                     },
                     {
                         path: 'ideas',
-                        title: titled('Pick an idea'),
+                        title: titled('Choose a topic'),
                         component: IdeasComponent,
                     },
                     {
                         path: 'ideas/:ideaId',
-                        title: titled('An idea'),
+                        title: titled('A topic'),
                         component: IdeaComponent,
                         canActivate: [ideaExists],
                     },
@@ -88,7 +100,7 @@ export const slingshotRoutes: Routes = [
                     },
                     {
                         path: 'layout',
-                        title: titled('Pick a layout'),
+                        title: titled('Choose a layout'),
                         component: LayoutComponent,
                     },
                     {
@@ -101,7 +113,7 @@ export const slingshotRoutes: Routes = [
                     scene('film/:scene/camera', 'Camera', CameraComponent),
                     scene(
                         'film/:scene/footage',
-                        'Nature footage',
+                        'Mountain SOL photos',
                         FootageComponent
                     ),
                     scene('voice/:scene', 'Voice', VoiceComponent),
@@ -116,7 +128,7 @@ export const slingshotRoutes: Routes = [
                     },
                     {
                         path: 'send',
-                        title: titled('Send it in'),
+                        title: titled('Send in your video'),
                         component: SendComponent,
                     },
                     { path: '**', redirectTo: '' },

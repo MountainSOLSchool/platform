@@ -313,7 +313,7 @@ export class SlingshotStore {
             saved = await loadProjects();
         } catch {
             this.problem.set(
-                'Your videos couldn’t be opened just now. They’re still on your phone. Close this page and open it again.'
+                'Your videos couldn’t be opened. They are still on your phone. Close this page and open it again.'
             );
             return;
         }
@@ -447,8 +447,8 @@ function deleteTake({ clip, voice }: Take): void {
 
 function describeProblem(error: unknown): string {
     return error instanceof Error && error.name === 'StorageFullError'
-        ? 'Your phone is full, so your last change isn’t saved. Delete a few things you don’t need and keep this page open. We’ll keep trying.'
-        : 'Your last change isn’t saved yet. Keep this page open. We’ll keep trying.';
+        ? 'Your phone is out of space, so your last change isn’t saved. Keep this page open and delete something you don’t need, and it will be saved.'
+        : 'Your last change isn’t saved yet. Keep this page open while it tries again.';
 }
 
 function newId(): string {

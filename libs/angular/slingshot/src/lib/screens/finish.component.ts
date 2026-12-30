@@ -35,25 +35,25 @@ import { StageBarComponent } from './parts/stage-bar.component';
     host: { '(window:beforeunload)': 'warn($event)' },
     template: `
         @if (progress() !== undefined) {
-            <div class="making on-gold">
+            <div class="making on-blue">
                 <div class="scroll">
                     @if (leaving()) {
-                        <h1 tabindex="-1">Stop making it?</h1>
+                        <h1 tabindex="-1">Stop before it’s finished?</h1>
                         <p>
                             <b
-                                >Your clips are safe, but you’d have to start
-                                this step again.</b
+                                >Your scenes are saved, but this step will start
+                                over next time.</b
                             >
                         </p>
                     } @else {
                         <span class="percent" aria-hidden="true">{{
                             progress()
                         }}</span>
-                        <h1 tabindex="-1">Making your video</h1>
+                        <h1 tabindex="-1">Putting your video together</h1>
                         <p>
                             <b
-                                >Keep this open. It’s happening on your phone.
-                                Nothing is uploaded.</b
+                                >Keep this page open until it’s done. Your video
+                                stays on your phone and isn’t uploaded.</b
                             >
                         </p>
                         <span class="unseen" role="status"
@@ -65,7 +65,7 @@ import { StageBarComponent } from './parts/stage-bar.component';
                     @if (leaving(); as answer) {
                         <button
                             type="button"
-                            class="go is-dark"
+                            class="go"
                             (click)="answer(false)"
                         >
                             Keep going
@@ -92,7 +92,7 @@ import { StageBarComponent } from './parts/stage-bar.component';
             />
             <div class="scroll" [class.is-made]="made()">
                 @if (made(); as made) {
-                    <h1 tabindex="-1">You made it.</h1>
+                    <h1 tabindex="-1">Your video is finished</h1>
                     <video
                         controls
                         playsinline
@@ -101,19 +101,17 @@ import { StageBarComponent } from './parts/stage-bar.component';
                         [src]="made.url + '#t=0.1'"
                     ></video>
                     <p class="size">
-                        <b
-                            >{{ seconds() }} seconds, {{ megabytes() }} MB,
-                            vertical.</b
-                        >
-                        That fits the rules.
+                        It is {{ seconds() }} seconds long and
+                        {{ megabytes() }} MB, which fits National Geographic’s
+                        limits.
                     </p>
                     @if (isApple) {
                         <p class="size">
-                            Tap the button, then <b>Save Video</b>.
+                            Tap the button below, then choose <b>Save Video</b>.
                         </p>
                     }
                 } @else {
-                    <h1 tabindex="-1">Watch it.</h1>
+                    <h1 tabindex="-1">Watch your video</h1>
                     <sol-movie-player
                         [project]="project()"
                         (missingSound)="missingSound.set($event)"
@@ -121,25 +119,27 @@ import { StageBarComponent } from './parts/stage-bar.component';
                     <sol-minute-bar [project]="project()" />
                     @if (project().isMade && !isChanging()) {
                         <section class="panel">
-                            <h2>You made this before</h2>
+                            <h2>You finished this video earlier</h2>
                             <p>
-                                If you saved it to your phone, it’s with your
-                                other videos. If not, make it again.
+                                Look for it in the photos or downloads on your
+                                phone. If it isn’t there, you can make it again.
                             </p>
                         </section>
                     }
                     @for (scene of brokenScenes(); track scene.name) {
                         <section class="panel broken" role="alert">
-                            <h2>“{{ scene.name }}” lost its sound</h2>
+                            <h2>The sound is missing in “{{ scene.name }}”</h2>
                             <p>
                                 {{
                                     scene.isLive
-                                        ? 'We can’t hear you in that clip. Film it again, or record your voice over it.'
-                                        : 'We can’t open the voice you recorded. Record it again before you make your video.'
+                                        ? 'That clip has no sound. Film it again, or record your voice for it.'
+                                        : 'The voice you recorded couldn’t be opened. Please record it again.'
                                 }}
                             </p>
                             <a class="pill" [routerLink]="scene.path">{{
-                                scene.isLive ? 'Fix it' : 'Record it again'
+                                scene.isLive
+                                    ? 'Go to the scene'
+                                    : 'Record it again'
                             }}</a>
                         </section>
                     }
@@ -153,15 +153,15 @@ import { StageBarComponent } from './parts/stage-bar.component';
                     }
                     @if (!canFinish) {
                         <section class="panel">
-                            <h2>This browser can’t make the video</h2>
+                            <h2>This browser can’t finish the video</h2>
                             <p>
-                                Update your phone, then open this page again.
-                                Your work is saved here.
+                                Your work is saved. Update your phone, then open
+                                this page again.
                             </p>
                         </section>
                     }
                     <div class="name">
-                        <label for="title"><b>Name your video</b></label>
+                        <label for="title"><b>Title of your video</b></label>
                         <input
                             #title
                             id="title"
@@ -180,7 +180,10 @@ import { StageBarComponent } from './parts/stage-bar.component';
                                 [checked]="project().captions"
                                 (change)="showCaptions(captions.checked)"
                             />
-                            <span>Show captions, made from your words</span>
+                            <span
+                                >Show captions, using the words in your
+                                script</span
+                            >
                         </label>
                         <label class="check">
                             <input
@@ -190,13 +193,17 @@ import { StageBarComponent } from './parts/stage-bar.component';
                                 (change)="check('consent', consent.checked)"
                             />
                             <span
-                                >Everyone in my video said yes to being in
-                                it</span
+                                >Everyone who appears in my video gave
+                                permission</span
                             >
                         </label>
                     </div>
                     <div>
-                        <h2>What judges look for</h2>
+                        <h2>What National Geographic looks for</h2>
+                        <p class="intro">
+                            Each video is scored on these seven things. Check
+                            the ones your video does.
+                        </p>
                         @for (judge of judges; track judge.key) {
                             <label class="check">
                                 <input
@@ -222,12 +229,12 @@ import { StageBarComponent } from './parts/stage-bar.component';
                             class="alt"
                             (click)="isChanging.set(true)"
                         >
-                            Change something
+                            Make changes
                         </button>
                         <a
                             class="alt"
                             [routerLink]="['/slingshot', project().id, 'send']"
-                            >Send it in</a
+                            >How to send it</a
                         >
                     </div>
                 } @else if (missing()) {
@@ -236,8 +243,8 @@ import { StageBarComponent } from './parts/stage-bar.component';
                         [routerLink]="['/slingshot', project().id, 'film']"
                         >{{
                             missing() === 1
-                                ? 'Film the last scene'
-                                : 'Film the last ' + missing() + ' scenes'
+                                ? 'Film the 1 scene left'
+                                : 'Film the ' + missing() + ' scenes left'
                         }}</a
                     >
                 } @else {
@@ -248,7 +255,9 @@ import { StageBarComponent } from './parts/stage-bar.component';
                         (click)="make()"
                     >
                         {{
-                            project().isMade ? 'Make it again' : 'Make my video'
+                            project().isMade
+                                ? 'Make it again'
+                                : 'Finish my video'
                         }}
                     </button>
                 }
@@ -323,8 +332,8 @@ export class FinishComponent {
             path,
             words:
                 silent.length === 1
-                    ? `Scene ${number}, “${name}”, has no voice.`
-                    : `Scenes ${others.join(', ')} and ${last} have no voice.`,
+                    ? `Scene ${number}, “${name}”, has no voice recording.`
+                    : `Scenes ${others.join(', ')} and ${last} have no voice recording.`,
         };
     });
 
@@ -368,14 +377,16 @@ export class FinishComponent {
         if (!project.checks['consent']) {
             this.consent()?.nativeElement.focus();
             this.notices.show(
-                'First, check the box that everyone in your video said yes.'
+                'First, check the box that says everyone in your video gave permission.'
             );
             return;
         }
         const [broken] = this.brokenScenes();
         if (broken) {
             this.element.querySelector<HTMLElement>('.broken a')?.focus();
-            this.notices.show(`First, fix the sound in “${broken.name}”.`);
+            this.notices.show(
+                `First, fix the missing sound in “${broken.name}”.`
+            );
             return;
         }
         this.notices.hide();
@@ -395,7 +406,7 @@ export class FinishComponent {
             if (!making.signal.aborted) {
                 this.notices.showError(
                     error,
-                    'Something went wrong. Your work is safe. Try again.'
+                    'Something went wrong, but your work is saved. Please try again.'
                 );
             }
         } finally {
@@ -451,7 +462,9 @@ export class FinishComponent {
         link.href = made.url;
         link.download = name;
         link.click();
-        this.notices.show('Saved. Look in your downloads or your gallery.');
+        this.notices.show(
+            'Your video is saved. Look for it in your downloads or photos.'
+        );
     }
 }
 

@@ -141,9 +141,9 @@ describe('saving', () => {
         store.setClip('a', 0, clip('new'));
         await jest.advanceTimersByTimeAsync(0);
         expect(store.saveProblem()).toContain('isn’t saved');
-        expect(store.saveProblem()).not.toContain('full');
+        expect(store.saveProblem()).not.toContain('out of space');
         await jest.advanceTimersByTimeAsync(5000);
-        expect(store.saveProblem()).toContain('full');
+        expect(store.saveProblem()).toContain('out of space');
         expect(deleteMedia).not.toHaveBeenCalled();
         await jest.advanceTimersByTimeAsync(5000);
         expect(store.saveProblem()).toBe('');
