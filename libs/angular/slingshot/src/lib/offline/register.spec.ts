@@ -10,15 +10,17 @@ class AroundTheScreensComponent {
     }
 }
 
-const manifests = () =>
-    Array.from(document.querySelectorAll('link[rel="manifest"]'), (link) =>
-        link.getAttribute('href')
+const icons = () =>
+    Array.from(
+        document.querySelectorAll('link[rel="apple-touch-icon"]'),
+        (link) => link.getAttribute('href')
     );
 
-it('can be installed from the Slingshot pages only', () => {
+it('dresses only the Slingshot pages, and offers no install', () => {
     const fixture = TestBed.createComponent(AroundTheScreensComponent);
-    expect(manifests()).toEqual(['/slingshot/manifest.webmanifest']);
+    expect(icons()).toEqual(['/slingshot/icon-180.png']);
+    expect(document.querySelector('[rel="manifest"]')).toBeNull();
     fixture.destroy();
-    expect(manifests()).toEqual([]);
+    expect(icons()).toEqual([]);
     expect(document.querySelector('[data-slingshot]')).toBeNull();
 });

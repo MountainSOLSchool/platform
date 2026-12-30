@@ -4,7 +4,6 @@ import { FILES_TO_SAVE } from './files-to-save';
 const WORKER = '/slingshot/sw.js';
 const SCOPE = '/slingshot';
 const TAGS: ReadonlyArray<[tag: 'link' | 'meta', attributes: object]> = [
-    ['link', { rel: 'manifest', href: '/slingshot/manifest.webmanifest' }],
     ['link', { rel: 'apple-touch-icon', href: '/slingshot/icon-180.png' }],
     ['meta', { name: 'theme-color', content: '#1f6891' }],
     ['meta', { name: 'apple-mobile-web-app-title', content: 'Slingshot' }],
@@ -20,10 +19,10 @@ const SAVE_AFTER_MS = 3000;
 let hasStarted = false;
 
 /**
- * Makes these pages installable and able to open with no signal. Call it in
- * the constructor of the component around all the Slingshot screens: the
- * install tags go away with that component, so the rest of the portal can't be
- * installed by mistake.
+ * Lets these pages open with no signal, in the browser. There's no manifest on
+ * purpose: students don't install web apps, and phones would offer it. Call it
+ * in the constructor of the component around all the Slingshot screens: its
+ * page tags go away with that component.
  *
  * The worker needs the hashed file names of an optimized build, so with
  * `nx serve` only the tags are added.

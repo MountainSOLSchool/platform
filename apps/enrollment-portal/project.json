@@ -34,7 +34,7 @@
                         "output": "./assets/slingshot/"
                     },
                     {
-                        "glob": "**/*.{js,webmanifest,png}",
+                        "glob": "**/*.{js,png}",
                         "input": "apps/enrollment-portal/src/slingshot/",
                         "output": "./slingshot/"
                     }

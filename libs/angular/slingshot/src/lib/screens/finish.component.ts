@@ -14,7 +14,7 @@ import {
 import { RouterLink } from '@angular/router';
 import { JUDGE_QUESTIONS } from '../content/judges';
 import { canMakeVideo, makeVideo, totalSeconds } from '../movie';
-import { isApplePhone } from '../state/install-hint';
+import { isApplePhone } from '../state/storage-warning';
 import { fileName } from '../state/file-name';
 import { Notices } from '../state/notices';
 import { hasSound } from '../state/project';

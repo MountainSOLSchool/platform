@@ -4,7 +4,6 @@ import { WINNERS } from '../content/ideas';
 import type { Project } from '../model';
 import { canMakeVideo, isStorageLasting } from '../movie';
 import { ClipPictures } from '../state/clip-pictures';
-import { InstallHint } from '../state/install-hint';
 import { Notices } from '../state/notices';
 import { nextStage } from '../state/project';
 import { SlingshotStore } from '../state/slingshot-store';
@@ -112,49 +111,6 @@ const STEPS = [
                 }
             </p>
 
-            @if (install.way() !== 'none') {
-                <section class="panel">
-                    <div class="line spread">
-                        <h2 class="small">Use this without internet</h2>
-                        <button
-                            type="button"
-                            class="round"
-                            aria-label="Hide this"
-                            (click)="install.dismiss()"
-                        >
-                            <sol-icon name="close" />
-                        </button>
-                    </div>
-                    @if (install.way() === 'iphone') {
-                        <p>
-                            You can add this page to your Home Screen, and it
-                            will open even when you have no signal, like out on
-                            a trail. Tap <b>Share</b>, then
-                            <b>Add to Home Screen</b>.
-                        </p>
-                        <p>
-                            Do this before you start your video. A video you
-                            start in the browser won’t appear in the Home Screen
-                            version, and an iPhone can erase it if you don’t
-                            open this page for a week.
-                        </p>
-                    } @else {
-                        <p>
-                            You can add this page to your phone like an app, and
-                            it will open even when you have no signal, like out
-                            on a trail. Your work is also less likely to be
-                            erased if your phone runs low on space.
-                        </p>
-                        <button
-                            type="button"
-                            class="pill"
-                            (click)="install.install()"
-                        >
-                            <sol-icon name="phone" /> Add to my phone
-                        </button>
-                    }
-                </section>
-            }
             @if (videos().length) {
                 <h2 class="videos">Your videos</h2>
                 @for (video of videos(); track video.id) {
@@ -312,7 +268,6 @@ export class HomeComponent {
     private readonly pictures = inject(ClipPictures);
     private readonly notices = inject(Notices);
     protected readonly store = inject(SlingshotStore);
-    protected readonly install = inject(InstallHint);
 
     protected readonly winners = WINNERS;
     protected readonly steps = STEPS;

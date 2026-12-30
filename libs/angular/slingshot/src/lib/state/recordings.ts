@@ -1,7 +1,7 @@
 import { inject, Injectable } from '@angular/core';
 import type { Clip, Project, Scene, Voice } from '../model';
 import { clipFromFile, deleteMedia, voiceFromFile } from '../movie';
-import { InstallHint } from './install-hint';
+import { StorageWarning } from './storage-warning';
 import { Notices } from './notices';
 import { voiceWarning } from './project';
 import { SlingshotStore, type Take } from './slingshot-store';
@@ -11,7 +11,7 @@ import { SlingshotStore, type Take } from './slingshot-store';
 export class Recordings {
     private readonly store = inject(SlingshotStore);
     private readonly notices = inject(Notices);
-    private readonly installHint = inject(InstallHint);
+    private readonly storageWarning = inject(StorageWarning);
 
     /** Whether it worked. A scene that has a clip then has two to pick from. */
     async keepClip(
@@ -83,7 +83,7 @@ export class Recordings {
             return false;
         }
         this.place(project, index, recording);
-        void this.installHint.warnOnce();
+        void this.storageWarning.showOnce();
         return true;
     }
 

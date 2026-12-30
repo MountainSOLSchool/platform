@@ -13,7 +13,7 @@ import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { NavigationEnd, Router, RouterOutlet } from '@angular/router';
 import { filter } from 'rxjs';
 import { registerSlingshotOffline } from '../offline/register';
-import { InstallHint } from '../state/install-hint';
+import { StorageWarning } from '../state/storage-warning';
 import { Notices } from '../state/notices';
 import { SlingshotStore } from '../state/slingshot-store';
 
@@ -33,10 +33,10 @@ import { SlingshotStore } from '../state/slingshot-store';
             <div #phone class="phone">
                 @if (store.saveProblem(); as problem) {
                     <p class="banner" role="alert">{{ problem }}</p>
-                } @else if (install.mayClear()) {
+                } @else if (warning.isShown()) {
                     <div class="banner" role="status">
                         <p>
-                            @if (install.isApple) {
+                            @if (warning.isApple) {
                                 An iPhone can erase what you’ve made here if you
                                 don’t open this page for a week. When your video
                                 is finished, save it to your phone.
@@ -46,7 +46,7 @@ import { SlingshotStore } from '../state/slingshot-store';
                                 finished, save it to your phone.
                             }
                         </p>
-                        <button type="button" (click)="install.hideWarning()">
+                        <button type="button" (click)="warning.hide()">
                             OK
                         </button>
                     </div>
@@ -58,8 +58,7 @@ import { SlingshotStore } from '../state/slingshot-store';
     `,
 })
 export class ShellComponent {
-    // Its event comes once, so listen before the page can be installed.
-    protected readonly install = inject(InstallHint);
+    protected readonly warning = inject(StorageWarning);
     protected readonly store = inject(SlingshotStore);
     protected readonly notices = inject(Notices);
     private readonly phone =

@@ -19,7 +19,6 @@ const SHAPES = {
     shuffle:
         'M3 7h4l10 10h4M17 21l4-4-4-4M3 17h4l2.5-2.5M14 9.5L17 7h4M17 3l4 4-4 4',
     trash: 'M4 7h16M9 7V4h6v3M6 7l1 13h10l1-13',
-    phone: 'M9 2h6a3 3 0 013 3v14a3 3 0 01-3 3H9a3 3 0 01-3-3V5a3 3 0 013-3zM12 8v7M9 12l3 3 3-3',
 };
 
 export type IconName = keyof typeof SHAPES;

@@ -17,7 +17,7 @@ import { ShellComponent } from './screens/shell.component';
 import { VoiceComponent } from './screens/voice.component';
 import { ClipPictures } from './state/clip-pictures';
 import { IdeaBrowser } from './state/idea-browser';
-import { InstallHint } from './state/install-hint';
+import { StorageWarning } from './state/storage-warning';
 import { Notices } from './state/notices';
 import { Recordings } from './state/recordings';
 import {
@@ -52,7 +52,7 @@ export const slingshotRoutes: Routes = [
             SlingshotStore,
             Recordings,
             IdeaBrowser,
-            InstallHint,
+            StorageWarning,
             ClipPictures,
         ],
         children: [

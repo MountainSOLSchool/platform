@@ -150,7 +150,7 @@ A student's learning path, drawn as an oak (epic #341): a limb for each path, a 
 - `/slingshot/group` - For teachers and group leaders, never students. The only page here that calls the server: `registerSlingshotGroup` adds the answers to the school's Google Form, and on dev or in the emulator it sends nothing. If staff replace a question in that form, update `send-to-form.ts`
 - `movie/draft-file.ts` - A draft as a zip, to carry on with on another phone. The file can come from anyone, so opening one takes only known fields from it
 - `state/` and `screens/` - The store and one component per step. It borrows the website's colors, logo and button shape, led by the logo's blue, but has bolder type, so it doesn't use Angular Material. `/slingshot/topics` shows the topics without starting a video
-- `offline/` and `apps/enrollment-portal/src/slingshot/` - The service worker, manifest and icons. The worker answers only for `/slingshot`; see Development Workflow
+- `offline/` and `apps/enrollment-portal/src/slingshot/` - The service worker, which lets the pages open without a signal in the browser. There's no manifest on purpose, so phones don't offer to install it. The worker answers only for `/slingshot`; see Development Workflow
 - The student makes the video and the app is a set of tools, so its text never says we do it for them, and it never writes their words: the challenge asks entrants to avoid AI-made scripts, images and video
 
 #### `/libs/angular/data-grid/` (`@sol/angular/data-grid`)
