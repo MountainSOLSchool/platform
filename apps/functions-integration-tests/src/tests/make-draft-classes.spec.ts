@@ -244,26 +244,33 @@ describe('makeDraftClasses', () => {
         expect(await getFirestoreDoc('semesters', semesterId)).toEqual(before);
     });
 
-    it('leaves out a unit or teacher that has since been removed', async () => {
-        await plan({
-            drafts: [
-                {
-                    id: 'a',
-                    name: 'Draft 1',
-                    classes: [
-                        planned({
-                            unitIds: ['fire', 'gone'],
-                            teacherId: 'left',
-                        }),
-                    ],
-                },
-            ],
-        });
-        await make([FIRE]);
-        const stored = JSON.stringify(await classes());
-        expect(stored).toContain('units/fire');
-        expect(stored).not.toMatch(/units\/gone|teachers\/left/);
-    });
+    it.each([
+        ['removed', undefined],
+        ['archived', { first_name: 'Birch', archived: true }],
+    ])(
+        'leaves out a missing unit and a teacher who was %s',
+        async (_, left) => {
+            if (left) await setFirestoreDoc('teachers', 'left', left);
+            await plan({
+                drafts: [
+                    {
+                        id: 'a',
+                        name: 'Draft 1',
+                        classes: [
+                            planned({
+                                unitIds: ['fire', 'gone'],
+                                teacherId: 'left',
+                            }),
+                        ],
+                    },
+                ],
+            });
+            await make([FIRE]);
+            const stored = JSON.stringify(await classes());
+            expect(stored).toContain('units/fire');
+            expect(stored).not.toMatch(/units\/gone|teachers\/left/);
+        }
+    );
 
     it('makes only agreed classes from the draft staff are going with', async () => {
         const refused = [

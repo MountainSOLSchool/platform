@@ -366,7 +366,8 @@ export function classDetails(
     const teacher = teachers.find(({ id }) => id === teacherId);
     const grades = gradesFor(audience);
     return [
-        title.trim() && classTitle({ title: '', unitIds }, units, ''),
+        title.trim() &&
+            classTitle({ title: '', unitIds }, units, 'No units yet'),
         DAY_NAMES[day as TeachingDay] ?? 'No day yet',
         teacher ? fullName(teacher) : 'No teacher yet',
         grades

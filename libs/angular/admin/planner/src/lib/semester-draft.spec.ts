@@ -321,6 +321,20 @@ describe('alreadyThere', () => {
 });
 
 describe('classDetails', () => {
+    it("says so when there's no unit or teacher left to use", () => {
+        expect(
+            classDetails(
+                {
+                    ...blankClass(['removed']),
+                    title: 'Flames',
+                    teacherId: 'left',
+                },
+                [],
+                units
+            )
+        ).toMatch(/^No units yet · No day yet · No teacher yet/);
+    });
+
     it('says which grades a class would start with', () => {
         const details = (audience: string) =>
             classDetails(

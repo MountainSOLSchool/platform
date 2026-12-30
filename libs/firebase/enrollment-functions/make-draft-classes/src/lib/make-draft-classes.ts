@@ -86,9 +86,12 @@ export const makeDraftClasses = Functions.endpoint
                 semester,
                 ...wanted
             );
-            // One may have been removed since it was put in the draft.
+            // One may have been removed since it was put in the draft. The page
+            // leaves those out too, so staff see it before they agree to this.
             const known = new Set(
-                found.filter((doc) => doc.exists).map(({ ref }) => ref.path)
+                found
+                    .filter((doc) => doc.exists && !doc.get('archived'))
+                    .map(({ ref }) => ref.path)
             );
 
             if (!exists) {
