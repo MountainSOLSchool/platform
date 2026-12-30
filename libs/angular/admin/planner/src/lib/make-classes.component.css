@@ -1,0 +1,36 @@
+:host {
+    display: block;
+    margin-top: 1.5rem;
+    padding: 1rem 1.25rem;
+    border: 1px solid var(--sol-primary);
+    border-radius: 12px;
+    overflow-wrap: anywhere;
+}
+h2 {
+    margin: 0 0 0.5rem;
+}
+p {
+    max-width: 65ch;
+}
+ul {
+    margin: 0;
+    padding: 0;
+    list-style: none;
+}
+li {
+    padding: 0.375rem 0;
+}
+li span {
+    display: block;
+}
+.soft {
+    color: var(--sol-on-surface-variant);
+}
+.similar {
+    font-weight: 700;
+}
+.actions {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 0.5rem;
+}

@@ -98,8 +98,10 @@ export const getClassesForAdmin = Functions.endpoint
             classesSnapshot.docs.map(async (doc) => {
                 const data = doc.data();
 
-                const instructorRefs =
-                    (data.instructors as DocumentReference[]) || [];
+                // An old class holds one teacher instead of a list.
+                const instructorRefs: DocumentReference[] = [
+                    data.instructors ?? [],
+                ].flat();
                 const instructors = await Promise.all(
                     instructorRefs.map(async (ref) => {
                         const instructorDoc = await ref.get();

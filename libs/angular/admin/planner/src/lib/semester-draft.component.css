@@ -105,3 +105,13 @@ li > span {
         bottom: 5rem;
     }
 }
+.make {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 0.5rem 1rem;
+    margin-top: 1rem;
+}
+.make p {
+    margin: 0;
+}

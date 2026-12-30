@@ -20,6 +20,17 @@
 @if (others(); as others) {
     <p class="soft">{{ others }}</p>
 }
+@if (draftClass().madeId; as madeId) {
+    <p class="made">
+        <b>This is a class now.</b> Changes here won't change it.
+        <a
+            [routerLink]="['/admin/classes/management/edit', madeId]"
+            [queryParams]="{ semesterId: semesterId() }"
+            [attr.aria-label]="'Edit the class: ' + title()"
+            >Edit the class</a
+        >
+    </p>
+}
 <div class="actions">
     @if (draftClass().isAgreed) {
         <button

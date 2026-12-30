@@ -117,9 +117,11 @@ const areFields = (fields: unknown): boolean =>
 
 const isClass = (one: unknown): boolean => {
     if (!isObject(one)) return false;
-    const { id, ...fields } = one;
+    // A copied draft keeps track of the classes already made.
+    const { id, madeId, ...fields } = one;
     return (
         isId(id) &&
+        (madeId === undefined || isId(madeId)) &&
         areFields(fields) &&
         Object.keys(FIELDS).every((field) => field in fields)
     );
