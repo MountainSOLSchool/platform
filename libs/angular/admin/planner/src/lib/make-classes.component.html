@@ -1,0 +1,76 @@
+<h2>Make classes for {{ semester() }}</h2>
+@if (now.error()) {
+    <div role="alert">
+        <p>
+            We couldn't check which classes {{ semester() }} already has. Check
+            your connection and try again.
+        </p>
+        <button mat-button type="button" (click)="now.reload()">
+            Try again
+        </button>
+        <button mat-button type="button" (click)="closed.emit()">Cancel</button>
+    </div>
+} @else if (now.hasValue()) {
+    <p>
+        Each one you check becomes a real class, with its units, teacher and day
+        filled in. Families can't see it until you publish it.
+    </p>
+    <ul>
+        @for (row of rows(); track row.id) {
+            <li>
+                <mat-checkbox
+                    [checked]="row.isChecked"
+                    [disabled]="isMaking()"
+                    (change)="choose(row.id, $event.checked)"
+                >
+                    <b>{{ row.name }}</b>
+                    <span class="soft">{{ row.details }}</span>
+                    @if (row.similar; as similar) {
+                        <span class="similar"
+                            >{{ similar }} Check this to make another.</span
+                        >
+                    }
+                </mat-checkbox>
+            </li>
+        }
+    </ul>
+    @if (notAgreed(); as names) {
+        <p class="soft">Not agreed yet, so not listed: {{ names }}</p>
+    }
+    @if (now.value().isNewSemester) {
+        <p>
+            This also adds {{ semester() }} to your list of semesters. It won't
+            be open for enrollment.
+        </p>
+    }
+    <p>
+        <b>You'll still need to add</b> the dates, times, location, class type,
+        description and price. The price starts at $0, and nothing stops a class
+        being published that way, so check it on each one.
+    </p>
+    <p>
+        Once a class is made, changing this draft won't change it. Edit the
+        class instead.
+    </p>
+    <div class="actions">
+        <button
+            mat-flat-button
+            color="primary"
+            type="button"
+            [disabled]="isMaking() || !checked().length"
+            (click)="make()"
+        >
+            {{ isMaking() ? 'Making them…' : makeText() }}
+        </button>
+        <button
+            mat-button
+            type="button"
+            [disabled]="isMaking()"
+            (click)="closed.emit()"
+        >
+            Cancel
+        </button>
+    </div>
+} @else {
+    <mat-spinner diameter="40" aria-label="Checking classes" />
+}

@@ -1,0 +1,6 @@
+{
+    "name": "@sol/firebase/enrollment-functions/make-draft-classes",
+    "version": "0.0.1",
+    "dependencies": {},
+    "private": true
+}

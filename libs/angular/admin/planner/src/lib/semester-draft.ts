@@ -1,6 +1,7 @@
 import { choiceTitle, pathTitle, unitTitle } from '@sol/angular/units';
 import {
     type DraftClass,
+    gradesFor,
     pathProgress,
     plannedUnits,
     type SemesterDraft,
@@ -284,14 +285,38 @@ export function startingClasses(
 }
 
 export const classTitle = (
-    { title, unitIds }: DraftClass,
-    units: Units
+    { title, unitIds }: Pick<DraftClass, 'title' | 'unitIds'>,
+    units: Units,
+    otherwise = 'New class'
 ): string =>
     title.trim() ||
     list(
         unitIds.filter((id) => units[id]).map((id) => unitTitle(units[id].name))
     ) ||
-    'New class';
+    otherwise;
+
+export interface ExistingClass {
+    id: string;
+    name: string;
+    unitIds: ReadonlyArray<string>;
+}
+
+/** Says so when the semester already has a class like this, which staff may not want twice. */
+export function alreadyThere(
+    { name, unitIds }: Pick<ExistingClass, 'name' | 'unitIds'>,
+    existing: ReadonlyArray<ExistingClass>
+): string {
+    const plain = (text: string) => text.trim().toLowerCase();
+    if (existing.some((one) => plain(one.name) === plain(name))) {
+        return 'This semester already has a class with this name.';
+    }
+    const similar = existing.find((one) =>
+        one.unitIds.some((id) => unitIds.includes(id))
+    );
+    if (!similar) return '';
+    const isAll = unitIds.every((id) => similar.unitIds.includes(id));
+    return `${similar.name || 'A class with no name'} already teaches ${isAll ? 'this' : 'some of this'}.`;
+}
 
 /** Whether the teacher has agreed to it, in words. */
 export function teacherSays(
@@ -330,6 +355,26 @@ export function teacherSays(
         }`,
         isReady: isYes && !isBusy,
     };
+}
+
+/** What a class made from it starts with. */
+export function classDetails(
+    { title, unitIds, teacherId, day, audience }: DraftClass,
+    teachers: Teachers,
+    units: Units
+): string {
+    const teacher = teachers.find(({ id }) => id === teacherId);
+    const grades = gradesFor(audience);
+    return [
+        title.trim() && classTitle({ title: '', unitIds }, units, ''),
+        DAY_NAMES[day as TeachingDay] ?? 'No day yet',
+        teacher ? fullName(teacher) : 'No teacher yet',
+        grades
+            ? audience.trim()
+            : `Grades 2 to 12 until you change them${audience ? ` (the draft says "${audience}")` : ''}`,
+    ]
+        .filter(Boolean)
+        .join(' · ');
 }
 
 export function nextDraftName(drafts: ReadonlyArray<SemesterDraft>): string {

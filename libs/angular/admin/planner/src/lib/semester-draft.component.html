@@ -85,7 +85,12 @@
                 }
                 @case ('delete') {
                     <div class="actions" role="alert">
-                        <b>Delete {{ draft.name }}? You can't undo this.</b>
+                        <b
+                            >Delete {{ draft.name }}? You can't undo this.
+                            @if (madeCount()) {
+                                Classes already made from it will stay.
+                            }
+                        </b>
                         <button
                             mat-flat-button
                             color="warn"
@@ -159,6 +164,32 @@
                 }
             }
         </section>
+        @if (isPicked()) {
+            @if (isConfirming()) {
+                <sol-make-classes
+                    [semesterId]="semesterId() ?? ''"
+                    [semester]="semester()"
+                    [classes]="toMake()"
+                    [notAgreed]="notAgreed()"
+                    [isMaking]="isMaking()"
+                    (made)="makeClasses(draft.id, $event)"
+                    (closed)="isConfirming.set(false)"
+                />
+            } @else {
+                <section class="make" aria-label="Make classes">
+                    <p role="status">{{ makeText() }}</p>
+                    @if (toMake().length) {
+                        <button
+                            mat-stroked-button
+                            type="button"
+                            (click)="isConfirming.set(true)"
+                        >
+                            Make draft classes
+                        </button>
+                    }
+                </section>
+            }
+        }
         <mat-button-toggle-group
             class="view"
             aria-label="View"
@@ -186,6 +217,7 @@
                     @for (class of inDraft(); track class.id) {
                         <sol-draft-class
                             [class.agreed]="class.isAgreed"
+                            [semesterId]="semesterId() ?? ''"
                             [draftClass]="class.draftClass"
                             [title]="class.name"
                             [units]="class.units"

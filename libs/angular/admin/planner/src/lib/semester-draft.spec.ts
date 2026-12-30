@@ -1,6 +1,8 @@
 import type { AskTeachersResponse } from '@sol/ts/firebase/api-types';
 import {
+    alreadyThere,
     blankClass,
+    classDetails,
     classTitle,
     graduateCount,
     isClose,
@@ -296,5 +298,41 @@ describe('what the teacher said', () => {
                 units
             ).text
         ).toBe('No teacher yet');
+    });
+});
+
+describe('alreadyThere', () => {
+    const existing = [
+        { id: 'a', name: 'Fire Club', unitIds: ['fire', 'knots'] },
+        { id: 'b', name: 'Open House', unitIds: [] },
+    ];
+    const say = (name: string, ...unitIds: Array<string>) =>
+        alreadyThere({ name, unitIds }, existing);
+
+    it('spots the same name, or a unit in common', () => {
+        expect(say(' open house')).toContain('a class with this name');
+        expect(say('Flames', 'fire')).toBe('Fire Club already teaches this.');
+        expect(say('Flames', 'fire', 'tarps')).toBe(
+            'Fire Club already teaches some of this.'
+        );
+        expect(say('Tarps', 'tarps')).toBe('');
+        expect(say('Little Ones')).toBe('');
+    });
+});
+
+describe('classDetails', () => {
+    it('says which grades a class would start with', () => {
+        const details = (audience: string) =>
+            classDetails(
+                { ...blankClass(['fire']), title: 'Flames', audience },
+                [],
+                units
+            );
+        expect(details('Grades 6 to 12')).toMatch(
+            /^Basic fire · No day yet · No teacher yet · Grades 6 to 12$/
+        );
+        expect(details('Teens')).toContain(
+            'Grades 2 to 12 until you change them (the draft says "Teens")'
+        );
     });
 });

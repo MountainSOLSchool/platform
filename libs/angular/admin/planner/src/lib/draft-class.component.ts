@@ -9,7 +9,8 @@ import { MatButton } from '@angular/material/button';
 import { MatFormField, MatLabel } from '@angular/material/form-field';
 import { MatInput } from '@angular/material/input';
 import { MatOption, MatSelect } from '@angular/material/select';
-import type { DraftClass } from '@sol/classes/domain';
+import { RouterLink } from '@angular/router';
+import type { DraftClass, PlannedClass } from '@sol/classes/domain';
 import {
     type AskTeachersResponse,
     LONGEST_DRAFT_TEXT,
@@ -30,12 +31,14 @@ import { DAY_NAMES } from './semester-draft';
         MatLabel,
         MatOption,
         MatSelect,
+        RouterLink,
     ],
     templateUrl: './draft-class.component.html',
     styleUrl: './draft-class.component.css',
 })
 export class DraftClassComponent {
-    readonly draftClass = input.required<DraftClass>();
+    readonly draftClass = input.required<PlannedClass>();
+    readonly semesterId = input.required<string>();
     readonly title = input.required<string>();
     /** The units it teaches, in words. */
     readonly units = input.required<string>();
