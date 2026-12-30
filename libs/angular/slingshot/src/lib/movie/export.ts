@@ -184,7 +184,10 @@ async function encode(
     onProgress(0);
     await untilVisible(signal);
     const media = await import('mediabunny');
-    const quality = new media.Quality({ bitrate: VIDEO_BITRATE });
+    const quality = new media.Quality({
+        bitrate: VIDEO_BITRATE,
+        bitrateMode: 'variable',
+    });
     const canEncode = await media.canEncodeVideo('avc', {
         width: WIDTH,
         height: HEIGHT,
@@ -222,7 +225,7 @@ async function encode(
     const videoSource = new media.CanvasSource(canvas, {
         codec: 'avc',
         quality,
-        keyFrameInterval: 2,
+        keyFrameInterval: 5,
     });
     const audioSource = new media.AudioBufferSource({
         codec: audioCodec,
