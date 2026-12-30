@@ -14,10 +14,16 @@ export interface DraftClass {
     isOut: boolean;
 }
 
+export interface PlannedClass extends DraftClass {
+    id: string;
+    /** The real class made from it. From then on, neither changes the other. */
+    madeId?: string;
+}
+
 export interface SemesterDraft {
     id: string;
     name: string;
-    classes: ReadonlyArray<DraftClass & { id: string }>;
+    classes: ReadonlyArray<PlannedClass>;
 }
 
 export interface SemesterDrafts {
@@ -35,7 +41,7 @@ export type DraftChange =
     | {
           type: 'addClass';
           draftId: string;
-          added: DraftClass & { id: string };
+          added: PlannedClass;
       }
     | {
           type: 'changeClass';
@@ -100,3 +106,18 @@ const withPick = (
     drafts: ReadonlyArray<SemesterDraft>,
     pickedId: string | undefined
 ): SemesterDrafts => ({ drafts, ...(pickedId && { pickedId }) });
+
+/** The grades in words like "Grades 6 to 12". Undefined for anything less plain, since a bare "6 to 12" may be ages. */
+export function gradesFor(
+    audience: string
+): { start: number; end: number } | undefined {
+    const [, first, last = first] =
+        /^grades?\s+(k|\d{1,2})(?:\s*(?:to|-|–)\s*(k|\d{1,2}))?$/i.exec(
+            audience.trim()
+        ) ?? [];
+    if (!first) return undefined;
+    const [start, end] = [first, last].map((grade) =>
+        grade.toLowerCase() === 'k' ? 0 : Number(grade)
+    );
+    return start <= end && end <= 12 ? { start, end } : undefined;
+}

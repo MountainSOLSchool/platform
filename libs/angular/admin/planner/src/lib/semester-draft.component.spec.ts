@@ -3,7 +3,11 @@ import { type ComponentFixture, TestBed } from '@angular/core/testing';
 import { RequestState } from '@sol/angular/request';
 import { changeDrafts, type SemesterDrafts } from '@sol/classes/domain';
 import { FirebaseFunctionsService } from '@sol/firebase/functions-api';
-import type { SemesterDraftsRequest } from '@sol/ts/firebase/api-types';
+import type {
+    MakeDraftClassesRequest,
+    SemesterDraftsRequest,
+} from '@sol/ts/firebase/api-types';
+import { provideRouter } from '@angular/router';
 import { delay, of } from 'rxjs';
 import { SemesterDraftComponent } from './semester-draft.component';
 
@@ -12,6 +16,10 @@ describe('SemesterDraftComponent', () => {
     let isOnline: boolean;
     let stored: Record<string, SemesterDrafts>;
     let sent: Array<SemesterDraftsRequest>;
+    let asked: Array<MakeDraftClassesRequest>;
+    let existing: Array<object>;
+    /** Whether the answer gets back after classes are made. */
+    let isAnswered: boolean;
 
     const unit = (id: string, name: string) => ({
         id,
@@ -19,7 +27,10 @@ describe('SemesterDraftComponent', () => {
         prereqUnitIds: [],
     });
     const page: Record<string, unknown> = {
-        historicalSemesters: { activeSemesterId: 'winter2027' },
+        historicalSemesters: {
+            activeSemesterId: 'winter2027',
+            semesters: [{ id: 'winter2027' }, { id: 'spring2027' }],
+        },
         unitPlan: { plan: { spring2027: ['fire'], summer2027: ['knots'] } },
         classes: { classes: [{ studentIds: ['s1', 's2'] }] },
         allCompletedUnits: {
@@ -64,7 +75,34 @@ describe('SemesterDraftComponent', () => {
             },
         },
     };
-    const call = (name: string, request?: SemesterDraftsRequest) => {
+    const makeClasses = (request: MakeDraftClassesRequest) => {
+        asked.push(request);
+        const semester = stored[request.semesterId];
+        const made = {
+            ...semester,
+            drafts: semester.drafts.map((draft) => ({
+                ...draft,
+                classes: draft.classes.map((one) =>
+                    draft.id === request.draftId &&
+                    request.classes.some(({ id }) => id === one.id)
+                        ? { ...one, madeId: `made-${asked.length}` }
+                        : one
+                ),
+            })),
+        };
+        stored = { ...stored, [request.semesterId]: made };
+        return of(isAnswered ? { semester: made } : RequestState.Error).pipe(
+            delay(0)
+        );
+    };
+    const call = (name: string, body?: unknown) => {
+        if (name === 'makeDraftClasses') {
+            return makeClasses(body as MakeDraftClassesRequest);
+        }
+        if (name === 'getClassesForAdmin') {
+            return of({ classes: existing }).pipe(delay(0));
+        }
+        const request = body as SemesterDraftsRequest | undefined;
         if (name !== 'semesterDrafts') return of(page[name]).pipe(delay(0));
         if (request?.change) {
             const { semesterId, ...change } = request.change;
@@ -110,8 +148,12 @@ describe('SemesterDraftComponent', () => {
         isOnline = true;
         stored = {};
         sent = [];
+        asked = [];
+        existing = [];
+        isAnswered = true;
         TestBed.configureTestingModule({
             providers: [
+                provideRouter([]),
                 { provide: FirebaseFunctionsService, useValue: { call } },
             ],
         });
@@ -141,6 +183,7 @@ describe('SemesterDraftComponent', () => {
         TestBed.resetTestingModule();
         TestBed.configureTestingModule({
             providers: [
+                provideRouter([]),
                 {
                     provide: FirebaseFunctionsService,
                     useValue: {
@@ -280,5 +323,82 @@ describe('SemesterDraftComponent', () => {
         await press('Agree');
         expect(text()).toContain("That didn't save");
         expect(text()).toContain('No draft for spring 2027 yet');
+    });
+
+    const checkboxes = () => [
+        ...el().querySelectorAll<HTMLInputElement>(
+            'sol-make-classes input[type=checkbox]'
+        ),
+    ];
+
+    it('makes agreed classes from the picked draft, after asking', async () => {
+        await press('Start a draft');
+        await press('Agree');
+        expect(text()).not.toContain('Make draft classes');
+        await press('Go with this draft');
+        await press('Add');
+        expect(text()).toContain('1 agreed class is ready to make.');
+        await press('Make draft classes');
+        expect(text()).toContain('FireThursday · Ash · Grades 2 to 12 until');
+        expect(text()).toContain('Not agreed yet, so not listed: Knots');
+        expect(text()).not.toContain('to your list of semesters');
+        expect(asked).toEqual([]);
+
+        const [{ id, classes }] = spring().drafts;
+        await press('Make 1 class');
+        expect(asked).toEqual([
+            {
+                semesterId: 'spring2027',
+                draftId: id,
+                classes: [{ id: classes[0].id, name: 'Fire' }],
+            },
+        ]);
+        expect(text()).toContain('1 is a class now.');
+        expect(el().querySelector('.made a')?.getAttribute('href')).toBe(
+            '/admin/classes/management/edit/made-1?semesterId=spring2027'
+        );
+        expect(text()).not.toContain('Make draft classes');
+
+        await press('Take out');
+        expect(text()).toContain('Already made into a class.');
+        await press('Copy');
+        expect(spring().drafts[1].classes[0].madeId).toBe('made-1');
+    });
+
+    it("won't make a class the semester seems to have unless asked", async () => {
+        existing = [{ id: 'x', name: 'Fire Fun', unitIds: ['fire'] }];
+        await press('Start a draft');
+        await press('Agree');
+        await press('Go with this draft');
+        await press('Make draft classes');
+        expect(text()).toContain('Fire Fun already teaches this.');
+        expect(checkboxes().map(({ checked }) => checked)).toEqual([false]);
+        checkboxes()[0].click();
+        await settle();
+        await press('Make 1 class');
+        expect(asked).toHaveLength(1);
+    });
+
+    it('says when it would add the semester', async () => {
+        await press('Summer 2027');
+        await press('Start a draft');
+        await press('Agree');
+        await press('Go with this draft');
+        await press('Make draft classes');
+        expect(text()).toContain(
+            'This also adds summer 2027 to your list of semesters.'
+        );
+    });
+
+    it('shows what was made when the answer never comes back', async () => {
+        isAnswered = false;
+        await press('Start a draft');
+        await press('Agree');
+        await press('Go with this draft');
+        await press('Make draft classes');
+        await press('Make 1 class');
+        expect(text()).toContain("We couldn't tell if that worked.");
+        expect(text()).toContain('1 is a class now.');
+        expect(text()).not.toContain('Make draft classes');
     });
 });

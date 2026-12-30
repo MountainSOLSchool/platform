@@ -75,7 +75,45 @@ you have, or **New draft** to start again from the map. Press a draft's name to 
 When you've decided, press **Go with this draft**. It's then marked **our pick** for every
 admin. You can change your pick at any time.
 
-**Delete** removes a draft for good.
+**Delete** removes a draft for good. Classes you've already made from it stay.
+
+## Make the classes
+
+When you've agreed on some classes, turn them into real ones. Families can't see them until
+you publish each one.
+
+1. Press **Go with this draft**, if you haven't yet.
+2. Press **Make draft classes**. You'll see every class you've agreed to.
+3. Uncheck any you don't want yet, then press **Make classes**. The button says how many.
+
+<Shot slug="make-classes" caption="Nothing is made until you press the button." />
+
+Each class starts with its name, units, teacher and day from the draft. If you wrote who it's
+for as plain grades, such as "Grades 6 to 12", those are filled in too. Otherwise the class
+starts at grades 2 to 12.
+
+If the semester isn't in your list of semesters yet, it's added. It doesn't open for
+enrollment, and your active semester doesn't change.
+
+### Finish each class
+
+A class you've made says **This is a class now**, with a link to edit it. Add its dates,
+times, location, class type, description and price, and check its grades. Then
+[publish it](/class-management/creating-a-class) when it's ready.
+
+- **The price starts at $0**, and nothing stops you publishing a class that way. Check it on
+  every class.
+- **A class for Mallards or Mapaches** needs its age group and units chosen on the class
+  itself.
+
+### If you change the draft later
+
+You can come back and make more classes at any time. Each one is made only once, even in a
+copy you make of the draft afterwards. If the semester already has a class with the same name or a unit in
+common, it says so and starts unchecked.
+
+Once a class is made, the two are separate. Changing it in the draft, taking it out, or
+deleting the draft does nothing to the class, so edit the class itself.
 
 ## Plan further ahead
 
@@ -84,10 +122,10 @@ semester, the page assumes students first learn what they need in the semesters 
 uses the draft you're going with for each one, or the two-year map if you haven't picked one.
 Not everyone will take every class, so treat the numbers as a guide.
 
-A draft doesn't create any classes, and families never see it. When you're ready,
-[create the classes](/class-management/creating-a-class) as usual.
+Families never see a draft.
 
 {/*
   Doc-maintainer notes (not shown to readers):
-  - libs/angular/admin/planner. The semesterDrafts function stores it.
+  - libs/angular/admin/planner. The semesterDrafts function stores it, and
+    makeDraftClasses makes the classes.
 */}
