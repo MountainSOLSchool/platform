@@ -1,13 +1,24 @@
+import {
+    CAPTION_AREA,
+    CAPTION_FONTS,
+    DEFAULT_CAPTION_STYLE,
+    MAX_TILT,
+} from '../content/caption-fonts';
 import { FOOTAGE } from '../content/footage';
 import { layoutOf } from '../content/layouts';
 import { ideaOf } from '../content/ideas';
+import { MUSIC_TRACKS } from '../content/music';
 import {
     type Answers,
+    type CaptionStyle,
     CARD_SECONDS,
     type Clip,
+    type Levels,
     MAX_SECONDS,
+    type Music,
     type Project,
     type Scene,
+    type SpokenWords,
     type Voice,
 } from '../model';
 import { UnreadableFileError } from './errors';
@@ -31,10 +42,10 @@ interface DraftFile {
 export async function packDraft(project: Project): Promise<Blob> {
     const entries: ZipEntry[] = [];
     const types: Record<string, string> = {};
-    const keys = project.scenes.flatMap(({ clip, voice }) => [
-        clip?.key,
-        voice?.key,
-    ]);
+    const keys = [
+        project.music?.key,
+        ...project.scenes.flatMap(({ clip, voice }) => [clip?.key, voice?.key]),
+    ];
     for (const key of new Set(keys)) {
         const blob = key && (await loadMedia(key));
         if (!key || !blob) continue;
@@ -111,6 +122,7 @@ async function readProject(
             ),
             say: text(scene?.say, 2000),
             live: scene?.live === true,
+            ...(scene?.isClipMuted === true ? { isClipMuted: true } : {}),
             ...(clip ? { clip } : {}),
             ...(voice ? { voice } : {}),
         });
@@ -124,6 +136,7 @@ async function readProject(
     const answers: Answers = {};
     for (const key of ANSWERS) answers[key] = text(from.answers?.[key], 2000);
     const ideaId = text(from.ideaId);
+    const music = from.music && (await readMusic(from.music, save));
     return {
         id,
         title: text(from.title, 60),
@@ -132,6 +145,11 @@ async function readProject(
         layoutId: layout?.id ?? '',
         scenes,
         captions: from.captions !== false,
+        ...(from.captionStyle
+            ? { captionStyle: readCaptionStyle(from.captionStyle) }
+            : {}),
+        ...(music ? { music } : {}),
+        ...(from.levels ? { levels: readLevels(from.levels) } : {}),
         checks: Object.fromEntries(
             Object.entries(from.checks ?? {})
                 .slice(0, 20)
@@ -154,14 +172,75 @@ async function readClip(clip: Clip, save: Save): Promise<Clip | undefined> {
         duration,
         start: number(clip.start, 0, duration, 0),
         poster: PICTURE.test(clip.poster) ? clip.poster : '',
+        ...(clip.needsReview === true ? { needsReview: true } : {}),
+        ...readSpoken(clip.spoken, duration),
     };
 }
 
 async function readVoice(voice: Voice, save: Save): Promise<Voice | undefined> {
     const key = await save(voice.key);
+    if (!key) return undefined;
+    const duration = number(voice.duration, 0.1, MAX_SECONDS, 1);
+    return { key, duration, ...readSpoken(voice.spoken, duration) };
+}
+
+/** Left out unless every word has a time. It can always be worked out again. */
+function readSpoken(
+    spoken: SpokenWords | undefined,
+    duration: number
+): { spoken?: SpokenWords } {
+    const words = text(spoken?.text, 2000);
+    const count = words.split(/\s+/).filter(Boolean).length;
+    const times = spoken?.times;
+    if (!count || !Array.isArray(times) || times.length !== count) return {};
+    let last = 0;
+    return {
+        spoken: {
+            text: words,
+            times: times.map((time) => {
+                const start = number(time?.[0], last, duration, last);
+                last = number(time?.[1], start, duration, start);
+                return [start, last];
+            }),
+        },
+    };
+}
+
+async function readMusic(music: Music, save: Save): Promise<Music | undefined> {
+    const ours = MUSIC_TRACKS.find(({ id }) => id === music.trackId);
+    if (ours) {
+        return { trackId: ours.id, name: ours.name, duration: ours.duration };
+    }
+    const key = await save(music.key);
     return key
-        ? { key, duration: number(voice.duration, 0.1, MAX_SECONDS, 1) }
+        ? {
+              key,
+              name: text(music.name, 60),
+              duration: number(music.duration, 0.1, 7200, 1),
+          }
         : undefined;
+}
+
+function readLevels(levels: Levels): Levels {
+    const level = (value: unknown) => number(value, 0, 2, 1);
+    return {
+        voice: level(levels.voice),
+        clip: level(levels.clip),
+        music: level(levels.music),
+    };
+}
+
+function readCaptionStyle(style: CaptionStyle): CaptionStyle {
+    const { left, right, top, bottom } = CAPTION_AREA;
+    const otherwise = DEFAULT_CAPTION_STYLE;
+    return {
+        font:
+            CAPTION_FONTS.find(({ id }) => id === style.font)?.id ??
+            otherwise.font,
+        x: number(style.x, left, right, otherwise.x),
+        y: number(style.y, top, bottom, otherwise.y),
+        tilt: number(style.tilt, -MAX_TILT, MAX_TILT, otherwise.tilt),
+    };
 }
 
 const text = (value: unknown, longest = 40): string =>

@@ -118,10 +118,11 @@ export function stageLink(project: Project, stage: number): StageLink {
     return { path: [...base, 'finish'] };
 }
 
-export function mediaKeys(scenes: Scene[]): string[] {
-    return scenes
-        .flatMap(({ clip, voice }) => [clip?.key, voice?.key])
-        .filter((key): key is string => !!key);
+export function mediaKeys({ scenes, music }: Project): string[] {
+    return [
+        music?.key,
+        ...scenes.flatMap((s) => [s.clip?.key, s.voice?.key]),
+    ].filter((key): key is string => !!key);
 }
 
 /** About 150 words a minute, an easy speaking speed. */

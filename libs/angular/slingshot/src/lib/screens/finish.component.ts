@@ -47,9 +47,9 @@ import { StageBarComponent } from './parts/stage-bar.component';
                             >
                         </p>
                     } @else {
-                        <span class="percent" aria-hidden="true">{{
-                            progress()
-                        }}</span>
+                        <span class="percent" aria-hidden="true"
+                            >{{ progress() }}<small>%</small></span
+                        >
                         <h1 tabindex="-1">Putting your video together</h1>
                         <p>
                             <b
@@ -173,19 +173,25 @@ import { StageBarComponent } from './parts/stage-bar.component';
                             (input)="rename(title.value)"
                         />
                     </div>
+                    <nav class="touches" aria-label="Sound and captions">
+                        <a [routerLink]="['/slingshot', project().id, 'sound']">
+                            <b>Music and sound</b>
+                            <span>{{
+                                project().music?.name ?? 'No music yet'
+                            }}</span>
+                        </a>
+                        <a
+                            [routerLink]="[
+                                '/slingshot',
+                                project().id,
+                                'captions',
+                            ]"
+                        >
+                            <b>Captions</b>
+                            <span>{{ project().captions ? 'On' : 'Off' }}</span>
+                        </a>
+                    </nav>
                     <div>
-                        <label class="check">
-                            <input
-                                #captions
-                                type="checkbox"
-                                [checked]="project().captions"
-                                (change)="showCaptions(captions.checked)"
-                            />
-                            <span
-                                >Show captions, using the words in your
-                                script</span
-                            >
-                        </label>
                         <label class="check">
                             <input
                                 #consent
@@ -367,10 +373,6 @@ export class FinishComponent {
 
     protected check(key: string, isChecked: boolean): void {
         this.store.check(this.project().id, key, isChecked);
-    }
-
-    protected showCaptions(captions: boolean): void {
-        this.store.showCaptions(this.project().id, captions);
     }
 
     protected async make(): Promise<void> {

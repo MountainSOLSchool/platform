@@ -155,10 +155,8 @@ describe('changing the layout', () => {
         (from, to) => {
             const before = recorded(from);
             const { project, lost } = withLayout(before, to);
-            const kept = new Set(mediaKeys(project.scenes));
-            const gone = mediaKeys(before.scenes).filter(
-                (key) => !kept.has(key)
-            );
+            const kept = new Set(mediaKeys(project));
+            const gone = mediaKeys(before).filter((key) => !kept.has(key));
             expect(lost).toHaveLength(gone.length);
         }
     );
@@ -177,7 +175,7 @@ describe('changing the layout', () => {
         const { project, lost, hasMovedClips } = withLayout(before, 'talk');
         expect(lost).toEqual([]);
         expect(hasMovedClips).toBe(true);
-        expect(mediaKeys(project.scenes)).toEqual(['turn']);
+        expect(mediaKeys(project)).toEqual(['turn']);
         expect(project.scenes[0].say).toBe('');
     });
 

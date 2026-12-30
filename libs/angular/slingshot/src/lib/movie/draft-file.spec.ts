@@ -137,3 +137,55 @@ it('leaves nothing behind when the phone is full', async () => {
     await expect(openDraft(file, 'new')).rejects.toThrow('full');
     expect(deleteMedia).toHaveBeenCalledWith('new-1');
 });
+
+it('moves music, sound levels, caption looks and word times', async () => {
+    const project = filmed();
+    project.music = { key: 'media-3', name: 'My banjo', duration: 70 };
+    project.levels = { voice: 1.2, clip: 0, music: 0.5 };
+    project.captionStyle = { font: 'archivo', x: 0.4, y: 0.3, tilt: -6 };
+    project.scenes[0].isClipMuted = true;
+    project.scenes[0].voice = {
+        key: 'media-2',
+        duration: 3,
+        spoken: {
+            text: 'Our trail',
+            times: [
+                [0.2, 0.5],
+                [0.5, 1.1],
+            ],
+        },
+    };
+    const opened = await openDraft(await packDraft(project), 'new');
+    expect(opened.music).toEqual({ ...project.music, key: 'new-3' });
+    expect(opened.levels).toEqual(project.levels);
+    expect(opened.captionStyle).toEqual(project.captionStyle);
+    expect(opened.scenes[0].isClipMuted).toBe(true);
+    expect(opened.scenes[0].voice?.spoken).toEqual(
+        project.scenes[0].voice.spoken
+    );
+});
+
+it('puts strange levels, looks and word times back in bounds', async () => {
+    const project = {
+        ...filmed(),
+        music: { trackId: '../secret', name: 'x', duration: 1 },
+        levels: { voice: 900, clip: 'loud' },
+        captionStyle: { font: 'url(evil)', x: -4, y: 7, tilt: 360 },
+    };
+    project.scenes[0].voice = {
+        key: 'media-1',
+        duration: 3,
+        spoken: { text: 'Two words', times: [[1, 2]] },
+    };
+    const file = await draftWith(project, { 'media-1': 'audio/mp4' });
+    const opened = await openDraft(file, 'new');
+    expect(opened.music).toBeUndefined();
+    expect(opened.levels).toEqual({ voice: 2, clip: 1, music: 1 });
+    expect(opened.captionStyle).toEqual({
+        font: 'archivo',
+        x: 0.2,
+        y: 0.88,
+        tilt: 15,
+    });
+    expect(opened.scenes[0].voice).toEqual({ key: 'new-2', duration: 3 });
+});

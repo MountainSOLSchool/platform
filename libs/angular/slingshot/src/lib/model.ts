@@ -61,6 +61,14 @@ export interface PhotoClip {
     credit?: string;
 }
 
+/** When each word is heard, in seconds from the start of the recording. */
+export interface SpokenWords {
+    /** The words these times are for. They're out of date once the script differs. */
+    text: string;
+    /** Start and end of each word of `text`, split at spaces. */
+    times: [number, number][];
+}
+
 export interface VideoClip {
     kind: 'video';
     /** Where the recording is saved on this phone. */
@@ -70,6 +78,9 @@ export interface VideoClip {
     start: number;
     /** A small picture of it, as a data URL. */
     poster: string;
+    /** Still to do: choosing the part to use and what is heard from it. */
+    needsReview?: boolean;
+    spoken?: SpokenWords;
 }
 
 export type Clip = PhotoClip | VideoClip;
@@ -77,6 +88,29 @@ export type Clip = PhotoClip | VideoClip;
 export interface Voice {
     key: string;
     duration: number;
+    spoken?: SpokenWords;
+}
+
+/** One of ours (`trackId`), or a file from the student's phone (`key`). */
+export interface Music {
+    trackId?: string;
+    key?: string;
+    name: string;
+    duration: number;
+}
+
+export type LevelKind = 'voice' | 'clip' | 'music';
+/** 1 is what the automatic mix chose, 0 is silent and 2 is the loudest. */
+export type Levels = Record<LevelKind, number>;
+
+export interface CaptionStyle {
+    /** An id from `CAPTION_FONTS`. */
+    font: string;
+    /** The middle of the caption, as a part of the width and of the height. */
+    x: number;
+    y: number;
+    /** In degrees, clockwise. */
+    tilt: number;
 }
 
 export interface Scene {
@@ -86,6 +120,8 @@ export interface Scene {
     hint: string;
     say: string;
     live: boolean;
+    /** Leaves out the clip's own sound. */
+    isClipMuted?: boolean;
     clip?: Clip;
     voice?: Voice;
 }
@@ -100,6 +136,9 @@ export interface Project {
     layoutId: string;
     scenes: Scene[];
     captions: boolean;
+    captionStyle?: CaptionStyle;
+    music?: Music;
+    levels?: Levels;
     /** Boxes ticked by the student: the judges' questions, `consent` and `parent`. */
     checks: Record<string, boolean>;
     /** Whether the video was made since the last change. */
@@ -109,4 +148,5 @@ export interface Project {
 /** Everything in the video, including the Mountain SOL card, fits in this. */
 export const MAX_SECONDS = 60;
 export const CARD_SECONDS = 3;
+export const EVEN_LEVELS: Levels = { voice: 1, clip: 1, music: 1 };
 export const MAX_FILE_BYTES = 200_000_000;

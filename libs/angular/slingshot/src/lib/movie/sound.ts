@@ -20,10 +20,24 @@ interface AudioSessionNavigator {
 }
 
 let context: AudioContext | undefined;
+let wasHidden = false;
+
+if (typeof document !== 'undefined') {
+    document.addEventListener('visibilitychange', () => {
+        wasHidden ||= document.hidden;
+    });
+}
 
 /** Must be called right from a tap, or phones stay silent. */
 export function wakeSpeaker(): AudioContext {
     setSession('playback');
+    // After another app was in front, iPhones often leave the old one silent
+    // for good, even when it says it's running. A new one always works.
+    if (wasHidden || (context && context.state !== 'running')) {
+        void context?.close().catch(() => undefined);
+        context = undefined;
+        wasHidden = false;
+    }
     context ??= new AudioContext();
     void context.resume().catch(() => undefined);
     return context;

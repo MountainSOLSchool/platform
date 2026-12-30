@@ -1,5 +1,6 @@
 import type { Route, Routes } from '@angular/router';
 import { CameraComponent } from './screens/camera.component';
+import { CaptionsComponent } from './screens/captions.component';
 import { FilmComponent } from './screens/film.component';
 import { FinishComponent } from './screens/finish.component';
 import { FootageComponent } from './screens/footage.component';
@@ -14,6 +15,7 @@ import { ProjectComponent } from './screens/project.component';
 import { SceneComponent } from './screens/scene.component';
 import { SendComponent } from './screens/send.component';
 import { ShellComponent } from './screens/shell.component';
+import { SoundComponent } from './screens/sound.component';
 import { VoiceComponent } from './screens/voice.component';
 import { ClipPictures } from './state/clip-pictures';
 import { IdeaBrowser } from './state/idea-browser';
@@ -137,6 +139,18 @@ export const slingshotRoutes: Routes = [
                         canDeactivate: [
                             (finish: FinishComponent) => finish.canLeave(),
                         ],
+                    },
+                    {
+                        path: 'sound',
+                        title: titled('Music and sound'),
+                        component: SoundComponent,
+                        canActivate: [hasScenes],
+                    },
+                    {
+                        path: 'captions',
+                        title: titled('Captions'),
+                        component: CaptionsComponent,
+                        canActivate: [hasScenes],
                     },
                     {
                         path: 'send',

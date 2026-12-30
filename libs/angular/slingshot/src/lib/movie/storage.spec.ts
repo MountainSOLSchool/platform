@@ -22,10 +22,14 @@ describe('findUnused', () => {
         expect(findUnused([old, fresh, 'projects'], [], now)).toEqual([old]);
     });
 
-    it('keeps clips and voices in use', () => {
+    it('keeps clips, voices and music in use', () => {
         const voice = { key: `${old}v`, duration: 1 };
-        const project = testProject([{ clip: testClip({ key: old }), voice }]);
-        expect(findUnused([old, `${old}v`], [project], now)).toEqual([]);
+        const project = {
+            ...testProject([{ clip: testClip({ key: old }), voice }]),
+            music: { key: `${old}m`, name: 'Mine', duration: 60 },
+        };
+        const keys = [old, `${old}v`, `${old}m`];
+        expect(findUnused(keys, [project], now)).toEqual([]);
     });
 });
 

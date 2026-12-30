@@ -301,9 +301,10 @@ export function findUnused(
     now: number
 ): string[] {
     const used = new Set(
-        projects.flatMap((project) =>
-            project.scenes.flatMap(({ clip, voice }) => [clip?.key, voice?.key])
-        )
+        projects.flatMap(({ music, scenes }) => [
+            music?.key,
+            ...scenes.flatMap(({ clip, voice }) => [clip?.key, voice?.key]),
+        ])
     );
     return keys.filter((key) => {
         const savedAt = parseInt(key.slice(MEDIA.length), 10);

@@ -1,6 +1,17 @@
 import { computed, DOCUMENT, inject, Injectable, signal } from '@angular/core';
 import { ideaOf } from '../content/ideas';
-import type { AnswerKey, Clip, Project, Scene, Voice } from '../model';
+import {
+    type AnswerKey,
+    type CaptionStyle,
+    type Clip,
+    EVEN_LEVELS,
+    type LevelKind,
+    type Music,
+    type Project,
+    type Scene,
+    type SpokenWords,
+    type Voice,
+} from '../model';
 import {
     deleteMedia,
     loadProjects,
@@ -118,7 +129,7 @@ export class SlingshotStore {
         const project = this.find(id);
         if (!project || project.isExample) return;
         this.list.update((projects) => projects.filter((p) => p !== project));
-        this.drop(id, mediaKeys(project.scenes));
+        this.drop(id, mediaKeys(project));
         this.forgetMade(id);
         this.saveSoon(id);
         void this.saveNow();
@@ -184,8 +195,12 @@ export class SlingshotStore {
                 withSeconds(
                     {
                         ...scene,
-                        clip,
+                        clip:
+                            clip.kind === 'video'
+                                ? { ...clip, needsReview: true }
+                                : clip,
                         live: scene.live && clip.kind === 'video',
+                        isClipMuted: false,
                     },
                     scene.seconds
                 )
@@ -250,6 +265,54 @@ export class SlingshotStore {
 
     setLive(id: string, index: number, live: boolean): void {
         this.changeScene(id, index, (scene) => ({ ...scene, live }));
+        void this.saveNow();
+    }
+
+    muteClip(id: string, index: number, isClipMuted: boolean): void {
+        this.changeScene(id, index, (scene) => ({ ...scene, isClipMuted }));
+        void this.saveNow();
+    }
+
+    /** The part to use and its sound have been chosen. */
+    finishReview(id: string, index: number): void {
+        this.changeScene(id, index, (scene) =>
+            scene.clip?.kind === 'video'
+                ? { ...scene, clip: { ...scene.clip, needsReview: false } }
+                : scene
+        );
+        void this.saveNow();
+    }
+
+    setMusic(id: string, music: Music | undefined): void {
+        this.changeVideo(id, (project) => ({ ...project, music }));
+        void this.saveNow();
+    }
+
+    setLevel(id: string, kind: LevelKind, level: number): void {
+        this.changeVideo(id, (project) => ({
+            ...project,
+            levels: { ...EVEN_LEVELS, ...project.levels, [kind]: level },
+        }));
+    }
+
+    styleCaptions(id: string, captionStyle: CaptionStyle): void {
+        this.changeVideo(id, (project) => ({ ...project, captionStyle }));
+    }
+
+    /** `key` is the voice or the clip that the words were heard in. */
+    setSpoken(id: string, key: string, spoken: SpokenWords): void {
+        this.changeVideo(id, (project) => ({
+            ...project,
+            scenes: project.scenes.map((scene) => {
+                const { clip, voice } = scene;
+                if (voice?.key === key) {
+                    return { ...scene, voice: { ...voice, spoken } };
+                }
+                return clip?.kind === 'video' && clip.key === key
+                    ? { ...scene, clip: { ...clip, spoken } }
+                    : scene;
+            }),
+        }));
         void this.saveNow();
     }
 
@@ -388,10 +451,10 @@ export class SlingshotStore {
         this.list.update((projects) =>
             projects.map((project) => (project === before ? after : project))
         );
-        const used = new Set(mediaKeys(after.scenes));
+        const used = new Set(mediaKeys(after));
         this.drop(
             id,
-            mediaKeys(before.scenes).filter((key) => !used.has(key))
+            mediaKeys(before).filter((key) => !used.has(key))
         );
         this.saveSoon(id);
     }
@@ -403,9 +466,7 @@ export class SlingshotStore {
 
     /** A take can't wait for a scene that no longer has the old recording. */
     private dropOrphanedTakes(): void {
-        const used = new Set(
-            this.list().flatMap(({ scenes }) => mediaKeys(scenes))
-        );
+        const used = new Set(this.list().flatMap(mediaKeys));
         const orphans = this.takes().filter(
             ({ replaces }) => !used.has(replaces)
         );

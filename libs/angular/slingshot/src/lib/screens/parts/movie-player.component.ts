@@ -104,10 +104,14 @@ export class MoviePlayerComponent {
         viewChild.required<ElementRef<HTMLCanvasElement>>('canvas');
     /** What the picture and sound depend on. Ticking a box isn't part of it. */
     private readonly content = computed(() => {
-        const { scenes, captions } = this.project();
+        const { scenes, captions, captionStyle, music, levels } =
+            this.project();
         const scene = this.scene();
         return JSON.stringify([
             captions,
+            captionStyle,
+            music,
+            levels,
             scene ?? 'all',
             this.isSilent(),
             scenes.map((s, k) =>
