@@ -71,7 +71,10 @@ export const getClassForEdit = Functions.endpoint
 
         const data = classDoc.data()!;
 
-        const instructorRefs = (data.instructors as DocumentReference[]) || [];
+        // An old class holds one teacher instead of a list.
+        const instructorRefs: DocumentReference[] = [
+            data.instructors ?? [],
+        ].flat();
         const instructorIds = instructorRefs.map((ref) => ref.id);
 
         const unitRefs = (data.units as DocumentReference[]) || [];
