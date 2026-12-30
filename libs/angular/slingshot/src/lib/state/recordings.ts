@@ -1,0 +1,127 @@
+import { inject, Injectable } from '@angular/core';
+import type { Clip, Project, Scene, Voice } from '../model';
+import { clipFromFile, deleteMedia, voiceFromFile } from '../movie';
+import { InstallHint } from './install-hint';
+import { Notices } from './notices';
+import { voiceWarning } from './project';
+import { SlingshotStore, type Take } from './slingshot-store';
+
+/** Puts recordings and picked files into scenes, and says so when it can't. */
+@Injectable()
+export class Recordings {
+    private readonly store = inject(SlingshotStore);
+    private readonly notices = inject(Notices);
+    private readonly installHint = inject(InstallHint);
+
+    /** Whether it worked. A scene that has a clip then has two to pick from. */
+    async keepClip(
+        project: Project,
+        index: number,
+        file: Blob,
+        wasCutShort = false
+    ): Promise<boolean> {
+        try {
+            const clip = await clipFromFile(
+                file,
+                project.scenes[index].seconds
+            );
+            return await this.keep(project, index, { clip, wasCutShort });
+        } catch (error) {
+            this.notices.showError(
+                error,
+                'That one couldn’t be opened. Try another one.'
+            );
+            return false;
+        }
+    }
+
+    async keepVoice(
+        project: Project,
+        index: number,
+        file: Blob,
+        wasCutShort = false
+    ): Promise<boolean> {
+        try {
+            const voice = await voiceFromFile(file);
+            return await this.keep(project, index, { voice, wasCutShort });
+        } catch (error) {
+            this.notices.showError(
+                error,
+                'That recording couldn’t be opened. Try again.'
+            );
+            return false;
+        }
+    }
+
+    /** Our own footage can always be picked again, so only recordings wait. */
+    useFootage(project: Project, index: number, clip: Clip): void {
+        this.place(project, index, { clip, wasCutShort: false });
+    }
+
+    accept(take: Take): void {
+        this.store.accept(take);
+        const scene = this.store
+            .find(take.projectId)
+            ?.scenes.find(({ clip, voice }) =>
+                take.clip
+                    ? clip?.key === take.clip.key
+                    : voice?.key === take.voice?.key
+            );
+        if (scene) this.warnAbout(scene, take);
+    }
+
+    private async keep(
+        project: Project,
+        index: number,
+        recording: Omit<Take, 'projectId' | 'replaces'>
+    ): Promise<boolean> {
+        const { id, scenes } = project;
+        // Opening a long file takes a while, and the scene can change meanwhile.
+        if (this.store.find(id)?.scenes[index]?.name !== scenes[index].name) {
+            const key = recording.clip?.key ?? recording.voice?.key;
+            if (key) await deleteMedia(key);
+            return false;
+        }
+        this.place(project, index, recording);
+        void this.installHint.warnOnce();
+        return true;
+    }
+
+    private place(
+        { id }: Project,
+        index: number,
+        recording: Omit<Take, 'projectId' | 'replaces'>
+    ): void {
+        const { clip, voice, wasCutShort } = recording;
+        const old = this.store.find(id)?.scenes[index];
+        const replaces = (clip ? old?.clip : old?.voice)?.key;
+        if (replaces) {
+            this.store.offer({ projectId: id, replaces, ...recording });
+            return;
+        }
+        if (clip) this.store.setClip(id, index, clip);
+        if (voice) this.store.setVoice(id, index, voice);
+        const scene = this.store.find(id)?.scenes[index];
+        if (scene) this.warnAbout(scene, { clip, voice, wasCutShort });
+    }
+
+    private warnAbout(
+        scene: Scene,
+        {
+            clip,
+            voice,
+            wasCutShort,
+        }: { clip?: Clip; voice?: Voice; wasCutShort: boolean }
+    ): void {
+        const { seconds } = scene;
+        const isShort = clip?.kind === 'video' && clip.duration < seconds - 0.5;
+        const about = [
+            wasCutShort &&
+                'Something stopped the recording early. Play it to check you got it all.',
+            isShort &&
+                `This clip is ${Math.round(clip.duration)} seconds. We’ll hold the last picture to fill ${seconds}.`,
+            voice && voiceWarning(scene),
+        ].filter(Boolean);
+        if (about.length) this.notices.show(about.join(' '));
+    }
+}

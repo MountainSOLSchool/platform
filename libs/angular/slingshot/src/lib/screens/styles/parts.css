@@ -1,0 +1,136 @@
+/* Pieces used by several screens. */
+.sling .scroll {
+    display: flex;
+    flex: 1 1 0;
+    flex-direction: column;
+    gap: 20px;
+    min-height: 220px;
+    padding: 20px 20px 28px;
+    overflow: hidden auto;
+    scrollbar-width: none;
+}
+.sling .scroll > * {
+    flex: none;
+}
+/* Fades what's cut off by the buttons, so it reads as more to come. */
+.sling .foot::before {
+    content: '';
+    position: absolute;
+    right: 0;
+    bottom: 100%;
+    left: 0;
+    height: 28px;
+    background: linear-gradient(#0b0b0a00, var(--ink));
+    pointer-events: none;
+}
+.sling .on-gold .foot::before {
+    display: none;
+}
+.sling .foot {
+    position: relative;
+    display: grid;
+    flex: none;
+    gap: 10px;
+    padding: 12px 20px max(20px, env(safe-area-inset-bottom));
+}
+.sling .go {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    gap: 10px;
+    width: 100%;
+    min-height: 64px;
+    padding: 10px 26px;
+    border-radius: 32px;
+    background: var(--gold);
+    color: var(--ink);
+    font-size: 20px;
+    font-weight: 900;
+    letter-spacing: -0.02em;
+    line-height: 1.1;
+    text-align: center;
+    text-decoration: none;
+}
+.sling .go.is-dark {
+    background: var(--ink);
+    color: var(--gold);
+}
+.sling .go:disabled {
+    background: var(--panel-2);
+    color: #a59f92;
+    cursor: default;
+}
+.sling .alt {
+    display: grid;
+    place-items: center;
+    width: 100%;
+    min-height: 48px;
+    font-weight: 700;
+    text-align: center;
+    text-decoration: none;
+}
+.sling .pill {
+    display: inline-flex;
+    align-items: center;
+    gap: 8px;
+    min-height: 44px;
+    padding: 6px 18px;
+    border-radius: 22px;
+    background: var(--panel-2);
+    font-size: 16px;
+    font-weight: 700;
+    line-height: 1.2;
+    text-decoration: none;
+}
+.sling .round {
+    display: grid;
+    flex: none;
+    place-items: center;
+    width: 48px;
+    height: 48px;
+    border-radius: 50%;
+    background: var(--panel-2);
+}
+.sling .line {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+}
+.sling .spread {
+    justify-content: space-between;
+}
+.sling .panel {
+    display: grid;
+    gap: 10px;
+    padding: 18px;
+    border-radius: 28px;
+    background: var(--panel);
+}
+.sling .panel a:not(.go, .alt) {
+    color: var(--gold);
+    overflow-wrap: anywhere;
+}
+/* Words beside something else, which go below it once they're too large. */
+.sling .beside {
+    flex-wrap: wrap;
+}
+.sling .beside > :is(h1, div:has(h1, h2)) {
+    flex: 1 1 0;
+    min-width: min-content;
+}
+/* Rows that slide sideways, out to the edges of the screen. */
+.sling .slide {
+    display: flex;
+    gap: 8px;
+    margin: 0 -20px;
+    padding: 4px 20px;
+    overflow-x: auto;
+    scrollbar-width: none;
+}
+.sling .slide > * {
+    flex: none;
+}
+.sling .scroll::-webkit-scrollbar,
+.sling .slide::-webkit-scrollbar {
+    display: none;
+}

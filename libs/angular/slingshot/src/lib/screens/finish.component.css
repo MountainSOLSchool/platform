@@ -1,0 +1,64 @@
+h2 {
+    --size: 28px;
+    margin-bottom: 12px;
+}
+.panel h2 {
+    --size: 22px;
+    margin: 0;
+}
+/* Takes the room that's left, so the words under it always show. */
+.is-made {
+    gap: 12px;
+}
+.is-made video {
+    display: block;
+    flex: 1 1 0;
+    align-self: center;
+    min-height: 150px;
+    max-width: 100%;
+    max-height: 48vh;
+    border-radius: 24px;
+    aspect-ratio: 9 / 16;
+    background: var(--panel);
+}
+.panel .pill,
+.silent .pill {
+    justify-self: start;
+    flex: none;
+}
+.silent .pill {
+    color: #fff;
+}
+.silent {
+    color: var(--muted);
+    font-size: 16px;
+}
+.size {
+    text-align: center;
+}
+.name {
+    display: grid;
+    gap: 8px;
+}
+.making {
+    display: flex;
+    flex: 1;
+    flex-direction: column;
+    background: var(--gold);
+    color: var(--ink);
+    text-align: center;
+}
+.making .scroll {
+    align-items: center;
+    justify-content: safe center;
+}
+.making h1 {
+    --size: 38px;
+}
+.percent {
+    font-size: 120px;
+    font-weight: 900;
+    font-variant-numeric: tabular-nums;
+    letter-spacing: -0.07em;
+    line-height: 0.8;
+}

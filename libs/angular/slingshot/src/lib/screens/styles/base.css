@@ -1,0 +1,135 @@
+/* Everything here is under .sling, so none of it reaches the portal.
+   !important only where the portal's own heading styles use it. */
+html.slingshot-open,
+html.slingshot-open body {
+    overflow: hidden;
+    background: #000;
+}
+html.slingshot-open sol-root > footer {
+    display: none;
+}
+.sling {
+    --ink: #0b0b0a;
+    --panel: #1b1a17;
+    --panel-2: #2b2924;
+    --gold: #ffc800;
+    --muted: #b5b0a3;
+    position: fixed;
+    inset: 0;
+    background: #000;
+    color: #fff;
+    color-scheme: dark;
+    font:
+        500 17px/1.4 Archivo,
+        'Helvetica Neue',
+        Arial,
+        sans-serif;
+    -webkit-text-size-adjust: 100%;
+}
+.sling .phone {
+    position: relative;
+    display: flex;
+    flex-direction: column;
+    height: 100%;
+    max-width: 430px;
+    margin: 0 auto;
+    overflow: hidden;
+    background: var(--ink);
+}
+@media (min-width: 600px) and (min-height: 700px) {
+    .sling {
+        display: grid;
+        place-items: center;
+    }
+    .sling .phone {
+        width: 400px;
+        height: min(860px, 96vh);
+        border-radius: 44px;
+        outline: 2px solid var(--panel-2);
+    }
+}
+/* A screen. It only scrolls as a whole when text is so large that the button
+   at the bottom would leave no room. */
+.sling .phone > router-outlet + * {
+    display: flex;
+    flex: 1 1 0;
+    flex-direction: column;
+    min-height: 0;
+    overflow-y: auto;
+    padding-top: env(safe-area-inset-top);
+}
+.sling *,
+.sling ::before,
+.sling ::after {
+    box-sizing: border-box;
+    min-width: 0;
+    -webkit-tap-highlight-color: transparent;
+}
+.sling h1,
+.sling h2,
+.sling h3 {
+    margin: 0;
+    font-family: inherit !important;
+    font-weight: 900;
+    font-stretch: 108%;
+    letter-spacing: -0.045em;
+    line-height: 0.9;
+    overflow-wrap: break-word;
+    text-wrap: balance;
+}
+.sling h1 {
+    font-size: var(--size, clamp(42px, 13.3vw, 52px)) !important;
+}
+.sling h1:focus {
+    outline: none;
+}
+.sling h2 {
+    font-size: var(--size, 34px) !important;
+}
+.sling h3 {
+    font-size: var(--size, 22px) !important;
+    letter-spacing: -0.03em;
+    line-height: 1;
+}
+.sling p {
+    margin: 0;
+}
+.sling small {
+    color: var(--muted);
+    font-size: 14px;
+}
+.sling button,
+.sling input,
+.sling textarea {
+    font: inherit;
+    color: inherit;
+}
+.sling button {
+    padding: 0;
+    border: 0;
+    background: none;
+    text-align: left;
+    cursor: pointer;
+}
+.sling a {
+    color: inherit;
+}
+.sling button,
+.sling a {
+    touch-action: manipulation;
+}
+.sling :focus-visible {
+    outline: 3px solid var(--gold);
+    outline-offset: 3px;
+}
+.sling .on-gold :focus-visible {
+    outline-color: var(--ink);
+}
+.sling .unseen {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    overflow: hidden;
+    clip-path: inset(50%);
+    white-space: nowrap;
+}

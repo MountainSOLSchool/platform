@@ -1,0 +1,70 @@
+h1 {
+    --size: clamp(24px, 7.7vw, 30px);
+}
+h2 {
+    --size: 22px;
+    margin-bottom: 8px;
+}
+.length {
+    display: flex;
+    flex: none;
+    align-items: center;
+    gap: 6px;
+}
+.length b {
+    min-width: 46px;
+    font-size: 22px;
+    font-weight: 900;
+    text-align: center;
+}
+.round:disabled {
+    color: #8d887c;
+    cursor: default;
+}
+.trim {
+    display: grid;
+    gap: 10px;
+}
+.how {
+    gap: 16px;
+}
+.opening {
+    padding: 60px 0;
+    font-size: 22px;
+    font-weight: 800;
+    text-align: center;
+}
+.choices {
+    display: grid;
+    gap: 10px;
+}
+.choices > * {
+    display: flex;
+    align-items: center;
+    gap: 16px;
+    width: 100%;
+    min-height: 76px;
+    padding: 14px 18px;
+    border-radius: 24px;
+    background: var(--panel);
+    color: var(--muted);
+    font-size: 14px;
+    text-decoration: none;
+}
+.choices b {
+    display: block;
+    color: #fff;
+    font-size: 20px;
+    font-weight: 900;
+    letter-spacing: -0.02em;
+    line-height: 1.2;
+}
+.choices sol-icon {
+    color: #fff;
+}
+.choices .first,
+.first b,
+.choices .first sol-icon {
+    background: var(--gold);
+    color: var(--ink);
+}

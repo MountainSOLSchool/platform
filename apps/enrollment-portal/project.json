@@ -27,6 +27,16 @@
                         "glob": "**/*",
                         "input": "libs/angular/header/src/lib/assets/",
                         "output": "./assets/header/"
+                    },
+                    {
+                        "glob": "**/*",
+                        "input": "libs/angular/slingshot/src/assets/",
+                        "output": "./assets/slingshot/"
+                    },
+                    {
+                        "glob": "**/*.{js,webmanifest,png}",
+                        "input": "apps/enrollment-portal/src/slingshot/",
+                        "output": "./slingshot/"
                     }
                 ],
                 "styles": [

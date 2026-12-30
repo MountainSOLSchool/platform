@@ -1,0 +1,109 @@
+.hero {
+    --size: clamp(50px, 16.4vw, 64px);
+    display: grid;
+    gap: 14px;
+    margin: -20px -20px 0;
+    padding: 26px 20px 0;
+    border-radius: 0 0 36px 36px;
+    overflow: hidden;
+    background: var(--gold);
+    color: var(--ink);
+}
+.who {
+    font-size: 15px;
+    font-weight: 700;
+}
+.fan {
+    position: relative;
+    height: 250px;
+    margin-top: 4px;
+}
+.fan div {
+    position: absolute;
+    top: 34px;
+    left: 50%;
+    width: 148px;
+    height: 263px;
+    border: 5px solid var(--ink);
+    border-radius: 24px;
+    background: center / cover;
+}
+.fan .log {
+    background-image: url('/assets/slingshot/footage/log.jpg');
+    transform: translateX(-150px) rotate(-11deg);
+}
+.fan .autumn {
+    background-image: url('/assets/slingshot/footage/autumn.jpg');
+    transform: translateX(2px) rotate(10deg);
+}
+.fan .creek {
+    top: 12px;
+    background-image: url('/assets/slingshot/footage/creek.jpg');
+    transform: translateX(-74px) rotate(-2deg);
+}
+@media (max-height: 620px) {
+    .fan {
+        height: 130px;
+    }
+}
+.small {
+    --size: 24px;
+}
+.due {
+    text-align: center;
+}
+.panel .pill {
+    justify-self: start;
+}
+.delete {
+    background: #ffb4ab;
+    color: var(--ink);
+}
+.video {
+    display: flex;
+    border-radius: 28px;
+    background: var(--panel);
+}
+.video a {
+    display: flex;
+    flex: 1;
+    align-items: center;
+    gap: 16px;
+    padding: 12px;
+    border-radius: inherit;
+    text-decoration: none;
+}
+.video i {
+    flex: none;
+    width: 76px;
+    height: 112px;
+    border-radius: 18px;
+    background: var(--panel-2) center / cover;
+}
+.video span {
+    display: grid;
+    gap: 6px;
+}
+.video b {
+    font-size: 22px;
+    font-weight: 900;
+    letter-spacing: -0.03em;
+    line-height: 1;
+    overflow-wrap: anywhere;
+}
+.trash {
+    display: grid;
+    flex: none;
+    place-items: center;
+    width: 56px;
+    border-radius: inherit;
+    color: var(--muted);
+}
+.winners {
+    gap: 14px;
+    scroll-snap-type: x mandatory;
+}
+.winners > * {
+    width: 88%;
+    scroll-snap-align: center;
+}

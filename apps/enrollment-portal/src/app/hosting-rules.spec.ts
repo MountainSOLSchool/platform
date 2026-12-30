@@ -55,13 +55,14 @@ it('sends Apple to its file, before the rule that sends everything to the app', 
 
 describe('how long browsers keep a page', () => {
     /** The last rule that matches wins. */
-    const cachingOf = (page: string) =>
+    const headerOf = (page: string, name: string) =>
         hosting
             .flatMap(({ headers }) => headers)
             .filter(({ source }) => configMatcher(page, { source }))
             .flatMap(({ headers }) => headers ?? [])
-            .filter(({ key }) => key === 'Cache-Control')
+            .filter(({ key }) => key === name)
             .at(-1)?.value;
+    const cachingOf = (page: string) => headerOf(page, 'Cache-Control');
 
     // Kept pages ask for scripts that a release has replaced.
     it.each([
@@ -89,5 +90,15 @@ describe('how long browsers keep a page', () => {
 
     it('keeps scripts for an hour', () => {
         expect(cachingOf('/main-ABC123.js')).toBe('max-age=3600');
+    });
+
+    // A kept worker would keep an old Slingshot, or one that's switched off.
+    it('never keeps the Slingshot worker, and lets it run those pages only', () => {
+        const worker = '/slingshot/sw.js';
+        expect(cachingOf(worker)).toBe('no-cache, no-store, must-revalidate');
+        expect(headerOf(worker, 'Service-Worker-Allowed')).toBe('/slingshot');
+        for (const page of ['/', '/enroll', '/slingshot', '/main-ABC123.js']) {
+            expect(headerOf(page, 'Service-Worker-Allowed')).toBeUndefined();
+        }
     });
 });
