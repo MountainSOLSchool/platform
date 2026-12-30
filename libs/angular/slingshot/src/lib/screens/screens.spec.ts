@@ -11,11 +11,17 @@ import {
     record,
     voiceFromFile,
 } from '../movie';
+import { FIRE_FUNCTIONS } from '@sol/angular/firebase/adapter';
 import { slingshotRoutes } from '../slingshot.routes';
 import { blankProject, scenesFor } from '../state/project';
 
 const missingSound = signal<string[]>([]);
 
+const register = jest.fn();
+
+jest.mock('@sol/angular/firebase/adapter', () => ({
+    FIRE_FUNCTIONS: 'functions',
+}));
 jest.mock('../offline/register', () => ({
     registerSlingshotOffline: jest.fn(),
 }));
@@ -79,6 +85,10 @@ async function open(
     TestBed.configureTestingModule({
         providers: [
             provideRouter([{ path: 'slingshot', children: slingshotRoutes }]),
+            {
+                provide: FIRE_FUNCTIONS,
+                useValue: { httpsCallable: () => register },
+            },
         ],
     });
     const harness = await RouterTestingHarness.create();
@@ -104,6 +114,8 @@ function press(page: HTMLElement, words: string): void {
 }
 
 beforeEach(() => {
+    register.mockReset();
+    Element.prototype.scrollIntoView = jest.fn();
     window.matchMedia = jest.fn().mockReturnValue({ matches: false });
     Element.prototype.scrollTo = jest.fn();
     missingSound.set([]);
@@ -224,5 +236,66 @@ describe('reading topics before starting a video', () => {
     it('goes back to the topics from a wrong address', async () => {
         await open('/slingshot/topics/nope');
         expect(TestBed.inject(Router).url).toBe('/slingshot/topics');
+    });
+});
+
+describe('registering a class or group', () => {
+    const fill = (page: HTMLElement) => {
+        const answers = {
+            name: 'Pat Teacher',
+            email: 'pat@school.test',
+            phone: '304-555-0100',
+            organization: 'A school',
+            address: '1 School Road',
+        };
+        for (const [id, value] of Object.entries(answers)) {
+            const input = page.querySelector<HTMLInputElement>(`#${id}`);
+            if (!input) throw new Error(`No ${id}`);
+            input.value = value;
+            input.dispatchEvent(new Event('input'));
+        }
+        return { ...answers, questions: '', videos: '' };
+    };
+
+    it('says what is missing and sends nothing', async () => {
+        const { page, update } = await open('/slingshot/group');
+        press(page, 'Register');
+        await update();
+        expect(page.textContent).toContain('Enter your first and last name');
+        expect(register).not.toHaveBeenCalled();
+    });
+
+    it('sends every answer once', async () => {
+        register.mockResolvedValue({ data: { wasSent: true } });
+        const { page, update } = await open('/slingshot/group');
+        const answers = fill(page);
+        press(page, 'Register');
+        await update();
+        expect(register.mock.calls).toEqual([[answers]]);
+        expect(page.textContent).toContain('Your group is registered');
+    });
+
+    it('never says it was sent when it was not', async () => {
+        register.mockResolvedValue({ data: { wasSent: false } });
+        const { page, update } = await open('/slingshot/group');
+        fill(page);
+        press(page, 'Register');
+        await update();
+        expect(page.textContent).toContain('nothing was sent');
+    });
+
+    it('keeps the answers and offers another way when it fails', async () => {
+        register.mockImplementation(async () => {
+            throw new Error('functions/internal');
+        });
+        const { page, update } = await open('/slingshot/group');
+        fill(page);
+        press(page, 'Register');
+        await update();
+        expect(page.textContent).toContain('wasn’t sent');
+        expect(page.querySelector<HTMLInputElement>('#name')?.value).toBe(
+            'Pat Teacher'
+        );
+        expect(page.querySelector('[href*="docs.google.com"]')).toBeTruthy();
     });
 });

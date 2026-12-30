@@ -283,6 +283,17 @@ const STEPS = [
             </section>
 
             <section class="panel">
+                <h2 class="small">Do you teach or lead a group?</h2>
+                <p>
+                    Tell us about your class, school or youth group, and we will
+                    contact you to help your students take part.
+                </p>
+                <a class="pill" routerLink="group"
+                    >Register your class or group</a
+                >
+            </section>
+
+            <section class="panel">
                 <h2 class="small">Need help?</h2>
                 <p>
                     We are happy to meet with you, Zoom with you, or help in any

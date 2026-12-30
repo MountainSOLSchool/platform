@@ -144,9 +144,10 @@ A student's learning path, drawn as an oak (epic #341): a limb for each path, a 
 
 #### `/libs/angular/slingshot/` (`@sol/angular/slingshot`)
 
-- App at `/slingshot`, open to anyone: teens plan, film and export a one-minute video for the National Geographic Slingshot Challenge. Everything they write, film or record stays on their phone, so nothing here may call the server or report content
+- App at `/slingshot`, open to anyone: teens plan, film and export a one-minute video for the National Geographic Slingshot Challenge. Everything they write, film or record stays on their phone, so nothing on a student's screens may call the server or report content
 - `content/` - The 40 ideas (each with a sourced fact and checked YouTube videos), layouts, questions and the judges' criteria. An idea's drawing is `src/assets/ideas/<id>.svg`
 - `movie/` - The engine, plain TypeScript: saving, recording, captions, playing, and making the MP4 in the browser with `mediabunny`. Its interface is in `movie/README.md`
+- `/slingshot/group` - For teachers and group leaders, never students. The only page here that calls the server: `registerSlingshotGroup` adds the answers to the school's Google Form, and on dev or in the emulator it sends nothing. If staff replace a question in that form, update `send-to-form.ts`
 - `movie/draft-file.ts` - A draft as a zip, to carry on with on another phone. The file can come from anyone, so opening one takes only known fields from it
 - `state/` and `screens/` - The store and one component per step. It borrows the website's colors, logo and button shape, led by the logo's blue, but has bolder type, so it doesn't use Angular Material. `/slingshot/topics` shows the topics without starting a video
 - `offline/` and `apps/enrollment-portal/src/slingshot/` - The service worker, manifest and icons. The worker answers only for `/slingshot`; see Development Workflow

@@ -318,6 +318,9 @@
             "@sol/firebase/enrollment-functions/check-unfinished-checkouts": [
                 "libs/firebase/enrollment-functions/check-unfinished-checkouts/src/index.ts"
             ],
+            "@sol/firebase/enrollment-functions/register-slingshot-group": [
+                "libs/firebase/enrollment-functions/register-slingshot-group/src/index.ts"
+            ],
             "@sol/firebase/enrollment-functions/report-browser-error": [
                 "libs/firebase/enrollment-functions/report-browser-error/src/index.ts"
             ],

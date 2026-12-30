@@ -3,6 +3,7 @@ import { CameraComponent } from './screens/camera.component';
 import { FilmComponent } from './screens/film.component';
 import { FinishComponent } from './screens/finish.component';
 import { FootageComponent } from './screens/footage.component';
+import { GroupComponent } from './screens/group.component';
 import { HomeComponent } from './screens/home.component';
 import { IdeaComponent } from './screens/idea.component';
 import { IdeasComponent } from './screens/ideas.component';
@@ -60,6 +61,11 @@ export const slingshotRoutes: Routes = [
                 pathMatch: 'full',
                 title: 'National Geographic Slingshot Challenge | Mountain SOL',
                 component: HomeComponent,
+            },
+            {
+                path: 'group',
+                title: titled('Register your class or group'),
+                component: GroupComponent,
             },
             {
                 path: 'topics',
