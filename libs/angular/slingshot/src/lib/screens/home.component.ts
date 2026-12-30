@@ -1,4 +1,3 @@
-import { NgTemplateOutlet } from '@angular/common';
 import { Component, computed, inject, signal } from '@angular/core';
 import { Router, RouterLink } from '@angular/router';
 import { WINNERS } from '../content/ideas';
@@ -6,6 +5,7 @@ import type { Project } from '../model';
 import { canMakeVideo, isStorageLasting } from '../movie';
 import { ClipPictures } from '../state/clip-pictures';
 import { InstallHint } from '../state/install-hint';
+import { Notices } from '../state/notices';
 import { nextStage } from '../state/project';
 import { SlingshotStore } from '../state/slingshot-store';
 import { injectFocus } from './parts/focus';
@@ -38,12 +38,7 @@ const STEPS = [
 
 @Component({
     selector: 'sol-slingshot-home',
-    imports: [
-        IconComponent,
-        LearningVideoComponent,
-        NgTemplateOutlet,
-        RouterLink,
-    ],
+    imports: [IconComponent, LearningVideoComponent, RouterLink],
     styleUrl: 'home.component.css',
     template: `
         <div class="scroll">
@@ -160,73 +155,8 @@ const STEPS = [
                     }
                 </section>
             }
-
-            <ng-container
-                [ngTemplateOutlet]="own().length ? yourVideos : null"
-            />
-
-            <h2>How it works</h2>
-            <ol class="steps">
-                @for (step of steps; track step.name) {
-                    <li>
-                        <b>{{ step.name }}</b>
-                        <span>{{ step.about }}</span>
-                    </li>
-                }
-            </ol>
-
-            <h2>Videos that won</h2>
-            <p>
-                These were made by other students, and each is about a minute
-                long. Watch one or two to see what you’ll be making.
-            </p>
-            <div class="slide winners">
-                @for (winner of winners; track winner.youtubeId) {
-                    <sol-learning-video [video]="winner" />
-                }
-            </div>
-
-            <h2>Who can enter</h2>
-            <ul class="facts">
-                <li>You must be 13 to 18 years old on the day you send it.</li>
-                <li>You can work alone or in a team of up to six.</li>
-                <li>
-                    If you are under 18, a parent or guardian has to give
-                    permission.
-                </li>
-            </ul>
-            <p>
-                <a
-                    class="link"
-                    href="https://www.nationalgeographic.org/society/projects/slingshot/"
-                    target="_blank"
-                    rel="noopener"
-                    >Read about the challenge on National Geographic’s
-                    website</a
-                >
-            </p>
-
-            <ng-container
-                [ngTemplateOutlet]="own().length ? null : yourVideos"
-            />
-
-            <section class="panel">
-                <h2 class="small">Need help?</h2>
-                <p>
-                    We are happy to meet with you, Zoom with you, or help in any
-                    way that you need. Contact us at
-                    <a href="mailto:slingshotchallenge@mountainsol.org"
-                        >slingshotchallenge&#64;mountainsol.org</a
-                    >.
-                </p>
-            </section>
-        </div>
-
-        <ng-template #yourVideos>
             @if (videos().length) {
-                <h2 class="videos">
-                    {{ own().length ? 'Your videos' : 'See an example' }}
-                </h2>
+                <h2 class="videos">Your videos</h2>
                 @for (video of videos(); track video.id) {
                     @if (deleting() === video.id) {
                         <section class="panel">
@@ -273,13 +203,103 @@ const STEPS = [
                     }
                 }
             }
-        </ng-template>
+
+            <h2>How it works</h2>
+            <ol class="steps">
+                @for (step of steps; track step.name) {
+                    <li>
+                        <b>{{ step.name }}</b>
+                        <span>{{ step.about }}</span>
+                    </li>
+                }
+            </ol>
+
+            <h2>Videos that won</h2>
+            <p>
+                These were made by other students, and each is about a minute
+                long. Watch one or two to see what you’ll be making.
+            </p>
+            <div class="slide winners">
+                @for (winner of winners; track winner.youtubeId) {
+                    <sol-learning-video [video]="winner" />
+                }
+            </div>
+
+            <h2>Who can enter</h2>
+            <ul class="facts">
+                <li>You must be 13 to 18 years old on the day you send it.</li>
+                <li>You can work alone or in a team of up to six.</li>
+                <li>
+                    If you are under 18, a parent or guardian has to give
+                    permission.
+                </li>
+            </ul>
+            <p>
+                <a
+                    class="link"
+                    href="https://www.nationalgeographic.org/society/projects/slingshot/"
+                    target="_blank"
+                    rel="noopener"
+                    >Read about the challenge on National Geographic’s
+                    website</a
+                >
+            </p>
+            @if (example(); as example) {
+                <h2>See an example</h2>
+                <a class="example on-blue" routerLink="example">
+                    <i [style.background-image]="example.picture"></i>
+                    <span>
+                        <b>{{ example.title }}</b>
+                        This video is partly finished, so you can see how each
+                        step works. Change anything you like. It goes back to
+                        the way it was the next time you visit.
+                    </span>
+                </a>
+            }
+
+            <section class="panel">
+                <h2 class="small">Started on another phone?</h2>
+                <p>Open the draft file you sent from that phone.</p>
+                <button
+                    type="button"
+                    class="pill"
+                    [disabled]="isOpening()"
+                    (click)="file.click()"
+                >
+                    {{
+                        isOpening()
+                            ? 'Opening your draft…'
+                            : 'Open a saved draft'
+                    }}
+                </button>
+                <input
+                    #file
+                    hidden
+                    type="file"
+                    accept=".zip,application/zip"
+                    aria-label="A draft file from another phone"
+                    (change)="open(file)"
+                />
+            </section>
+
+            <section class="panel">
+                <h2 class="small">Need help?</h2>
+                <p>
+                    We are happy to meet with you, Zoom with you, or help in any
+                    way that you need. Contact us at
+                    <a href="mailto:slingshotchallenge@mountainsol.org"
+                        >slingshotchallenge&#64;mountainsol.org</a
+                    >.
+                </p>
+            </section>
+        </div>
     `,
 })
 export class HomeComponent {
     private readonly router = inject(Router);
     private readonly focus = injectFocus();
     private readonly pictures = inject(ClipPictures);
+    private readonly notices = inject(Notices);
     protected readonly store = inject(SlingshotStore);
     protected readonly install = inject(InstallHint);
 
@@ -300,10 +320,17 @@ export class HomeComponent {
         }))
     );
 
-    /** Not the example, so newcomers read how it works first. */
-    protected readonly own = computed(() =>
-        this.store.projects().filter((project) => !project.isExample)
-    );
+    protected readonly example = computed(() => {
+        const example = this.store.example();
+        const clip = example?.scenes.find((scene) => scene.clip)?.clip;
+        return (
+            example && {
+                title: example.title,
+                picture: cssUrl(this.pictures.of(clip)),
+            }
+        );
+    });
+    protected readonly isOpening = signal(false);
 
     constructor() {
         void isStorageLasting().then((isLasting) =>
@@ -316,6 +343,24 @@ export class HomeComponent {
         await this.store.ready;
         const { id } = this.store.start();
         await this.router.navigate(['/slingshot', id, 'ideas']);
+    }
+
+    protected async open(input: HTMLInputElement): Promise<void> {
+        const file = input.files?.[0];
+        input.value = '';
+        if (!file) return;
+        this.isOpening.set(true);
+        try {
+            const { id } = await this.store.open(file);
+            await this.router.navigate(['/slingshot', id]);
+        } catch (error) {
+            this.notices.showError(
+                error,
+                'That draft couldn’t be opened. Please try again.'
+            );
+        } finally {
+            this.isOpening.set(false);
+        }
     }
 
     protected ask(id: string): void {
@@ -343,10 +388,7 @@ const NEXT = [
 ];
 
 function statusOf(project: Project): string {
-    const status = project.isMade
+    return project.isMade
         ? 'Finished'
         : `Next step: ${NEXT[nextStage(project)]}`;
-    return project.isExample
-        ? 'A partly finished video you can look through'
-        : status;
 }

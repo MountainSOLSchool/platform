@@ -15,6 +15,7 @@ import { RouterLink } from '@angular/router';
 import { JUDGE_QUESTIONS } from '../content/judges';
 import { canMakeVideo, makeVideo, totalSeconds } from '../movie';
 import { isApplePhone } from '../state/install-hint';
+import { fileName } from '../state/file-name';
 import { Notices } from '../state/notices';
 import { hasSound } from '../state/project';
 import { injectProject } from '../state/route-state';
@@ -446,7 +447,7 @@ export class FinishComponent {
         const made = this.made();
         if (!made || !this.window) return;
         const { navigator, document } = this.window;
-        const name = fileName(this.project().title);
+        const name = fileName(this.project().title, 'mp4');
         const file = new File([made.file], name, { type: made.file.type });
         // Only iPhones save to Photos this way. Android's list of apps has no
         // "save" in it, while a download there shows up in the gallery.
@@ -466,9 +467,4 @@ export class FinishComponent {
             'Your video is saved. Look for it in your downloads or photos.'
         );
     }
-}
-
-function fileName(title: string): string {
-    const words = title.replace(/[^\p{L}\p{N} ]+/gu, '').trim();
-    return `${words.replace(/ +/g, '-') || 'slingshot'}.mp4`;
 }

@@ -4,6 +4,7 @@ import type { AnswerKey, Clip, Project, Scene, Voice } from '../model';
 import {
     deleteMedia,
     loadProjects,
+    openDraft,
     removeProject,
     saveProject,
 } from '../movie';
@@ -42,13 +43,20 @@ const RETRY_DELAY_MS = 5000;
 export class SlingshotStore {
     private readonly document = inject(DOCUMENT);
 
-    private readonly list = signal<Project[]>([]);
+    private readonly list = signal<Project[]>([exampleProject()]);
     private readonly today = signal(new Date());
     private readonly made = signal<MadeVideo | undefined>(undefined);
     private readonly takes = signal<Take[]>([]);
     private readonly problem = signal('');
 
-    readonly projects = this.list.asReadonly();
+    /** The student's own videos. */
+    readonly projects = computed(() =>
+        this.list().filter(({ isExample }) => !isExample)
+    );
+    /** Theirs to try things in: it's never saved, so it's whole next time. */
+    readonly example = computed(() =>
+        this.list().find(({ isExample }) => isExample)
+    );
     readonly madeVideo = this.made.asReadonly();
     /** Undefined once the deadline has passed. */
     readonly daysLeft = computed(() => daysUntilDue(this.today()));
@@ -108,12 +116,22 @@ export class SlingshotStore {
 
     remove(id: string): void {
         const project = this.find(id);
-        if (!project) return;
+        if (!project || project.isExample) return;
         this.list.update((projects) => projects.filter((p) => p !== project));
         this.drop(id, mediaKeys(project.scenes));
         this.forgetMade(id);
         this.saveSoon(id);
         void this.saveNow();
+    }
+
+    /** Adds a video that was started on another phone. */
+    async open(file: Blob): Promise<Project> {
+        await this.ready;
+        const project = await openDraft(file, newId());
+        this.list.update((projects) => [project, ...projects]);
+        this.saveSoon(project.id);
+        await this.saveNow();
+        return project;
     }
 
     chooseIdea(id: string, ideaId: string): void {
@@ -308,26 +326,20 @@ export class SlingshotStore {
     /** What's saved, except for projects that changed here in the meantime. */
     private async load(): Promise<void> {
         const start = this.changeCount;
-        let saved: Project[] | undefined;
+        let saved: Project[];
         try {
-            saved = await loadProjects();
+            saved = ((await loadProjects()) ?? []).filter(
+                ({ isExample }) => !isExample
+            );
         } catch {
             this.problem.set(
                 'Your videos couldn’t be opened. They are still on your phone. Close this page and open it again.'
             );
             return;
         }
-        if (!saved) {
-            if (this.list().length || this.changeCount > start) return;
-            const example = exampleProject();
-            this.list.set([example]);
-            // Saved too, or it would be gone once another video is saved.
-            this.saveSoon(example.id);
-            return;
-        }
         const isNewerHere = (id: string) =>
             this.unsaved.has(id) || (this.changedAt.get(id) ?? 0) > start;
-        const here = this.list();
+        const here = this.projects();
         const savedIds = new Set(saved.map(({ id }) => id));
         const merged = [
             ...here.filter(({ id }) => !savedIds.has(id) && isNewerHere(id)),
@@ -346,7 +358,8 @@ export class SlingshotStore {
         ) {
             this.forgetMade();
         }
-        this.list.set(merged);
+        const example = this.example() ?? exampleProject();
+        this.list.set([...merged, example]);
         if (!this.unsaved.size) this.problem.set('');
         this.dropOrphanedTakes();
     }
@@ -411,6 +424,7 @@ export class SlingshotStore {
     }
 
     private saveSoon(id: string): void {
+        if (this.find(id)?.isExample) return;
         this.unsaved.add(id);
         this.changedAt.set(id, ++this.changeCount);
         this.saveAfter(SAVE_DELAY_MS);

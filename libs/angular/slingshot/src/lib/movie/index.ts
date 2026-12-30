@@ -7,6 +7,7 @@ export {
     type RecordingOptions,
 } from './capture';
 export { clipFromFile, drawFilmstrip, voiceFromFile } from './clips';
+export { openDraft, packDraft } from './draft-file';
 export {
     CannotMakeVideoError,
     RecordingError,

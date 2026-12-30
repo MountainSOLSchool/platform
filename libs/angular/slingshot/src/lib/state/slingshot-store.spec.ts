@@ -65,13 +65,18 @@ beforeEach(() => {
 });
 afterEach(() => jest.useRealTimers());
 
-it('begins with the example, and not again once it was deleted', async () => {
-    const store = await storeWith(undefined);
-    expect(store.projects()).toEqual([
-        expect.objectContaining({ isExample: true }),
-    ]);
+it('keeps the example apart, unsaved and whole again next time', async () => {
+    const store = await storeWith([filmed()]);
+    expect(store.projects().map(({ id }) => id)).toEqual(['a']);
+    store.rename('example', 'Changed');
+    store.remove('example');
+    await store.saveNow();
+    expect(store.example()?.title).toBe('Changed');
+    expect(saveProject).not.toHaveBeenCalled();
+    expect(removeProject).not.toHaveBeenCalled();
     TestBed.resetTestingModule();
-    expect((await storeWith([])).projects()).toEqual([]);
+    const next = await storeWith([filmed()]);
+    expect(next.example()?.title).toBe('Fixing our muddy trail');
 });
 
 it('opens an untouched new video again instead of adding another', async () => {

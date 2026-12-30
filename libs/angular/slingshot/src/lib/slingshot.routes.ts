@@ -7,6 +7,7 @@ import { HomeComponent } from './screens/home.component';
 import { IdeaComponent } from './screens/idea.component';
 import { IdeasComponent } from './screens/ideas.component';
 import { LayoutComponent } from './screens/layout.component';
+import { MoveComponent } from './screens/move.component';
 import { PlanComponent } from './screens/plan.component';
 import { ProjectComponent } from './screens/project.component';
 import { SceneComponent } from './screens/scene.component';
@@ -117,6 +118,11 @@ export const slingshotRoutes: Routes = [
                         FootageComponent
                     ),
                     scene('voice/:scene', 'Voice', VoiceComponent),
+                    {
+                        path: 'move',
+                        title: titled('Continue on another phone'),
+                        component: MoveComponent,
+                    },
                     {
                         path: 'finish',
                         title: titled('Finish'),

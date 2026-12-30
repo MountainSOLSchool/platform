@@ -30,6 +30,12 @@ import { MinuteBarComponent } from './parts/minute-bar.component';
             @if (project().scenes.length) {
                 <sol-minute-bar [project]="project()" />
             }
+            @if (project().isExample) {
+                <p>
+                    This is an example. You can open every step and change
+                    anything, but nothing you do here is saved.
+                </p>
+            }
             <section class="next on-blue">
                 <p class="where">Step {{ next().step }} of 5</p>
                 <h2>{{ next().title }}</h2>
@@ -60,9 +66,16 @@ import { MinuteBarComponent } from './parts/minute-bar.component';
                         }
                     </span>
                     <b>Permission</b>
-                    <span class="note">Needed if you’re under 18</span>
+                    <span class="note">If you’re under 18</span>
                 </a>
             </div>
+            @if (project().isExample) {
+                <a class="alt" routerLink="/slingshot"
+                    >Go back and start my own</a
+                >
+            } @else {
+                <a class="alt" routerLink="move">Continue on another phone</a>
+            }
         </div>
     `,
     styles: `

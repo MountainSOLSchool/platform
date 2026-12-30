@@ -179,3 +179,28 @@
     background: var(--blue-dark);
     color: #fff;
 }
+.example {
+    display: flex;
+    align-items: center;
+    gap: 16px;
+    padding: 14px;
+    border-radius: 20px;
+    font-size: 15px;
+    text-decoration: none;
+}
+.example i {
+    flex: none;
+    align-self: stretch;
+    width: 92px;
+    min-height: 140px;
+    border-radius: 14px;
+    background: center / cover;
+}
+.example b {
+    display: block;
+    margin-bottom: 6px;
+    font-size: 21px;
+    font-weight: 900;
+    letter-spacing: -0.03em;
+    line-height: 1.05;
+}
