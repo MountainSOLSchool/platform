@@ -130,16 +130,6 @@
         }
     },
     {
-        "file": "creek-visit.webp",
-        "original": "https://www.mountainsol.org/wp-content/uploads/2022/10/310467288_469400225128095_8744170498072098190_n.jpg",
-        "crop": {
-            "left": 672,
-            "top": 0,
-            "width": 810,
-            "height": 1440
-        }
-    },
-    {
         "file": "creek-log.webp",
         "original": "https://www.mountainsol.org/wp-content/uploads/2022/10/310467288_469400225128095_8744170498072098190_n.jpg",
         "crop": {
@@ -177,46 +167,6 @@
             "top": 576,
             "width": 720,
             "height": 1281
-        }
-    },
-    {
-        "file": "mushroom.webp",
-        "original": "https://www.mountainsol.org/wp-content/uploads/2016/05/morel3.jpg",
-        "crop": {
-            "left": 634,
-            "top": 0,
-            "width": 720,
-            "height": 1280
-        }
-    },
-    {
-        "file": "morels.webp",
-        "original": "https://www.mountainsol.org/wp-content/uploads/2016/05/morels.jpg",
-        "crop": {
-            "left": 422,
-            "top": 0,
-            "width": 727,
-            "height": 1292
-        }
-    },
-    {
-        "file": "mushroom-tray.webp",
-        "original": "https://www.mountainsol.org/wp-content/uploads/2016/05/morels2.jpg",
-        "crop": {
-            "left": 672,
-            "top": 0,
-            "width": 720,
-            "height": 1280
-        }
-    },
-    {
-        "file": "glass-globe.webp",
-        "original": "https://www.mountainsol.org/wp-content/uploads/2021/11/EC318A5C-EB52-49F4-98F3-A99BDF382620-scaled.jpg",
-        "crop": {
-            "left": 187,
-            "top": 0,
-            "width": 1080,
-            "height": 1920
         }
     },
     {
@@ -310,7 +260,7 @@
         }
     },
     {
-        "file": "frog.webp",
+        "file": "toad.webp",
         "original": "https://www.mountainsol.org/wp-content/uploads/2015/07/20140916_164112.jpg",
         "crop": {
             "left": 288,
@@ -440,16 +390,6 @@
         }
     },
     {
-        "file": "bucket-pole.webp",
-        "original": "https://www.mountainsol.org/wp-content/uploads/2022/09/306686280_625634959240289_8036722479093300455_n.jpg",
-        "crop": {
-            "left": 360,
-            "top": 0,
-            "width": 1080,
-            "height": 1920
-        }
-    },
-    {
         "file": "bucket-grass.webp",
         "original": "https://www.mountainsol.org/wp-content/uploads/2022/09/306166173_1905713926426814_1311528227795775499_n.jpg",
         "crop": {
@@ -505,16 +445,6 @@
         "crop": {
             "left": 144,
             "top": 384,
-            "width": 720,
-            "height": 1281
-        }
-    },
-    {
-        "file": "charcoal.webp",
-        "original": "https://www.mountainsol.org/wp-content/uploads/2019/07/65431011_2908065019208490_8531010093125206016_o.jpg",
-        "crop": {
-            "left": 0,
-            "top": 639,
             "width": 720,
             "height": 1281
         }
