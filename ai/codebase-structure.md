@@ -146,6 +146,7 @@ A student's learning path, drawn as an oak (epic #341): a limb for each path, a 
 
 - App at `/slingshot`, open to anyone: teens plan, film and export a one-minute video for the National Geographic Slingshot Challenge. Everything they write, film or record stays on their phone, so nothing on a student's screens may call the server or report content
 - `content/` - The ideas (each with a sourced fact, checked YouTube videos and, in `neighbors.ts`, real people nearby who are the reason it is listed; an idea without one fails the test), layouts, questions and the judges' criteria. An idea's drawing is `src/assets/ideas/<id>.svg`
+- Free clips: `content/clips.ts` lists public domain clips. The files are in each project's storage under `slingshot/clips/`, not in Git (`tools/slingshot-clips/README.md`)
 - Effects: `content/effects.ts` lists them, `movie/effects.ts` draws the ones inside a scene, `movie/cuts.ts` the changes between scenes (over the start of the next scene, so the length stays the same), and `movie/effect-sounds.ts` makes their sounds. Only the student's own picture and simple shapes, never illustrations
 - `/slingshot/:id/begin` - Comes between choosing a topic and the four questions, so students learn about the topic and look for it nearby first. `stageLink` leads there until the first answer
 - `movie/` - The engine, plain TypeScript: saving, recording, captions, playing, and making the MP4 in the browser with `mediabunny`. Its interface is in `movie/README.md`

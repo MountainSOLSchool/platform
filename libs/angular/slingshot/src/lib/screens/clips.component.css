@@ -1,0 +1,111 @@
+.head {
+    display: grid;
+    flex: none;
+    gap: 8px;
+    padding: 12px 20px 10px;
+}
+.head input {
+    flex: 1;
+    min-height: 46px;
+    padding: 8px 14px;
+    font-size: 16px;
+}
+.head .line .pill {
+    --icon: 20px;
+    flex: none;
+    min-height: 46px;
+    padding: 6px 14px;
+}
+.pill[aria-pressed='true'] {
+    background: var(--blue);
+    color: #fff;
+}
+.deck {
+    display: grid;
+    flex: 1 1 0;
+    gap: 12px;
+    min-height: 220px;
+    margin: 0;
+    padding: 0 20px max(20px, env(safe-area-inset-bottom));
+    overflow: hidden auto;
+    container-type: size;
+    scroll-snap-type: y mandatory;
+    scrollbar-width: none;
+    list-style: none;
+}
+.deck::-webkit-scrollbar {
+    display: none;
+}
+li {
+    position: relative;
+    display: flex;
+    align-items: flex-end;
+    justify-self: center;
+    /* Leaves the top of the next one in sight. */
+    height: calc(100cqh - 34px);
+    max-width: 100%;
+    aspect-ratio: 9 / 16;
+    overflow: hidden;
+    border-radius: 24px;
+    background: var(--panel-2);
+    scroll-snap-align: start;
+}
+li > img,
+video,
+.small img {
+    position: absolute;
+    inset: 0;
+    width: 100%;
+    height: 100%;
+    object-fit: cover;
+}
+.words {
+    position: relative;
+    display: grid;
+    gap: 5px;
+    width: 100%;
+    padding: 64px 14px 14px;
+    background: linear-gradient(#0000, #000d 42%);
+    color: #fff;
+}
+.words small {
+    color: var(--sun);
+    font-weight: 700;
+}
+.words h2 {
+    --size: 22px;
+}
+.words p {
+    font-size: 14px;
+    line-height: 1.3;
+}
+.words .go {
+    min-height: 48px;
+    margin-top: 5px;
+    padding: 6px 10px;
+    font-size: 18px;
+}
+.grid {
+    display: grid;
+    grid-template-columns: repeat(auto-fill, minmax(100px, 1fr));
+    gap: 8px;
+}
+.small {
+    position: relative;
+    display: flex;
+    align-items: flex-end;
+    aspect-ratio: 9 / 14;
+    overflow: hidden;
+    border-radius: 18px;
+    background: var(--panel-2);
+}
+.small span {
+    position: relative;
+    width: 100%;
+    padding: 28px 8px 10px;
+    background: linear-gradient(#0000, #000c 45%);
+    color: #fff;
+    font-size: 14px;
+    font-weight: 700;
+    line-height: 1.1;
+}

@@ -246,11 +246,15 @@ function drawCaption(
     context.restore();
 }
 
-export function creditLine(project: Project): string {
+export function creditLine(
+    project: Project,
+    kind: 'photo' | 'video' = 'photo'
+): string {
     const credits = project.scenes.flatMap(({ clip }) =>
-        clip?.kind === 'photo' && clip.credit ? [clip.credit] : []
+        clip?.kind === kind && clip.credit ? [clip.credit] : []
     );
-    return credits.length ? `Photos: ${[...new Set(credits)].join(', ')}` : '';
+    const name = kind === 'photo' ? 'Photos' : 'Clips';
+    return credits.length ? `${name}: ${[...new Set(credits)].join(', ')}` : '';
 }
 
 function drawClip(
@@ -323,7 +327,11 @@ export function drawFrame(
     const { index, localTime } = sceneAt(project, t);
     const scene = project.scenes[index];
     if (!scene) {
-        const credits = [creditLine(project), musicCredit(project.music)];
+        const credits = [
+            creditLine(project),
+            creditLine(project, 'video'),
+            musicCredit(project.music),
+        ];
         drawCard(context, credits.filter(Boolean), localTime, cardLogo);
         return;
     }

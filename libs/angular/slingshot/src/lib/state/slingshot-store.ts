@@ -214,9 +214,10 @@ export class SlingshotStore {
                 )
             ),
             // New people may be in it. Our own footage has none to ask.
-            checks: clip.key
-                ? { ...project.checks, consent: false }
-                : project.checks,
+            checks:
+                clip.key && !clip.credit
+                    ? { ...project.checks, consent: false }
+                    : project.checks,
         }));
         void this.saveNow();
     }

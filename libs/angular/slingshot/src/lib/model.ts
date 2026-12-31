@@ -94,6 +94,8 @@ export interface VideoClip {
     start: number;
     /** A small picture of it, as a data URL. */
     poster: string;
+    /** Who filmed it, when it's one of our free clips. */
+    credit?: string;
     /** Still to do: choosing the part to use and what is heard from it. */
     needsReview?: boolean;
     spoken?: SpokenWords;

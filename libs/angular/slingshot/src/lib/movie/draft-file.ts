@@ -196,6 +196,7 @@ async function readClip(clip: Clip, save: Save): Promise<Clip | undefined> {
         start: number(clip.start, 0, duration, 0),
         poster: PICTURE.test(clip.poster) ? clip.poster : '',
         ...(clip.needsReview === true ? { needsReview: true } : {}),
+        ...(clip.credit ? { credit: text(clip.credit) } : {}),
         ...readSpoken(clip.spoken, duration),
     };
 }
