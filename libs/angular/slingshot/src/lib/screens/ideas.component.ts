@@ -7,7 +7,7 @@ import {
     viewChild,
 } from '@angular/core';
 import { RouterLink } from '@angular/router';
-import { drawingOf } from '../content/ideas';
+import { pictureOf } from '../content/ideas';
 import { KIND_NAMES, neighborsOf } from '../content/neighbors';
 import { TOPICS, topicOf } from '../content/topics';
 import type { TopicId } from '../model';
@@ -97,7 +97,7 @@ import { StageBarComponent } from './parts/stage-bar.component';
                                 <img
                                     alt=""
                                     loading="lazy"
-                                    [src]="drawingOf(idea)"
+                                    [src]="pictureOf(idea)"
                                     [style.background]="
                                         topicOf(idea.topic).color
                                     "
@@ -122,7 +122,7 @@ import { StageBarComponent } from './parts/stage-bar.component';
                                     [attr.loading]="
                                         $index > 2 ? 'lazy' : 'eager'
                                     "
-                                    [src]="drawingOf(idea)"
+                                    [src]="pictureOf(idea)"
                                     [style.background]="
                                         topicOf(idea.topic).color
                                     "
@@ -204,7 +204,7 @@ export class IdeasComponent {
     protected readonly topicOf = topicOf;
     protected readonly neighborsOf = neighborsOf;
     protected readonly KIND_NAMES = KIND_NAMES;
-    protected readonly drawingOf = drawingOf;
+    protected readonly pictureOf = pictureOf;
 
     constructor() {
         this.returnToCard();

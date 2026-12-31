@@ -31,7 +31,7 @@ export interface Neighbor {
     source: { name: string; url: string };
 }
 
-/** Its drawing is `assets/slingshot/ideas/<id>.svg`. */
+/** Its picture is in `assets/slingshot/ideas/`, and who took it in `content/idea-photos.ts`. */
 export interface Idea {
     id: string;
     topic: TopicId;
