@@ -154,7 +154,7 @@ h1 {
 }
 .grid {
     display: grid;
-    grid-template-columns: repeat(auto-fill, minmax(120px, 1fr));
+    grid-template-columns: repeat(auto-fill, minmax(130px, 1fr));
     gap: 12px;
     margin: 0;
     padding: 0;
@@ -177,7 +177,9 @@ h1 {
     object-fit: cover;
 }
 .grid b {
-    padding: 10px 12px 14px;
+    padding: 10px 10px 14px;
+    font-size: 16px;
+    overflow-wrap: anywhere;
     line-height: 1.15;
 }
 .foot {
