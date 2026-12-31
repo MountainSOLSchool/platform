@@ -317,7 +317,7 @@ export function drawCard(
     context.globalAlpha = words;
     context.translate(0, 36 * (1 - words));
     setText(context, 700, 54, '#fff');
-    context.fillText('Made in collaboration with the', WIDTH / 2, 990);
+    context.fillText('Made in collaboration with', WIDTH / 2, 990);
     setText(context, 900, 128, '#f6c445');
     context.fillText('Mountain SOL', WIDTH / 2, 1118);
     context.fillText('School', WIDTH / 2, 1242);
