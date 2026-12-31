@@ -1,0 +1,122 @@
+:host {
+    display: block;
+    max-width: 1400px;
+    padding: 1rem;
+}
+.paths,
+.scroll {
+    overflow-x: auto;
+}
+.key {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 0.5rem 1.25rem;
+    margin: 0 0 1rem;
+    padding: 0;
+    list-style: none;
+}
+.key li {
+    display: flex;
+    align-items: center;
+    gap: 0.5rem;
+}
+table {
+    border-collapse: separate;
+    border-spacing: 0;
+}
+th,
+td {
+    padding: 3px;
+    border-bottom: 1px solid var(--sol-disabled-bg, #e5e7eb);
+}
+thead th {
+    font-size: 0.875rem;
+    line-height: 1.2;
+    vertical-align: bottom;
+}
+.past {
+    color: var(--sol-on-surface-variant);
+    font-weight: 400;
+}
+.badge {
+    display: table;
+    margin: 0 auto 2px;
+    padding: 1px 8px;
+    border-radius: 9px;
+    background: var(--sol-primary);
+    color: #fff;
+}
+.unit {
+    position: sticky;
+    left: 0;
+    z-index: 1;
+    min-width: 220px;
+    padding-right: 0.75rem;
+    background: var(--sol-surface, #fff);
+    text-align: left;
+}
+tbody .unit {
+    font-weight: 400;
+}
+tbody .choice {
+    padding-top: 1rem;
+    font-weight: 700;
+}
+.note {
+    display: block;
+    color: #8a4300;
+    font-size: 0.875rem;
+}
+.count {
+    text-align: center;
+}
+.square {
+    display: block;
+    box-sizing: border-box;
+    width: 44px;
+    height: 32px;
+    margin: 0 auto;
+    border: 2px solid transparent;
+    border-radius: 6px;
+    background: #f0f2ee;
+}
+button.square {
+    width: 56px;
+    height: 44px;
+    border: 2px dashed #8b9687;
+    background: transparent;
+    cursor: pointer;
+}
+.square.taught {
+    border-color: var(--sol-primary);
+    background: var(--sol-primary);
+}
+.square.planned {
+    border: 2px solid var(--sol-primary);
+    background: #d5ead9;
+}
+.square.missed {
+    border: 2px solid #b45309;
+    background: transparent;
+}
+.key .square {
+    width: 28px;
+    height: 20px;
+    margin: 0;
+}
+.problem {
+    color: var(--sol-error);
+}
+.soft {
+    max-width: 70ch;
+    color: var(--sol-on-surface-variant);
+}
+@media (max-width: 700px) {
+    .old {
+        display: none;
+    }
+    .unit {
+        min-width: 130px;
+        max-width: 130px;
+    }
+}

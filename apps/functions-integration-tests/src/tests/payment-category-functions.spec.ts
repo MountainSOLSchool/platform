@@ -189,6 +189,37 @@ describe('Payment Category Functions', () => {
         expect(saved.at(-1)?.id).toBeTruthy();
     });
 
+    it('adds a category the way the browser sends it, with a null id', async () => {
+        const before = await list();
+        const result = await callFunction<
+            unknown,
+            SavePaymentCategoriesResponse
+        >({
+            functionName: 'savePaymentCategories',
+            data: {
+                categories: [
+                    ...before,
+                    {
+                        id: null,
+                        name: 'Raffle',
+                        description: null,
+                        active: true,
+                        order: before.length,
+                        showOnPaymentForm: true,
+                    },
+                ],
+            },
+            idToken: adminUser.idToken,
+        });
+        expect(result.status).toBe(200);
+        const saved = result.data?.categories ?? [];
+        expect(saved.map((c) => c.name)).toEqual([
+            ...before.map((c) => c.name),
+            'Raffle',
+        ]);
+        expect(saved.at(-1)?.id).toBeTruthy();
+    });
+
     it('accepts a payment in an active category', async () => {
         const result = await callFunction({
             functionName: 'payment',

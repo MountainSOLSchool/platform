@@ -1,0 +1,68 @@
+<ul>
+    @for (unit of units(); track unit.id) {
+        <li>
+            <span [id]="teacher().id + unit.id">{{ unit.name }}</span>
+            <mat-button-toggle-group
+                hideSingleSelectionIndicator
+                [attr.aria-labelledby]="teacher().id + unit.id"
+                [disabled]="isSaving()"
+                [value]="answer().replies[unit.id]"
+                (change)="reply(unit.id, $event.value)"
+            >
+                @for (choice of choices; track choice.reply) {
+                    <mat-button-toggle [value]="choice.reply">{{
+                        choice.label
+                    }}</mat-button-toggle>
+                }
+            </mat-button-toggle-group>
+        </li>
+    }
+    <li>
+        <span [id]="teacher().id + 'days'">Days they're free</span>
+        <mat-button-toggle-group
+            multiple
+            hideMultipleSelectionIndicator
+            [attr.aria-labelledby]="teacher().id + 'days'"
+            [disabled]="isSaving()"
+            [value]="answer().days"
+            (change)="change({ days: $event.value })"
+        >
+            @for (day of days; track day) {
+                <mat-button-toggle [value]="day">{{ day }}</mat-button-toggle>
+            }
+        </mat-button-toggle-group>
+    </li>
+</ul>
+<mat-form-field appearance="outline" subscriptSizing="dynamic">
+    <mat-label>Something else they'd love to teach</mat-label>
+    <textarea
+        matInput
+        rows="2"
+        [attr.maxlength]="longestIdea"
+        [disabled]="isSaving()"
+        [ngModel]="answer().idea"
+        (ngModelChange)="change({ idea: $event })"
+    ></textarea>
+</mat-form-field>
+<div class="actions">
+    <button
+        mat-flat-button
+        color="primary"
+        type="button"
+        [disabled]="isSaving()"
+        (click)="saved.emit(answer())"
+    >
+        Save answer
+    </button>
+    <button
+        mat-button
+        type="button"
+        [disabled]="isSaving()"
+        (click)="canceled.emit()"
+    >
+        Cancel
+    </button>
+    <button mat-button type="button" [disabled]="isSaving()" (click)="clear()">
+        Clear
+    </button>
+</div>

@@ -1,0 +1,131 @@
+---
+title: Semester draft
+---
+
+# Semester draft
+
+Decide which classes a coming semester will have, and see which students each one helps. Open
+<Portal path="/admin/semester-draft">Semester Draft</Portal> from **Classes** in the menu.
+
+<Shot slug="semester-draft" caption="Made-up teachers and students." />
+
+Only admins can open this page, because it names students. If other people can see your
+screen, turn off **Show student names**.
+
+## Start a draft
+
+1. Pick the semester at the top. You can plan up to a year ahead.
+2. Press **Start a draft**.
+
+The draft starts with the units planned on your
+[two-year map](/class-management/two-year-map). Units on the same theme go together in one
+class. If someone said yes or maybe to all of a class's units on
+[Ask teachers](/class-management/ask-teachers), they're chosen for it, on a day they're free.
+You can change all of it.
+
+Everything saves as you go. Two admins can work on the same draft at once. Reload the page to
+see what the other has changed.
+
+## Go through the classes
+
+Each class shows its day and teacher, what the teacher said, and who needs it.
+**Close to graduating** names students with 4 units or fewer left on a path.
+
+- **Agree** marks a class everyone is happy with. If you later change its units, teacher or
+  day, you'll need to agree to it again.
+- **Change** opens a form for its units, teacher, day, name and who it's for.
+- **Take out** removes it from the draft. It moves to **You could also run**, where **Add**
+  brings it back as it was.
+
+<Shot slug="draft-class" caption="Changing a class." />
+
+**You could also run** also lists units students need that aren't in the draft, starting with
+those that help most students finish a path. To add anything else, such as a class for
+Mallards and Mapaches, press **Add another class**.
+
+Beside the classes, you can see who could graduate if they take what they need from this
+draft, who is close but still missing something, and what's on the map but not in the draft.
+
+### Give-backs
+
+Students do give-backs in their own time, so a draft never makes a class for one. A student
+who would only have give-backs left still counts under **could graduate**, with a note that
+they need one. Give-backs do count toward the 4 units or fewer that make a student close to
+graduating, as they do on other pages. Students with nothing but give-backs left aren't on
+this page, because no class would help them. Find them under **Close to finishing** on
+[Student Units](/students-rosters/units#see-who-is-close-to-finishing-a-path).
+
+## Try things on the planning table
+
+Press **Planning table** to see the same draft student by student. Check a class to put it in
+the draft, or uncheck it to take it out, and watch who moves forward. Under each class that's
+not in the draft, you can see if it would help more students graduate.
+
+<Shot slug="planning-table" caption="The same draft, with made-up students." />
+
+Each square is a unit a student still needs from a class, and a filled one is covered by the
+draft. Give-backs are listed in words, not squares.
+Students who could graduate turn green.
+
+## Compare more than one draft
+
+A semester can have up to 10 drafts. Press **Copy** to try a change without losing the draft
+you have, or **New draft** to start again from the map. Press a draft's name to switch to it.
+
+When you've decided, press **Go with this draft**. It's then marked **our pick** for every
+admin. You can change your pick at any time.
+
+**Delete** removes a draft for good. Classes you've already made from it stay.
+
+## Make the classes
+
+When you've agreed on some classes, turn them into real ones. Families can't see them until
+you publish each one.
+
+1. Press **Go with this draft**, if you haven't yet.
+2. Press **Make draft classes**. You'll see every class you've agreed to.
+3. Uncheck any you don't want yet, then press **Make classes**. The button says how many.
+
+<Shot slug="make-classes" caption="Nothing is made until you press the button." />
+
+Each class starts with its name, units, teacher and day from the draft. If you wrote who it's
+for as plain grades, such as "Grades 6 to 12", those are filled in too. Otherwise the class
+starts at grades 2 to 12.
+
+If the semester isn't in your list of semesters yet, it's added. It doesn't open for
+enrollment, and your active semester doesn't change.
+
+### Finish each class
+
+A class you've made says **This is a class now**, with a link to edit it. Add its dates,
+times, location, class type, description and price, and check its grades. Then
+[publish it](/class-management/creating-a-class) when it's ready.
+
+- **The price starts at $0**, and nothing stops you publishing a class that way. Check it on
+  every class.
+- **A class for Mallards or Mapaches** needs its age group and units chosen on the class
+  itself.
+
+### If you change the draft later
+
+You can come back and make more classes at any time. Each one is made only once, even in a
+copy you make of the draft afterwards. If the semester already has a class with the same name or a unit in
+common, it says so and starts unchecked.
+
+Once a class is made, the two are separate. Changing it in the draft, taking it out, or
+deleting the draft does nothing to the class, so edit the class itself.
+
+## Plan further ahead
+
+What students need next fall depends on what they learn before then. When you plan a later
+semester, the page assumes students first learn what they need in the semesters before it. It
+uses the draft you're going with for each one, or the two-year map if you haven't picked one.
+Not everyone will take every class, so treat the numbers as a guide.
+
+Families never see a draft.
+
+{/*
+  Doc-maintainer notes (not shown to readers):
+  - libs/angular/admin/planner. The semesterDrafts function stores it, and
+    makeDraftClasses makes the classes.
+*/}

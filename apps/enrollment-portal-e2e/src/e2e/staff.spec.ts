@@ -128,6 +128,30 @@ test.describe('Staff pages', () => {
                 ).toBeLessThanOrEqual(0);
             });
 
+            test("the dashboard warns about allergies in today's classes", async ({
+                page,
+            }) => {
+                // The class meets on Mondays.
+                const monday = new Date();
+                monday.setDate(monday.getDate() + ((8 - monday.getDay()) % 7));
+                monday.setHours(12);
+                await page.clock.setFixedTime(monday);
+                await page.goto('/admin');
+                const today = page.getByRole('region', { name: 'Today' });
+                const meeting = today
+                    .locator('sol-class-meeting')
+                    .filter({ hasText: CLASS.name });
+                await expect(meeting).toContainText(
+                    '1 life-threatening allergy'
+                );
+                await expect(meeting).not.toContainText('Bees');
+                await meeting.getByRole('button', { name: 'Roster' }).click();
+                await expect(meeting).toContainText(
+                    'Life-threatening allergy: Bees'
+                );
+                expect(await layoutProblems(page)).toEqual([]);
+            });
+
             test('the bar leads to the main pages, and to the rest', async ({
                 page,
             }) => {

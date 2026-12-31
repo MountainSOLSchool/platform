@@ -216,7 +216,9 @@ libs/
     data-grid/                # Shared staff table: select, copy to Sheets, sort, CSV
     units/                    # A student's learning path as an oak (public /students/:linkId/units)
     admin/
+      dashboard/              # Staff home (/admin): today's classes, what needs attention, sign-ups
       contacts/               # Family contact lists (email audiences for Gmail)
+      planner/                # Two-year map of what each path teaches, asking teachers what they'd teach
       units/                  # Staff record completed units (/admin/units)
       checks/                 # Who owes a check, and marking them received
       payment-categories/     # Admin-configurable payment categories (finance tagging)
@@ -234,10 +236,15 @@ libs/
     enrollment-functions/     # Cloud Functions (one library per function!)
       checks/                 # Router for the staff Checks page
       contact-audiences/      # Computed family email audiences (semester/recent/class/all)
+      invitations/            # Router for the staff Invite Families page
       class-pages/            # Serves the public class pages at /our-classes
       create-class/           # Create class function
       update-class/           # Update class function
       upload-class-image/     # Upload class image to Storage
+      unit-plan/              # Which units are planned for which semester
+      ask-teachers/           # What teachers are asked, and what they said
+      semester-drafts/        # The drafts each semester is planned from
+      make-draft-classes/     # Makes unpublished classes from the draft staff picked
       full-units-and-paths/   # Fetch paths & units for standard classes
       get-age-group-units/    # Fetch units for Mallards/Mapaches
       get-family/             # A parent's shared family details and children

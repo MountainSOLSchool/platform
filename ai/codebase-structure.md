@@ -37,7 +37,6 @@ apps/enrollment-portal/
 │   │   ├── donate-full.component.ts    # Donation page (/make-donation)
 │   │   ├── payment.component.ts        # Service payment page (/make-payment)
 │   │   ├── giving.css                  # Shared look of the donation and payment pages
-│   │   ├── dashboard-component/         # User dashboard
 │   │   └── tshirts-component/           # T-shirt orders
 │   ├── assets/
 │   └── environments/
@@ -115,12 +114,49 @@ A student's learning path, drawn as an oak (epic #341): a limb for each path, a 
 - `utilities/curriculum.ts` - How unit names and descriptions are shown. The website's theme follows the same rules
 - `drawing/oak-drawing.js` - Generated. The drawing's source is in the website's repository, `tools/paths-tree`; its `portal.mjs` writes this file. A new unit gets a leaf on its own
 
+#### `/libs/angular/admin/dashboard/` (`@sol/angular/admin/dashboard`)
+
+- The staff home at `/admin`: today's classes and rosters, what needs attention, the next six days, how full classes are and new enrollments. Between semesters, sign-ups come first
+- `dashboard-view.ts` decides what each card says, from plain data and a given day, so it's tested without a page. "Needs attention" is worked out each time, so an item goes away once it's fixed
+- Days come from what staff typed as a class's weekday, read by `meetingDays` in `@sol/classes/domain`. A class whose days can't be read is listed under "Needs attention" instead of silently missing
+- Allergies show as a count until someone opens the roster, and a roster that fails to load says so
+- `invite-families.component.ts` - Page at `/admin/invite/:semesterId`, opened from "Few sign-ups": who to invite and an email to send from Gmail. `needsFamilies` in `staff-class.ts` picks the classes for both. The `invitations` function finds the families and remembers what was sent and who asked not to be invited. It also says why each family is on the list and which classes fit, so birth dates never reach the page. Families give no grade: `possibleGrades` in `@sol/classes/domain` works out a range from the birth date. The portal never sends it, because its mail queue is for receipts
+- `outreach-tasks.ts` - The Reaching families card: what staff do through the year, worked out from today's date, open semesters, classes and what's marked done. Dates of classes are never copied here. Fall and spring classes below their minimum get a planned invitation here, not a warning, since most fill in the last week
+
+#### `/libs/angular/admin/planner/` (`@sol/angular/admin/planner`)
+
+- Page at `/admin/two-year-map`: which units each path taught in the past two years, and what's planned for the next two. The first page of the semester planner
+- `two-year-map.ts` decides what each square says, from plain data, so it's tested without a page
+- The plan is one document, `config/unitPlan`, read and changed by `unitPlan`. A semester nobody has changed repeats the one two years before it. That rule is in `unit-plan.ts` in `@sol/classes/domain`, so the page and the function share it
+- Page at `/admin/ask-teachers`: staff see who needs each unit, choose which to ask about, and write down what each teacher says. Admins only, since it names students. `ask-teachers.ts` works out who needs what in the browser; `teacher_asks/{semesterId}` holds only unit IDs and teachers' answers
+- Page at `/admin/semester-draft`: staff keep several drafts of a semester and pick one. `semester-draft.ts` works out who each class helps in the browser, so `semester_drafts/{semesterId}` names no students. Each save sends one `DraftChange`, which `changeDrafts` in `@sol/classes/domain` applies on the page and again in a transaction, so two admins' changes to different things both stay. `planning-table.component.ts` is a second view of the same draft, so it holds nothing of its own. `makeDraftClasses` turns agreed classes in the picked draft into unpublished ones, using `newClassDocument` from `createClass`. It writes each class and its `madeId` on the draft in one transaction, so a second press or a retry can't make it twice, and a copied draft keeps the `madeId`. After that neither changes the other
+
 #### `/libs/angular/admin/units/` (`@sol/angular/admin/units`)
 
 - Page at `/admin/units` where staff record the units a student has completed
 - `mark-class.component.ts` - Marks what a class taught for everyone in it. Uses `changeCompletedUnits`, which only adds or removes the units named, so Undo takes back exactly what was added
+- `close-to-finishing.ts` - Who has a few units left on a path (#502). `allCompletedUnits` answers for every student at once. It counts with `pathProgress` from `@sol/classes/domain`, as the oak and Invite Families do, so they can't disagree. A unit that's also one of a "choose one" counts only as the choice
+- `past-classes.component.ts` - Page at `/admin/units/past`, for catching up on classes that ended without units chosen or marked. `past-classes.ts` decides what's listed and `suggest-units.ts` guesses what a class taught. Staff confirm everything. `setClassUnits` only fills in a class with no units; the class form changes the rest
+- `suggested-for-student.ts` - Units a student's past classes taught that nobody has answered for them. "Learned it" uses `changeCompletedUnits`. "Didn't learn it" uses `setUnitsNotLearned`, which keeps the answer on the class (`units_not_learned`, student ids by unit), so a later class can suggest the unit again
+- A class stores `units_marked_on`, the day staff finished marking it, because a completion has no date or class. The dashboard's `unmarked-units.ts` reads it. `teaches_no_units` means staff said so, which isn't the same as no units chosen
 - `progress.ts` - What changed is worked out by comparing what's saved with what's on screen, so nothing tracks each click. Saving replaces the student's whole list, so it always sends everything that was loaded
 - A give-back elective is stored with its path's name (`paths/Scout`), not its ID. The student portal reads it that way too
+
+#### `/libs/angular/slingshot/` (`@sol/angular/slingshot`)
+
+- App at `/slingshot`, open to anyone: teens plan, film and export a one-minute video for the National Geographic Slingshot Challenge. Everything they write, film or record stays on their phone, so nothing on a student's screens may call the server or report content
+- `content/` - The 40 ideas (each with a sourced fact and checked YouTube videos), layouts, questions and the judges' criteria. An idea's drawing is `src/assets/ideas/<id>.svg`
+- `movie/` - The engine, plain TypeScript: saving, recording, captions, playing, and making the MP4 in the browser with `mediabunny`. Its interface is in `movie/README.md`
+- `/slingshot/group` - For teachers and group leaders, never students. The only page here that calls the server: `registerSlingshotGroup` adds the answers to the school's Google Form, and on dev or in the emulator it sends nothing. If staff replace a question in that form, update `send-to-form.ts`
+- Sound: `movie/mixing.ts` plans one track from loudness measured on the phone, and `Project.levels` only moves it up or down from there. Never fix a volume in a screen
+- Music: `src/assets/music.json` lists real recordings under CC BY 4.0, made by `tools/slingshot-music/build-list.mjs`. Phones fetch a song from the Internet Archive only after a tap, and `musicCredit` puts the credit on the end card. No music made with AI: National Geographic recommends avoiding it
+- `listen/` - Works out when each word of the script is said, so captions follow the voice. Runs a small speech model in a worker, only when the student asks. The model and its runtime are committed in `src/listen/`, made by `tools/slingshot-listen/prepare.py`. Run that again after upgrading `onnxruntime-web`; a test fails until you do
+- A new video clip has `needsReview` until the student chose which part to use and what is heard from it. Until then Film isn't done
+- A new kind of saved recording has to be added to `mediaKeys`, `findUnused` and `packDraft`, or it's deleted after a day or lost when moving phones
+- `movie/draft-file.ts` - A draft as a zip, to carry on with on another phone. The file can come from anyone, so opening one takes only known fields from it
+- `state/` and `screens/` - The store and one component per step. It borrows the website's colors, logo and button shape, led by the logo's blue, but has bolder type, so it doesn't use Angular Material. `/slingshot/topics` shows the topics without starting a video
+- `offline/` and `apps/enrollment-portal/src/slingshot/` - The service worker, which lets the pages open without a signal in the browser. There's no manifest on purpose, so phones don't offer to install it. The worker answers only for `/slingshot`; see Development Workflow
+- The student makes the video and the app is a set of tools, so its text never says we do it for them, and it never writes their words: the challenge asks entrants to avoid AI-made scripts, images and video
 
 #### `/libs/angular/data-grid/` (`@sol/angular/data-grid`)
 The spreadsheet-like table staff pages share: select, copy to Google Sheets, sort, download. See [Staff Tables](./angular-patterns.md#staff-tables).
@@ -355,7 +391,7 @@ export const appRoutes: Route[] = [
     {
         path: '',
         loadComponent: () =>
-            import('./dashboard-component/dashboard.component').then(
+            import('@sol/angular/admin/dashboard').then(
                 (m) => m.DashboardComponent
             ),
     },

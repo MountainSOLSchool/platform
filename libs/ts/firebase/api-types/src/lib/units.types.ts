@@ -61,6 +61,12 @@ export interface GetCompletedUnitsResponse {
     unitLinkId?: string;
 }
 
+// allCompletedUnits
+export interface AllCompletedUnitsResponse {
+    /** Only students who have completed something. */
+    students: Array<{ studentId: string; unitIds: Array<string> }>;
+}
+
 // updateCompletedUnits
 /** Replaces everything the student has completed. */
 export interface UpdateCompletedUnitsRequest {
@@ -78,10 +84,42 @@ export interface CompletedUnitsChange {
 }
 
 export interface ChangeCompletedUnitsRequest {
+    /** Can only be empty along with `markedClass`: nobody else learned any. */
     changes: Array<CompletedUnitsChange>;
+    /** Says whether staff are done marking a class's units, along with the changes. */
+    markedClass?: { semesterId: string; classId: string; isMarked: boolean };
 }
 
 export interface ChangeCompletedUnitsResponse {
     /** What changed: a unit a student already had isn't in `add`. */
     applied: Array<CompletedUnitsChange>;
+}
+
+// setClassUnits
+/** For a class with no units yet. */
+export interface SetClassUnitsRequest {
+    semesterId: string;
+    classId: string;
+    /** Empty when it taught none. */
+    unitIds: Array<string>;
+}
+
+// setUnitsNotLearned
+/** The student was in classes that taught a unit, and didn't learn it. */
+export interface SetUnitsNotLearnedRequest {
+    studentId: string;
+    unitId: string;
+    classes: Array<{ semesterId: string; classId: string }>;
+    /** False takes it back. */
+    isNotLearned: boolean;
+}
+
+// unitPlan
+export interface UnitPlanRequest {
+    change?: { semesterId: string; unitId: string; isPlanned: boolean };
+}
+
+export interface UnitPlanResponse {
+    /** Unit IDs by semester ID. Read it with `plannedUnits`, which repeats it. */
+    plan: Record<string, ReadonlyArray<string>>;
 }

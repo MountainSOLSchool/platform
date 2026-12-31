@@ -68,7 +68,7 @@ async function collectSources(
     }
 }
 
-function cutoffForYears(years: number): Date {
+export function cutoffForYears(years: number): Date {
     const cutoff = new Date();
     cutoff.setFullYear(cutoff.getFullYear() - years);
     return cutoff;

@@ -108,6 +108,19 @@ export type {
     ContactAudienceResponse,
 } from './lib/contact-audiences.types';
 
+// Invitations
+export type {
+    GetInvitationRequest,
+    GetInvitationResponse,
+    InviteReason,
+    PastFamily,
+    SentInvitation,
+    OutreachProgress,
+    GetSentInvitationsResponse,
+    MarkInvitationSentRequest,
+    LeaveOutOfInvitationsRequest,
+} from './lib/invitations.types';
+
 // Units & Paths
 export type {
     UnitSummary,
@@ -115,7 +128,12 @@ export type {
     FullUnitsAndPathsResponse,
     GetStudentCompletedUnitsRequest,
     GetStudentCompletedUnitsResponse,
+    UnitPlanRequest,
+    UnitPlanResponse,
+    AllCompletedUnitsResponse,
     ChangeCompletedUnitsRequest,
+    SetClassUnitsRequest,
+    SetUnitsNotLearnedRequest,
     ChangeCompletedUnitsResponse,
     CompletedUnitsChange,
     GetCompletedUnitsRequest,
@@ -199,3 +217,33 @@ export type {
     FamilyPayment,
     MyEnrollmentsResponse,
 } from './lib/my-enrollments.types';
+
+export {
+    LONGEST_TEACHING_IDEA,
+    TEACHING_DAYS,
+    TEACHING_REPLIES,
+} from './lib/teaching.types';
+export type {
+    AskTeachersRequest,
+    AskTeachersResponse,
+    TeachingAnswer,
+    TeachingDay,
+    TeachingReply,
+} from './lib/teaching.types';
+
+export {
+    LONGEST_CLASS_NAME,
+    LONGEST_DRAFT_TEXT,
+    MOST_DRAFT_CLASSES,
+    MOST_DRAFTS,
+} from './lib/semester-drafts.types';
+export type {
+    MakeDraftClassesRequest,
+    MakeDraftClassesResponse,
+    SemesterDraftsRequest,
+    SemesterDraftsResponse,
+} from './lib/semester-drafts.types';
+export type {
+    RegisterSlingshotGroupResponse,
+    SlingshotGroup,
+} from './lib/slingshot-group.types';

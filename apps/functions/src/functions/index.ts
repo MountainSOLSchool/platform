@@ -45,6 +45,9 @@ export { fullUnitsAndPaths } from '@sol/firebase/enrollment-functions/full-units
 export { getAgeGroupUnits } from '@sol/firebase/enrollment-functions/get-age-group-units';
 export { getCompletedUnits } from '@sol/firebase/enrollment-functions/get-completed-units';
 export { getEnrollmentForAddendum } from '@sol/firebase/enrollment-functions/get-enrollment-for-addendum';
+export { allCompletedUnits } from '@sol/firebase/enrollment-functions/all-completed-units';
+export { setUnitsNotLearned } from '@sol/firebase/enrollment-functions/set-units-not-learned';
+export { setClassUnits } from '@sol/firebase/enrollment-functions/set-class-units';
 export { changeCompletedUnits } from '@sol/firebase/enrollment-functions/change-completed-units';
 export { updateCompletedUnits } from '@sol/firebase/enrollment-functions/update-completed-units';
 export { getStudentCompletedUnits } from '@sol/firebase/enrollment-functions/get-student-completed-units';
@@ -79,6 +82,7 @@ export { enrollMedic } from '@sol/firebase/enrollment-functions/enroll-medic';
 export { getMedicEnrollments } from '@sol/firebase/enrollment-functions/get-medic-enrollments';
 export { getActiveMultiClassDiscount } from '@sol/firebase/enrollment-functions/get-active-multi-class-discount';
 export { checks } from '@sol/firebase/enrollment-functions/checks';
+export { invitations } from '@sol/firebase/enrollment-functions/invitations';
 export { discounts } from '@sol/firebase/enrollment-functions/discounts';
 // Until no open tab from before `discounts` can still call these.
 export { getDiscounts } from '@sol/firebase/enrollment-functions/get-discounts';
@@ -102,3 +106,8 @@ export { previewPartialRevoke } from '@sol/firebase/enrollment-functions/preview
 export { reportBrowserError } from '@sol/firebase/enrollment-functions/report-browser-error';
 export { sendQueuedMail } from '@sol/firebase/enrollment-functions/send-queued-mail';
 export { classPages } from '@sol/firebase/enrollment-functions/class-pages';
+export { unitPlan } from '@sol/firebase/enrollment-functions/unit-plan';
+export { askTeachers } from '@sol/firebase/enrollment-functions/ask-teachers';
+export { semesterDrafts } from '@sol/firebase/enrollment-functions/semester-drafts';
+export { makeDraftClasses } from '@sol/firebase/enrollment-functions/make-draft-classes';
+export { registerSlingshotGroup } from '@sol/firebase/enrollment-functions/register-slingshot-group';

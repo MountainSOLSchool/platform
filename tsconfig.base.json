@@ -30,9 +30,13 @@
             "@sol/angular/admin/checks": [
                 "libs/angular/admin/checks/src/index.ts"
             ],
+            "@sol/angular/admin/dashboard": [
+                "libs/angular/admin/dashboard/src/index.ts"
+            ],
             "@sol/angular/admin/contacts": [
                 "libs/angular/admin/contacts/src/index.ts"
             ],
+            "@sol/angular/slingshot": ["libs/angular/slingshot/src/index.ts"],
             "@sol/angular/units": ["libs/angular/units/src/index.ts"],
             "@sol/angular/admin/students": [
                 "libs/angular/admin/students/src/index.ts"
@@ -197,6 +201,27 @@
             "@sol/firebase/enrollment-functions/get-medic-enrollments": [
                 "libs/firebase/enrollment-functions/get-medic-enrollments/src/index.ts"
             ],
+            "@sol/firebase/enrollment-functions/ask-teachers": [
+                "libs/firebase/enrollment-functions/ask-teachers/src/index.ts"
+            ],
+            "@sol/firebase/enrollment-functions/semester-drafts": [
+                "libs/firebase/enrollment-functions/semester-drafts/src/index.ts"
+            ],
+            "@sol/firebase/enrollment-functions/make-draft-classes": [
+                "libs/firebase/enrollment-functions/make-draft-classes/src/index.ts"
+            ],
+            "@sol/firebase/enrollment-functions/unit-plan": [
+                "libs/firebase/enrollment-functions/unit-plan/src/index.ts"
+            ],
+            "@sol/firebase/enrollment-functions/all-completed-units": [
+                "libs/firebase/enrollment-functions/all-completed-units/src/index.ts"
+            ],
+            "@sol/firebase/enrollment-functions/set-units-not-learned": [
+                "libs/firebase/enrollment-functions/set-units-not-learned/src/index.ts"
+            ],
+            "@sol/firebase/enrollment-functions/set-class-units": [
+                "libs/firebase/enrollment-functions/set-class-units/src/index.ts"
+            ],
             "@sol/firebase/enrollment-functions/change-completed-units": [
                 "libs/firebase/enrollment-functions/change-completed-units/src/index.ts"
             ],
@@ -296,6 +321,9 @@
             "@sol/firebase/enrollment-functions/check-unfinished-checkouts": [
                 "libs/firebase/enrollment-functions/check-unfinished-checkouts/src/index.ts"
             ],
+            "@sol/firebase/enrollment-functions/register-slingshot-group": [
+                "libs/firebase/enrollment-functions/register-slingshot-group/src/index.ts"
+            ],
             "@sol/firebase/enrollment-functions/report-browser-error": [
                 "libs/firebase/enrollment-functions/report-browser-error/src/index.ts"
             ],
@@ -349,6 +377,9 @@
             ],
             "@sol/firebase/enrollment-functions/contact-audiences": [
                 "libs/firebase/enrollment-functions/contact-audiences/src/index.ts"
+            ],
+            "@sol/firebase/enrollment-functions/invitations": [
+                "libs/firebase/enrollment-functions/invitations/src/index.ts"
             ],
             "@sol/firebase/enrollment-functions/semesters-available-to-enroll": [
                 "libs/firebase/enrollment-functions/semesters-available-to-enroll/src/index.ts"
@@ -418,6 +449,9 @@
             ],
             "@sol/angular/admin/permissions": [
                 "libs/angular/admin/permissions/src/index.ts"
+            ],
+            "@sol/angular/admin/planner": [
+                "libs/angular/admin/planner/src/index.ts"
             ],
             "@sol/angular/admin/units": [
                 "libs/angular/admin/units/src/index.ts"

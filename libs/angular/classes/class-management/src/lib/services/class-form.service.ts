@@ -87,6 +87,7 @@ export class ClassFormService {
             pausedForEnrollment: data.pausedForEnrollment,
             forInformationOnly: data.forInformationOnly,
             unitIds: data.unitIds,
+            teachesNoUnits: data.teachesNoUnits,
             ageGroup: data.ageGroup,
             additionalOptions: data.additionalOptions,
         };
@@ -138,6 +139,7 @@ export class ClassFormService {
             pausedForEnrollment: data.pausedForEnrollment,
             forInformationOnly: data.forInformationOnly,
             unitIds: data.unitIds,
+            teachesNoUnits: data.teachesNoUnits,
             ageGroup: data.ageGroup,
             additionalOptions: data.additionalOptions,
         };

@@ -139,10 +139,12 @@ test.describe('Getting to the new enrollment once it is open', () => {
         await openMenu(page);
         await page.getByRole('menuitem', { name: 'Admin Dashboard' }).click();
         await expect(page).toHaveURL(/\/admin$/);
-        await page
-            .getByRole('link', { name: 'Permissions', exact: true })
-            .first()
-            .click();
+        await expect(
+            page.getByRole('region', { name: 'How full classes are' })
+        ).toContainText(SEED.freeClassName);
+        const menu = page.getByRole('navigation', { name: 'Admin menu' });
+        await menu.getByRole('link', { name: 'Enrollment' }).click();
+        await menu.getByRole('link', { name: 'Permissions' }).click();
         await expect(
             page.getByRole('heading', { name: 'Permissions', exact: true })
         ).toBeVisible();

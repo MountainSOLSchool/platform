@@ -17,6 +17,13 @@ export const appRoutes: Routes = [
             import('@sol/classes/enroll').then((m) => m.enrollRoutes),
     },
     {
+        // The video maker for the Slingshot Challenge. Open to anyone, and
+        // everything a student makes stays on their phone.
+        path: 'slingshot',
+        loadChildren: () =>
+            import('@sol/angular/slingshot').then((m) => m.slingshotRoutes),
+    },
+    {
         path: '',
         component: HeaderComponent,
         providers: [provideRequests()],
@@ -56,9 +63,17 @@ export const appRoutes: Routes = [
                                 children: [
                                     {
                                         path: '',
-                                        loadChildren: () =>
-                                            import('./dashboard-component/dashboard-routes').then(
-                                                (m) => m.dashboardRoutes
+                                        pathMatch: 'full',
+                                        loadComponent: () =>
+                                            import('@sol/angular/admin/dashboard').then(
+                                                (m) => m.DashboardComponent
+                                            ),
+                                    },
+                                    {
+                                        path: 'invite/:semesterId',
+                                        loadComponent: () =>
+                                            import('@sol/angular/admin/dashboard').then(
+                                                (m) => m.InviteFamiliesComponent
                                             ),
                                     },
                                     {
@@ -148,6 +163,27 @@ export const appRoutes: Routes = [
                                         loadChildren: () =>
                                             import('@sol/angular/admin/units').then(
                                                 (m) => m.updateUnitsRoutes
+                                            ),
+                                    },
+                                    {
+                                        path: 'two-year-map',
+                                        loadComponent: () =>
+                                            import('@sol/angular/admin/planner').then(
+                                                (m) => m.TwoYearMapComponent
+                                            ),
+                                    },
+                                    {
+                                        path: 'ask-teachers',
+                                        loadComponent: () =>
+                                            import('@sol/angular/admin/planner').then(
+                                                (m) => m.AskTeachersComponent
+                                            ),
+                                    },
+                                    {
+                                        path: 'semester-draft',
+                                        loadComponent: () =>
+                                            import('@sol/angular/admin/planner').then(
+                                                (m) => m.SemesterDraftComponent
                                             ),
                                     },
                                     {
