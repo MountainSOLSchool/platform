@@ -28,6 +28,7 @@ export const FILES_TO_SAVE = [
     ...[
         'bags',
         'bank',
+        'bare',
         'bats',
         'bog',
         'bottle',
@@ -50,6 +51,7 @@ export const FILES_TO_SAVE = [
         'meds',
         'menu',
         'microfiber',
+        'monarch',
         'monitor',
         'orange',
         'paper',
@@ -61,5 +63,6 @@ export const FILES_TO_SAVE = [
         'smoke',
         'solar',
         'spruce',
+        'trout',
     ].map((id) => `ideas/${id}.svg`),
 ];

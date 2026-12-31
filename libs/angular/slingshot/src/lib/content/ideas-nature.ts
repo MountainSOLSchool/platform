@@ -443,4 +443,90 @@ export const NATURE_IDEAS: Idea[] = [
             },
         ],
     },
+    {
+        id: 'monarch',
+        topic: 'nature',
+        name: 'Monarch butterflies',
+        fact: 'In the fall, monarchs may fly more than 2,000 miles to Mexico. Their caterpillars eat milkweed, so they need it growing all along the way.',
+        source: {
+            name: 'U.S. Fish & Wildlife Service',
+            url: 'https://www.fws.gov/species/monarch-danaus-plexippus',
+        },
+        look: [
+            'Can you find milkweed near your home or school?',
+            'Which flowers near you are still open in September?',
+            'Who mows the places where milkweed could grow?',
+        ],
+        fixes: [
+            'Plant native milkweed and fall flowers in one sunny spot',
+            'Ask your school to mow after the monarchs leave',
+            'Count the monarchs you see and report them to a science project',
+        ],
+        videos: [
+            {
+                youtubeId: 'ShoIPhQRyw8',
+                title: 'A West Virginia warning about monarchs',
+                by: 'WTRF',
+                seconds: 147,
+            },
+            {
+                youtubeId: 'yhBqBw3S8O0',
+                title: 'Students plant gardens to help monarchs',
+                by: 'CBS Evening News',
+                seconds: 147,
+            },
+            {
+                youtubeId: 'lWOySU_hAz0',
+                title: 'A monarch butterfly swarm',
+                by: 'Nature on PBS',
+                seconds: 188,
+            },
+            {
+                youtubeId: 'Q4_90JhhfhM',
+                title: 'All about monarch butterflies',
+                by: 'WWF Wild Classroom',
+                seconds: 286,
+            },
+        ],
+    },
+    {
+        id: 'bare',
+        topic: 'nature',
+        name: 'Bare ground growing back',
+        fact: 'Soil can grow a living skin that holds it in place. One footprint can kill it, and it may take decades to come back.',
+        source: {
+            name: 'National Park Service',
+            url: 'https://www.nps.gov/articles/000/idkt_biosoils.htm',
+        },
+        look: [
+            'Where near you is the ground bare, and why?',
+            'Is anything small starting to grow there, like moss?',
+            'Where do people cut across instead of staying on the path?',
+        ],
+        fixes: [
+            'Rope off one worn spot and take a photo of it every week',
+            'Make a sign that tells people what is growing back',
+            'Mark one clear path so the rest of the ground can rest',
+        ],
+        videos: [
+            {
+                youtubeId: 'hDvMkhLhjrI',
+                title: 'Biological soil crust',
+                by: 'Canyonlands National Park',
+                seconds: 190,
+            },
+            {
+                youtubeId: 'klqXsDIb18Y',
+                title: 'Moab’s living soil',
+                by: 'Discover Moab',
+                seconds: 176,
+            },
+            {
+                youtubeId: 'cqaR8xkJ8es',
+                title: 'It’s alive! Soil crusts in the desert',
+                by: 'Sonoran Desert Network',
+                seconds: 249,
+            },
+        ],
+    },
 ];

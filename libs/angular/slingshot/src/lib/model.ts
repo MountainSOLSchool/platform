@@ -17,8 +17,11 @@ export interface LearningVideo {
 
 /** Someone in or near West Virginia who shows why a topic is on the list. */
 export interface Neighbor {
-    /** Working on it, arguing about it in public, or students who took it on. */
-    kind: 'working' | 'talking' | 'teens';
+    /**
+     * Mountain SOL's own students, people working on it, people arguing about
+     * it in public, or other students who took it on.
+     */
+    kind: 'ours' | 'working' | 'talking' | 'teens';
     /** A group, or an adult in their public role. Never a student's name. */
     who: string;
     place: string;
