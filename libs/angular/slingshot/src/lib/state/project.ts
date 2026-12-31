@@ -126,6 +126,9 @@ export function stageLink(project: Project, stage: number): StageLink {
     if (stage === 0) return { path: [...base, 'ideas'] };
     if (!project.ideaId) return { problem: 'Choose a topic first.' };
     if (stage === 1) {
+        // Before the first answer they see how a topic becomes a story.
+        const isNew = QUESTIONS.every(({ key }) => !answers[key]?.trim());
+        if (isNew && !project.layoutId) return { path: [...base, 'begin'] };
         const question = QUESTIONS.findIndex(
             ({ key }) => !answers[key]?.trim()
         );

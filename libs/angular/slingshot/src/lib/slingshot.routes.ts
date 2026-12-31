@@ -1,4 +1,5 @@
 import type { Route, Routes } from '@angular/router';
+import { BeginComponent } from './screens/begin.component';
 import { CameraComponent } from './screens/camera.component';
 import { CaptionsComponent } from './screens/captions.component';
 import { FilmComponent } from './screens/film.component';
@@ -102,6 +103,11 @@ export const slingshotRoutes: Routes = [
                         title: titled('A topic'),
                         component: IdeaComponent,
                         canActivate: [ideaExists],
+                    },
+                    {
+                        path: 'begin',
+                        title: titled('From a topic to your story'),
+                        component: BeginComponent,
                     },
                     {
                         path: 'plan/:question',
