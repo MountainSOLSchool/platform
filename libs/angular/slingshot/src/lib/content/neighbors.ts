@@ -1,10 +1,13 @@
 import type { Neighbor } from '../model';
 
 export const KIND_NAMES: Record<Neighbor['kind'], string> = {
+    ours: 'We did this',
     working: 'Working on it',
     talking: 'Talking about it',
     teens: 'Students took it on',
 };
+
+const OUR_STUDENTS = 'Mountain SOL and Morgantown Learning Academy students';
 
 /**
  * Why each topic is on the list. The first one shows on the topic's card.
@@ -168,6 +171,17 @@ const NEIGHBORS: Record<string, Neighbor[]> = {
     ],
     mayfly: [
         {
+            kind: 'ours',
+            who: OUR_STUDENTS,
+            place: 'Morgantown, WV',
+            does: 'Tested the water in West Run and Lemon Creek, and learned what the bugs in a creek say about it.',
+            year: 2017,
+            source: {
+                name: 'Mountain SOL',
+                url: 'https://www.mountainsol.org/science-and-stewardship/',
+            },
+        },
+        {
             kind: 'working',
             who: 'Friends of Deckers Creek',
             place: 'Morgantown, WV',
@@ -190,6 +204,17 @@ const NEIGHBORS: Record<string, Neighbor[]> = {
         },
     ],
     bats: [
+        {
+            kind: 'ours',
+            who: OUR_STUDENTS,
+            place: 'Morgantown, WV',
+            does: 'Learned about bats from a specialist, then searched the woods for a good place to hang a bat box.',
+            year: 2017,
+            source: {
+                name: 'Mountain SOL',
+                url: 'https://www.mountainsol.org/mountain-sol-tuesday-bats/',
+            },
+        },
         {
             kind: 'working',
             who: 'State wildlife biologists',
@@ -238,6 +263,17 @@ const NEIGHBORS: Record<string, Neighbor[]> = {
         },
     ],
     crossing: [
+        {
+            kind: 'ours',
+            who: OUR_STUDENTS,
+            place: 'Morgantown, WV',
+            does: 'Turned a wet corner of campus into a home for frogs and salamanders.',
+            year: 2017,
+            source: {
+                name: 'Mountain SOL',
+                url: 'https://www.mountainsol.org/science-and-stewardship/',
+            },
+        },
         {
             kind: 'working',
             who: 'Vernal pool volunteers',
@@ -297,6 +333,17 @@ const NEIGHBORS: Record<string, Neighbor[]> = {
         },
     ],
     drain: [
+        {
+            kind: 'ours',
+            who: OUR_STUDENTS,
+            place: 'Morgantown, WV',
+            does: 'Came up with ways to fix a soggy part of campus, then built the best ones with help from a WVU stormwater expert.',
+            year: 2017,
+            source: {
+                name: 'Mountain SOL',
+                url: 'https://www.mountainsol.org/science-and-stewardship/',
+            },
+        },
         {
             kind: 'working',
             who: 'Morgantown Utility Board',
@@ -557,6 +604,17 @@ const NEIGHBORS: Record<string, Neighbor[]> = {
     ],
     spruce: [
         {
+            kind: 'ours',
+            who: OUR_STUDENTS,
+            place: 'Morgantown, WV',
+            does: 'Found their own way to the top of Spruce Knob and learned what logging did to the spruce forest.',
+            year: 2024,
+            source: {
+                name: 'Mountain SOL',
+                url: 'https://www.mountainsol.org/inschool-programs-at-mla-ss2024/',
+            },
+        },
+        {
             kind: 'working',
             who: 'The Nature Conservancy’s volunteers',
             place: 'Garrett County, MD',
@@ -580,6 +638,17 @@ const NEIGHBORS: Record<string, Neighbor[]> = {
         },
     ],
     flood: [
+        {
+            kind: 'ours',
+            who: OUR_STUDENTS,
+            place: 'Morgantown, WV',
+            does: 'Carried water up a hill, poured it out, watched where it went and came up with ways to slow it down.',
+            year: 2022,
+            source: {
+                name: 'Mountain SOL',
+                url: 'https://www.mountainsol.org/in-school-mtn-sol-at-mla-sept-15-and-22/',
+            },
+        },
         {
             kind: 'teens',
             who: 'Westside High School’s basketball team',
@@ -849,6 +918,43 @@ const NEIGHBORS: Record<string, Neighbor[]> = {
             source: {
                 name: 'Yahoo News',
                 url: 'https://www.yahoo.com/news/harrison-county-official-addresses-concerns-234319744.html',
+            },
+        },
+    ],
+    monarch: [
+        {
+            kind: 'ours',
+            who: OUR_STUDENTS,
+            place: 'Morgantown, WV',
+            does: 'Built a butterfly garden, raised butterflies in every classroom and talked with a school in Mexico about them.',
+            source: {
+                name: 'Project Learning Tree',
+                url: 'https://www.plt.org/story/student-projects-improve-environment/',
+            },
+        },
+    ],
+    trout: [
+        {
+            kind: 'ours',
+            who: OUR_STUDENTS,
+            place: 'Morgantown, WV',
+            does: 'Raised brook trout from eggs in the classroom and let them go in Deckers Creek.',
+            source: {
+                name: 'Mountain SOL',
+                url: 'https://www.mountainsol.org/inschool-programs-at-mla/',
+            },
+        },
+    ],
+    bare: [
+        {
+            kind: 'ours',
+            who: OUR_STUDENTS,
+            place: 'Morgantown, WV',
+            does: 'Found flowers and a locust tree coming up on a bare spot they call the Moon, after people stayed off it.',
+            year: 2022,
+            source: {
+                name: 'Mountain SOL',
+                url: 'https://www.mountainsol.org/in-school-mtn-sol-at-mla-oct-13-and-20/',
             },
         },
     ],

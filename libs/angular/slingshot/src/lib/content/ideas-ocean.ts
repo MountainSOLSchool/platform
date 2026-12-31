@@ -317,4 +317,47 @@ export const OCEAN_IDEAS: Idea[] = [
             },
         ],
     },
+    {
+        id: 'trout',
+        topic: 'ocean',
+        name: 'Brook trout',
+        fact: 'The brook trout is West Virginia’s state fish. It now lives in less than three quarters of the places it used to.',
+        source: { name: 'Trout Unlimited', url: 'https://www.tu.org/?p=27998' },
+        look: [
+            'Which creeks near you stay cold all summer?',
+            'Is there shade over the water, or is it out in the sun?',
+            'Is there a pipe or a dam that a fish could not get past?',
+        ],
+        fixes: [
+            'Plant trees that will shade one stretch of creek',
+            'Take the creek’s temperature every week and make a chart',
+            'Ask your teacher about raising trout in class',
+        ],
+        videos: [
+            {
+                youtubeId: 'q6gGSeCeBZ4',
+                title: 'Students let their trout go',
+                by: 'Saucy Studios',
+                seconds: 239,
+            },
+            {
+                youtubeId: 'do89pLvwLqI',
+                title: 'A trout release day',
+                by: 'Reading Eagle',
+                seconds: 86,
+            },
+            {
+                youtubeId: 'Qnx54oOthCE',
+                title: 'Little Stream, Big Magic',
+                by: 'Trout Unlimited',
+                seconds: 393,
+            },
+            {
+                youtubeId: '__TJa_lKJRg',
+                title: 'A beautiful mess: improving brook trout habitat',
+                by: 'Trout Unlimited',
+                seconds: 328,
+            },
+        ],
+    },
 ];
