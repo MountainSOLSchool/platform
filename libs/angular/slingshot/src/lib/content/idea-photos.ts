@@ -115,4 +115,48 @@ export const PHOTOS: Partial<Record<string, IdeaPhoto>> = {
         by: 'National Park Service',
         url: 'https://archive.org/details/nps-video-gwmp-george-washington-memorial-parkway-b-roll-package',
     },
+    drain: {
+        by: 'Eric Vance, US Environmental Protection Agency',
+        url: 'https://commons.wikimedia.org/wiki/File:412_DSP_Runoff_067_-_DPLA_-_efd7e162bb2a4a0b52ef6dd4d3498bae.jpg',
+    },
+    bottle: {
+        by: 'Visviva',
+        url: 'https://commons.wikimedia.org/wiki/File:Coca-Cola_2_liter_bleaching.jpg',
+    },
+    classroom: {
+        by: 'Orgio89',
+        url: 'https://commons.wikimedia.org/wiki/File:20230709_English_classroom_in_school.jpg',
+    },
+    drafts: {
+        by: 'US Air Force',
+        url: 'https://commons.wikimedia.org/wiki/File:Caulking,_USAF.jpg',
+    },
+    bus: {
+        by: 'Winnebaggo',
+        url: 'https://commons.wikimedia.org/wiki/File:Blue_Bird_All-American_RE_-_Leon_District_Schools,_FL_-_2052N.jpg',
+    },
+    bags: {
+        by: 'Myotus',
+        url: 'https://commons.wikimedia.org/wiki/File:Plastic_grocery_shopping_bags_stuck_in_bush_catching_the_wind-Fences_in_background.jpg',
+    },
+    phones: {
+        by: 'WrS.tm.pl',
+        url: 'https://commons.wikimedia.org/wiki/File:20250628_191627_MaxCom_36D.jpg',
+    },
+    shirt: {
+        by: 'Seattle City Council',
+        url: 'https://commons.wikimedia.org/wiki/File:CM_Juarez_District_5_Tour_-_Mary%27s_Place_(24513339843).jpg',
+    },
+    microfiber: {
+        by: 'Dany kg',
+        url: 'https://commons.wikimedia.org/wiki/File:Fagor_washing_machine_front_FF6314.jpg',
+    },
+    repair: {
+        by: 'Camden Cyclists',
+        url: 'https://commons.wikimedia.org/wiki/File:KTBW_2017_(32920703270).jpg',
+    },
+    orange: {
+        by: 'Bill Gillette, US National Archives',
+        url: 'https://commons.wikimedia.org/wiki/File:ACID_DRAINAGE_FROM_MINE_(FROM_THE_DOCUMERICA-1_EXHIBITION_FOR_OTHER_IMAGES_IN_THIS_ASSIGNMENT,_SEE_FICHE_NUMBERS_20..._-_NARA_-_552994.jpg',
+    },
 };

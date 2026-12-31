@@ -194,5 +194,83 @@
         "original": "https://archive.org/details/nps-video-gwmp-george-washington-memorial-parkway-b-roll-package",
         "crop": [0.5, 0.5, 1],
         "from": "free clip boardwalk-through-marsh, second 1"
+    },
+    {
+        "id": "drain",
+        "area": "ocean",
+        "file": "drain.jpg",
+        "original": "https://commons.wikimedia.org/wiki/File:412_DSP_Runoff_067_-_DPLA_-_efd7e162bb2a4a0b52ef6dd4d3498bae.jpg",
+        "crop": [0.5, 0.85, 0.72]
+    },
+    {
+        "id": "bottle",
+        "area": "ocean",
+        "file": "bottle.jpg",
+        "original": "https://commons.wikimedia.org/wiki/File:Coca-Cola_2_liter_bleaching.jpg",
+        "crop": [0.5, 0.55, 1]
+    },
+    {
+        "id": "classroom",
+        "area": "air",
+        "file": "classroom.jpg",
+        "original": "https://commons.wikimedia.org/wiki/File:20230709_English_classroom_in_school.jpg",
+        "crop": [0.4, 0.5, 1]
+    },
+    {
+        "id": "drafts",
+        "area": "climate",
+        "file": "drafts.jpg",
+        "original": "https://commons.wikimedia.org/wiki/File:Caulking,_USAF.jpg",
+        "crop": [0.5, 0.6, 1]
+    },
+    {
+        "id": "bus",
+        "area": "air",
+        "file": "bus.jpg",
+        "original": "https://commons.wikimedia.org/wiki/File:Blue_Bird_All-American_RE_-_Leon_District_Schools,_FL_-_2052N.jpg",
+        "crop": [0.47, 0.42, 0.95]
+    },
+    {
+        "id": "bags",
+        "area": "waste",
+        "file": "bags.jpg",
+        "original": "https://commons.wikimedia.org/wiki/File:Plastic_grocery_shopping_bags_stuck_in_bush_catching_the_wind-Fences_in_background.jpg",
+        "crop": [0.62, 0.44, 0.6]
+    },
+    {
+        "id": "phones",
+        "area": "waste",
+        "file": "phones.jpg",
+        "original": "https://commons.wikimedia.org/wiki/File:20250628_191627_MaxCom_36D.jpg",
+        "crop": [0.5, 0.52, 1]
+    },
+    {
+        "id": "shirt",
+        "area": "waste",
+        "file": "shirt.jpg",
+        "original": "https://commons.wikimedia.org/wiki/File:CM_Juarez_District_5_Tour_-_Mary%27s_Place_(24513339843).jpg",
+        "crop": [0.36, 0.62, 0.3]
+    },
+    {
+        "id": "microfiber",
+        "area": "ocean",
+        "file": "microfiber.jpg",
+        "original": "https://commons.wikimedia.org/wiki/File:Fagor_washing_machine_front_FF6314.jpg",
+        "crop": [0.5, 0.33, 1]
+    },
+    {
+        "id": "repair",
+        "area": "waste",
+        "file": "repair.jpg",
+        "original": "https://commons.wikimedia.org/wiki/File:KTBW_2017_(32920703270).jpg",
+        "crop": [0.45, 0.75, 0.62]
+    },
+    {
+        "id": "orange",
+        "area": "nature",
+        "file": "orange.jpg",
+        "original": "https://commons.wikimedia.org/wiki/File:ACID_DRAINAGE_FROM_MINE_(FROM_THE_DOCUMERICA-1_EXHIBITION_FOR_OTHER_IMAGES_IN_THIS_ASSIGNMENT,_SEE_FICHE_NUMBERS_20..._-_NARA_-_552994.jpg",
+        "crop": [0.5, 0.68, 0.9],
+        "ink": [238, 140, 70]
     }
 ]
