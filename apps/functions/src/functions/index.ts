@@ -104,6 +104,7 @@ export { updateEnrollmentMessages } from '@sol/firebase/enrollment-functions/upd
 export { revokeEnrollment } from '@sol/firebase/enrollment-functions/revoke-enrollment';
 export { previewPartialRevoke } from '@sol/firebase/enrollment-functions/preview-partial-revoke';
 export { reportBrowserError } from '@sol/firebase/enrollment-functions/report-browser-error';
+export { sendQueuedMail } from '@sol/firebase/enrollment-functions/send-queued-mail';
 export { classPages } from '@sol/firebase/enrollment-functions/class-pages';
 export { unitPlan } from '@sol/firebase/enrollment-functions/unit-plan';
 export { askTeachers } from '@sol/firebase/enrollment-functions/ask-teachers';
