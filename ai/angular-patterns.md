@@ -408,7 +408,7 @@ When state may be `undefined` during loading, wait before rendering.
 
 **Rationale**: Components with `@Input()` properties only read them once in `ngOnInit()`. If the input binding changes after initialization, the component won't update. By waiting for defined state, we ensure the component initializes with the correct value.
 
-**Reference**: `libs/angular/braintree-client/src/lib/components/payment-collector/payment-collector.component.ts:56-62`
+**Reference**: `libs/angular/braintree-client/src/lib/components/payment-collector/payment-collector.component.ts` (`ngOnInit`)
 
 ## Form Patterns
 
@@ -537,7 +537,7 @@ Lists staff filter, copy or export use `sol-data-grid` from `@sol/angular/data-g
 
 Components that collect data emit observables.
 
-**Output definition**: `libs/angular/braintree-client/src/lib/components/payment-collector/payment-collector.component.ts:42-50`
+**Output definition**: `libs/angular/braintree-client/src/lib/components/payment-collector/payment-collector.component.ts` (`paymentMethod`)
 
 **Parent subscription**: `apps/enrollment-portal/src/app/donate-full.component.ts` (`setPaymentMethod`)
 
@@ -722,9 +722,9 @@ readonly saveErrorMessage = computed(() => {
 
 - One responsibility per component
 - Extract complex logic to services/stores
-- Use ComponentStore (NgRx) for complex component state
+- Keep calls to an outside service in plain functions beside the component
 
-**Example**: `libs/angular/braintree-client/src/lib/components/payment-collector/payment-collector.store.ts`
+**Example**: `libs/angular/braintree-client/src/lib/components/payment-collector/braintree-connection.ts`
 
 ### 3. Type Safety
 

@@ -1,37 +1,31 @@
 import { test } from '@playwright/test';
+import { BraintreeStub } from '../support/braintree-stub';
 import {
     EnrollmentPage,
     SAMPLE_STUDENT_INFO,
     SAMPLE_MEDICAL,
 } from '../support/enrollment-page';
 import { E2E_USERS } from '../support/test-users';
-import { SEED, clearEnrollmentDrafts } from '../support/seed';
+import { SEED, clearEnrollmentDrafts, createUser } from '../support/seed';
 
 /**
- * The paid happy path — runs ONLY against deployed dev (E2E_TARGET=dev).
- *
- * `enroll()` only skips Braintree when the final total is $0, so completing a
- * paid enrollment requires real payment. The emulator suite mocks Braintree at
- * the function level but can't tokenize a card client-side with a mock client
- * token, so it stops before payment (enrollment-variations.spec.ts). Here we
- * drive the Braintree Drop-in with a sandbox card end to end against the
- * deployed dev project, whose functions use Braintree **sandbox** credentials.
+ * The paid happy path, through the older enrollment. On deployed dev
+ * (E2E_TARGET=dev) it's a real sale in Braintree's **sandbox**. On the emulator
+ * the card form is real, and Braintree's account and the sale are made up.
  */
 const isDev = process.env['E2E_TARGET'] === 'dev';
 
-test.describe('Paid enrollment (Braintree sandbox)', () => {
+test.describe('Paid enrollment', () => {
     test.beforeEach(async () => {
         await clearEnrollmentDrafts();
     });
 
-    test.skip(
-        !isDev,
-        'Runs only against deployed dev (real Braintree sandbox)'
-    );
-
-    test('completes a paid enrollment with a Braintree sandbox card', async ({
-        page,
-    }) => {
+    test('completes a paid enrollment with a card', async ({ page }) => {
+        const { email, password } = E2E_USERS.payment;
+        if (!isDev) {
+            await new BraintreeStub().install(page);
+            await createUser(email, password);
+        }
         const flow = new EnrollmentPage(page);
         await flow.goto();
 
@@ -39,7 +33,7 @@ test.describe('Paid enrollment (Braintree sandbox)', () => {
         const addOnLabel = `${SEED.paidOptionDescription} ($${SEED.paidOptionCost})`;
         await flow.selectClassByName(SEED.freeClassName, [addOnLabel]);
         await flow.continue();
-        await flow.signIn(E2E_USERS.payment.email, E2E_USERS.payment.password);
+        await flow.signIn(email, password);
         await flow.continue();
         await flow.chooseNewStudent();
         await flow.continue();

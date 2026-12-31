@@ -82,9 +82,9 @@ async function goToPay(page: Page) {
 const enterCard = (page: Page) => new EnrollmentPage(page).payWithSandboxCard();
 const useSameCard = (page: Page) =>
     page
-        .locator('.braintree-method', { hasText: 'Ending in 1111' })
+        .getByRole('radio', { name: /ending in 1111/ })
         .first()
-        .click();
+        .check();
 
 test.describe('New enrollment: paying with a real card form', () => {
     test.skip(!isSandbox, 'Needs Braintree sandbox keys');
@@ -111,7 +111,7 @@ test.describe('New enrollment: paying with a real card form', () => {
 
         const each = priceEach();
         await seedClass(LAND.id, { name: LAND.name, cost: each });
-        // It's shown, but Braintree doesn't select it again.
+        // It's shown, but not picked for them.
         await payButton(page).click();
         await expect(alert).toContainText("tap your card if it's shown");
         await useSameCard(page);

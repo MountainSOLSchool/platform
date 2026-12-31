@@ -111,7 +111,7 @@ export const SAMPLE_MEDICAL: MedicalData = {
  */
 export const SANDBOX_CARD = {
     number: '4111111111111111',
-    expiration: '1230', // MM/YY -> 12/30 (Drop-in formats as typed)
+    expiration: '1230', // MM/YY -> 12/30 (Braintree adds the slash)
     cvv: '123',
 } as const;
 
@@ -421,60 +421,31 @@ export class EnrollmentPage {
     }
 
     /**
-     * Pay with a Braintree **sandbox** test card via the Drop-in UI. Only used
-     * by the deployed-dev paid path (the emulator suite never tokenizes a card —
-     * it stops before payment).
-     *
-     * The portal renders braintree-web-drop-in (payment-collector.store.ts).
-     * With multiple payment methods enabled (Card + Venmo), Drop-in opens on a
-     * "Choose a way to pay" list; clicking the Card option activates the card
-     * sheet and reveals the hosted-field iframes, each wrapping a single input.
-     * This merchant collects number + expirationDate only (CVV not required, so
-     * no cvv field renders); we fill the standard Braintree sandbox Visa.
-     *
-     * Validated end-to-end against deployed dev (sandbox sale -> "Successfully
-     * enrolled!"). Drop-in loads asynchronously, so we wait for `.braintree-
-     * loaded` before interacting.
+     * Fills in a Braintree **sandbox** test card. Each box is Braintree's own
+     * page in a frame. The security code is only asked for when Braintree's
+     * settings say so.
      */
     async payWithSandboxCard(card = SANDBOX_CARD): Promise<void> {
-        // Drop-in renders asynchronously after the confirm step, so wait for it
-        // to finish loading before interacting — guarding the click on
-        // count()/isVisible() races the load, finds no option yet, and skips the
-        // click, leaving the hosted fields collapsed.
-        await this.page.locator('.braintree-dropin.braintree-loaded').waitFor();
-
-        // Card + Venmo are both enabled, so Drop-in opens on a "Choose a way to
-        // pay" list; click the Card option to activate the card sheet and reveal
-        // the hosted-field iframes. .first() because Drop-in also renders a
-        // hidden duplicate in the (pre-rendered) card sheet.
-        await this.page
-            .getByRole('button', { name: 'Paying with Card' })
-            .first()
-            .click();
-
-        // Each hosted field is an input inside its own same-origin iframe; fill()
-        // auto-waits for the iframe + input to become visible.
-        await this.page
-            .frameLocator('iframe[id="braintree-hosted-field-number"]')
+        const box = (name: string) =>
+            this.page.locator(`iframe[name="braintree-hosted-field-${name}"]`);
+        const newCard = this.page.getByRole('radio', {
+            name: /^(another )?card$/i,
+        });
+        // Without saved cards or Venmo there's nothing to choose from.
+        await expect(newCard.or(box('number')).first()).toBeVisible({
+            timeout: 30_000,
+        });
+        if ((await newCard.count()) > 0) await newCard.check();
+        await box('number')
+            .contentFrame()
             .locator('#credit-card-number')
             .fill(card.number);
-        await this.page
-            .frameLocator('iframe[id="braintree-hosted-field-expirationDate"]')
+        if ((await box('cvv').count()) > 0)
+            await box('cvv').contentFrame().locator('#cvv').fill(card.cvv);
+        await box('expirationDate')
+            .contentFrame()
             .locator('#expiration')
             .fill(card.expiration);
-        // This merchant's Drop-in collects number + expiration only (CVV is not
-        // a required field in its Braintree settings, so no cvv hosted field is
-        // rendered). Fill CVV only if present — the count() is safe here because
-        // the card sheet has already loaded (number/expiration just filled).
-        const cvvFrame = this.page.locator(
-            'iframe[id="braintree-hosted-field-cvv"]'
-        );
-        if ((await cvvFrame.count()) > 0) {
-            await this.page
-                .frameLocator('iframe[id="braintree-hosted-field-cvv"]')
-                .locator('#cvv')
-                .fill(card.cvv);
-        }
     }
 
     /**

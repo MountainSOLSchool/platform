@@ -55,10 +55,7 @@
                     "apps/enrollment-portal/src/utilities.css"
                 ],
                 "scripts": [],
-                "allowedCommonJsDependencies": [
-                    "braintree-web",
-                    "braintree-web-drop-in"
-                ]
+                "allowedCommonJsDependencies": ["braintree-web"]
             },
             "configurations": {
                 "production": {

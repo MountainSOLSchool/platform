@@ -179,6 +179,9 @@
                         aria-labelledby="payment-method-label"
                         [anonymous]="!isLoggedIn()"
                         [paymentMethods]="['card', 'venmo']"
+                        [randomValueThatResetsPaymentCollector]="
+                            attempt().toString()
+                        "
                         (paymentMethod)="setPaymentMethod($event)"
                     />
                 }

@@ -1,0 +1,54 @@
+/* px throughout, because the app's root font size is too small for phones. */
+:host {
+    display: block;
+}
+.fields {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(120px, 1fr));
+    gap: 16px;
+}
+.wide {
+    grid-column: 1 / -1;
+}
+label {
+    display: block;
+    margin-bottom: 6px;
+    font-size: 16px;
+    font-weight: 700;
+}
+.box {
+    box-sizing: border-box;
+    height: 52px;
+    padding: 0 14px;
+    border: 1.5px solid var(--sol-on-surface-variant);
+    border-radius: 12px;
+    background: var(--sol-surface);
+}
+.box.wrong {
+    border-color: var(--sol-error);
+}
+.box.braintree-hosted-fields-focused {
+    border-color: var(--sol-primary);
+    outline: 3px solid #f6c445;
+}
+.fields[inert] {
+    opacity: 0.6;
+}
+p {
+    margin: 6px 0 0;
+}
+.hint {
+    min-height: 24px;
+    color: var(--sol-on-surface-variant);
+    font-size: 15px;
+}
+.problem {
+    color: var(--sol-error);
+    font-size: 15px;
+}
+button {
+    margin-top: 12px;
+}
+.failed p {
+    margin: 0;
+}

@@ -83,7 +83,9 @@ Class enrollment workflow components:
 
 #### `/libs/angular/braintree-client/`
 Braintree payment integration:
-- `components/payment-collector/` - Drop-in UI wrapper
+- `components/payment-collector/` - Saved cards, a new card or Venmo
+- `components/card-fields/` - Braintree's boxes for a new card
+- `components/wallet-button/` - Apple Pay and Google Pay
 - `services/payment.service.ts` - Token management
 
 #### `/libs/angular/auth/`
