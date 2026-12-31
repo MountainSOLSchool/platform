@@ -21,6 +21,7 @@ import { ClipPictures } from './state/clip-pictures';
 import { IdeaBrowser } from './state/idea-browser';
 import { StorageWarning } from './state/storage-warning';
 import { Notices } from './state/notices';
+import { ShownPhotoGroup } from './state/photo-group';
 import { Recordings } from './state/recordings';
 import {
     hasScenes,
@@ -54,6 +55,7 @@ export const slingshotRoutes: Routes = [
             SlingshotStore,
             Recordings,
             IdeaBrowser,
+            ShownPhotoGroup,
             StorageWarning,
             ClipPictures,
         ],

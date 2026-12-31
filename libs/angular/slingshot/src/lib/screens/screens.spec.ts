@@ -5,6 +5,7 @@ import { RouterTestingHarness } from '@angular/router/testing';
 import type { Project, Scene, VideoClip } from '../model';
 import {
     clipFromFile,
+    loadImage,
     loadProjects,
     openCamera,
     openMicrophone,
@@ -14,6 +15,7 @@ import {
 } from '../movie';
 import { FIRE_FUNCTIONS } from '@sol/angular/firebase/adapter';
 import { hasSoundTrack } from './parts/sound-track';
+import { FOOTAGE } from '../content/footage';
 import { slingshotRoutes } from '../slingshot.routes';
 import { blankProject, scenesFor } from '../state/project';
 
@@ -35,6 +37,7 @@ jest.mock('../movie', () => ({
     drawFilmstrip: jest.fn().mockResolvedValue(undefined),
     isStorageLasting: jest.fn().mockResolvedValue(true),
     keepStorage: jest.fn().mockResolvedValue(true),
+    loadImage: jest.fn(),
     loadMedia: jest.fn().mockResolvedValue(undefined),
     loadProjects: jest.fn(),
     openCamera: jest.fn(),
@@ -298,6 +301,53 @@ describe('a new clip', () => {
         press(page, 'Use this clip');
         await update();
         expect(saved().live).toBe(false);
+    });
+});
+
+describe('Mountain SOL photos', () => {
+    const LIST = '/slingshot/a/film/1/footage';
+    const count = (page: HTMLElement) =>
+        page.querySelectorAll('.picture').length;
+    const unfilmed = () => {
+        const project = filmed();
+        project.scenes[0].clip = undefined;
+        return project;
+    };
+
+    it('are shown by group, and the group is kept', async () => {
+        const { page, update } = await open(LIST);
+        expect(count(page)).toBe(FOOTAGE.length);
+        press(page, 'Animals');
+        await update();
+        const animals = FOOTAGE.filter(({ group }) => group === 'animals');
+        expect(count(page)).toBe(animals.length);
+        const router = TestBed.inject(Router);
+        await router.navigateByUrl('/slingshot/a/film/1');
+        await router.navigateByUrl(LIST);
+        await update();
+        expect(count(page)).toBe(animals.length);
+    });
+
+    it('are used once they have been opened in full', async () => {
+        jest.mocked(loadImage).mockResolvedValue(new Image());
+        const { page, update } = await open(LIST, unfilmed());
+        press(page, 'A river below');
+        await update();
+        expect(TestBed.inject(Router).url).toBe('/slingshot/a/film/1');
+        expect(
+            jest.mocked(saveProject).mock.lastCall?.[0].scenes[0].clip
+        ).toMatchObject({ src: '/assets/slingshot/footage/river.webp' });
+    });
+
+    it('are not used when they can’t be opened', async () => {
+        jest.mocked(loadImage).mockResolvedValue(undefined);
+        const { page, update } = await open(LIST, unfilmed());
+        press(page, 'A river below');
+        await update();
+        expect(TestBed.inject(Router).url).toBe(LIST);
+        expect(page.querySelector('.toast')?.textContent).toContain(
+            'That photo couldn’t be opened'
+        );
     });
 });
 

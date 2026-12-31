@@ -67,3 +67,68 @@ it.each([
 it('leaves anything that sends data alone', () => {
     expect(answers({ url: '/chunk-ABCD1234.js', method: 'POST' })).toBe(false);
 });
+
+describe('a Mountain SOL photo', () => {
+    const PHOTO = `${ORIGIN}/assets/slingshot/footage/leaves.webp`;
+
+    /** The worker with a cache that remembers, and a server that can be lost. */
+    function openWorker(server: jest.Mock) {
+        const stores = new Map<string, Map<string, unknown>>();
+        const caches = {
+            keys: async () => [...stores.keys()],
+            open: async (name: string) => {
+                const store = stores.get(name) ?? new Map<string, unknown>();
+                stores.set(name, store);
+                return {
+                    match: async (url: string) => store.get(url),
+                    put: async (url: string, file: unknown) =>
+                        store.set(url, file),
+                };
+            },
+        };
+        const listeners = new Map<string, (event: object) => void>();
+        const self = {
+            location: { origin: ORIGIN },
+            addEventListener: (name: string, listener: () => void) =>
+                listeners.set(name, listener),
+        };
+        new Function('self', 'caches', 'fetch', source)(self, caches, server);
+        return (url: string) =>
+            new Promise((resolve, reject) =>
+                listeners.get('fetch')?.({
+                    request: { method: 'GET', url, headers: new Map() },
+                    respondWith: (answer: Promise<unknown>) =>
+                        answer.then(resolve, reject),
+                })
+            );
+    }
+
+    const file = (type: string) => ({
+        ok: true,
+        headers: new Map([['Content-Type', type]]),
+        clone: () => `copy of ${type}`,
+    });
+
+    it('is kept once it was opened, for when there is no signal', async () => {
+        const server = jest.fn().mockResolvedValueOnce(file('image/webp'));
+        const open = openWorker(server);
+        await open(PHOTO);
+        server.mockRejectedValue(new Error('No signal'));
+        expect(await open(PHOTO)).toBe('copy of image/webp');
+    });
+
+    it.each([
+        ['the page sent for a file that is gone', PHOTO, 'text/html'],
+        [
+            'a small version, saved with the release',
+            PHOTO.replace('footage/', 'footage/small/'),
+            'image/webp',
+        ],
+    ])('leaves out %s', async (_, url, type) => {
+        const server = jest.fn().mockResolvedValueOnce(file(type));
+        const open = openWorker(server);
+        await open(url);
+        server.mockRejectedValue(new Error('No signal'));
+        await expect(open(url)).rejects.toThrow('No signal');
+    });
+});

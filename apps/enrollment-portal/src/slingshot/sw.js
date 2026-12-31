@@ -15,6 +15,8 @@ const IS_ON = true;
 
 const PAGE = '/slingshot';
 const RELEASE = 'slingshot-release-';
+/** Mountain SOL photos, each kept once a student has used it. */
+const PHOTOS = 'slingshot-photos';
 const NOTES = 'slingshot-notes';
 const NOTES_KEY = '/slingshot/notes';
 /** On a weak signal, how long to wait before opening the saved copy. */
@@ -72,6 +74,10 @@ const isSlingshotPage = ({ origin, pathname }) =>
 
 const isAsset = ({ pathname }) => pathname.startsWith('/assets/slingshot/');
 
+/** The small versions are in a folder below, and saved with the release. */
+const isPhoto = ({ pathname }) =>
+    /^\/assets\/slingshot\/footage\/[^/]+$/.test(pathname);
+
 const isSavedKind = (url) =>
     url.origin === self.location.origin &&
     (HASHED.test(url.pathname) || isAsset(url));
@@ -97,14 +103,29 @@ async function openPage(request) {
 }
 
 async function savedOrFetched(request) {
-    return (await findSaved(request.url)) ?? fetch(request);
+    const saved = await findSaved(request.url);
+    if (saved) return saved;
+    const response = await fetch(request);
+    if (isPhoto(new URL(request.url)) && isRealFile(response)) {
+        await keepPhoto(request.url, response.clone());
+    }
+    return response;
+}
+
+/** So a video with it can be watched and made without a signal later. */
+async function keepPhoto(url, response) {
+    try {
+        await (await caches.open(PHOTOS)).put(url, response);
+    } catch {
+        // The phone is full. The photo still shows.
+    }
 }
 
 /** Hashed names never change meaning. For the rest, the newest copy is best. */
 async function findSaved(url) {
     const { newest } = await readNotes();
-    const names = (await caches.keys()).filter((name) =>
-        name.startsWith(RELEASE)
+    const names = (await caches.keys()).filter(
+        (name) => name.startsWith(RELEASE) || name === PHOTOS
     );
     names.sort((a) => (a === RELEASE + newest ? -1 : 0));
     for (const name of names) {
