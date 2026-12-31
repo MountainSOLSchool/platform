@@ -71,20 +71,6 @@ html.slingshot-open sol-root > footer {
         display: grid;
         place-items: center;
     }
-    @media (prefers-color-scheme: dark) {
-        .sling {
-            --ink: #eff5ea;
-            --ground: #0e1a21;
-            --panel: #192a34;
-            --panel-2: #26404e;
-            --muted: #a9bcc6;
-            --accent: #8cc8ea;
-            --accent-dark: #cfe6f2;
-            --field: #0a1419;
-            --bad: #ff9d92;
-            --veil: #0e1a21b8;
-        }
-    }
     .sling .phone {
         width: 400px;
         height: min(860px, 96vh);
