@@ -134,6 +134,27 @@ export interface CaptionStyle {
     tilt: number;
 }
 
+/** A place in the frame, as a part of its width and of its height. */
+export interface Place {
+    x: number;
+    y: number;
+}
+
+export type EffectId =
+    'eyes' | 'talk' | 'face' | 'zoom' | 'star' | 'wait' | 'find' | 'dance';
+
+export interface SceneEffect {
+    id: EffectId;
+    points: Place[];
+    /** 1 is the usual size. */
+    size: number;
+    /** The student's own words, for an effect that shows some. */
+    text?: string;
+}
+
+export type CutId =
+    'whip' | 'thru' | 'spin' | 'blink' | 'iris' | 'rip' | 'drop' | 'strips';
+
 export interface Scene {
     name: string;
     seconds: number;
@@ -145,6 +166,9 @@ export interface Scene {
     isClipMuted?: boolean;
     clip?: Clip;
     voice?: Voice;
+    effect?: SceneEffect;
+    /** How it changes to the next scene, when it doesn't just stop. */
+    cut?: CutId;
 }
 
 export interface Project {
@@ -160,6 +184,8 @@ export interface Project {
     captionStyle?: CaptionStyle;
     music?: Music;
     levels?: Levels;
+    /** Effects are seen but not heard. */
+    isEffectMuted?: boolean;
     /** Boxes ticked by the student: the judges' questions, `consent` and `parent`. */
     checks: Record<string, boolean>;
     /** Whether the video was made since the last change. */

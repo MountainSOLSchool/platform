@@ -2,6 +2,7 @@ import type { Route, Routes } from '@angular/router';
 import { BeginComponent } from './screens/begin.component';
 import { CameraComponent } from './screens/camera.component';
 import { CaptionsComponent } from './screens/captions.component';
+import { EffectsComponent } from './screens/effects.component';
 import { FilmComponent } from './screens/film.component';
 import { FinishComponent } from './screens/finish.component';
 import { FootageComponent } from './screens/footage.component';
@@ -158,6 +159,12 @@ export const slingshotRoutes: Routes = [
                         path: 'captions',
                         title: titled('Captions'),
                         component: CaptionsComponent,
+                        canActivate: [hasScenes],
+                    },
+                    {
+                        path: 'effects',
+                        title: titled('Effects'),
+                        component: EffectsComponent,
                         canActivate: [hasScenes],
                     },
                     {

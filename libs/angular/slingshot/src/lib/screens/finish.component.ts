@@ -17,7 +17,7 @@ import { canMakeVideo, makeVideo, MUSIC_PLACE, totalSeconds } from '../movie';
 import { isApplePhone } from '../state/storage-warning';
 import { fileName } from '../state/file-name';
 import { Notices } from '../state/notices';
-import { hasSound, needsReview } from '../state/project';
+import { effectCount, hasSound, needsReview } from '../state/project';
 import { injectProject } from '../state/route-state';
 import { SlingshotStore } from '../state/slingshot-store';
 import { MoviePlayerComponent } from './parts/movie-player.component';
@@ -193,7 +193,22 @@ import { StageBarComponent } from './parts/stage-bar.component';
                             (input)="rename(title.value)"
                         />
                     </div>
-                    <nav class="touches" aria-label="Sound and captions">
+                    <nav
+                        class="touches"
+                        aria-label="Effects, sound and captions"
+                    >
+                        <a
+                            [routerLink]="[
+                                '/slingshot',
+                                project().id,
+                                'effects',
+                            ]"
+                        >
+                            <b>Effects</b>
+                            <span>{{
+                                effects() ? effects() + ' added' : 'None yet'
+                            }}</span>
+                        </a>
                         <a [routerLink]="['/slingshot', project().id, 'sound']">
                             <b>Music and sound</b>
                             <span>{{
@@ -335,6 +350,7 @@ export class FinishComponent {
     );
 
     /** Names of scenes with a recording that can't be heard. */
+    protected readonly effects = computed(() => effectCount(this.project()));
     protected readonly missingSound = signal<string[]>([]);
     private readonly sceneLinks = computed(() => {
         const { id, scenes } = this.project();
