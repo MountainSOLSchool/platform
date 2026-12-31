@@ -5,7 +5,10 @@ it.each(FREE_CLIPS)('has a real place in the app for “$name”', (clip) => {
     expect(CLIP_GROUPS.some(({ id }) => id === clip.group)).toBe(true);
     expect(clip.topics.length).toBeGreaterThan(0);
     clip.topics.forEach((topic) => expect(ideaOf(topic)?.id).toBe(topic));
-    expect(clip.source).toMatch(/^https:\/\/archive\.org\/details\//);
+    expect(clip.source).toMatch(
+        /^https:\/\/(archive\.org\/details\/|commons\.wikimedia\.org\/wiki\/File:)/
+    );
+    expect(clip.credit).not.toBe('');
     expect(clip.place).not.toBe('');
 });
 
@@ -29,6 +32,9 @@ it.each([
     ['creeks', 'A shady creek'],
     ['bee', 'Honey bees at the door of a hive'],
     ['bu', 'A bumblebee on a purple flower'],
+    ['bee', 'A bumblebee on a purple flower'],
+    ['bees', 'Bumblebees on pink flowers'],
+    ['solar', 'Morning sun on a solar panel'],
     ['west virginia', 'Harpers Ferry from above'],
     ['wildfire', 'Fire and smoke between tree trunks'],
 ])('finds clips for “%s”', (search, name) => {
@@ -37,8 +43,8 @@ it.each([
     expect(found.length).toBeLessThan(FREE_CLIPS.length);
 });
 
-it('finds nothing for words no clip has', () => {
-    expect(clipsFor('own', { search: 'spaceship' })).toEqual([]);
+it.each(['spaceship', 'ant'])('finds nothing for “%s”', (search) => {
+    expect(clipsFor('own', { search })).toEqual([]);
 });
 
 it('shows the closest first', () => {

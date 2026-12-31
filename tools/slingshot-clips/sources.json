@@ -322,5 +322,139 @@
         "original": "https://archive.org/details/nps-video-dewa-waterfalls-delaware-water-gap-national-recreation-area",
         "from_second": 95.1,
         "seconds": 4.3
+    },
+    {
+        "file": "monarch-white-flower",
+        "original": "https://commons.wikimedia.org/wiki/File:Monarch_butterfly_1.webm",
+        "from_second": 4.5,
+        "seconds": 8.0
+    },
+    {
+        "file": "monarch-close-up",
+        "original": "https://commons.wikimedia.org/wiki/File:Monarch_butterfly_1.webm",
+        "from_second": 31.5,
+        "seconds": 8.0
+    },
+    {
+        "file": "honey-bee-onion-flowers",
+        "original": "https://commons.wikimedia.org/wiki/File:20210628-FPAC-KLS-0003-Onion.webm",
+        "from_second": 32.5,
+        "seconds": 8.0
+    },
+    {
+        "file": "honey-bee-walking-onion",
+        "original": "https://commons.wikimedia.org/wiki/File:20210628-FPAC-KLS-0003-Onion.webm",
+        "from_second": 112.5,
+        "seconds": 8.0
+    },
+    {
+        "file": "honey-bee-yellow-flower",
+        "original": "https://commons.wikimedia.org/wiki/File:Flowers_(20210711-FPAC-KLS-0002).webm",
+        "from_second": 54.5,
+        "seconds": 8.0
+    },
+    {
+        "file": "bumblebees-pink-flowers",
+        "original": "https://commons.wikimedia.org/wiki/File:Bumble_bees_on_Joe_Pye_Weed_(36722955862).webm",
+        "from_second": 0.0,
+        "seconds": 4.2
+    },
+    {
+        "file": "rusty-patched-bumblebee",
+        "original": "https://commons.wikimedia.org/wiki/File:Endangered_Rusty_Patched_Bumble_Bee_(35591186960).webm",
+        "from_second": 3.3,
+        "seconds": 8.0
+    },
+    {
+        "file": "bumblebees-lavender",
+        "original": "https://commons.wikimedia.org/wiki/File:Lavender_-_17156.webm",
+        "from_second": 3.5,
+        "seconds": 8.0
+    },
+    {
+        "file": "bat-scientist-glove",
+        "original": "https://commons.wikimedia.org/wiki/File:Bat_Research_(51944653689).webm",
+        "from_second": 2.6,
+        "seconds": 8.0
+    },
+    {
+        "file": "rain-storm-drain",
+        "original": "https://commons.wikimedia.org/wiki/File:20140530-AMS-LSC-9001_-_Peoples_Garden_-_Rain_Barrel.webm",
+        "from_second": 20.6,
+        "seconds": 3.6,
+        "slowed_down": true
+    },
+    {
+        "file": "white-water-boulders",
+        "original": "https://commons.wikimedia.org/wiki/File:Elkhorn_Valley_Recreation_Area_(30768379704).webm",
+        "from_second": 5.5,
+        "seconds": 8.0
+    },
+    {
+        "file": "morning-sun-solar-panel",
+        "original": "https://commons.wikimedia.org/wiki/File:20220810-RD-LSC-0330-Timelapse-5_4K.webm",
+        "from_second": 18.5,
+        "seconds": 8.0
+    },
+    {
+        "file": "clouds-solar-panel",
+        "original": "https://commons.wikimedia.org/wiki/File:20220810-RD-LSC-0330-Timelapse-5_4K.webm",
+        "from_second": 43.5,
+        "seconds": 8.0
+    },
+    {
+        "file": "wind-turbine-trees",
+        "original": "https://commons.wikimedia.org/wiki/File:Front_view_of_single_turbine_at_Albany_Wind_Farm,_September_2026.webm",
+        "from_second": 2.5,
+        "seconds": 8.0
+    },
+    {
+        "file": "wind-turbine-turning",
+        "original": "https://commons.wikimedia.org/wiki/File:Rear_view_of_single_turbine_at_Albany_Wind_Farm,_September_2026.webm",
+        "from_second": 1.9,
+        "seconds": 8.0
+    },
+    {
+        "file": "steaming-compost",
+        "original": "https://commons.wikimedia.org/wiki/File:Steaming_compost_in_Nymans_Garden.webm",
+        "from_second": 3.5,
+        "seconds": 8.0
+    },
+    {
+        "file": "long-barn-fence",
+        "original": "https://commons.wikimedia.org/wiki/File:20110419-RD-LSC-0910_-_REAP_Grant_-_Cow_Powered_Farm.webm",
+        "from_second": 113.7,
+        "seconds": 4.2
+    },
+    {
+        "file": "cattle-fence",
+        "original": "https://commons.wikimedia.org/wiki/File:Cows_feeding_on_hay.webm",
+        "from_second": 1.1,
+        "seconds": 8.0
+    },
+    {
+        "file": "cow-close-up",
+        "original": "https://commons.wikimedia.org/wiki/File:20110419-RD-LSC-0910_-_REAP_Grant_-_Cow_Powered_Farm.webm",
+        "from_second": 29.4,
+        "seconds": 3.8,
+        "slowed_down": true
+    },
+    {
+        "file": "snowplow-window",
+        "original": "https://commons.wikimedia.org/wiki/File:PLOWING_GTTS_ROAD_-_INSIDE_CAB_-_APRIL_2018_(40764812695).webm",
+        "from_second": 31.5,
+        "seconds": 8.0
+    },
+    {
+        "file": "lake-after-sunset",
+        "original": "https://commons.wikimedia.org/wiki/File:Bat_Research_(51944400981).webm",
+        "from_second": 0.0,
+        "seconds": 5.4
+    },
+    {
+        "file": "clouds-river-canyon",
+        "original": "https://commons.wikimedia.org/wiki/File:North_Fork_of_the_American_Wild_and_Scenic_River_(36603150704).webm",
+        "from_second": 5.5,
+        "seconds": 8.0
     }
 ]
