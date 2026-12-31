@@ -1,0 +1,99 @@
+.sling textarea,
+.sling input[type='text'] {
+    display: block;
+    width: 100%;
+    padding: 14px 16px;
+    border: 2px solid #8ba3b0;
+    border-radius: 14px;
+    background: #fff;
+    resize: none;
+}
+.sling textarea::placeholder {
+    color: var(--muted);
+    opacity: 1;
+}
+.sling textarea:focus,
+.sling input[type='text']:focus {
+    border-color: var(--blue);
+    outline: none;
+}
+.sling .check {
+    display: flex;
+    align-items: center;
+    gap: 14px;
+    min-height: 56px;
+    padding: 8px 0;
+    border-top: 2px solid var(--panel-2);
+    line-height: 1.25;
+    cursor: pointer;
+}
+.sling .check input {
+    display: grid;
+    flex: none;
+    place-items: center;
+    width: 32px;
+    height: 32px;
+    margin: 0;
+    border: 3px solid #7d95a2;
+    border-radius: 50%;
+    appearance: none;
+    cursor: inherit;
+}
+.sling .check input:checked {
+    border-color: var(--blue);
+    background: var(--blue);
+}
+.sling .check input:checked::before {
+    content: '';
+    width: 7px;
+    height: 13px;
+    margin-top: -4px;
+    border: solid #fff;
+    border-width: 0 4px 4px 0;
+    transform: rotate(45deg);
+}
+.sling .toast {
+    position: absolute;
+    right: 20px;
+    bottom: 166px;
+    left: 20px;
+    z-index: 9;
+    padding: 14px 18px;
+    border-radius: 22px;
+    background: var(--blue-dark);
+    color: #fff;
+    font-weight: 700;
+    box-shadow: 0 6px 30px #123f5a66;
+}
+.sling .toast:empty {
+    display: none;
+}
+/* Stays until it's dealt with, and never covers a button. */
+.sling .banner {
+    display: flex;
+    flex: none;
+    align-items: center;
+    gap: 14px;
+    padding: calc(12px + env(safe-area-inset-top)) 18px 12px;
+    background: #fdf0cc;
+    color: var(--ink);
+    font-size: 15px;
+    font-weight: 700;
+    line-height: 1.3;
+}
+.sling .banner button {
+    flex: none;
+    min-width: 56px;
+    min-height: 44px;
+    border-radius: 14px;
+    background: var(--ink);
+    color: #fff;
+    text-align: center;
+}
+@media (prefers-reduced-motion: reduce) {
+    .sling * {
+        scroll-behavior: auto !important;
+        transition: none !important;
+        animation: none !important;
+    }
+}

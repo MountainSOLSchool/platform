@@ -17,6 +17,13 @@ export const appRoutes: Routes = [
             import('@sol/classes/enroll').then((m) => m.enrollRoutes),
     },
     {
+        // The video maker for the Slingshot Challenge. Open to anyone, and
+        // everything a student makes stays on their phone.
+        path: 'slingshot',
+        loadChildren: () =>
+            import('@sol/angular/slingshot').then((m) => m.slingshotRoutes),
+    },
+    {
         path: '',
         component: HeaderComponent,
         providers: [provideRequests()],

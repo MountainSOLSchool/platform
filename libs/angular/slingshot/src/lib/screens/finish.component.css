@@ -1,0 +1,90 @@
+h2 {
+    --size: 25px;
+    margin-bottom: 12px;
+}
+.panel h2 {
+    --size: 22px;
+    margin: 0;
+}
+/* Takes the room that's left, so the words under it always show. */
+.is-made {
+    gap: 12px;
+}
+.is-made video {
+    display: block;
+    flex: 1 1 0;
+    align-self: center;
+    min-height: 150px;
+    max-width: 100%;
+    max-height: 48vh;
+    border-radius: 24px;
+    aspect-ratio: 9 / 16;
+    background: var(--panel);
+}
+.panel .pill,
+.silent .pill {
+    justify-self: start;
+    flex: none;
+}
+.silent {
+    color: var(--muted);
+    font-size: 16px;
+}
+.size {
+    text-align: center;
+}
+.name {
+    display: grid;
+    gap: 8px;
+}
+.making {
+    display: flex;
+    flex: 1;
+    flex-direction: column;
+    text-align: center;
+}
+.making .scroll {
+    align-items: center;
+    justify-content: safe center;
+}
+.making h1 {
+    --size: 38px;
+}
+.percent {
+    font-size: 120px;
+    font-weight: 900;
+    font-variant-numeric: tabular-nums;
+    letter-spacing: -0.07em;
+    line-height: 0.8;
+}
+.percent small {
+    color: inherit;
+    font-size: 0.45em;
+    letter-spacing: 0;
+}
+.touches {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 10px;
+}
+.touches a {
+    display: grid;
+    align-content: start;
+    gap: 4px;
+    padding: 16px;
+    border-radius: 16px;
+    background: var(--panel);
+    color: var(--muted);
+    font-size: 15px;
+    text-decoration: none;
+}
+.touches b {
+    color: var(--ink);
+    font-size: 19px;
+    font-weight: 900;
+    letter-spacing: -0.02em;
+}
+/* The strip under it has to show too, also on a small phone. */
+.scroll > sol-movie-player {
+    --player-height: clamp(200px, calc(100vh - 440px), 48vh);
+}

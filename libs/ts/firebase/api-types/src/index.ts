@@ -243,3 +243,7 @@ export type {
     SemesterDraftsRequest,
     SemesterDraftsResponse,
 } from './lib/semester-drafts.types';
+export type {
+    RegisterSlingshotGroupResponse,
+    SlingshotGroup,
+} from './lib/slingshot-group.types';

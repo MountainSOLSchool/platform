@@ -71,6 +71,16 @@ const PUBLIC_REQUESTS: Record<string, [data: unknown, status: number]> = {
     historicalSemesters: [undefined, 200],
     payment: [{}, 400],
     paymentToken: [{ anonymous: true }, 200],
+    registerSlingshotGroup: [
+        {
+            name: 'Pat Teacher',
+            email: 'pat@school.test',
+            phone: '304-555-0100',
+            organization: 'A school',
+            address: '1 School Road',
+        },
+        200,
+    ],
     reportBrowserError: [{ message: 'Broken', page: '/', places: [] }, 200],
     semestersAvailableToEnroll: [undefined, 200],
 };

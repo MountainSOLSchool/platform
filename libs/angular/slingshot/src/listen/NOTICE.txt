@@ -1,0 +1,14 @@
+model-*.bin
+  STT En Conformer-CTC Small by NVIDIA, licensed under CC BY 4.0.
+  https://huggingface.co/nvidia/stt_en_conformer_ctc_small
+  https://creativecommons.org/licenses/by/4.0/
+  Taken from the ONNX export by the sherpa-onnx project (Apache License 2.0):
+  https://huggingface.co/csukuangfj/sherpa-onnx-nemo-ctc-en-conformer-small
+  Changed by Mountain SOL School: unused tables removed, weights rounded to
+  8 bits, compressed. See tools/slingshot-listen/prepare.py.
+
+runtime-*.bin
+  ONNX Runtime Web by Microsoft, licensed under the MIT License, compressed.
+  https://github.com/microsoft/onnxruntime
+  Copyright (c) Microsoft Corporation
+  https://github.com/microsoft/onnxruntime/blob/main/LICENSE
