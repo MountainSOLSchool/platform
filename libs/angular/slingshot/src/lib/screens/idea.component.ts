@@ -89,7 +89,7 @@ import { NeighborsComponent } from './parts/neighbors.component';
             padding: 0 20px 14px;
             border-radius: 0 0 28px 28px;
             overflow: hidden;
-            color: var(--ink);
+            color: var(--dark);
         }
         img {
             display: block;

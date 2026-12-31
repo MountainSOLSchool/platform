@@ -112,7 +112,7 @@ interface Drag {
             width: var(--width);
             border: 5px solid var(--blue);
             border-radius: 16px;
-            box-shadow: 0 0 0 100vmax #ffffffb8;
+            box-shadow: 0 0 0 100vmax var(--veil);
         }
         /* Something to hold on to. */
         b {
@@ -140,7 +140,7 @@ interface Drag {
             pointer-events: none;
         }
         .track:has(:focus-visible) {
-            outline: 3px solid var(--blue);
+            outline: 3px solid var(--accent);
             outline-offset: 3px;
         }
         .pill {

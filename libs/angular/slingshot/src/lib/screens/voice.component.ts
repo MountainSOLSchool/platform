@@ -208,7 +208,7 @@ type VoiceState =
             font-weight: 700;
         }
         .is-over {
-            color: #b3261e;
+            color: var(--bad);
         }
         textarea {
             flex: 1 0 auto;

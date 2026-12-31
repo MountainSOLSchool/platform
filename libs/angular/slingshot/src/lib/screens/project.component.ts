@@ -130,7 +130,7 @@ import { MinuteBarComponent } from './parts/minute-bar.component';
             --icon-line: 4;
         }
         .is-done {
-            border-color: var(--blue);
+            border-color: var(--accent);
             background: var(--blue);
             color: #fff;
         }

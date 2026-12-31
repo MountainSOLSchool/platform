@@ -46,13 +46,13 @@ sol-caption-preview {
     text-align: center;
 }
 .choice[aria-pressed='true'] {
-    border-color: var(--blue);
+    border-color: var(--accent);
     background: var(--blue);
     color: #fff;
 }
 .next {
     min-height: 44px;
-    color: var(--blue);
+    color: var(--accent);
     font-weight: 700;
     text-align: center;
 }
@@ -83,6 +83,6 @@ input[type='range'] {
     width: 100%;
     height: 44px;
     margin: 0;
-    accent-color: var(--blue);
+    accent-color: var(--accent);
     touch-action: pan-y;
 }

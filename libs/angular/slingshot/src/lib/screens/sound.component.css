@@ -25,7 +25,7 @@ section {
     cursor: pointer;
 }
 .ways .pill:focus-within {
-    outline: 3px solid var(--blue);
+    outline: 3px solid var(--accent);
     outline-offset: 3px;
 }
 .is-busy {
@@ -81,7 +81,7 @@ section {
     justify-self: center;
     min-width: 110px;
     min-height: 44px;
-    color: var(--blue);
+    color: var(--accent);
     font-size: 15px;
     font-weight: 700;
     text-align: center;
