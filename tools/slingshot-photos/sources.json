@@ -1,0 +1,492 @@
+[
+    {
+        "file": "creek.jpg",
+        "original": "https://www.mountainsol.org/wp-content/uploads/2025/08/IMG_0485-scaled.jpg"
+    },
+    {
+        "file": "mud.jpg",
+        "original": "https://www.mountainsol.org/wp-content/uploads/2023/04/343553548_1177923199539607_8460352573977599723_n.jpg"
+    },
+    {
+        "file": "planting.jpg",
+        "original": "https://www.mountainsol.org/wp-content/uploads/2023/04/336599138_603473381500410_9188591504367265645_n.jpg"
+    },
+    {
+        "file": "bank.jpg",
+        "original": "https://www.mountainsol.org/wp-content/uploads/2023/03/332894012_6475547412478102_7445307398324755885_n.jpg"
+    },
+    {
+        "file": "muddy.jpg",
+        "original": "https://www.mountainsol.org/wp-content/uploads/2022/09/307985189_437870428411611_5844341482341684424_n.jpg"
+    },
+    {
+        "file": "hands.jpg",
+        "original": "https://www.mountainsol.org/wp-content/uploads/2023/03/VideoCapture_20230330-123137-1.jpg"
+    },
+    {
+        "file": "log.jpg",
+        "original": "https://www.mountainsol.org/wp-content/uploads/2025/08/IMG_0835-scaled.jpg"
+    },
+    {
+        "file": "trail.jpg",
+        "original": "https://www.mountainsol.org/wp-content/uploads/2023/03/333006089_520425673536309_6860314834575888712_n.jpg"
+    },
+    {
+        "file": "mountains.jpg",
+        "original": "https://www.mountainsol.org/wp-content/uploads/2019/04/19-SKMC-20.jpg"
+    },
+    {
+        "file": "woods.jpg",
+        "original": "https://www.mountainsol.org/wp-content/uploads/2022/10/312845809_642383547607062_1566994885143073965_n.jpg"
+    },
+    {
+        "file": "hillside.jpg",
+        "original": "https://www.mountainsol.org/wp-content/uploads/2026/07/IMG_0510-scaled.jpeg"
+    },
+    {
+        "file": "violets.jpg",
+        "original": "https://www.mountainsol.org/wp-content/uploads/2023/04/342726423_185709637637652_5706598593057247167_n.jpg"
+    },
+    {
+        "file": "berries.jpg",
+        "original": "https://www.mountainsol.org/wp-content/uploads/2026/07/IMG_0044-scaled.jpeg"
+    },
+    {
+        "file": "canopy.jpg",
+        "original": "https://www.mountainsol.org/wp-content/uploads/2020/07/cropped-birchleaves-scaled-1.jpg"
+    },
+    {
+        "file": "tracks.jpg",
+        "original": "https://www.mountainsol.org/wp-content/uploads/2023/02/328625250_1281648579096600_3550376849633322276_n.jpg"
+    },
+    {
+        "file": "mud-log.webp",
+        "original": "https://www.mountainsol.org/wp-content/uploads/2023/03/329915996_140228202079440_8375234036381991304_n.jpg",
+        "crop": {
+            "left": 360,
+            "top": 0,
+            "width": 1080,
+            "height": 1920
+        }
+    },
+    {
+        "file": "wading.webp",
+        "original": "https://www.mountainsol.org/wp-content/uploads/2022/09/307642472_463894172464347_5472030051946811353_n.jpg",
+        "crop": {
+            "left": 72,
+            "top": 0,
+            "width": 1080,
+            "height": 1920
+        }
+    },
+    {
+        "file": "creek-crossing.webp",
+        "original": "https://www.mountainsol.org/wp-content/uploads/2022/09/306923340_1529440124165199_933863825464947656_n.jpg",
+        "crop": {
+            "left": 360,
+            "top": 0,
+            "width": 1080,
+            "height": 1920
+        }
+    },
+    {
+        "file": "river.webp",
+        "original": "https://www.mountainsol.org/wp-content/uploads/2016/03/DSCF0117.jpg",
+        "crop": {
+            "left": 38,
+            "top": 0,
+            "width": 810,
+            "height": 1440
+        }
+    },
+    {
+        "file": "rope-swing.webp",
+        "original": "https://www.mountainsol.org/wp-content/uploads/2016/07/FullSizeRender.jpg",
+        "crop": {
+            "left": 216,
+            "top": 0,
+            "width": 1080,
+            "height": 1920
+        }
+    },
+    {
+        "file": "bare-feet.webp",
+        "original": "https://www.mountainsol.org/wp-content/uploads/2019/07/24FAA291-B612-45A6-AEDE-0608352D6901.jpeg",
+        "crop": {
+            "left": 518,
+            "top": 0,
+            "width": 810,
+            "height": 1440
+        }
+    },
+    {
+        "file": "creek-digging.webp",
+        "original": "https://www.mountainsol.org/wp-content/uploads/2023/03/337091087_604465081556130_8648177274765693704_n.jpg",
+        "crop": {
+            "left": 154,
+            "top": 0,
+            "width": 810,
+            "height": 1440
+        }
+    },
+    {
+        "file": "creek-log.webp",
+        "original": "https://www.mountainsol.org/wp-content/uploads/2022/10/310467288_469400225128095_8744170498072098190_n.jpg",
+        "crop": {
+            "left": 86,
+            "top": 0,
+            "width": 810,
+            "height": 1440
+        }
+    },
+    {
+        "file": "leaf-circle.webp",
+        "original": "https://www.mountainsol.org/wp-content/uploads/2022/10/307377223_1739956629723286_6755041241430293212_n.jpg",
+        "crop": {
+            "left": 216,
+            "top": 0,
+            "width": 1080,
+            "height": 1920
+        }
+    },
+    {
+        "file": "pink-flower.webp",
+        "original": "https://www.mountainsol.org/wp-content/uploads/2017/06/19576677_1106042126192880_1205576746_o.jpg",
+        "crop": {
+            "left": 0,
+            "top": 0,
+            "width": 1080,
+            "height": 1920
+        }
+    },
+    {
+        "file": "mossy-tree.webp",
+        "original": "https://www.mountainsol.org/wp-content/uploads/2016/03/IMG_0213.jpg",
+        "crop": {
+            "left": 499,
+            "top": 576,
+            "width": 720,
+            "height": 1281
+        }
+    },
+    {
+        "file": "ground-cover.webp",
+        "original": "https://www.mountainsol.org/wp-content/uploads/2022/10/311277846_2324057317745420_3201889481789310181_n.jpg",
+        "crop": {
+            "left": 384,
+            "top": 0,
+            "width": 810,
+            "height": 1440
+        }
+    },
+    {
+        "file": "moss-stones.webp",
+        "original": "https://www.mountainsol.org/wp-content/uploads/2019/04/19-SKMC-7.jpg",
+        "crop": {
+            "left": 576,
+            "top": 0,
+            "width": 810,
+            "height": 1440
+        }
+    },
+    {
+        "file": "inchworm.webp",
+        "original": "https://www.mountainsol.org/wp-content/uploads/2023/03/334791159_794841268735638_545099933258435073_n.jpg",
+        "crop": {
+            "left": 192,
+            "top": 0,
+            "width": 1080,
+            "height": 1920
+        }
+    },
+    {
+        "file": "ant-farm.webp",
+        "original": "https://www.mountainsol.org/wp-content/uploads/2023/04/343316076_1329715770940949_1233634363183344078_n.jpg",
+        "crop": {
+            "left": 672,
+            "top": 0,
+            "width": 717,
+            "height": 1274
+        }
+    },
+    {
+        "file": "owl.webp",
+        "original": "https://www.mountainsol.org/wp-content/uploads/2023/02/327881701_1160694701297904_1847910704535378277_n.jpg",
+        "crop": {
+            "left": 634,
+            "top": 0,
+            "width": 720,
+            "height": 1280
+        }
+    },
+    {
+        "file": "snow-dogs.webp",
+        "original": "https://www.mountainsol.org/wp-content/uploads/2016/02/IMG_4814.jpg",
+        "crop": {
+            "left": 461,
+            "top": 0,
+            "width": 810,
+            "height": 1440
+        }
+    },
+    {
+        "file": "resting-dog.webp",
+        "original": "https://www.mountainsol.org/wp-content/uploads/2016/06/IMG_0266.jpg",
+        "crop": {
+            "left": 1056,
+            "top": 0,
+            "width": 720,
+            "height": 1280
+        }
+    },
+    {
+        "file": "tree-dog.webp",
+        "original": "https://www.mountainsol.org/wp-content/uploads/2023/01/IMG_6235.jpg",
+        "crop": {
+            "left": 230,
+            "top": 0,
+            "width": 720,
+            "height": 1280
+        }
+    },
+    {
+        "file": "cat.webp",
+        "original": "https://www.mountainsol.org/wp-content/uploads/2016/06/IMG_0332.jpg",
+        "crop": {
+            "left": 624,
+            "top": 0,
+            "width": 720,
+            "height": 1280
+        }
+    },
+    {
+        "file": "toad.webp",
+        "original": "https://www.mountainsol.org/wp-content/uploads/2015/07/20140916_164112.jpg",
+        "crop": {
+            "left": 288,
+            "top": 0,
+            "width": 1080,
+            "height": 1920
+        }
+    },
+    {
+        "file": "evergreens.webp",
+        "original": "https://www.mountainsol.org/wp-content/uploads/2017/11/05-Spruce-Knob-3.jpg",
+        "crop": {
+            "left": 360,
+            "top": 0,
+            "width": 1080,
+            "height": 1920
+        }
+    },
+    {
+        "file": "gravel-road.webp",
+        "original": "https://www.mountainsol.org/wp-content/uploads/2017/11/05-Spruce-Knob-1.jpg",
+        "crop": {
+            "left": 634,
+            "top": 0,
+            "width": 810,
+            "height": 1440
+        }
+    },
+    {
+        "file": "running.webp",
+        "original": "https://www.mountainsol.org/wp-content/uploads/2017/06/19400996_1100806353383124_2121665120_o-1.jpg",
+        "crop": {
+            "left": 0,
+            "top": 0,
+            "width": 1080,
+            "height": 1920
+        }
+    },
+    {
+        "file": "grassy-road.webp",
+        "original": "https://www.mountainsol.org/wp-content/uploads/2016/03/DSCF0024.jpg",
+        "crop": {
+            "left": 864,
+            "top": 0,
+            "width": 810,
+            "height": 1440
+        }
+    },
+    {
+        "file": "orange-vest.webp",
+        "original": "https://www.mountainsol.org/wp-content/uploads/2022/10/310675310_774313990342232_2704481085783527237_n.jpg",
+        "crop": {
+            "left": 998,
+            "top": 0,
+            "width": 810,
+            "height": 1440
+        }
+    },
+    {
+        "file": "stone-path.webp",
+        "original": "https://www.mountainsol.org/wp-content/uploads/2017/11/20170526_105503-e1510940946328.jpg",
+        "crop": {
+            "left": 0,
+            "top": 0,
+            "width": 1080,
+            "height": 1920
+        }
+    },
+    {
+        "file": "hilltop.webp",
+        "original": "https://www.mountainsol.org/wp-content/uploads/2019/04/19-SKMC-12.jpg",
+        "crop": {
+            "left": 384,
+            "top": 0,
+            "width": 810,
+            "height": 1440
+        }
+    },
+    {
+        "file": "gray-clouds.webp",
+        "original": "https://www.mountainsol.org/wp-content/uploads/2016/03/DSCF0025.jpg",
+        "crop": {
+            "left": 96,
+            "top": 0,
+            "width": 810,
+            "height": 1440
+        }
+    },
+    {
+        "file": "sunset.webp",
+        "original": "https://www.mountainsol.org/wp-content/uploads/2016/07/IMG_6105.jpg",
+        "crop": {
+            "left": 730,
+            "top": 0,
+            "width": 720,
+            "height": 1280
+        }
+    },
+    {
+        "file": "evening-sky.webp",
+        "original": "https://www.mountainsol.org/wp-content/uploads/2019/07/210209C8-E955-4A89-B4F9-3ED49E60B0FE.jpeg",
+        "crop": {
+            "left": 478,
+            "top": 0,
+            "width": 699,
+            "height": 1242
+        }
+    },
+    {
+        "file": "snowy-woods.webp",
+        "original": "https://www.mountainsol.org/wp-content/uploads/2016/01/IMG_4332.jpg",
+        "crop": {
+            "left": 288,
+            "top": 0,
+            "width": 810,
+            "height": 1440
+        }
+    },
+    {
+        "file": "snowy-branches.webp",
+        "original": "https://www.mountainsol.org/wp-content/uploads/2023/02/329085687_939797927176397_4295415313677405629_n-1.jpg",
+        "crop": {
+            "left": 326,
+            "top": 160,
+            "width": 720,
+            "height": 1280
+        }
+    },
+    {
+        "file": "bucket-grass.webp",
+        "original": "https://www.mountainsol.org/wp-content/uploads/2022/09/306166173_1905713926426814_1311528227795775499_n.jpg",
+        "crop": {
+            "left": 144,
+            "top": 0,
+            "width": 1080,
+            "height": 1920
+        }
+    },
+    {
+        "file": "handful-of-mud.webp",
+        "original": "https://www.mountainsol.org/wp-content/uploads/2017/11/20170425_103311-e1510940977137.jpg",
+        "crop": {
+            "left": 0,
+            "top": 0,
+            "width": 1080,
+            "height": 1920
+        }
+    },
+    {
+        "file": "net.webp",
+        "original": "https://www.mountainsol.org/wp-content/uploads/2017/11/20170425_101448-e1510941003568.jpg",
+        "crop": {
+            "left": 108,
+            "top": 576,
+            "width": 720,
+            "height": 1281
+        }
+    },
+    {
+        "file": "map.webp",
+        "original": "https://www.mountainsol.org/wp-content/uploads/2016/03/DSCF0064.jpg",
+        "crop": {
+            "left": 960,
+            "top": 0,
+            "width": 810,
+            "height": 1440
+        }
+    },
+    {
+        "file": "compass.webp",
+        "original": "https://www.mountainsol.org/wp-content/uploads/2017/06/DSCF0062.jpg",
+        "crop": {
+            "left": 0,
+            "top": 0,
+            "width": 810,
+            "height": 1440
+        }
+    },
+    {
+        "file": "sticks.webp",
+        "original": "https://www.mountainsol.org/wp-content/uploads/2023/04/343369434_1449114749194256_6887504884789293281_n.jpg",
+        "crop": {
+            "left": 144,
+            "top": 384,
+            "width": 720,
+            "height": 1281
+        }
+    },
+    {
+        "file": "tarp.webp",
+        "original": "https://www.mountainsol.org/wp-content/uploads/2019/08/58809750_2270866812973551_5779096470653239296_o.jpg",
+        "crop": {
+            "left": 230,
+            "top": 0,
+            "width": 810,
+            "height": 1440
+        }
+    },
+    {
+        "file": "shelter.webp",
+        "original": "https://www.mountainsol.org/wp-content/uploads/2017/06/DSCF0174-e1497546747197.jpg",
+        "crop": {
+            "left": 144,
+            "top": 0,
+            "width": 1080,
+            "height": 1920
+        }
+    },
+    {
+        "file": "tree-hug.webp",
+        "original": "https://www.mountainsol.org/wp-content/uploads/2025/08/IMG_0967.jpg",
+        "crop": {
+            "left": 826,
+            "top": 0,
+            "width": 720,
+            "height": 1280
+        }
+    },
+    {
+        "file": "parking-lot.webp",
+        "original": "https://www.mountainsol.org/wp-content/uploads/2017/06/19403767_1100806500049776_1887488353_o-1.jpg",
+        "crop": {
+            "left": 216,
+            "top": 639,
+            "width": 720,
+            "height": 1281
+        }
+    }
+]
