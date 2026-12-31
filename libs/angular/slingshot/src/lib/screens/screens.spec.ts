@@ -347,7 +347,7 @@ describe('reading topics before starting a video', () => {
         await update();
         expect(page.textContent).toContain('Find it where you live');
         expect(page.textContent).toContain(ideaOf('bats')?.look[0]);
-        press(page, 'Go to the questions');
+        page.querySelector<HTMLElement>('.foot a.go')?.click();
         await settle();
         expect(TestBed.inject(Router).url).toMatch(/\/plan\/1$/);
     });
