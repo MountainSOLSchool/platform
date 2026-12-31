@@ -1,6 +1,6 @@
 # Topic photos for the Slingshot video maker
 
-Each topic shows a real photo printed in two inks on cream paper: dots of its area's color and dots of navy. David chose this look over drawings, because drawings can pass for AI.
+Each topic shows a real photo printed in two inks on cream paper: dots of its area's color and dots of navy. This replaces drawings that were made with AI, which some families and students mind.
 
 **Only photos by Mountain SOL that are already on its website or Facebook page, or in the public domain (CC0 included).** No recognizable students. The photo has to show what the topic is about, and still be clear as dots at the size of a phone card: one big subject, plain background.
 
