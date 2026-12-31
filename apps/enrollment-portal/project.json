@@ -34,6 +34,11 @@
                         "output": "./assets/slingshot/"
                     },
                     {
+                        "glob": "*.{bin,txt}",
+                        "input": "libs/angular/slingshot/src/listen/",
+                        "output": "./assets/listen/"
+                    },
+                    {
                         "glob": "**/*.{js,png}",
                         "input": "apps/enrollment-portal/src/slingshot/",
                         "output": "./slingshot/"
