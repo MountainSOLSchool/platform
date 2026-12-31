@@ -7,7 +7,7 @@ This document describes payment processing patterns using Braintree in the Mount
 The payment system has four layers:
 
 1. **Domain Types**: Shared TypeScript interfaces (`@sol/payments/domain`)
-2. **Frontend**: Braintree Drop-in UI component (`@sol/payments/braintree-client`)
+2. **Frontend**: our payment form, around Braintree's card boxes (`@sol/payments/braintree-client`)
 3. **Backend Processing**: Shared handlers, factories, and strategies (`@sol/firebase/payments`)
 4. **Cloud Functions**: Thin function wrappers (`@sol/firebase/enrollment-functions/payment`, `donate`)
 
@@ -92,15 +92,16 @@ Hidden on purpose: a family needs a code of the discount type `pay-by-check`, wh
 
 ### Payment Collector Component
 
-The `PaymentCollectorComponent` wraps Braintree's Drop-in UI.
+`PaymentCollectorComponent` offers a saved card, a new card or Venmo, and gives the page something to charge. It uses the `braintree-web` components: the vault manager, hosted fields and Venmo.
 
-**Component definition**: `libs/angular/braintree-client/src/lib/components/payment-collector/payment-collector.component.ts:32-63`
+**Component**: `libs/angular/braintree-client/src/lib/components/payment-collector/payment-collector.component.ts`
 
-**Key inputs**:
-- `anonymous` (line 39) - Controls vault access
-- `paymentMethods` (line 40) - Array of allowed payment types
+**Inputs**:
+- `anonymous` - a guest: nothing is saved, and no saved cards are shown
+- `paymentMethods` - leave `'venmo'` out to offer cards only
+- `randomValueThatResetsPaymentCollector` - change it after a payment fails. Payment details work only once, so every page must do this
 
-**Output**: `paymentMethod` observable (lines 42-50) emitting payment data including `type` field
+**Output**: `paymentMethod` gives the nonce, device data, details and `type`, or `undefined` while there's nothing to pay with. `hasDetails()` is true a moment earlier, once a card is filled in.
 
 ### Usage Patterns
 
@@ -113,7 +114,7 @@ Wait for user state before rendering to ensure correct initialization.
 **Key Points**:
 - `anonymous="false"` enables Braintree Vault (saved payment methods)
 - Only render when user state is known (not `undefined`)
-- The `anonymous` input is read only in `ngOnInit()` (payment-collector.component.ts:56-62), so component must initialize with correct value
+- The `anonymous` input is read only in `ngOnInit()`, so the component must start with the right value
 
 #### For Anonymous Users
 
@@ -121,7 +122,7 @@ Set `[anonymous]="true"` on the payment collector component.
 
 ### Apple Pay and Google Pay
 
-`WalletButtonComponent` (`libs/angular/braintree-client/src/lib/components/wallet-button/`) shows Apple Pay, or Google Pay where there's no Apple Pay, above the collector. It uses the `braintree-web` components, not Drop-in: Drop-in tells Apple a payment succeeded before we charge it.
+`WalletButtonComponent` (`libs/angular/braintree-client/src/lib/components/wallet-button/`) shows Apple Pay, or Google Pay where there's no Apple Pay, above the collector.
 
 - **Approving the sheet pays.** `[charge]` is a function that charges the total the sheet showed and says if it worked. Apple's sheet waits for it. On a refusal the sheet closes and the page explains, as for a card.
 - **Never charge anything but the total passed to `charge`.** The page can change while the sheet is open. `checkout` compares it as `expectedTotal`, and `enrollMedic` as `expectedCost`.
@@ -132,8 +133,6 @@ Set `[anonymous]="true"` on the payment collector component.
 - **Paying by check** hides it, and `PayComponent` refuses a sheet that was already open.
 - Wallet cards aren't saved. The pages get an anonymous token for them.
 - Google Pay cards are called `AndroidPayCard` and `android_pay_card` by Braintree.
-
-**Drop-in is going away.** Braintree may stop processing its payments from September 1, 2027 (its docs say October 1). Cards, saved cards and Venmo still use it and must move to `braintree-web` before then: #466.
 
 ### Capturing Payment Data
 
@@ -146,51 +145,25 @@ The `type` field indicates payment method:
 - `'ApplePayCard'` - Apple Pay
 - `'AndroidPayCard'` - Google Pay
 
-**Type captured from Braintree**: `libs/angular/braintree-client/src/lib/components/payment-collector/payment-collector.store.ts:67`
+## Inside the Payment Collector
 
-## Payment Collector Store
+- `payment-collector/braintree-connection.ts` - everything we ask of Braintree: connecting, device data, saved cards, Venmo
+- `payment-collector/payment-collector.component.ts` - what's picked, and starting over
+- `card-fields/card-fields.component.ts` - the boxes for a new card
 
-The `PaymentCollectorStore` manages Braintree Drop-in state using NgRx ComponentStore.
+**Rules to keep:**
 
-**Store file**: `libs/angular/braintree-client/src/lib/components/payment-collector/payment-collector.store.ts`
+- **Card numbers are only typed in Braintree's frames.** Our code sees a nonce, the brand, the last four digits and the expiration.
+- **A new card becomes a nonce as soon as it's all filled in**, so the page's button can turn on. With a ZIP code box it waits until they leave the box, because three digits already count as valid.
+- **Saving happens then too**, not when we charge: a signed-in family's card is sent with `vault: true`. The server never asks Braintree to save anything. So a declined card is saved as well.
+- **A saved card is never picked for them.** After a failed payment the list is fetched again, for new nonces, and they pick again.
+- **Security code and ZIP code** are asked for when Braintree's settings (`challenges`) say so. The sandbox asks for neither.
+- **Venmo accounts are never listed**: Venmo wants to be asked each time.
+- **Venmo's options depend on the device.** `paymentMethodUsage: 'single_use'` is for computers only (see [Test Venmo](#test-venmo)). `allowNonDefaultBrowsers: false` keeps Venmo to Safari and Chrome on phones, as the notes on the pages say.
+- **Coming back from Venmo can load the page again**, with the answer in the address. `returned()` picks it up.
+- **No device data, no payment form.** If anything is blocked, or takes over 30 seconds, they're told and can try again.
 
-### Initialization Flow
-
-**Initialize effect**: Lines 105-208
-
-**Key steps**:
-1. Load token (lines 126)
-2. Wait for token (lines 128-130)
-3. Create Braintree client and data collector (lines 132-150)
-4. Configure Drop-in options (lines 152-158)
-5. Enable vault for logged-in users (lines 160-162)
-6. Configure Venmo if requested (lines 164-174)
-7. Create Drop-in instance (lines 176-202)
-
-### Token Loading
-
-**loadToken$ effect**: Lines 78-103
-
-**Key logic**:
-- Line 90: Store anonymous state
-- Line 93: Call payment service to get token
-- Payment service filters on user state (lines 13-14 in payment.service.ts)
-
-**Payment Service**: `libs/angular/braintree-client/src/lib/services/payment.service.ts:12-21`
-
-**Important**: When `anonymous=false`, the observable waits for a logged-in user before requesting a token (line 14).
-
-### Capturing Payment Method
-
-**prepare effect**: Lines 54-76
-
-**Key action**: Line 67 captures `paymentMethod.type` from Braintree's `requestPaymentMethod()`
-
-### Output Observable
-
-**selectPaymentMethod**: Lines 223-244
-
-Emits `undefined` until all required data is available (nonce, deviceData, paymentDetails, type).
+**Payment Service**: `libs/angular/braintree-client/src/lib/services/payment.service.ts`. With `anonymous=false` it waits for a signed-in user before asking for a token.
 
 ## Backend Processing
 
@@ -215,7 +188,7 @@ The Cloud Function is a thin wrapper:
 3. Call `handler.handle(request)`
 4. Return result
 
-**Don't derive payment type from nonce inspection** - Get it from the Braintree Drop-in on the frontend.
+**Don't derive payment type from nonce inspection** - Get it from the payment collector on the frontend.
 
 ## Payment Types
 
@@ -288,18 +261,13 @@ The vault stores payment methods for reuse by logged-in users.
 
 When generating a customer token, pass user ID to Braintree service.
 
-When creating Drop-in with customer token:
-
-**Vault configuration**: `libs/angular/braintree-client/src/lib/components/payment-collector/payment-collector.store.ts:160-162`
-
 ### Vault Flow
 
 1. User logs in
 2. Frontend requests token with `anonymous: false`
 3. Backend generates customer-linked token
-4. Drop-in initializes with `vaultManager: true`
-5. User sees saved payment methods
-6. User can add new methods or use saved ones
+4. The collector lists their saved cards, each with a Remove button that asks first
+5. A new card is saved when it's filled in (see [Inside the Payment Collector](#inside-the-payment-collector))
 
 ## Error Handling
 
@@ -403,7 +371,7 @@ Only handle payment nonces (one-time tokens), never raw card numbers.
 
 Always collect and send device data for fraud detection.
 
-**Collection**: `libs/angular/braintree-client/src/lib/components/payment-collector/payment-collector.store.ts:137-148`
+**Collection**: `connect()` in `libs/angular/braintree-client/src/lib/components/payment-collector/braintree-connection.ts`
 
 ### 3. Validate Server-Side
 
@@ -417,26 +385,18 @@ All payment operations require HTTPS. Firebase Hosting enforces this automatical
 
 ### 5. PCI Compliance
 
-By using Braintree Drop-in:
+By using Braintree's hosted fields:
 - Card data never touches your servers
 - PCI compliance simplified
 - Braintree handles tokenization
 
 ## Performance Optimization
 
-### 1. Lazy Load Braintree SDK
-
-The Drop-in UI loads Braintree SDK automatically. Don't include it in main bundle.
-
-### 2. Conditional Rendering
+### 1. Conditional Rendering
 
 Only render payment collector when needed.
 
 **Pattern**: `apps/enrollment-portal/src/app/payment.component.html`
-
-### 3. Token Caching
-
-The PaymentService uses observables with automatic caching - tokens aren't re-requested unnecessarily.
 
 ## Common Patterns
 
@@ -468,7 +428,7 @@ Similar pattern but stores payment method for later capture.
 
 The new enrollment (`/enroll`, #399) pays for several children at once: one Braintree sale and one `enrollment` record per child, sharing a `checkoutId` and `transactionId`. Rosters, refunds and finance keep working per child.
 
-**The card form.** `new-enrollment-card.spec.ts` pays through Braintree's real form and sandbox: declined, a changed price, a lost answer, and refunding one child. It needs the same `.secret.local` and `BRAINTREE_SANDBOX_IN_EMULATOR=true` as the [sandbox tier](#integration-test-tiers), and is skipped in CI. Run it after changing the pay step or `PaymentCollectorComponent`. Pay waits for the form (`waitForCard()` in `pay.component.ts`), because Braintree needs a moment after the last digit.
+**The card form.** `card-form.spec.ts` checks every page's form with Braintree's real boxes and a made-up account (`support/braintree-stub.ts`), so it needs no keys and runs in CI. `new-enrollment-card.spec.ts` pays through Braintree's real form and sandbox: declined, a changed price, a lost answer, and refunding one child. It needs the same `.secret.local` and `BRAINTREE_SANDBOX_IN_EMULATOR=true` as the [sandbox tier](#integration-test-tiers), and is skipped in CI. Run it after changing the pay step or `PaymentCollectorComponent`. Pay waits for the form (`waitForCard()` in `pay.component.ts`), because Braintree needs a moment after the last digit.
 
 **Order of work** (`libs/firebase/enrollment-functions/checkout/`):
 

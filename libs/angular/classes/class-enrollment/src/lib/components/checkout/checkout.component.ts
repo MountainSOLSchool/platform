@@ -5,8 +5,10 @@ import {
     Input,
     Output,
 } from '@angular/core';
-import { PaymentCollectorComponent } from '@sol/payments/braintree-client';
-import { cardPaymentMethodPayload } from 'braintree-web-drop-in';
+import {
+    PaymentCollectorComponent,
+    type PaymentDetails,
+} from '@sol/payments/braintree-client';
 import { EnrollmentWorkflowStore } from '../enrollment-workflow/enrollment-workflow.store';
 import { MessagesComponent } from '@sol/form/validity';
 import { createCheckoutSuite } from './checkout.suite';
@@ -82,7 +84,7 @@ export class CheckoutComponent {
             | {
                   nonce: string;
                   deviceData: string;
-                  paymentDetails: cardPaymentMethodPayload['details'];
+                  paymentDetails: PaymentDetails;
               }
             | undefined
     ) {
