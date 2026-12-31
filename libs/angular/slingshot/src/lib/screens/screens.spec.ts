@@ -2,7 +2,7 @@ import { signal } from '@angular/core';
 import { TestBed } from '@angular/core/testing';
 import { provideRouter, Router } from '@angular/router';
 import { RouterTestingHarness } from '@angular/router/testing';
-import { ideaOf } from '../content/ideas';
+import { ideaOf, IDEAS } from '../content/ideas';
 import type { Project, Scene, VideoClip } from '../model';
 import {
     clipFromFile,
@@ -409,6 +409,30 @@ describe('reading topics before starting a video', () => {
         expect(TestBed.inject(Router).url).toMatch(/\/begin$/);
         await update();
         expect(page.textContent).toContain('Who or what does it affect?');
+    });
+
+    it('starts one right from a card', async () => {
+        const { page, update } = await open('/slingshot/topics');
+        press(page, 'Make a video about this');
+        await settle();
+        expect(TestBed.inject(Router).url).toMatch(/\/begin$/);
+        await update();
+        expect(page.textContent).toContain(IDEAS[0].name);
+    });
+
+    it('shows all of them small, and one area when asked', async () => {
+        const { page, update } = await open('/slingshot/topics');
+        press(page, 'See all');
+        await update();
+        expect(page.querySelectorAll('.grid a')).toHaveLength(IDEAS.length);
+        press(page, 'Clean the Air');
+        await update();
+        expect(page.querySelectorAll('.grid a')).toHaveLength(
+            IDEAS.filter(({ topic }) => topic === 'air').length
+        );
+        press(page, 'One at a time');
+        await update();
+        expect(page.querySelector('.deck')).not.toBeNull();
     });
 
     it('goes back to the topics from a wrong address', async () => {

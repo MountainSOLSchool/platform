@@ -1,11 +1,15 @@
 h1 {
-    --size: clamp(26px, 8.6vw, 34px);
+    --size: clamp(24px, 7.4vw, 30px);
 }
-.count {
+.head {
+    display: grid;
     flex: none;
-    color: var(--muted);
-    font-size: 14px;
-    font-weight: 700;
+    gap: 10px;
+    padding: 14px 20px 10px;
+}
+.head .round {
+    width: 44px;
+    height: 44px;
 }
 .pill[aria-pressed='true'] {
     background: var(--blue);
@@ -13,42 +17,58 @@ h1 {
 }
 .browse {
     position: relative;
+    flex: 1 1 0;
+    min-height: 220px;
+    container-type: size;
 }
 .deck {
-    gap: 14px;
-    padding: 8px 40px 14px;
-    scroll-snap-type: x mandatory;
+    position: absolute;
+    inset: 0;
+    display: grid;
+    gap: 12px;
+    margin: 0;
+    padding: 0 20px 48px;
+    overflow: hidden auto;
+    scroll-snap-type: y mandatory;
+    scrollbar-width: none;
     list-style: none;
 }
-li {
-    display: flex;
-    width: 100%;
-    scroll-snap-align: center;
+.deck::-webkit-scrollbar {
+    display: none;
 }
-li a {
+/* Leaves the top of the next one in sight. */
+.deck li {
     display: flex;
     flex-direction: column;
-    width: 100%;
+    height: max-content;
+    min-height: calc(100cqh - 48px);
+    padding-bottom: 14px;
     border-radius: 24px;
     background: var(--panel);
+    scroll-snap-align: start;
+}
+.deck a {
+    display: flex;
+    flex: 1;
+    flex-direction: column;
     color: var(--ink);
     text-decoration: none;
 }
-img {
+.deck img {
     display: block;
+    flex: 1 1 0;
     width: 100%;
-    height: clamp(110px, calc(100vh - 575px), 200px);
+    min-height: 104px;
     border-radius: 24px 24px 0 0;
     object-fit: cover;
 }
 .words {
     display: grid;
-    align-content: start;
-    gap: 10px;
-    padding: 18px 22px 22px;
+    gap: 8px;
+    padding: 16px 20px 12px;
     line-height: 1.35;
 }
-b {
+.words b {
     font-size: 27px;
     font-weight: 900;
     font-stretch: 108%;
@@ -62,50 +82,113 @@ b {
     font-size: 14px;
     font-weight: 700;
 }
-@media (max-height: 740px) {
-    b {
-        font-size: 25px;
+.more {
+    white-space: nowrap;
+    color: var(--blue);
+    font-weight: 700;
+    text-decoration: underline;
+}
+.deck .go {
+    width: auto;
+    min-height: 54px;
+    margin: 0 14px;
+    padding: 8px 14px;
+}
+/* As on an iPhone with Safari's bars in sight. */
+@container (max-height: 460px) {
+    .deck {
+        padding-bottom: 28px;
+    }
+    .deck li {
+        min-height: calc(100cqh - 28px);
+        padding-bottom: 10px;
+    }
+    .deck img {
+        min-height: 72px;
     }
     .words {
-        gap: 8px;
-        padding: 14px 20px 18px;
+        gap: 5px;
+        padding: 12px 18px 10px;
+        font-size: 16px;
+        line-height: 1.3;
     }
-    .foot {
-        display: flex;
-        flex-wrap: wrap;
+    .words b {
+        font-size: 23px;
     }
-    .go {
-        flex: 3 1 0;
-        min-width: min-content;
-        padding: 10px;
-    }
-    .alt {
-        flex: 2 1 0;
-        min-width: 110px;
+    .deck .go {
+        min-height: 48px;
+        font-size: 18px;
     }
 }
-.arrow {
+.count {
     position: absolute;
-    top: 50%;
-    left: -12px;
+    top: 10px;
+    right: 30px;
+    padding: 4px 10px;
+    border-radius: 12px;
+    background: #fffd;
+    color: var(--ink);
+    font-size: 14px;
+    font-weight: 700;
+    pointer-events: none;
+}
+.arrows {
+    position: absolute;
+    top: 46px;
+    right: 30px;
     display: none;
-    border: 3px solid var(--ground);
+    gap: 8px;
+}
+.arrows .round {
     background: var(--blue);
     color: #fff;
-    translate: 0 -50%;
 }
-.is-next {
-    right: -12px;
-    left: auto;
+.arrows :disabled {
+    visibility: hidden;
 }
 /* Fingers swipe. Only a mouse needs these. */
 @media (hover: hover) and (pointer: fine) {
-    .arrow:enabled {
+    .arrows {
         display: grid;
     }
 }
+.grid {
+    display: grid;
+    grid-template-columns: repeat(auto-fill, minmax(120px, 1fr));
+    gap: 12px;
+    margin: 0;
+    padding: 0;
+    list-style: none;
+}
+.grid a {
+    display: grid;
+    align-content: start;
+    height: 100%;
+    border-radius: 18px;
+    background: var(--panel);
+    color: var(--ink);
+    text-decoration: none;
+}
+.grid img {
+    display: block;
+    width: 100%;
+    aspect-ratio: 3 / 2;
+    border-radius: 18px 18px 0 0;
+    object-fit: cover;
+}
+.grid b {
+    padding: 10px 12px 14px;
+    line-height: 1.15;
+}
+.foot {
+    padding: 4px 20px max(8px, env(safe-area-inset-bottom));
+}
+.foot::before {
+    display: none;
+}
 .top {
     display: flex;
+    flex: none;
     align-items: center;
     gap: 14px;
     margin-top: calc(-1 * env(safe-area-inset-top));
