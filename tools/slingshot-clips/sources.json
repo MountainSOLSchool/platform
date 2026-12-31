@@ -456,5 +456,731 @@
         "original": "https://commons.wikimedia.org/wiki/File:North_Fork_of_the_American_Wild_and_Scenic_River_(36603150704).webm",
         "from_second": 5.5,
         "seconds": 8.0
+    },
+    {
+        "file": "sun-through-beech-leaves",
+        "original": "https://archive.org/details/nps-video-caco-beach-leaves-in-the-sunlight",
+        "from_second": 0.38,
+        "seconds": 6.4
+    },
+    {
+        "file": "sunrise-blue-ridge",
+        "original": "https://archive.org/details/nps-video-shen-sunrise-at-buck-hollow-overlook",
+        "from_second": 24.0,
+        "seconds": 8.0
+    },
+    {
+        "file": "wildflowers-tall-grass",
+        "original": "https://archive.org/details/nps-video-vall-wildflowers-by-la-jara-creek",
+        "from_second": 0.0,
+        "seconds": 7.2
+    },
+    {
+        "file": "desert-creek-flood",
+        "original": "https://archive.org/details/nps-video-orpi-flood-at-alamo-canyon",
+        "from_second": 5.0,
+        "seconds": 8.0
+    },
+    {
+        "file": "snowblower-throwing-snow",
+        "original": "https://archive.org/details/nps-video-vall-snow-removal-in-valle-grande",
+        "from_second": 7.5,
+        "seconds": 8.0
+    },
+    {
+        "file": "muddy-flood-water-below-red-cliffs",
+        "original": "https://archive.org/details/nps-video-zion-star-wars-day---attack-of-the-river---flash-floods",
+        "from_second": 14.6,
+        "seconds": 4.5
+    },
+    {
+        "file": "muddy-river-beside-wall",
+        "original": "https://archive.org/details/nps-video-zion-star-wars-day---attack-of-the-river---flash-floods",
+        "from_second": 20.8,
+        "seconds": 5.5
+    },
+    {
+        "file": "small-bird-sitting-hand",
+        "original": "https://archive.org/details/nps-video-glac-maps-bird-banding-in-glacier-feathers",
+        "from_second": 75.94,
+        "seconds": 5.8
+    },
+    {
+        "file": "yellow-warbler-hand",
+        "original": "https://archive.org/details/nps-video-yell-minute-out-in-it-banding-songbirds",
+        "from_second": 45.95,
+        "seconds": 4.2
+    },
+    {
+        "file": "putting-band-songbird",
+        "original": "https://archive.org/details/nps-video-yell-minute-out-in-it-banding-songbirds",
+        "from_second": 20.45,
+        "seconds": 4.5
+    },
+    {
+        "file": "baby-beaver-stream",
+        "original": "https://archive.org/details/nps-video-mora-beavers",
+        "from_second": 24.0,
+        "seconds": 8.0
+    },
+    {
+        "file": "smoke-rising-hill",
+        "original": "https://archive.org/details/nps-video-redw-a-perfect-day-to-burn",
+        "from_second": 6.4,
+        "seconds": 3.6
+    },
+    {
+        "file": "firefighters-working-smoke",
+        "original": "https://archive.org/details/nps-video-redw-a-perfect-day-to-burn",
+        "from_second": 32.92,
+        "seconds": 4.1
+    },
+    {
+        "file": "edge-burned-field",
+        "original": "https://archive.org/details/nps-video-redw-a-perfect-day-to-burn",
+        "from_second": 51.62,
+        "seconds": 4.0
+    },
+    {
+        "file": "tall-cloud-smoke",
+        "original": "https://archive.org/details/nps-video-redw-a-perfect-day-to-burn",
+        "from_second": 56.32,
+        "seconds": 5.6
+    },
+    {
+        "file": "yellow-purple-wildflowers",
+        "original": "https://archive.org/details/nps-video-redw-spring-wildlflowers",
+        "from_second": 10.9,
+        "seconds": 3.2
+    },
+    {
+        "file": "lupines-field",
+        "original": "https://archive.org/details/nps-video-redw-spring-wildlflowers",
+        "from_second": 14.55,
+        "seconds": 6.8
+    },
+    {
+        "file": "lupines-green-hills",
+        "original": "https://archive.org/details/nps-video-redw-spring-wildlflowers",
+        "from_second": 24.4,
+        "seconds": 8.0
+    },
+    {
+        "file": "beaver-dam-across-creek",
+        "original": "https://archive.org/details/nps-video-yuch-daily-life-of-a-beaver-gold-rush-version",
+        "from_second": 10.15,
+        "seconds": 3.6
+    },
+    {
+        "file": "beaver-dam",
+        "original": "https://archive.org/details/nps-video-yuch-daily-life-of-a-beaver-gold-rush-version",
+        "from_second": 33.0,
+        "seconds": 5.0
+    },
+    {
+        "file": "helicopter-load-limestone",
+        "original": "https://archive.org/details/nps-video-shen-meadow-run-watershed-restoration---landing-zone-activity",
+        "from_second": 50.4,
+        "seconds": 8.0
+    },
+    {
+        "file": "burning-tree-stump",
+        "original": "https://archive.org/details/nps-video-redw-returning-fire-to-a-forest",
+        "from_second": 35.52,
+        "seconds": 3.9
+    },
+    {
+        "file": "fire-crew-walking-down-road",
+        "original": "https://archive.org/details/nps-video-redw-returning-fire-to-a-forest",
+        "from_second": 40.12,
+        "seconds": 3.9
+    },
+    {
+        "file": "yellow-leaves-forest",
+        "original": "https://archive.org/details/nps-video-olym-autumn-leaves-peabody-creek-area",
+        "from_second": 0.39,
+        "seconds": 7.3
+    },
+    {
+        "file": "maple-leaves-falling",
+        "original": "https://archive.org/details/nps-video-olym-autumn-leaves-peabody-creek-area",
+        "from_second": 8.4,
+        "seconds": 6.8
+    },
+    {
+        "file": "bobcat-watching-river",
+        "original": "https://archive.org/details/nps-video-yell-minute-out-in-it-bobcat-mallard",
+        "from_second": 16.83,
+        "seconds": 3.3
+    },
+    {
+        "file": "bobcat-swimming",
+        "original": "https://archive.org/details/nps-video-yell-minute-out-in-it-bobcat-mallard",
+        "from_second": 46.03,
+        "seconds": 3.5
+    },
+    {
+        "file": "bobcat-climbing-out-river",
+        "original": "https://archive.org/details/nps-video-yell-minute-out-in-it-bobcat-mallard",
+        "from_second": 50.2,
+        "seconds": 7.0
+    },
+    {
+        "file": "bullfrog-pond",
+        "original": "https://archive.org/details/nps-video-acad-american-bullfrog",
+        "from_second": 19.9,
+        "seconds": 8.0
+    },
+    {
+        "file": "squirrel-mossy-log",
+        "original": "https://archive.org/details/nps-video-mora-mountain-moment-scurry-of-douglas-squirrels",
+        "from_second": 24.5,
+        "seconds": 8.0
+    },
+    {
+        "file": "banana-slug-forest-floor",
+        "original": "https://archive.org/details/nps-video-redw-recycling-in-the-redwoods",
+        "from_second": 140.32,
+        "seconds": 5.5
+    },
+    {
+        "file": "looking-up-tall-redwoods",
+        "original": "https://archive.org/details/nps-video-redw-recycling-in-the-redwoods",
+        "from_second": 170.6,
+        "seconds": 3.2
+    },
+    {
+        "file": "bobcat-snowy-woods",
+        "original": "https://archive.org/details/nps-video-mabi-bobcat-at-marsh-billings-rockefeller-nhp",
+        "from_second": 12.2,
+        "seconds": 8.0
+    },
+    {
+        "file": "still-pond-spring",
+        "original": "https://archive.org/details/nps-video-yell-minute-out-in-it-chorus-frogs",
+        "from_second": 7.9,
+        "seconds": 8.0
+    },
+    {
+        "file": "chorus-frog-close-up",
+        "original": "https://archive.org/details/nps-video-yell-minute-out-in-it-chorus-frogs",
+        "from_second": 54.4,
+        "seconds": 8.0
+    },
+    {
+        "file": "pond-sunset",
+        "original": "https://archive.org/details/nps-video-yell-minute-out-in-it-chorus-frogs",
+        "from_second": 67.85,
+        "seconds": 4.5
+    },
+    {
+        "file": "garter-snake-dry-leaves",
+        "original": "https://archive.org/details/nps-video-acad-garter-snake-slithering",
+        "from_second": 32.58,
+        "seconds": 7.3
+    },
+    {
+        "file": "planned-fire-beside-road",
+        "original": "https://archive.org/details/nps-video-gett-2017-pardee-field-prescribed-fire",
+        "from_second": 20.68,
+        "seconds": 3.5
+    },
+    {
+        "file": "green-path-through-burned-field",
+        "original": "https://archive.org/details/nps-video-gett-2017-pardee-field-prescribed-fire",
+        "from_second": 90.4,
+        "seconds": 3.1
+    },
+    {
+        "file": "snowblower-clearing-road",
+        "original": "https://archive.org/details/nps-video-brca-snowblower-at-bryce-canyon",
+        "from_second": 32.15,
+        "seconds": 6.9
+    },
+    {
+        "file": "boardwalk-through-marsh",
+        "original": "https://archive.org/details/nps-video-gwmp-george-washington-memorial-parkway-b-roll-package",
+        "from_second": 104.6,
+        "seconds": 3.6
+    },
+    {
+        "file": "kayaks",
+        "original": "https://archive.org/details/nps-video-gwmp-george-washington-memorial-parkway-b-roll-package",
+        "from_second": 129.85,
+        "seconds": 4.6
+    },
+    {
+        "file": "gravel-path-woods",
+        "original": "https://archive.org/details/nps-video-nace-national-capital-parks-east-b-roll-package",
+        "from_second": 25.9,
+        "seconds": 8.0
+    },
+    {
+        "file": "pink-lotus-flower",
+        "original": "https://archive.org/details/nps-video-nace-national-capital-parks-east-b-roll-package",
+        "from_second": 94.7,
+        "seconds": 8.0
+    },
+    {
+        "file": "green-field-line-trees",
+        "original": "https://archive.org/details/nps-video-nace-national-capital-parks-east-b-roll-package",
+        "from_second": 107.23,
+        "seconds": 8.0
+    },
+    {
+        "file": "marsh-mist",
+        "original": "https://archive.org/details/nps-video-nace-national-capital-parks-east-b-roll-package",
+        "from_second": 131.4,
+        "seconds": 8.0
+    },
+    {
+        "file": "fire-moving-across-dry-grass",
+        "original": "https://archive.org/details/nps-video-redw-ep6---burning-the-interior",
+        "from_second": 18.9,
+        "seconds": 8.0
+    },
+    {
+        "file": "firefighter-tall-dry-grass",
+        "original": "https://archive.org/details/nps-video-redw-ep6---burning-the-interior",
+        "from_second": 48.3,
+        "seconds": 8.0
+    },
+    {
+        "file": "tall-flames-hillside",
+        "original": "https://archive.org/details/nps-video-redw-ep6---burning-the-interior",
+        "from_second": 92.6,
+        "seconds": 8.0
+    },
+    {
+        "file": "fast-water-rocks",
+        "original": "https://archive.org/details/nps-video-kaww-endangered-atlantic-salmon-release",
+        "from_second": 30.01,
+        "seconds": 4.7
+    },
+    {
+        "file": "green-leaves-wind",
+        "original": "https://archive.org/details/nps-video-this-theodore-roosevelt-island-b-roll-package",
+        "from_second": 30.81,
+        "seconds": 8.0
+    },
+    {
+        "file": "city-seen-under-bridge",
+        "original": "https://archive.org/details/nps-video-this-theodore-roosevelt-island-b-roll-package",
+        "from_second": 74.3,
+        "seconds": 8.0
+    },
+    {
+        "file": "smoke-pouring-through-trees",
+        "original": "https://archive.org/details/nps-video-redw-ep3---burning-the-perimeter",
+        "from_second": 36.6,
+        "seconds": 8.0
+    },
+    {
+        "file": "flames-brush",
+        "original": "https://archive.org/details/nps-video-gett-2017-little-round-top-prescribed-fire",
+        "from_second": 24.25,
+        "seconds": 3.8
+    },
+    {
+        "file": "two-lines-fire-hillside",
+        "original": "https://archive.org/details/nps-video-gett-2017-little-round-top-prescribed-fire",
+        "from_second": 110.55,
+        "seconds": 8.0
+    },
+    {
+        "file": "green-shoots-burned-ground",
+        "original": "https://archive.org/details/nps-video-gett-2017-little-round-top-prescribed-fire",
+        "from_second": 142.62,
+        "seconds": 4.3
+    },
+    {
+        "file": "edge-grass-fire",
+        "original": "https://archive.org/details/nps-video-redw-coyote-creek-prescribed-fire-operations",
+        "from_second": 59.15,
+        "seconds": 3.5
+    },
+    {
+        "file": "great-horned-owl-tree",
+        "original": "https://archive.org/details/nps-video-yell-backyard-owls",
+        "from_second": 15.23,
+        "seconds": 5.1
+    },
+    {
+        "file": "young-owl-branch",
+        "original": "https://archive.org/details/nps-video-yell-backyard-owls",
+        "from_second": 76.69,
+        "seconds": 4.8
+    },
+    {
+        "file": "young-owl-looking-down",
+        "original": "https://archive.org/details/nps-video-yell-backyard-owls",
+        "from_second": 95.41,
+        "seconds": 4.8
+    },
+    {
+        "file": "fluffy-young-owl",
+        "original": "https://archive.org/details/nps-video-yell-backyard-owls",
+        "from_second": 100.92,
+        "seconds": 4.2
+    },
+    {
+        "file": "great-horned-owl-close-up",
+        "original": "https://archive.org/details/nps-video-yell-backyard-owls",
+        "from_second": 127.88,
+        "seconds": 3.3
+    },
+    {
+        "file": "marsh-under-big-clouds",
+        "original": "https://archive.org/details/nps-video-keaq-kenilworth-park-aquatic-gardens-b-roll-package",
+        "from_second": 12.96,
+        "seconds": 5.8
+    },
+    {
+        "file": "lotus-flowers-leaves",
+        "original": "https://archive.org/details/nps-video-keaq-kenilworth-park-aquatic-gardens-b-roll-package",
+        "from_second": 26.89,
+        "seconds": 8.0
+    },
+    {
+        "file": "pink-lotus-green-pond",
+        "original": "https://archive.org/details/nps-video-keaq-kenilworth-park-aquatic-gardens-b-roll-package",
+        "from_second": 38.8,
+        "seconds": 8.0
+    },
+    {
+        "file": "pond-covered-lily-pads",
+        "original": "https://archive.org/details/nps-video-keaq-kenilworth-park-aquatic-gardens-b-roll-package",
+        "from_second": 51.0,
+        "seconds": 8.0
+    },
+    {
+        "file": "pink-water-lilies",
+        "original": "https://archive.org/details/nps-video-keaq-kenilworth-park-aquatic-gardens-b-roll-package",
+        "from_second": 70.83,
+        "seconds": 8.0
+    },
+    {
+        "file": "frog-lily-pond",
+        "original": "https://archive.org/details/nps-video-keaq-kenilworth-park-aquatic-gardens-b-roll-package",
+        "from_second": 83.8,
+        "seconds": 4.2
+    },
+    {
+        "file": "pink-water-lily-close-up",
+        "original": "https://archive.org/details/nps-video-keaq-kenilworth-park-aquatic-gardens-b-roll-package",
+        "from_second": 95.0,
+        "seconds": 8.0
+    },
+    {
+        "file": "white-water-lily",
+        "original": "https://archive.org/details/nps-video-keaq-kenilworth-park-aquatic-gardens-b-roll-package",
+        "from_second": 108.07,
+        "seconds": 8.0
+    },
+    {
+        "file": "pale-lotus-flower",
+        "original": "https://archive.org/details/nps-video-keaq-kenilworth-park-aquatic-gardens-b-roll-package",
+        "from_second": 116.77,
+        "seconds": 6.5
+    },
+    {
+        "file": "log-mountain-creek",
+        "original": "https://archive.org/details/nps-video-redw-woody-debris-in-creek",
+        "from_second": 6.0,
+        "seconds": 8.0
+    },
+    {
+        "file": "mossy-log-across-creek",
+        "original": "https://archive.org/details/nps-video-redw-woody-debris-in-creek",
+        "from_second": 26.28,
+        "seconds": 8.0
+    },
+    {
+        "file": "fallen-tree-quiet-creek",
+        "original": "https://archive.org/details/nps-video-redw-woody-debris-in-prairie-creek",
+        "from_second": 52.8,
+        "seconds": 8.0
+    },
+    {
+        "file": "creek-evening-light",
+        "original": "https://archive.org/details/nps-video-redw-woody-debris-in-prairie-creek",
+        "from_second": 93.9,
+        "seconds": 8.0
+    },
+    {
+        "file": "trees-reflected-creek",
+        "original": "https://archive.org/details/nps-video-redw-woody-debris-in-prairie-creek",
+        "from_second": 156.82,
+        "seconds": 8.0
+    },
+    {
+        "file": "creek-fall",
+        "original": "https://archive.org/details/nps-video-rocr-rock-creek-park-b-roll-package",
+        "from_second": 7.0,
+        "seconds": 8.0
+    },
+    {
+        "file": "sun-through-fall-trees",
+        "original": "https://archive.org/details/nps-video-rocr-rock-creek-park-b-roll-package",
+        "from_second": 22.1,
+        "seconds": 8.0
+    },
+    {
+        "file": "bikes-cars-park-road",
+        "original": "https://archive.org/details/nps-video-rocr-rock-creek-park-b-roll-package",
+        "from_second": 33.2,
+        "seconds": 3.4
+    },
+    {
+        "file": "old-mill-wheel",
+        "original": "https://archive.org/details/nps-video-rocr-rock-creek-park-b-roll-package",
+        "from_second": 75.57,
+        "seconds": 8.0
+    },
+    {
+        "file": "wooden-water-wheel-close-up",
+        "original": "https://archive.org/details/nps-video-rocr-rock-creek-park-b-roll-package",
+        "from_second": 86.29,
+        "seconds": 8.0
+    },
+    {
+        "file": "sunlight-creek",
+        "original": "https://archive.org/details/nps-video-rocr-rock-creek-park-b-roll-package",
+        "from_second": 119.0,
+        "seconds": 8.0
+    },
+    {
+        "file": "bike-shady-trail",
+        "original": "https://archive.org/details/nps-video-rocr-rock-creek-park-b-roll-package",
+        "from_second": 130.66,
+        "seconds": 8.0
+    },
+    {
+        "file": "fall-forest",
+        "original": "https://archive.org/details/nps-video-rocr-rock-creek-park-b-roll-package",
+        "from_second": 158.6,
+        "seconds": 8.0
+    },
+    {
+        "file": "salt-marsh",
+        "original": "https://archive.org/details/nps-video-timu-birding-at-round-marsh",
+        "from_second": 84.0,
+        "seconds": 4.5
+    },
+    {
+        "file": "bridge-anacostia-river",
+        "original": "https://archive.org/details/nps-video-anac-anacostia-park-b-roll-package",
+        "from_second": 115.0,
+        "seconds": 8.0
+    },
+    {
+        "file": "wake-behind-boat",
+        "original": "https://archive.org/details/nps-video-anac-anacostia-park-b-roll-package",
+        "from_second": 189.7,
+        "seconds": 8.0
+    },
+    {
+        "file": "caterpillar-dill-plant",
+        "original": "https://archive.org/details/nps-video-timu-summer-garden",
+        "from_second": 158.35,
+        "seconds": 3.5
+    },
+    {
+        "file": "still-water-canal",
+        "original": "https://archive.org/details/nps-video-choh-chesapeake-and-ohio-canal-national-historical-park-b-roll-package",
+        "from_second": 9.0,
+        "seconds": 8.0
+    },
+    {
+        "file": "white-flowers-river",
+        "original": "https://archive.org/details/nps-video-choh-chesapeake-and-ohio-canal-national-historical-park-b-roll-package",
+        "from_second": 23.4,
+        "seconds": 8.0
+    },
+    {
+        "file": "clear-river-water-stones",
+        "original": "https://archive.org/details/nps-video-choh-chesapeake-and-ohio-canal-national-historical-park-b-roll-package",
+        "from_second": 53.1,
+        "seconds": 8.0
+    },
+    {
+        "file": "old-stone-arch-fall",
+        "original": "https://archive.org/details/nps-video-choh-chesapeake-and-ohio-canal-national-historical-park-b-roll-package",
+        "from_second": 63.98,
+        "seconds": 6.8
+    },
+    {
+        "file": "bright-green-moss",
+        "original": "https://archive.org/details/nps-video-choh-chesapeake-and-ohio-canal-national-historical-park-b-roll-package",
+        "from_second": 72.53,
+        "seconds": 8.0
+    },
+    {
+        "file": "boat-passing-old-stone-bridge",
+        "original": "https://archive.org/details/nps-video-choh-chesapeake-and-ohio-canal-national-historical-park-b-roll-package",
+        "from_second": 96.9,
+        "seconds": 8.0
+    },
+    {
+        "file": "shady-creek-canal",
+        "original": "https://archive.org/details/nps-video-choh-chesapeake-and-ohio-canal-national-historical-park-b-roll-package",
+        "from_second": 125.3,
+        "seconds": 8.0
+    },
+    {
+        "file": "water-spilling-through-canal-gate",
+        "original": "https://archive.org/details/nps-video-choh-chesapeake-and-ohio-canal-national-historical-park-b-roll-package",
+        "from_second": 148.97,
+        "seconds": 8.0
+    },
+    {
+        "file": "fall-hills-river",
+        "original": "https://archive.org/details/nps-video-choh-chesapeake-and-ohio-canal-national-historical-park-b-roll-package",
+        "from_second": 157.67,
+        "seconds": 7.2
+    },
+    {
+        "file": "canal-summer",
+        "original": "https://archive.org/details/nps-video-choh-chesapeake-and-ohio-canal-national-historical-park-b-roll-package",
+        "from_second": 183.68,
+        "seconds": 8.0
+    },
+    {
+        "file": "old-red-mill",
+        "original": "https://archive.org/details/nps-video-choh-chesapeake-and-ohio-canal-national-historical-park-b-roll-package",
+        "from_second": 226.58,
+        "seconds": 8.0
+    },
+    {
+        "file": "white-water-great-falls",
+        "original": "https://archive.org/details/nps-video-choh-chesapeake-and-ohio-canal-national-historical-park-b-roll-package",
+        "from_second": 241.0,
+        "seconds": 8.0
+    },
+    {
+        "file": "bison-eating-under-snow",
+        "original": "https://archive.org/details/nps-video-yell-bison-in-snow-pair",
+        "from_second": 6.5,
+        "seconds": 8.0
+    },
+    {
+        "file": "black-bear-hillside",
+        "original": "https://archive.org/details/nps-video-yell-black-bear-cinnamon-phase",
+        "from_second": 10.5,
+        "seconds": 8.0
+    },
+    {
+        "file": "grizzly-bear-snow",
+        "original": "https://archive.org/details/nps-video-yell-grizzly-bear-early-spring",
+        "from_second": 22.5,
+        "seconds": 8.0
+    },
+    {
+        "file": "bighorn-sheep-eating-grass",
+        "original": "https://archive.org/details/nps-video-yell-bighorn-sheep",
+        "from_second": 9.5,
+        "seconds": 8.0
+    },
+    {
+        "file": "bighorn-sheep-snow",
+        "original": "https://archive.org/details/nps-video-care-desert-bighorn-sheep-in-snow",
+        "from_second": 2.32,
+        "seconds": 4.7
+    },
+    {
+        "file": "steam-winter-river",
+        "original": "https://archive.org/details/nps-video-yell-gibbon-river",
+        "from_second": 9.5,
+        "seconds": 8.0
+    },
+    {
+        "file": "snow-blowing-off-ridge",
+        "original": "https://archive.org/details/nps-video-yell-snow-blowing",
+        "from_second": 7.0,
+        "seconds": 8.0
+    },
+    {
+        "file": "clouds-sunset",
+        "original": "https://archive.org/details/nps-video-romo-b-roll-clouds-over-mountain-peaks-at-sunset",
+        "from_second": 11.2,
+        "seconds": 8.0
+    },
+    {
+        "file": "red-sunset-wind",
+        "original": "https://archive.org/details/nps-video-jotr-wind-and-sunset-at-oasis-of-mara",
+        "from_second": 3.9,
+        "seconds": 8.0
+    },
+    {
+        "file": "creek-full-melted-snow",
+        "original": "https://archive.org/details/nps-video-cure-curecanti-creek",
+        "from_second": 2.5,
+        "seconds": 8.0
+    },
+    {
+        "file": "frost-pine-needles",
+        "original": "https://archive.org/details/nps-video-yell-gibbon-river-detail",
+        "from_second": 5.0,
+        "seconds": 8.0
+    },
+    {
+        "file": "sunrise-ocean-sped-up",
+        "original": "https://archive.org/details/nps-video-acad-blueberry-hill-sunrise-timelapse",
+        "from_second": 7.5,
+        "seconds": 8.0
+    },
+    {
+        "file": "water-sliding-down-bare-rock",
+        "original": "https://archive.org/details/nps-video-sagu-tinajas-and-streams-in-saguaro-national-park",
+        "from_second": 15.0,
+        "seconds": 3.8
+    },
+    {
+        "file": "brown-water-sand",
+        "original": "https://archive.org/details/nps-video-sagu-tinajas-and-streams-in-saguaro-national-park",
+        "from_second": 33.45,
+        "seconds": 5.7
+    },
+    {
+        "file": "flash-flood-pouring-rock",
+        "original": "https://archive.org/details/nps-video-arch-minute-out-in-it-head-of-the-flood",
+        "from_second": 44.0,
+        "seconds": 8.0
+    },
+    {
+        "file": "rain-falling-far-away",
+        "original": "https://archive.org/details/nps-video-jotr-clouds-rain",
+        "from_second": 36.59,
+        "seconds": 8.0
+    },
+    {
+        "file": "person-fly-fishing",
+        "original": "https://archive.org/details/nps-video-cure-fly-fishing-on-crystal-reservoir",
+        "from_second": 5.5,
+        "seconds": 8.0
+    },
+    {
+        "file": "creek-dark-woods",
+        "original": "https://archive.org/details/nps-video-cure-red-creek",
+        "from_second": 5.0,
+        "seconds": 8.0
+    },
+    {
+        "file": "small-creek-meadow",
+        "original": "https://archive.org/details/nps-video-vall-la-jara-creek",
+        "from_second": 6.0,
+        "seconds": 8.0
+    },
+    {
+        "file": "foam-below-waterfall",
+        "original": "https://archive.org/details/nps-video-sagu-waterfalls-within-saguaro-national-park",
+        "from_second": 4.98,
+        "seconds": 5.4
+    },
+    {
+        "file": "snake-crossing-bare-ground",
+        "original": "https://archive.org/details/nps-video-care-striped-whipsnake-on-the-move",
+        "from_second": 0.29,
+        "seconds": 8.0
     }
 ]

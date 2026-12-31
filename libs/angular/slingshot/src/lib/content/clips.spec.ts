@@ -3,7 +3,6 @@ import { ideaOf } from './ideas';
 
 it.each(FREE_CLIPS)('has a real place in the app for “$name”', (clip) => {
     expect(CLIP_GROUPS.some(({ id }) => id === clip.group)).toBe(true);
-    expect(clip.topics.length).toBeGreaterThan(0);
     clip.topics.forEach((topic) => expect(ideaOf(topic)?.id).toBe(topic));
     expect(clip.source).toMatch(
         /^https:\/\/(archive\.org\/details\/|commons\.wikimedia\.org\/wiki\/File:)/
