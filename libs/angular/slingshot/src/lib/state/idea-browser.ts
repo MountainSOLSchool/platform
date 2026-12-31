@@ -5,6 +5,8 @@ import type { TopicId } from '../model';
 /** Where someone is in the idea cards, kept while they look at one. */
 @Injectable()
 export class IdeaBrowser {
+    /** All of them small, to find one, instead of one at a time. */
+    readonly isGrid = signal(false);
     readonly topic = signal<TopicId | undefined>(undefined);
     readonly ideas = computed(() => {
         const topic = this.topic();
@@ -16,10 +18,10 @@ export class IdeaBrowser {
         computation: () => 0,
     });
 
-    surprise(): string {
+    /** Goes to any other card. */
+    surprise(): void {
         const ideas = this.ideas();
         const step = 1 + Math.floor(Math.random() * (ideas.length - 1));
         this.position.update((position) => (position + step) % ideas.length);
-        return ideas[this.position()].id;
     }
 }

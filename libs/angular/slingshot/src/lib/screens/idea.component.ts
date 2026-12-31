@@ -1,11 +1,10 @@
-import { Component, computed, inject } from '@angular/core';
-import { Router, RouterLink } from '@angular/router';
+import { Component, computed } from '@angular/core';
+import { RouterLink } from '@angular/router';
 import { drawingOf, ideaOf } from '../content/ideas';
 import { neighborsOf } from '../content/neighbors';
 import { topicOf } from '../content/topics';
-import { stageLink } from '../state/project';
+import { injectChooseIdea } from '../state/choose-idea';
 import { injectParam, injectProjectIfAny } from '../state/route-state';
-import { SlingshotStore } from '../state/slingshot-store';
 import { IconComponent } from './parts/icon.component';
 import { LearningVideoComponent } from './parts/learning-video.component';
 import { NeighborsComponent } from './parts/neighbors.component';
@@ -149,8 +148,7 @@ import { NeighborsComponent } from './parts/neighbors.component';
     `,
 })
 export class IdeaComponent {
-    private readonly router = inject(Router);
-    private readonly store = inject(SlingshotStore);
+    private readonly choose = injectChooseIdea();
     protected readonly project = injectProjectIfAny();
     private readonly ideaId = injectParam('ideaId');
 
@@ -164,12 +162,7 @@ export class IdeaComponent {
         return idea ? drawingOf(idea) : '';
     });
 
-    protected async pick(): Promise<void> {
-        await this.store.ready;
-        const { id } = this.project() ?? this.store.start();
-        this.store.chooseIdea(id, this.ideaId());
-        const project = this.store.find(id);
-        const link = project && stageLink(project, 1);
-        if (link && 'path' in link) await this.router.navigate(link.path);
+    protected pick(): void {
+        void this.choose(this.ideaId());
     }
 }
