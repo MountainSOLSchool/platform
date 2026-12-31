@@ -11,7 +11,6 @@ import {
 } from '@angular/core';
 import { Router } from '@angular/router';
 import {
-    CLIP_CREDIT,
     CLIP_GROUPS,
     type ClipGroup,
     clipUrl,
@@ -146,7 +145,7 @@ const TIMEOUT_MS = 60_000;
                                     target="_blank"
                                     rel="noopener"
                                     [href]="clip.source"
-                                    >{{ credit }}</a
+                                    >{{ clip.credit }}</a
                                 >
                             </p>
                             <button
@@ -179,7 +178,6 @@ export class ClipsComponent {
     protected readonly project = injectProject();
     protected readonly index = injectPosition('scene');
     protected readonly groups = CLIP_GROUPS;
-    protected readonly credit = CLIP_CREDIT;
     protected readonly url = clipUrl;
     protected readonly opening = signal<FreeClip | undefined>(undefined);
     private readonly leaving = new AbortController();
@@ -258,7 +256,7 @@ export class ClipsComponent {
             project,
             this.index(),
             file,
-            CLIP_CREDIT
+            clip.credit
         );
         this.opening.set(undefined);
         if (!isKept) return;

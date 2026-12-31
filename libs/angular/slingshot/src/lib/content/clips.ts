@@ -6,6 +6,7 @@ export const CLIP_GROUPS = [
     { id: 'water', name: 'Creeks and rivers' },
     { id: 'plants', name: 'Plants' },
     { id: 'disaster', name: 'Fires and floods' },
+    { id: 'farms', name: 'Farms and energy' },
     { id: 'land', name: 'Land and weather' },
 ] as const;
 
@@ -22,11 +23,11 @@ export interface FreeClip {
     seconds: number;
     /** Ids of ideas it can help tell about. */
     topics: string[];
-    /** The page of the original, which says that it is public domain. */
+    /** The page of the original, which says that it is free of copyright. */
     source: string;
+    /** Who filmed it. Shown with the clip and at the end of the video. */
+    credit: string;
 }
-
-export const CLIP_CREDIT = 'National Park Service';
 
 /**
  * Only public domain footage: National Geographic wants everything to be
@@ -42,6 +43,7 @@ export const FREE_CLIPS: FreeClip[] = [
         seconds: 8.0,
         topics: ['bats'],
         source: 'https://archive.org/details/nps-video-home-bat-study-at-homestead',
+        credit: 'National Park Service',
     },
     {
         file: 'cutthroat-trout-holding-still',
@@ -51,6 +53,7 @@ export const FREE_CLIPS: FreeClip[] = [
         seconds: 8.0,
         topics: ['trout'],
         source: 'https://archive.org/details/nps-video-yell-cutthroat-trout',
+        credit: 'National Park Service',
     },
     {
         file: 'chorus-frog-calling',
@@ -60,6 +63,7 @@ export const FREE_CLIPS: FreeClip[] = [
         seconds: 8.0,
         topics: ['crossing'],
         source: 'https://archive.org/details/nps-video-yell-chorus-frog',
+        credit: 'National Park Service',
     },
     {
         file: 'herring-swimming-upstream',
@@ -69,6 +73,7 @@ export const FREE_CLIPS: FreeClip[] = [
         seconds: 8.0,
         topics: ['trout', 'bank'],
         source: 'https://archive.org/details/nps-video-rocr-herring-migration-in-rock-creek-park-2022',
+        credit: 'National Park Service',
     },
     {
         file: 'shady-creek',
@@ -78,6 +83,7 @@ export const FREE_CLIPS: FreeClip[] = [
         seconds: 8.0,
         topics: ['mayfly', 'bank'],
         source: 'https://archive.org/details/nps-video-redw-prairie-creek-montage',
+        credit: 'National Park Service',
     },
     {
         file: 'shallow-creek-gravel',
@@ -87,6 +93,7 @@ export const FREE_CLIPS: FreeClip[] = [
         seconds: 8.0,
         topics: ['mayfly', 'bank'],
         source: 'https://archive.org/details/nps-video-redw-prairie-creek-montage',
+        credit: 'National Park Service',
     },
     {
         file: 'mist-great-falls',
@@ -96,6 +103,7 @@ export const FREE_CLIPS: FreeClip[] = [
         seconds: 8.0,
         topics: ['flood', 'drain'],
         source: 'https://archive.org/details/nps-video-grfa-great-falls-park-b-roll-package',
+        credit: 'National Park Service',
     },
     {
         file: 'great-falls-fall',
@@ -105,6 +113,7 @@ export const FREE_CLIPS: FreeClip[] = [
         seconds: 8.0,
         topics: ['flood', 'drain'],
         source: 'https://archive.org/details/nps-video-grfa-great-falls-park-b-roll-package',
+        credit: 'National Park Service',
     },
     {
         file: 'waterfall-boulders',
@@ -114,6 +123,7 @@ export const FREE_CLIPS: FreeClip[] = [
         seconds: 8.0,
         topics: ['mayfly'],
         source: 'https://archive.org/details/nps-video-grca-split-rock-falls---b-roll-video',
+        credit: 'National Park Service',
     },
     {
         file: 'planned-fire-forest-floor',
@@ -123,6 +133,7 @@ export const FREE_CLIPS: FreeClip[] = [
         seconds: 8.0,
         topics: ['smoke'],
         source: 'https://archive.org/details/nps-video-grca-conducting-a-prescribed-fire-b-roll-video',
+        credit: 'National Park Service',
     },
     {
         file: 'flames-dry-needles',
@@ -132,6 +143,7 @@ export const FREE_CLIPS: FreeClip[] = [
         seconds: 5.5,
         topics: ['smoke', 'burn'],
         source: 'https://archive.org/details/nps-video-grca-conducting-a-prescribed-fire-b-roll-video',
+        credit: 'National Park Service',
     },
     {
         file: 'firefighter-walking-smoke',
@@ -141,6 +153,7 @@ export const FREE_CLIPS: FreeClip[] = [
         seconds: 8.0,
         topics: ['smoke'],
         source: 'https://archive.org/details/nps-video-grca-conducting-a-prescribed-fire-b-roll-video',
+        credit: 'National Park Service',
     },
     {
         file: 'fire-smoke-tree-trunks',
@@ -150,6 +163,7 @@ export const FREE_CLIPS: FreeClip[] = [
         seconds: 8.0,
         topics: ['smoke'],
         source: 'https://archive.org/details/nps-video-grca-conducting-a-prescribed-fire-b-roll-video',
+        credit: 'National Park Service',
     },
     {
         file: 'muddy-flood-water-wash',
@@ -159,6 +173,7 @@ export const FREE_CLIPS: FreeClip[] = [
         seconds: 8.0,
         topics: ['flood', 'bank'],
         source: 'https://archive.org/details/nps-video-care-flash-flood',
+        credit: 'National Park Service',
     },
     {
         file: 'flash-flood',
@@ -168,6 +183,7 @@ export const FREE_CLIPS: FreeClip[] = [
         seconds: 8.0,
         topics: ['flood', 'bank'],
         source: 'https://archive.org/details/nps-video-care-flash-flood',
+        credit: 'National Park Service',
     },
     {
         file: 'flooded-river-cutting-bank',
@@ -177,6 +193,7 @@ export const FREE_CLIPS: FreeClip[] = [
         seconds: 8.0,
         topics: ['flood', 'bank'],
         source: 'https://archive.org/details/nps-video-yell-minute-out-in-it-flood-event-june-13-2022',
+        credit: 'National Park Service',
     },
     {
         file: 'road-washed-out-flood',
@@ -186,6 +203,7 @@ export const FREE_CLIPS: FreeClip[] = [
         seconds: 8.0,
         topics: ['flood'],
         source: 'https://archive.org/details/nps-video-yell-minute-out-in-it-flood-event-june-13-2022',
+        credit: 'National Park Service',
     },
     {
         file: 'broken-road-flood',
@@ -195,6 +213,7 @@ export const FREE_CLIPS: FreeClip[] = [
         seconds: 8.0,
         topics: ['flood'],
         source: 'https://archive.org/details/nps-video-yell-minute-out-in-it-flood-event-june-13-2022',
+        credit: 'National Park Service',
     },
     {
         file: 'honey-bees-door-hive',
@@ -204,6 +223,7 @@ export const FREE_CLIPS: FreeClip[] = [
         seconds: 8.0,
         topics: ['lawn'],
         source: 'https://archive.org/details/nps-video-kewe-honey-bees-and-an-intruder',
+        credit: 'National Park Service',
     },
     {
         file: 'bumblebee-purple-flower',
@@ -213,6 +233,7 @@ export const FREE_CLIPS: FreeClip[] = [
         seconds: 7.9,
         topics: ['lawn', 'monarch'],
         source: 'https://archive.org/details/nps-video-wica-buzzing-bee',
+        credit: 'National Park Service',
     },
     {
         file: 'newly-planted-pine-seedling',
@@ -222,6 +243,7 @@ export const FREE_CLIPS: FreeClip[] = [
         seconds: 4.0,
         topics: ['spruce', 'hemlock'],
         source: 'https://archive.org/details/nps-video-yell-minute-out-in-it-planting-whitebark-pine-seedlings',
+        credit: 'National Park Service',
     },
     {
         file: 'great-blue-heron-green',
@@ -231,6 +253,7 @@ export const FREE_CLIPS: FreeClip[] = [
         seconds: 8.0,
         topics: ['bog', 'crossing'],
         source: 'https://archive.org/details/nps-video-cuva-wetland-sights-and-sounds',
+        credit: 'National Park Service',
     },
     {
         file: 'great-blue-heron-hunting',
@@ -240,6 +263,7 @@ export const FREE_CLIPS: FreeClip[] = [
         seconds: 8.0,
         topics: ['bog', 'crossing'],
         source: 'https://archive.org/details/nps-video-cuva-wetland-sights-and-sounds',
+        credit: 'National Park Service',
     },
     {
         file: 'ducks-pond',
@@ -249,6 +273,7 @@ export const FREE_CLIPS: FreeClip[] = [
         seconds: 8.0,
         topics: ['bog'],
         source: 'https://archive.org/details/nps-video-cuva-wetland-sights-and-sounds',
+        credit: 'National Park Service',
     },
     {
         file: 'turtle-sun-log',
@@ -258,6 +283,7 @@ export const FREE_CLIPS: FreeClip[] = [
         seconds: 8.0,
         topics: ['bog'],
         source: 'https://archive.org/details/nps-video-cuva-wetland-sights-and-sounds',
+        credit: 'National Park Service',
     },
     {
         file: 'snow-falling-pine-tree',
@@ -267,6 +293,7 @@ export const FREE_CLIPS: FreeClip[] = [
         seconds: 8.0,
         topics: ['salt', 'maple'],
         source: 'https://archive.org/details/nps-video-yell-snow-falling',
+        credit: 'National Park Service',
     },
     {
         file: 'snow-fallen-tree',
@@ -276,6 +303,7 @@ export const FREE_CLIPS: FreeClip[] = [
         seconds: 8.0,
         topics: ['salt', 'maple'],
         source: 'https://archive.org/details/nps-video-grca-winter-forest-scene',
+        credit: 'National Park Service',
     },
     {
         file: 'rain-woods',
@@ -285,6 +313,7 @@ export const FREE_CLIPS: FreeClip[] = [
         seconds: 8.0,
         topics: ['spruce', 'bare'],
         source: 'https://archive.org/details/nps-video-natr-rain-on-the-old-trace',
+        credit: 'National Park Service',
     },
     {
         file: 'rain-land',
@@ -294,6 +323,7 @@ export const FREE_CLIPS: FreeClip[] = [
         seconds: 8.0,
         topics: ['flood'],
         source: 'https://archive.org/details/nps-video-grca-time-lapse-video-of-rain-moving-through-grand-canyon---b-roll-video',
+        credit: 'National Park Service',
     },
     {
         file: 'cardinal-snow',
@@ -303,6 +333,7 @@ export const FREE_CLIPS: FreeClip[] = [
         seconds: 8.0,
         topics: ['lawn'],
         source: 'https://archive.org/details/nps-video-tapr-birds-filling-up',
+        credit: 'National Park Service',
     },
     {
         file: 'road-woods',
@@ -312,6 +343,7 @@ export const FREE_CLIPS: FreeClip[] = [
         seconds: 8.0,
         topics: ['monitor'],
         source: 'https://archive.org/details/nps-video-gree-greenbelt-park-b-roll-package',
+        credit: 'National Park Service',
     },
     {
         file: 'path-woods',
@@ -321,6 +353,7 @@ export const FREE_CLIPS: FreeClip[] = [
         seconds: 6.7,
         topics: ['bare'],
         source: 'https://archive.org/details/nps-video-gree-greenbelt-park-b-roll-package',
+        credit: 'National Park Service',
     },
     {
         file: 'looking-trees',
@@ -330,6 +363,7 @@ export const FREE_CLIPS: FreeClip[] = [
         seconds: 8.0,
         topics: ['spruce', 'hemlock'],
         source: 'https://archive.org/details/nps-video-gree-greenbelt-park-b-roll-package',
+        credit: 'National Park Service',
     },
     {
         file: 'mountain-laurel-bloom',
@@ -339,6 +373,7 @@ export const FREE_CLIPS: FreeClip[] = [
         seconds: 8.0,
         topics: ['lawn', 'monarch'],
         source: 'https://archive.org/details/nps-video-gree-greenbelt-park-b-roll-package',
+        credit: 'National Park Service',
     },
     {
         file: 'mountain-laurel-close',
@@ -348,6 +383,7 @@ export const FREE_CLIPS: FreeClip[] = [
         seconds: 8.0,
         topics: ['lawn'],
         source: 'https://archive.org/details/nps-video-gree-greenbelt-park-b-roll-package',
+        credit: 'National Park Service',
     },
     {
         file: 'kayaks-green-river',
@@ -357,6 +393,7 @@ export const FREE_CLIPS: FreeClip[] = [
         seconds: 8.0,
         topics: ['bottle'],
         source: 'https://archive.org/details/nps-video-cuva-cuyahoga-valley-b-roll-2021',
+        credit: 'National Park Service',
     },
     {
         file: 'fall-trees-beside-road',
@@ -366,6 +403,7 @@ export const FREE_CLIPS: FreeClip[] = [
         seconds: 8.0,
         topics: ['maple'],
         source: 'https://archive.org/details/nps-video-grsm-fall-b-roll',
+        credit: 'National Park Service',
     },
     {
         file: 'yellow-fall-leaves',
@@ -375,6 +413,7 @@ export const FREE_CLIPS: FreeClip[] = [
         seconds: 8.0,
         topics: ['maple', 'bare'],
         source: 'https://archive.org/details/nps-video-grsm-fall-b-roll',
+        credit: 'National Park Service',
     },
     {
         file: 'waterfall-woods',
@@ -384,6 +423,7 @@ export const FREE_CLIPS: FreeClip[] = [
         seconds: 8.0,
         topics: ['hellbender', 'mayfly'],
         source: 'https://archive.org/details/nps-video-grsm-fall-b-roll',
+        credit: 'National Park Service',
     },
     {
         file: 'white-water-rocks',
@@ -393,6 +433,7 @@ export const FREE_CLIPS: FreeClip[] = [
         seconds: 5.2,
         topics: ['hellbender', 'mayfly'],
         source: 'https://archive.org/details/nps-video-grsm-fall-b-roll',
+        credit: 'National Park Service',
     },
     {
         file: 'leaves-clear-water',
@@ -402,6 +443,7 @@ export const FREE_CLIPS: FreeClip[] = [
         seconds: 8.0,
         topics: ['mayfly'],
         source: 'https://archive.org/details/nps-video-grsm-fall-b-roll',
+        credit: 'National Park Service',
     },
     {
         file: 'mountain-evening-light',
@@ -411,6 +453,7 @@ export const FREE_CLIPS: FreeClip[] = [
         seconds: 8.0,
         topics: ['spruce'],
         source: 'https://archive.org/details/nps-video-grsm-fall-b-roll',
+        credit: 'National Park Service',
     },
     {
         file: 'tall-grass-wind',
@@ -420,6 +463,7 @@ export const FREE_CLIPS: FreeClip[] = [
         seconds: 8.0,
         topics: ['lawn', 'menu', 'monarch'],
         source: 'https://archive.org/details/nps-video-grsm-fall-b-roll',
+        credit: 'National Park Service',
     },
     {
         file: 'dry-thistle-heads',
@@ -429,6 +473,7 @@ export const FREE_CLIPS: FreeClip[] = [
         seconds: 8.0,
         topics: ['lawn'],
         source: 'https://archive.org/details/nps-video-grsm-fall-b-roll',
+        credit: 'National Park Service',
     },
     {
         file: 'evening-light-mountain-meadow',
@@ -438,6 +483,7 @@ export const FREE_CLIPS: FreeClip[] = [
         seconds: 8.0,
         topics: ['spruce'],
         source: 'https://archive.org/details/nps-video-grsm-fall-b-roll',
+        credit: 'National Park Service',
     },
     {
         file: 'elk-fall',
@@ -447,6 +493,7 @@ export const FREE_CLIPS: FreeClip[] = [
         seconds: 8.0,
         topics: ['menu'],
         source: 'https://archive.org/details/nps-video-romo-b-roll-elk-in-autumn-in-rocky-mountain-national-park',
+        credit: 'National Park Service',
     },
     {
         file: 'harpers-ferry-above',
@@ -456,6 +503,7 @@ export const FREE_CLIPS: FreeClip[] = [
         seconds: 8.0,
         topics: ['bottle', 'flood'],
         source: 'https://archive.org/details/nps-video-hafe-harpers-ferry-national-historical-park-b-roll-package',
+        credit: 'National Park Service',
     },
     {
         file: 'where-two-rivers-meet',
@@ -465,6 +513,7 @@ export const FREE_CLIPS: FreeClip[] = [
         seconds: 5.4,
         topics: ['bottle', 'meds'],
         source: 'https://archive.org/details/nps-video-hafe-harpers-ferry-national-historical-park-b-roll-package',
+        credit: 'National Park Service',
     },
     {
         file: 'bridge-river',
@@ -474,6 +523,7 @@ export const FREE_CLIPS: FreeClip[] = [
         seconds: 8.0,
         topics: ['bottle', 'flood'],
         source: 'https://archive.org/details/nps-video-hafe-harpers-ferry-national-historical-park-b-roll-package',
+        credit: 'National Park Service',
     },
     {
         file: 'fast-mountain-stream',
@@ -483,6 +533,7 @@ export const FREE_CLIPS: FreeClip[] = [
         seconds: 8.0,
         topics: ['mayfly', 'trout'],
         source: 'https://archive.org/details/nps-video-romo-b-roll-water-flowing-in-a-mountain-stream-in-summer-in-rocky-mountain-national-park',
+        credit: 'National Park Service',
     },
     {
         file: 'water-sliding-mossy-rock',
@@ -492,6 +543,7 @@ export const FREE_CLIPS: FreeClip[] = [
         seconds: 3.3,
         topics: ['hellbender', 'mayfly'],
         source: 'https://archive.org/details/nps-video-dewa-waterfalls-delaware-water-gap-national-recreation-area',
+        credit: 'National Park Service',
     },
     {
         file: 'tall-waterfall-woods',
@@ -501,6 +553,7 @@ export const FREE_CLIPS: FreeClip[] = [
         seconds: 3.8,
         topics: ['hellbender'],
         source: 'https://archive.org/details/nps-video-dewa-waterfalls-delaware-water-gap-national-recreation-area',
+        credit: 'National Park Service',
     },
     {
         file: 'bottom-waterfall',
@@ -510,6 +563,7 @@ export const FREE_CLIPS: FreeClip[] = [
         seconds: 4.8,
         topics: ['drain'],
         source: 'https://archive.org/details/nps-video-dewa-waterfalls-delaware-water-gap-national-recreation-area',
+        credit: 'National Park Service',
     },
     {
         file: 'waterfall-cliff',
@@ -519,6 +573,227 @@ export const FREE_CLIPS: FreeClip[] = [
         seconds: 4.3,
         topics: ['mayfly'],
         source: 'https://archive.org/details/nps-video-dewa-waterfalls-delaware-water-gap-national-recreation-area',
+        credit: 'National Park Service',
+    },
+    {
+        file: 'monarch-white-flower',
+        name: 'A monarch butterfly on a white flower',
+        place: 'Ontario, Canada',
+        group: 'animals',
+        seconds: 8.0,
+        topics: ['monarch', 'lawn'],
+        source: 'https://commons.wikimedia.org/wiki/File:Monarch_butterfly_1.webm',
+        credit: 'Truem',
+    },
+    {
+        file: 'monarch-close-up',
+        name: 'A monarch butterfly, close up',
+        place: 'Ontario, Canada',
+        group: 'animals',
+        seconds: 8.0,
+        topics: ['monarch', 'lawn'],
+        source: 'https://commons.wikimedia.org/wiki/File:Monarch_butterfly_1.webm',
+        credit: 'Truem',
+    },
+    {
+        file: 'honey-bee-onion-flowers',
+        name: 'A honey bee on onion flowers',
+        place: 'Boise, Idaho',
+        group: 'animals',
+        seconds: 8.0,
+        topics: ['lawn'],
+        source: 'https://commons.wikimedia.org/wiki/File:20210628-FPAC-KLS-0003-Onion.webm',
+        credit: 'U.S. Department of Agriculture',
+    },
+    {
+        file: 'honey-bee-walking-onion',
+        name: 'A honey bee walking over onion flowers',
+        place: 'Boise, Idaho',
+        group: 'animals',
+        seconds: 8.0,
+        topics: ['lawn'],
+        source: 'https://commons.wikimedia.org/wiki/File:20210628-FPAC-KLS-0003-Onion.webm',
+        credit: 'U.S. Department of Agriculture',
+    },
+    {
+        file: 'honey-bee-yellow-flower',
+        name: 'A honey bee hanging from a yellow flower',
+        place: 'Boise, Idaho',
+        group: 'animals',
+        seconds: 8.0,
+        topics: ['lawn'],
+        source: 'https://commons.wikimedia.org/wiki/File:Flowers_(20210711-FPAC-KLS-0002).webm',
+        credit: 'U.S. Department of Agriculture',
+    },
+    {
+        file: 'bumblebees-pink-flowers',
+        name: 'Bumblebees on pink flowers',
+        place: 'Midwestern US',
+        group: 'animals',
+        seconds: 4.2,
+        topics: ['lawn'],
+        source: 'https://commons.wikimedia.org/wiki/File:Bumble_bees_on_Joe_Pye_Weed_(36722955862).webm',
+        credit: 'U.S. Fish & Wildlife Service',
+    },
+    {
+        file: 'rusty-patched-bumblebee',
+        name: 'A rare rusty-patched bumblebee',
+        place: 'Madison, Wisconsin',
+        group: 'animals',
+        seconds: 8.0,
+        topics: ['lawn'],
+        source: 'https://commons.wikimedia.org/wiki/File:Endangered_Rusty_Patched_Bumble_Bee_(35591186960).webm',
+        credit: 'U.S. Fish & Wildlife Service',
+    },
+    {
+        file: 'bumblebees-lavender',
+        name: 'Bumblebees on lavender',
+        place: 'Place not known',
+        group: 'animals',
+        seconds: 8.0,
+        topics: ['lawn'],
+        source: 'https://commons.wikimedia.org/wiki/File:Lavender_-_17156.webm',
+        credit: 'Tetzemann',
+    },
+    {
+        file: 'bat-scientist-glove',
+        name: 'A bat in a scientist’s glove',
+        place: 'Northwestern US',
+        group: 'animals',
+        seconds: 8.0,
+        topics: ['bats'],
+        source: 'https://commons.wikimedia.org/wiki/File:Bat_Research_(51944653689).webm',
+        credit: 'U.S. Forest Service',
+    },
+    {
+        file: 'rain-storm-drain',
+        name: 'Rain running into a storm drain',
+        place: 'Place not known',
+        group: 'water',
+        seconds: 3.6,
+        topics: ['drain', 'flood', 'dogs'],
+        source: 'https://commons.wikimedia.org/wiki/File:20140530-AMS-LSC-9001_-_Peoples_Garden_-_Rain_Barrel.webm',
+        credit: 'U.S. Department of Agriculture',
+    },
+    {
+        file: 'white-water-boulders',
+        name: 'White water over boulders',
+        place: 'Elkhorn Valley, Oregon',
+        group: 'water',
+        seconds: 8.0,
+        topics: ['hellbender'],
+        source: 'https://commons.wikimedia.org/wiki/File:Elkhorn_Valley_Recreation_Area_(30768379704).webm',
+        credit: 'Bureau of Land Management',
+    },
+    {
+        file: 'morning-sun-solar-panel',
+        name: 'Morning sun on a solar panel',
+        place: 'Columbia, South Carolina',
+        group: 'farms',
+        seconds: 8.0,
+        topics: ['solar'],
+        source: 'https://commons.wikimedia.org/wiki/File:20220810-RD-LSC-0330-Timelapse-5_4K.webm',
+        credit: 'U.S. Department of Agriculture',
+    },
+    {
+        file: 'clouds-solar-panel',
+        name: 'Clouds passing over a solar panel',
+        place: 'Columbia, South Carolina',
+        group: 'farms',
+        seconds: 8.0,
+        topics: ['solar'],
+        source: 'https://commons.wikimedia.org/wiki/File:20220810-RD-LSC-0330-Timelapse-5_4K.webm',
+        credit: 'U.S. Department of Agriculture',
+    },
+    {
+        file: 'wind-turbine-trees',
+        name: 'A wind turbine above the trees',
+        place: 'Albany, Australia',
+        group: 'farms',
+        seconds: 8.0,
+        topics: ['solar'],
+        source: 'https://commons.wikimedia.org/wiki/File:Front_view_of_single_turbine_at_Albany_Wind_Farm,_September_2026.webm',
+        credit: 'Aliceinthealice',
+    },
+    {
+        file: 'wind-turbine-turning',
+        name: 'A wind turbine turning',
+        place: 'Albany, Australia',
+        group: 'farms',
+        seconds: 8.0,
+        topics: ['solar'],
+        source: 'https://commons.wikimedia.org/wiki/File:Rear_view_of_single_turbine_at_Albany_Wind_Farm,_September_2026.webm',
+        credit: 'Aliceinthealice',
+    },
+    {
+        file: 'steaming-compost',
+        name: 'Steam rising from a compost heap',
+        place: 'Nymans Garden, England',
+        group: 'farms',
+        seconds: 8.0,
+        topics: ['lunch', 'menu'],
+        source: 'https://commons.wikimedia.org/wiki/File:Steaming_compost_in_Nymans_Garden.webm',
+        credit: 'Andy Li',
+    },
+    {
+        file: 'long-barn-fence',
+        name: 'A long barn behind a fence',
+        place: 'Mount Joy, Pennsylvania',
+        group: 'farms',
+        seconds: 4.2,
+        topics: ['menu'],
+        source: 'https://commons.wikimedia.org/wiki/File:20110419-RD-LSC-0910_-_REAP_Grant_-_Cow_Powered_Farm.webm',
+        credit: 'U.S. Department of Agriculture',
+    },
+    {
+        file: 'cattle-fence',
+        name: 'Cattle at a fence',
+        place: 'Australia',
+        group: 'farms',
+        seconds: 8.0,
+        topics: ['menu'],
+        source: 'https://commons.wikimedia.org/wiki/File:Cows_feeding_on_hay.webm',
+        credit: 'JaredMcKenzie',
+    },
+    {
+        file: 'cow-close-up',
+        name: 'A cow, very close up',
+        place: 'Mount Joy, Pennsylvania',
+        group: 'farms',
+        seconds: 3.8,
+        topics: ['menu'],
+        source: 'https://commons.wikimedia.org/wiki/File:20110419-RD-LSC-0910_-_REAP_Grant_-_Cow_Powered_Farm.webm',
+        credit: 'U.S. Department of Agriculture',
+    },
+    {
+        file: 'snowplow-window',
+        name: 'Snow flying past a snowplow’s window',
+        place: 'Glacier National Park, Montana',
+        group: 'land',
+        seconds: 8.0,
+        topics: ['salt'],
+        source: 'https://commons.wikimedia.org/wiki/File:PLOWING_GTTS_ROAD_-_INSIDE_CAB_-_APRIL_2018_(40764812695).webm',
+        credit: 'National Park Service',
+    },
+    {
+        file: 'lake-after-sunset',
+        name: 'A lake just after sunset',
+        place: 'Northwestern US',
+        group: 'land',
+        seconds: 5.4,
+        topics: ['bats', 'firefly'],
+        source: 'https://commons.wikimedia.org/wiki/File:Bat_Research_(51944400981).webm',
+        credit: 'U.S. Forest Service',
+    },
+    {
+        file: 'clouds-river-canyon',
+        name: 'Clouds over a river canyon',
+        place: 'Northern California',
+        group: 'land',
+        seconds: 8.0,
+        topics: ['monitor'],
+        source: 'https://commons.wikimedia.org/wiki/File:North_Fork_of_the_American_Wild_and_Scenic_River_(36603150704).webm',
+        credit: 'Bureau of Land Management',
     },
 ];
 
@@ -534,6 +809,16 @@ const split = (text: string): string[] =>
         .split(/[^\p{L}\p{N}]+/u)
         .filter(Boolean);
 
+/** So "creeks" finds "creek" as well. */
+const singular = (word: string): string =>
+    word.length > 3 ? word.replace(/s$/, '') : word;
+
+/** "bee" finds "bumblebees", but "ant" doesn't find "plants". */
+const isLastPart = (word: string, part: string): boolean =>
+    part.length > 2 &&
+    word.length - part.length > 3 &&
+    singular(word).endsWith(part);
+
 /** What a student may type to find it, from the closest to the widest. */
 function wordsOf({ name, place, group, topics }: FreeClip): string[][] {
     const groupName = CLIP_GROUPS.find(({ id }) => id === group)?.name ?? '';
@@ -546,7 +831,9 @@ function distance(clip: FreeClip, wanted: string[]): number {
     const words = wordsOf(clip);
     return wanted.reduce((sum, start) => {
         const k = words.findIndex((some) =>
-            some.some((word) => word.startsWith(start))
+            some.some(
+                (word) => word.startsWith(start) || isLastPart(word, start)
+            )
         );
         return sum + (k < 0 ? Infinity : k);
     }, 0);
@@ -557,10 +844,7 @@ export function clipsFor(
     ideaId: string,
     { group, search = '' }: { group?: ClipGroup; search?: string } = {}
 ): FreeClip[] {
-    // "creeks" finds "creek" as well, and "bu" is enough for "bumblebee".
-    const wanted = split(search).map((word) =>
-        word.length > 3 ? word.replace(/s$/, '') : word
-    );
+    const wanted = split(search).map(singular);
     const topicFirst = ({ topics }: FreeClip) =>
         topics.includes(ideaId) ? 0 : 1;
     return FREE_CLIPS.filter((clip) => !group || clip.group === group)
