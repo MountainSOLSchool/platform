@@ -17,6 +17,9 @@ export const registerSlingshotGroup = Functions.endpoint
             return;
         }
         if (!(await isUnderLimit())) {
+            console.warn(
+                `Slingshot registration turned away: over ${MOST_A_DAY} today`
+            );
             response.status(429).send();
             return;
         }
