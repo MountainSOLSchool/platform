@@ -105,7 +105,7 @@ import { StoryboardComponent } from './parts/storyboard.component';
             font-size: 16px;
         }
         .layout[aria-pressed='true'] {
-            border-color: var(--blue);
+            border-color: var(--accent);
         }
         b {
             color: var(--ink);

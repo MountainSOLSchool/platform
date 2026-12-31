@@ -26,7 +26,7 @@ li {
     background: var(--panel);
 }
 .is-chosen {
-    border-color: var(--blue);
+    border-color: var(--accent);
 }
 .listen {
     display: flex;
@@ -64,7 +64,7 @@ li .pill {
     flex: none;
     align-items: center;
     gap: 4px;
-    color: var(--blue);
+    color: var(--accent);
     font-size: 15px;
     font-weight: 700;
     --icon: 18px;

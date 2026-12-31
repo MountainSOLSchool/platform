@@ -35,7 +35,7 @@ h1 small {
     --icon: 16px;
     --icon-fill: currentColor;
     background: var(--sun);
-    color: var(--ink);
+    color: var(--dark);
 }
 .wide {
     justify-content: center;
@@ -67,7 +67,7 @@ label b {
     line-height: 1.2;
 }
 label:has(:focus-visible) {
-    outline: 3px solid var(--blue);
+    outline: 3px solid var(--accent);
     outline-offset: 3px;
 }
 label input {
@@ -77,7 +77,7 @@ label input {
     margin: 0;
     border: 3px solid #7d95a2;
     border-radius: 50%;
-    background: #fff;
+    background: var(--field);
     appearance: none;
     cursor: inherit;
 }
@@ -85,14 +85,14 @@ label input:focus-visible {
     outline: none;
 }
 .is-picked {
-    border-color: var(--blue);
+    border-color: var(--accent);
 }
 .is-picked input {
-    border: 9px solid var(--blue);
+    border: 9px solid var(--accent);
 }
 em {
     display: block;
-    color: var(--blue-dark);
+    color: var(--accent-dark);
     font-style: normal;
     font-weight: 700;
 }

@@ -82,7 +82,7 @@ const YOUTUBE_ID = /^[\w-]{11}$/;
             justify-content: space-between;
             gap: 14px;
             padding: 18px;
-            color: var(--ink);
+            color: var(--dark);
         }
         b {
             font-size: 26px;
@@ -123,7 +123,7 @@ const YOUTUBE_ID = /^[\w-]{11}$/;
             align-items: center;
             min-height: 44px;
             margin-left: auto;
-            color: var(--blue);
+            color: var(--accent);
         }
     `,
 })

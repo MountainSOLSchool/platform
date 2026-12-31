@@ -171,7 +171,7 @@
     margin: 18px 0 -6px;
 }
 .link {
-    color: var(--blue);
+    color: var(--accent);
     font-weight: 700;
 }
 .hero .second {

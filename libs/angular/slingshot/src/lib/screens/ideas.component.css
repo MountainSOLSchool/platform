@@ -78,13 +78,13 @@ h1 {
     text-wrap: balance;
 }
 .near {
-    color: var(--blue);
+    color: var(--accent);
     font-size: 14px;
     font-weight: 700;
 }
 .more {
     white-space: nowrap;
-    color: var(--blue);
+    color: var(--accent);
     font-weight: 700;
     text-decoration: underline;
 }
@@ -127,7 +127,7 @@ h1 {
     padding: 4px 10px;
     border-radius: 12px;
     background: #fffd;
-    color: var(--ink);
+    color: var(--dark);
     font-size: 14px;
     font-weight: 700;
     pointer-events: none;

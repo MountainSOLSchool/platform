@@ -75,7 +75,7 @@ const TIME_STEP = 0.1;
             height: 76px;
             border-radius: 50%;
             background: var(--sun);
-            color: var(--ink);
+            color: var(--dark);
             --icon: 32px;
             --icon-fill: currentColor;
             --icon-line: 0;

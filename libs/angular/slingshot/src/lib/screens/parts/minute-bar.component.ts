@@ -55,7 +55,7 @@ import { ClipPictures } from '../../state/clip-pictures';
             outline-offset: -3px;
         }
         a:focus-visible {
-            outline: 3px solid var(--blue);
+            outline: 3px solid var(--accent);
             outline-offset: 2px;
         }
         .card {

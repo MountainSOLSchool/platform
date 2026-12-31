@@ -41,7 +41,7 @@ import type { Neighbor } from '../../model';
             line-height: 1.35;
         }
         small {
-            color: var(--blue);
+            color: var(--accent);
             font-size: 14px;
             font-weight: 700;
         }
