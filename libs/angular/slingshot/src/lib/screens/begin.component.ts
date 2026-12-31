@@ -1,10 +1,12 @@
 import { Component, computed } from '@angular/core';
 import { RouterLink } from '@angular/router';
 import { ideaOf } from '../content/ideas';
+import { neighborsOf } from '../content/neighbors';
 import { FIRST_STEPS } from '../content/storyboards';
 import { topicOf } from '../content/topics';
 import { injectProject } from '../state/route-state';
 import { LearningVideoComponent } from './parts/learning-video.component';
+import { NeighborsComponent } from './parts/neighbors.component';
 import { StageBarComponent } from './parts/stage-bar.component';
 import { StoryFrameComponent } from './parts/story-frame.component';
 
@@ -26,10 +28,11 @@ const STEPS = [
     },
 ];
 
+const WHO_CARES = 'Who near you already cares about this?';
+
 const OWN_TOPIC_LOOK = [
     'Where have you seen it?',
     'Who or what does it affect?',
-    'Is anyone near you working on it already?',
 ];
 
 /** Between choosing a topic and writing: what comes first, and why. */
@@ -37,6 +40,7 @@ const OWN_TOPIC_LOOK = [
     selector: 'sol-slingshot-begin',
     imports: [
         LearningVideoComponent,
+        NeighborsComponent,
         RouterLink,
         StageBarComponent,
         StoryFrameComponent,
@@ -94,6 +98,17 @@ const OWN_TOPIC_LOOK = [
                     </p>
                 }
             </section>
+            @if (neighbors().length) {
+                <section>
+                    <h2>People already on it</h2>
+                    <p>
+                        Read what they do. Is there someone like them where you
+                        live? With a parent or teacher, ask if you can talk to
+                        them.
+                    </p>
+                    <sol-neighbors [neighbors]="neighbors()" />
+                </section>
+            }
             <section>
                 <h2>Questions to ask where you live</h2>
                 <ul>
@@ -208,7 +223,11 @@ export class BeginComponent {
     protected readonly color = computed(
         () => topicOf(this.idea()?.topic ?? 'nature').color
     );
-    protected readonly look = computed(
-        () => this.idea()?.look ?? OWN_TOPIC_LOOK
+    protected readonly neighbors = computed(() =>
+        neighborsOf(this.project().ideaId)
     );
+    protected readonly look = computed(() => [
+        WHO_CARES,
+        ...(this.idea()?.look ?? OWN_TOPIC_LOOK),
+    ]);
 }

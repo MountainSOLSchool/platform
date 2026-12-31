@@ -96,7 +96,7 @@ export const WASTE_IDEAS: Idea[] = [
     {
         id: 'phones',
         topic: 'waste',
-        name: 'Old phones and electronics',
+        name: 'Old phones and batteries',
         fact: 'Recycling a million phones can bring back about 75 pounds of gold and 35,000 pounds of copper. In a drawer, that metal helps nobody.',
         source: {
             name: 'U.S. Environmental Protection Agency',
@@ -110,7 +110,7 @@ export const WASTE_IDEAS: Idea[] = [
         fixes: [
             'Hold a phone drive with a recycler your county trusts',
             'Show people how to erase a phone before they give it away',
-            'Find a group that fixes old phones for people who need one',
+            'Show people how to tape the ends of old batteries before they drop them off',
         ],
         videos: [
             {
@@ -182,7 +182,7 @@ export const WASTE_IDEAS: Idea[] = [
     {
         id: 'paper',
         topic: 'waste',
-        name: 'Paper waste at school',
+        name: 'Recycling at school',
         fact: 'Americans recycle about 68 percent of their paper and cardboard. Even so, about 17 million tons went to landfills in 2018.',
         source: {
             name: 'U.S. Environmental Protection Agency',
@@ -222,98 +222,6 @@ export const WASTE_IDEAS: Idea[] = [
                 title: 'Students turn paper waste into fire starters',
                 by: '13WMAZ',
                 seconds: 133,
-            },
-        ],
-    },
-    {
-        id: 'forks',
-        topic: 'waste',
-        name: 'Disposable forks and spoons',
-        fact: 'In one 2018 cleanup, volunteers around the world found nearly 2 million plastic forks, knives and spoons on beaches and along water.',
-        source: {
-            name: 'Ocean Conservancy',
-            url: 'https://oceanconservancy.org/newsroom/press-release/2019/09/03/ahead-34th-international-coastal-cleanup-ocean-conservancy-report-reveals-prevalence-plastic-cutlery-beaches-waterways/',
-        },
-        look: [
-            'How many forks does your cafeteria throw out in one lunch?',
-            'How many come in a plastic wrapper?',
-            'Does your school have a dishwasher it could use?',
-        ],
-        fixes: [
-            'Hold one plastic-free lunch day and count the difference',
-            'Carry your own fork for a month and get friends to join',
-            'Ask a restaurant to give out forks only when people want them',
-        ],
-        videos: [
-            {
-                youtubeId: '4VeITs7XYys',
-                title: 'Plastic-free school lunch is spreading',
-                by: 'WBNS 10TV',
-                seconds: 96,
-            },
-            {
-                youtubeId: 'UGKAMQ_8G8A',
-                title: 'Students push for plastic-free lunch days',
-                by: 'WHAS11',
-                seconds: 166,
-            },
-            {
-                youtubeId: '02U542K300A',
-                title: 'Helping schools go back to reusables',
-                by: 'StopWaste',
-                seconds: 90,
-            },
-            {
-                youtubeId: 'KlLBGf4Py3k',
-                title: 'New Jersey makes plastic forks ask-first',
-                by: '6abc Philadelphia',
-                seconds: 124,
-            },
-            {
-                youtubeId: 'eg-E1FtjaxY',
-                title: 'The Story of a Spoon',
-                by: 'Greenpeace International',
-                seconds: 115,
-            },
-        ],
-    },
-    {
-        id: 'batteries',
-        topic: 'waste',
-        name: 'Batteries in the trash',
-        fact: 'Lithium-ion batteries can start fires in garbage trucks and at landfills. They should not go in the trash or the recycling bin.',
-        source: {
-            name: 'U.S. Environmental Protection Agency',
-            url: 'https://www.epa.gov/recycle/frequent-questions-lithium-ion-batteries',
-        },
-        look: [
-            'How many things in your room have a battery inside?',
-            'Where do people at school throw out dead ones?',
-            'Which stores near you take them back?',
-        ],
-        fixes: [
-            'Ask your school and a recycler to set up a safe drop-off day',
-            'Show people how to tape the ends before drop-off',
-            'Make a poster of things people forget have batteries',
-        ],
-        videos: [
-            {
-                youtubeId: 'TIls_wvV7DY',
-                title: 'Battery fire risk and how to throw them out safely',
-                by: '10 Tampa Bay News',
-                seconds: 164,
-            },
-            {
-                youtubeId: 'nezNmAADu5M',
-                title: 'Why batteries catch fire in trash trucks',
-                by: 'LOCAL 12',
-                seconds: 82,
-            },
-            {
-                youtubeId: 'Dbsdv1pwNaY',
-                title: 'More garbage fires, likely from batteries',
-                by: 'FOX 2 Detroit',
-                seconds: 137,
             },
         ],
     },

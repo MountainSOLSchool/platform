@@ -156,7 +156,7 @@ export const OCEAN_IDEAS: Idea[] = [
         fixes: [
             'Make a map of drop boxes in your county',
             'Put up posters before the next Take Back Day',
-            'Ask a pharmacy to post drop-off directions by the counter',
+            'Find out what your town’s sewage plant can and cannot take out of the water',
         ],
         videos: [
             {
@@ -228,7 +228,7 @@ export const OCEAN_IDEAS: Idea[] = [
     {
         id: 'crayfish',
         topic: 'ocean',
-        name: 'Invasive crayfish',
+        name: 'Crayfish in trouble',
         fact: 'Rusty crayfish spread when people empty their bait buckets, and they push out native crayfish. In West Virginia, crayfish can only go back where they were caught.',
         source: {
             name: 'West Virginia Fishing Regulations 2026',

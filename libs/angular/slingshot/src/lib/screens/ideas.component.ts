@@ -7,6 +7,7 @@ import {
 } from '@angular/core';
 import { ActivatedRoute, Router, RouterLink } from '@angular/router';
 import { drawingOf } from '../content/ideas';
+import { KIND_NAMES, neighborsOf } from '../content/neighbors';
 import { TOPICS, topicOf } from '../content/topics';
 import type { TopicId } from '../model';
 import { IdeaBrowser } from '../state/idea-browser';
@@ -49,8 +50,8 @@ import { StageBarComponent } from './parts/stage-bar.component';
                 </span>
             </div>
             <p class="lead">
-                Each card is an environmental problem you could make your video
-                about. Tap one to learn more.
+                Each one is on this list because someone in or near West
+                Virginia is already working on it or talking about it.
             </p>
             <div class="slide" role="group" aria-label="Areas">
                 <button
@@ -92,11 +93,13 @@ import { StageBarComponent } from './parts/stage-bar.component';
                                 />
                                 <span class="words">
                                     <b>{{ idea.name }}</b>
+                                    @if (neighborsOf(idea.id)[0]; as near) {
+                                        <span class="near">
+                                            {{ KIND_NAMES[near.kind] }}:
+                                            {{ near.who }}, {{ near.place }}
+                                        </span>
+                                    }
                                     <span>{{ idea.fact }}</span>
-                                    <span class="videos"
-                                        >Learn more, with
-                                        {{ idea.videos.length }} videos</span
-                                    >
                                 </span>
                             </a>
                         </li>
@@ -144,6 +147,8 @@ export class IdeasComponent {
     protected readonly project = injectProjectIfAny();
     protected readonly topics = TOPICS;
     protected readonly topicOf = topicOf;
+    protected readonly neighborsOf = neighborsOf;
+    protected readonly KIND_NAMES = KIND_NAMES;
     protected readonly drawingOf = drawingOf;
 
     constructor() {

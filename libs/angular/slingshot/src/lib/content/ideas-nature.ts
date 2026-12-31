@@ -150,7 +150,7 @@ export const NATURE_IDEAS: Idea[] = [
         fixes: [
             'Try a lights-out week on your street in June',
             'Ask your school to put one outdoor light on a motion sensor',
-            'Count fireflies and report them to the state survey',
+            'Count fireflies in the same spot each week and make a chart',
         ],
         videos: [
             {
@@ -268,7 +268,7 @@ export const NATURE_IDEAS: Idea[] = [
     {
         id: 'mayfly',
         topic: 'nature',
-        name: 'Mayflies and clean water',
+        name: 'Creek bugs and clean water',
         fact: 'Young mayflies need cool, clean water with plenty of oxygen. Finding them under a rock is a good sign for the creek.',
         source: {
             name: 'National Park Service, New River Gorge',
@@ -367,7 +367,7 @@ export const NATURE_IDEAS: Idea[] = [
         ],
         fixes: [
             'With someone who knows ramps well, show how to take one leaf and leave the bulb',
-            'Plant ramp seeds or bulbs in a shady spot with permission',
+            'Plant young ramps in a shady spot, with permission',
             'Ask a ramp dinner to share where its ramps come from',
         ],
         videos: [
@@ -400,7 +400,7 @@ export const NATURE_IDEAS: Idea[] = [
     {
         id: 'crossing',
         topic: 'nature',
-        name: 'Salamanders crossing roads',
+        name: 'Salamanders and spring pools',
         fact: 'On rainy nights in late February and March, spotted salamanders walk to small pools to lay eggs. Some have to cross roads to get there.',
         source: {
             name: 'West Virginia Division of Natural Resources',

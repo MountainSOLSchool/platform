@@ -145,7 +145,7 @@ A student's learning path, drawn as an oak (epic #341): a limb for each path, a 
 #### `/libs/angular/slingshot/` (`@sol/angular/slingshot`)
 
 - App at `/slingshot`, open to anyone: teens plan, film and export a one-minute video for the National Geographic Slingshot Challenge. Everything they write, film or record stays on their phone, so nothing on a student's screens may call the server or report content
-- `content/` - The 40 ideas (each with a sourced fact and checked YouTube videos), layouts, questions and the judges' criteria. An idea's drawing is `src/assets/ideas/<id>.svg`
+- `content/` - The ideas (each with a sourced fact, checked YouTube videos and, in `neighbors.ts`, real people nearby who are the reason it is listed; an idea without one fails the test), layouts, questions and the judges' criteria. An idea's drawing is `src/assets/ideas/<id>.svg`
 - `/slingshot/:id/begin` - Comes between choosing a topic and the four questions, so students learn about the topic and look for it nearby first. `stageLink` leads there until the first answer
 - `movie/` - The engine, plain TypeScript: saving, recording, captions, playing, and making the MP4 in the browser with `mediabunny`. Its interface is in `movie/README.md`
 - `/slingshot/group` - For teachers and group leaders, never students. The only page here that calls the server: `registerSlingshotGroup` adds the answers to the school's Google Form, and on dev or in the emulator it sends nothing. If staff replace a question in that form, update `send-to-form.ts`

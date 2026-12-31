@@ -160,7 +160,7 @@ export const CLIMATE_IDEAS: Idea[] = [
     {
         id: 'solar',
         topic: 'climate',
-        name: 'Solar power at school',
+        name: 'Solar power',
         fact: 'Nearly 400 solar panels sit on the roof of Ceredo-Kenova Elementary in Wayne County, West Virginia. The school gets credit on its electric bill for the power they make.',
         source: {
             name: 'West Virginia Public Broadcasting',
@@ -200,58 +200,6 @@ export const CLIMATE_IDEAS: Idea[] = [
                 title: 'Solar energy in West Virginia',
                 by: 'WOWK 13 News',
                 seconds: 157,
-            },
-        ],
-    },
-    {
-        id: 'heat',
-        topic: 'climate',
-        name: 'Hot pavement',
-        fact: 'In a study in Arizona, regular pavement like asphalt got as hot as 152°F at midday. Cooler kinds of pavement stayed 10 to 16 degrees cooler.',
-        source: {
-            name: 'US Environmental Protection Agency',
-            url: 'https://www.epa.gov/heatislands/using-cool-pavements-reduce-heat-islands',
-        },
-        look: [
-            'How much hotter is the parking lot than the grass next to it?',
-            'Where do people wait in the sun at your school?',
-            'Which trees give the best shade in town?',
-        ],
-        fixes: [
-            'Make a heat map of your school with a thermometer',
-            'Plant a native shade tree by a hot spot',
-            'Ask to turn unused pavement into a garden',
-        ],
-        videos: [
-            {
-                youtubeId: 'd4-dbliKRNQ',
-                title: 'How pavement makes cities hotter',
-                by: 'WUSA9',
-                seconds: 147,
-            },
-            {
-                youtubeId: 'FPnKCcHCHj8',
-                title: 'How city trees tame summer heat',
-                by: 'KPBS News',
-                seconds: 191,
-            },
-            {
-                youtubeId: 'e3632C-WQd8',
-                title: 'Trees instead of asphalt at a school',
-                by: 'CAL FIRE TV',
-                seconds: 157,
-            },
-            {
-                youtubeId: 'vBgiO97VtNg',
-                title: 'A school tears up its pavement',
-                by: 'Reep Green Solutions',
-                seconds: 154,
-            },
-            {
-                youtubeId: 'jWLoMJzHubM',
-                title: 'Smashing concrete to make a school garden',
-                by: 'Imagine5',
-                seconds: 98,
             },
         ],
     },
@@ -350,7 +298,7 @@ export const CLIMATE_IDEAS: Idea[] = [
     {
         id: 'menu',
         topic: 'climate',
-        name: 'Food and climate change',
+        name: 'Farms, food and climate',
         fact: 'Around the world, making a pound of beef gives off about 60 pounds of greenhouse gases on average, and a pound of peas about one. How far food travels is usually a small part.',
         source: {
             name: 'Our World in Data',
