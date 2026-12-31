@@ -15,6 +15,19 @@ export interface LearningVideo {
     seconds: number;
 }
 
+/** Someone in or near West Virginia who shows why a topic is on the list. */
+export interface Neighbor {
+    /** Working on it, arguing about it in public, or students who took it on. */
+    kind: 'working' | 'talking' | 'teens';
+    /** A group, or an adult in their public role. Never a student's name. */
+    who: string;
+    place: string;
+    does: string;
+    /** When the source says it happened, if it says. */
+    year?: number;
+    source: { name: string; url: string };
+}
+
 /** Its drawing is `assets/slingshot/ideas/<id>.svg`. */
 export interface Idea {
     id: string;

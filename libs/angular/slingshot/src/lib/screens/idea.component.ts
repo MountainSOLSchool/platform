@@ -1,16 +1,23 @@
 import { Component, computed, inject } from '@angular/core';
 import { Router, RouterLink } from '@angular/router';
 import { drawingOf, ideaOf } from '../content/ideas';
+import { neighborsOf } from '../content/neighbors';
 import { topicOf } from '../content/topics';
 import { stageLink } from '../state/project';
 import { injectParam, injectProjectIfAny } from '../state/route-state';
 import { SlingshotStore } from '../state/slingshot-store';
 import { IconComponent } from './parts/icon.component';
 import { LearningVideoComponent } from './parts/learning-video.component';
+import { NeighborsComponent } from './parts/neighbors.component';
 
 @Component({
     selector: 'sol-slingshot-idea',
-    imports: [IconComponent, LearningVideoComponent, RouterLink],
+    imports: [
+        IconComponent,
+        LearningVideoComponent,
+        NeighborsComponent,
+        RouterLink,
+    ],
     template: `
         @if (idea(); as idea) {
             <div class="scroll">
@@ -31,6 +38,10 @@ import { LearningVideoComponent } from './parts/learning-video.component';
                         [href]="idea.source.url"
                         >Source: {{ idea.source.name }}</a
                     >
+                </section>
+                <section>
+                    <h2>Why this is on our list</h2>
+                    <sol-neighbors [neighbors]="neighbors()" />
                 </section>
                 <section>
                     <h2>Look for it where you live</h2>
@@ -147,6 +158,7 @@ export class IdeaComponent {
     protected readonly topic = computed(() =>
         topicOf(this.idea()?.topic ?? 'nature')
     );
+    protected readonly neighbors = computed(() => neighborsOf(this.ideaId()));
     protected readonly drawing = computed(() => {
         const idea = this.idea();
         return idea ? drawingOf(idea) : '';
