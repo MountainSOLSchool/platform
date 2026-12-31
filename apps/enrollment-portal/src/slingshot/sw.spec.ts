@@ -47,7 +47,7 @@ it.each([
     '/main-ABCD1234.js',
     '/chunk-DW8-f0u_.js',
     '/media/archivo-latin-wdth-normal-JFHIDIPY.woff2',
-    '/assets/slingshot/card.jpg',
+    '/assets/slingshot/logo.png',
 ])('answers for the file %s', (url) => expect(answers({ url })).toBe(true));
 
 it.each([

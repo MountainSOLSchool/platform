@@ -1,0 +1,82 @@
+/* Letters such as Ł and ő, loaded only when a caption has one. */
+@font-face {
+    font-family: 'Baloo 2';
+    font-style: normal;
+    font-weight: 800;
+    font-display: swap;
+    src: url('/assets/slingshot/fonts/baloo-2-latin-ext.woff2') format('woff2');
+    unicode-range:
+        U+D, U+20, U+A0, U+100-130, U+132-151, U+154-17E, U+18F, U+192,
+        U+1A0-1A1, U+1AF-1B0, U+1C4-1DC, U+1E6-1E7, U+1EA-1EB, U+1FA-21B,
+        U+22A-22D, U+230-233, U+237, U+251, U+259, U+261, U+2BC, U+2BE-2BF,
+        U+2C7-2CC, U+2DD, U+300-301, U+303-304, U+306-309, U+30B-30C, U+30F,
+        U+311, U+31B, U+323, U+326, U+328, U+32E, U+331, U+1E08-1E09,
+        U+1E0C-1E0F, U+1E14-1E17, U+1E1C-1E1D, U+1E20-1E21, U+1E24-1E25,
+        U+1E2A-1E2B, U+1E2E-1E2F, U+1E36-1E3B, U+1E42-1E49, U+1E4C-1E53,
+        U+1E5A-1E69, U+1E6C-1E6F, U+1E78-1E7B, U+1E80-1E85, U+1E8E-1E8F,
+        U+1E92-1E93, U+1E97, U+1E9E, U+1EF2-1EF9, U+2020, U+20A1, U+20A3-20A4,
+        U+20A6-20A7, U+20A9-20AB, U+20AD-20AE, U+20B1-20B2, U+20B5, U+20B9-20BA,
+        U+20BC-20BD, U+2113;
+}
+@font-face {
+    font-family: 'Anton';
+    font-style: normal;
+    font-weight: 400;
+    font-display: swap;
+    src: url('/assets/slingshot/fonts/anton-latin-ext.woff2') format('woff2');
+    unicode-range:
+        U+0, U+D, U+20, U+A0, U+100-130, U+132-151, U+154-181, U+186-18A,
+        U+18E-194, U+196-1A1, U+1A4-1A5, U+1A9, U+1AC-1B9, U+1C0-1F5, U+1F8-21B,
+        U+21E-220, U+222-223, U+226-233, U+237, U+23A-23E, U+241-24F, U+251,
+        U+253-254, U+256-257, U+259, U+25B, U+260, U+263, U+265-266, U+268-26C,
+        U+26F, U+272, U+275, U+27D-27E, U+283, U+288-28C, U+292, U+294-295,
+        U+298, U+29D, U+2B0, U+2B7, U+2B9-2BA, U+2BC, U+2BE-2C0, U+2C7-2CC,
+        U+2D7, U+2DD, U+2EE, U+300-301, U+303-304, U+306-309, U+30B-30C, U+30F,
+        U+311, U+31B, U+323-326, U+328-329, U+32D-32E, U+330-331, U+1D7D,
+        U+1DBB, U+1E00-1E95, U+1E97, U+1E9E, U+1EF2-1EF9, U+2020, U+20A1,
+        U+20A3-20A4, U+20A6-20A7, U+20A9, U+20AB, U+20AD, U+20B1-20B2, U+20B5,
+        U+20B9-20BA, U+20BC-20BD, U+2113, U+2C60-2C66, U+2C6D, U+2C72-2C73,
+        U+A726-A727, U+A740-A741, U+A789-A78D, U+A7A8-A7AA, U+A7AD-A7AE,
+        U+A7B2-A7B9;
+}
+@font-face {
+    font-family: 'Caveat Brush';
+    font-style: normal;
+    font-weight: 400;
+    font-display: swap;
+    src: url('/assets/slingshot/fonts/caveat-brush-latin-ext.woff2')
+        format('woff2');
+    unicode-range:
+        U+0, U+D, U+20, U+A0, U+100-130, U+132-151, U+154-17E, U+18F, U+192,
+        U+1C4-1CC, U+1EA-1EB, U+1F1-1F5, U+1FA-21B, U+237, U+259, U+2BC, U+2C7,
+        U+2C9, U+2DD, U+30F, U+311, U+1E0C-1E0D, U+1E24-1E25, U+1E44-1E45,
+        U+1E5A-1E5B, U+1E62-1E63, U+1E6C-1E6D, U+1E80-1E85, U+1E92-1E93,
+        U+1EF2-1EF3, U+1EF8-1EF9, U+2020, U+20A1, U+20A3-20A4, U+20A6, U+20A9,
+        U+20B9-20BA, U+2113;
+}
+@font-face {
+    font-family: 'DM Serif Display';
+    font-style: normal;
+    font-weight: 400;
+    font-display: swap;
+    src: url('/assets/slingshot/fonts/dm-serif-display-latin-ext.woff2')
+        format('woff2');
+    unicode-range:
+        U+D, U+20, U+A0, U+100-107, U+10C-113, U+116-11B, U+11E-11F, U+122-123,
+        U+12A-12B, U+12E-130, U+136-137, U+139-148, U+14C-14D, U+150-151,
+        U+154-15B, U+15E-165, U+16A-16B, U+16E-173, U+178-17E, U+218-21B, U+2C7,
+        U+2DD, U+300-301, U+303-304, U+306-308, U+30A-30C, U+326-328, U+2020,
+        U+20BD;
+}
+@font-face {
+    font-family: 'Courier Prime';
+    font-style: normal;
+    font-weight: 700;
+    font-display: swap;
+    src: url('/assets/slingshot/fonts/courier-prime-latin-ext.woff2')
+        format('woff2');
+    unicode-range:
+        U+D, U+20, U+A0, U+100-130, U+132-137, U+139-148, U+14A-151, U+154-17E,
+        U+192, U+218-21B, U+237, U+2C7, U+2DD, U+326, U+1E80-1E85, U+1EF2-1EF3,
+        U+2020, U+20A3, U+20A9;
+}

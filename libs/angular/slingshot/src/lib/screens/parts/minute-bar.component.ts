@@ -1,6 +1,7 @@
 import { Component, inject, input } from '@angular/core';
 import { RouterLink } from '@angular/router';
 import { CARD_SECONDS, type Project } from '../../model';
+import { needsReview } from '../../state/project';
 import { ClipPictures } from '../../state/clip-pictures';
 
 /** The whole minute at a glance, each scene as wide as it is long. */
@@ -19,7 +20,7 @@ import { ClipPictures } from '../../state/clip-pictures';
                     ', ' +
                     scene.seconds +
                     ' seconds, ' +
-                    (scene.clip ? 'filmed' : 'not filmed yet')
+                    stateOf(scene.clip)
                 "
             >
                 @if (!scene.clip) {
@@ -71,6 +72,11 @@ export class MinuteBarComponent {
     readonly area = input<'film' | 'voice'>('film');
 
     protected readonly cardSeconds = CARD_SECONDS;
+
+    protected stateOf(clip: Project['scenes'][number]['clip']): string {
+        if (!clip) return 'not filmed yet';
+        return needsReview(clip) ? 'filmed, choices still to do' : 'filmed';
+    }
 
     protected pictureOf(clip: Project['scenes'][number]['clip']): string {
         return cssUrl(this.pictures.of(clip));

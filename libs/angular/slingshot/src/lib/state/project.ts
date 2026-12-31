@@ -5,10 +5,12 @@ import {
     type AnswerKey,
     type Answers,
     CARD_SECONDS,
+    type Clip,
     type LayoutScene,
     MAX_SECONDS,
     type Project,
     type Scene,
+    type VideoClip,
 } from '../model';
 
 export const STAGES = ['Topic', 'Plan', 'Film', 'Voice', 'Finish'] as const;
@@ -69,13 +71,40 @@ export function isPlanned({ answers, layoutId }: Project): boolean {
 
 export const hasSound = (scene: Scene): boolean => scene.live || !!scene.voice;
 
+/** Projects from before there was a review have clips without the mark. */
+export const needsReview = (clip: Clip | undefined): boolean =>
+    clip?.kind === 'video' && !!clip.needsReview;
+
+/** The next scene to work on in Film: clips waiting for choices come first. */
+export function nextToFilm({ scenes }: Project): number {
+    const waiting = scenes.findIndex(({ clip }) => needsReview(clip));
+    return waiting < 0 ? scenes.findIndex(({ clip }) => !clip) : waiting;
+}
+
+export type ClipSound = 'talking' | 'background' | 'none';
+
+/** What is heard from a scene's own clip. */
+export function clipSoundOf({ live, isClipMuted }: Scene): ClipSound {
+    if (live) return 'talking';
+    return isClipMuted ? 'none' : 'background';
+}
+
+/** Differences too small to see don't count. */
+export function clipFit(
+    { duration }: VideoClip,
+    seconds: number
+): 'longer' | 'shorter' | 'same' {
+    if (duration > seconds + 0.3) return 'longer';
+    return duration < seconds - 0.5 ? 'shorter' : 'same';
+}
+
 /** Whether each stage is done, in the order of `STAGES`. */
 export function stagesDone(project: Project): boolean[] {
     const { scenes } = project;
     return [
         !!project.ideaId,
         isPlanned(project),
-        scenes.length > 0 && scenes.every((scene) => scene.clip),
+        scenes.length > 0 && nextToFilm(project) < 0,
         scenes.length > 0 && scenes.every(hasSound),
         !!project.isMade,
     ];
@@ -206,6 +235,7 @@ export function withLayout(project: Project, layoutId: string): LayoutChange {
                 ...fresh,
                 say: scene.say || fresh.say,
                 live: isRecorded ? scene.live : fresh.live,
+                isClipMuted: scene.isClipMuted,
                 clip: scene.clip,
                 voice: scene.voice,
             };
@@ -237,6 +267,7 @@ export function withLayout(project: Project, layoutId: string): LayoutChange {
             ...fresh,
             clip: scene.clip,
             live: scene.live && !fresh.voice,
+            isClipMuted: scene.isClipMuted,
             ...(takesWords && hasWords
                 ? { say: scene.say, voice: scene.voice }
                 : {}),

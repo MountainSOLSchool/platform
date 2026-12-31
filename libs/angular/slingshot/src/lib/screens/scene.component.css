@@ -5,25 +5,18 @@ h2 {
     --size: 22px;
     margin-bottom: 8px;
 }
-.length {
+.with-choices {
+    --player-height: clamp(150px, 100vh - 560px, 48vh);
+}
+.chosen {
     display: flex;
-    flex: none;
     align-items: center;
-    gap: 6px;
+    justify-content: space-between;
+    gap: 12px;
 }
-.length b {
-    min-width: 46px;
-    font-size: 22px;
-    font-weight: 900;
-    text-align: center;
-}
-.round:disabled {
-    color: #7d95a2;
-    cursor: default;
-}
-.trim {
-    display: grid;
-    gap: 10px;
+.chosen b {
+    display: block;
+    line-height: 1.25;
 }
 .how {
     gap: 16px;

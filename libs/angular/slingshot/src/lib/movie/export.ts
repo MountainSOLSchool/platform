@@ -159,9 +159,11 @@ function missingClip(scene: Scene): CannotMakeVideoError {
     );
 }
 
-function missingSound({ sceneName }: SoundPart): CannotMakeVideoError {
+function missingSound({ kind, sceneName }: SoundPart): CannotMakeVideoError {
     return new CannotMakeVideoError(
-        `The sound for “${sceneName}” is missing. Record your voice for it, then make your video.`
+        kind === 'music'
+            ? 'Your music could not be opened. Choose it again in “Music and sound”, then make your video.'
+            : `The sound for “${sceneName}” is missing. Record your voice for it, then make your video.`
     );
 }
 
@@ -198,7 +200,7 @@ async function encode(
         throw new CannotMakeVideoError(TOO_OLD);
     }
     const audioCodec = await chooseAudioCodec(media);
-    const cardImage = await loadDrawingParts();
+    const cardImage = await loadDrawingParts(project);
     await checkClips(project);
     signal?.throwIfAborted();
     const { buffer: sound, missing } = await renderSound(

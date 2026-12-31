@@ -9,6 +9,7 @@ import {
     input,
     output,
     signal,
+    untracked,
     viewChild,
 } from '@angular/core';
 import type { Project } from '../../model';
@@ -16,6 +17,8 @@ import { Player } from '../../movie';
 import { IconComponent } from './icon.component';
 
 const REBUILD_DELAY_MS = 500;
+/** How often `time` changes while playing. */
+const TIME_STEP = 0.1;
 
 /** Plays the whole video, or one scene of it, from the clips on the phone. */
 @Component({
@@ -94,7 +97,11 @@ export class MoviePlayerComponent {
     /** Names of scenes that should have sound but don't, once that's known. */
     readonly missingSound = output<string[]>();
 
+    /** The moment shown, in seconds of the whole video. */
+    readonly time = signal(0);
+
     protected readonly isPlaying = signal(false);
+    readonly playing = this.isPlaying.asReadonly();
     protected readonly label = computed(() => {
         const scene = this.project().scenes[this.scene() ?? -1];
         return scene ? `Preview of “${scene.name}”` : 'Preview of your video';
@@ -104,14 +111,12 @@ export class MoviePlayerComponent {
         viewChild.required<ElementRef<HTMLCanvasElement>>('canvas');
     /** What the picture and sound depend on. Ticking a box isn't part of it. */
     private readonly content = computed(() => {
-        const { scenes, captions, captionStyle, music, levels } =
-            this.project();
+        const { scenes, captions, captionStyle, music } = this.project();
         const scene = this.scene();
         return JSON.stringify([
             captions,
             captionStyle,
             music,
-            levels,
             scene ?? 'all',
             this.isSilent(),
             scenes.map((s, k) =>
@@ -119,8 +124,13 @@ export class MoviePlayerComponent {
             ),
         ]);
     });
+    /** Heard at once, without starting over. */
+    private readonly levels = computed(() =>
+        JSON.stringify(this.project().levels)
+    );
     private readonly zone = inject(NgZone);
     private player?: Player;
+    private playedLevels?: string;
     private isStale = true;
 
     constructor() {
@@ -135,6 +145,12 @@ export class MoviePlayerComponent {
                 );
                 onCleanup(() => clearTimeout(timer));
             });
+        });
+        effect(() => {
+            const levels = this.levels();
+            if (!this.player || levels === this.playedLevels) return;
+            this.playedLevels = levels;
+            this.player.setLevels(untracked(this.project).levels);
         });
         inject(DestroyRef).onDestroy(() => {
             this.player?.destroy();
@@ -153,18 +169,34 @@ export class MoviePlayerComponent {
 
     stop(): void {
         this.player?.stop();
+        this.showTime();
         this.isPlaying.set(false);
+    }
+
+    /** Goes to a moment of the whole video, and plays on if it was playing. */
+    seek(t: number): void {
+        if (!this.player) {
+            this.time.set(t);
+            return;
+        }
+        this.zone.runOutsideAngular(() => this.player?.seek(t));
+        this.showTime();
     }
 
     /** Shows the picture a clip would start with, before it's chosen. */
     showStart(start: number): void {
         this.stop();
-        void this.player?.showStart(this.scene() ?? 0, start);
+        this.player?.showStart(this.scene() ?? 0, start);
+        this.showTime();
     }
 
     protected toggle(): void {
         if (this.isPlaying()) this.stop();
         else this.play();
+    }
+
+    private showTime(): void {
+        if (this.player) this.time.set(this.player.time);
     }
 
     private rebuild(): void {
@@ -179,6 +211,7 @@ export class MoviePlayerComponent {
             .slice(0, index ?? 0)
             .reduce((sum, { seconds }) => sum + seconds, 0);
         const options = {
+            at: this.time(),
             isSilent: this.isSilent(),
             ...(index === undefined
                 ? {}
@@ -189,7 +222,15 @@ export class MoviePlayerComponent {
             () => new Player(project, this.canvas().nativeElement, options)
         );
         this.player = player;
-        player.onEnd = () => this.isPlaying.set(false);
+        this.playedLevels = this.levels();
+        this.showTime();
+        player.onEnd = () => {
+            this.showTime();
+            this.isPlaying.set(false);
+        };
+        player.onTime = (t) => {
+            if (Math.abs(t - this.time()) >= TIME_STEP) this.time.set(t);
+        };
         void player.ready.then(() => {
             if (this.player === player) {
                 this.missingSound.emit(player.missingSound);

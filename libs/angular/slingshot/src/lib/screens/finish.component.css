@@ -58,6 +58,7 @@ h2 {
     line-height: 0.8;
 }
 .percent small {
+    color: inherit;
     font-size: 0.45em;
     letter-spacing: 0;
 }
@@ -82,4 +83,8 @@ h2 {
     font-size: 19px;
     font-weight: 900;
     letter-spacing: -0.02em;
+}
+/* The strip under it has to show too, also on a small phone. */
+.scroll > sol-movie-player {
+    --player-height: clamp(200px, calc(100vh - 440px), 48vh);
 }

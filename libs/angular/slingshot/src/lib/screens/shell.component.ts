@@ -24,6 +24,8 @@ import { SlingshotStore } from '../state/slingshot-store';
     encapsulation: ViewEncapsulation.None,
     styleUrls: [
         'styles/font.css',
+        'styles/caption-fonts.css',
+        'styles/caption-fonts-ext.css',
         'styles/base.css',
         'styles/parts.css',
         'styles/forms.css',

@@ -2,16 +2,18 @@ import { signal } from '@angular/core';
 import { TestBed } from '@angular/core/testing';
 import { provideRouter, Router } from '@angular/router';
 import { RouterTestingHarness } from '@angular/router/testing';
-import type { Project, VideoClip } from '../model';
+import type { Project, Scene, VideoClip } from '../model';
 import {
     clipFromFile,
     loadProjects,
     openCamera,
     openMicrophone,
     record,
+    saveProject,
     voiceFromFile,
 } from '../movie';
 import { FIRE_FUNCTIONS } from '@sol/angular/firebase/adapter';
+import { hasSoundTrack } from './parts/sound-track';
 import { slingshotRoutes } from '../slingshot.routes';
 import { blankProject, scenesFor } from '../state/project';
 
@@ -25,6 +27,7 @@ jest.mock('@sol/angular/firebase/adapter', () => ({
 jest.mock('../offline/register', () => ({
     registerSlingshotOffline: jest.fn(),
 }));
+jest.mock('./parts/sound-track', () => ({ hasSoundTrack: jest.fn() }));
 jest.mock('../movie', () => ({
     canMakeVideo: () => true,
     clipFromFile: jest.fn(),
@@ -44,6 +47,9 @@ jest.mock('../movie', () => ({
     Player: class {
         ready = Promise.resolve();
         missingSound = missingSound();
+        time = 0;
+        seek = jest.fn();
+        setLevels = jest.fn();
         play = jest.fn();
         stop = jest.fn();
         destroy = jest.fn();
@@ -114,6 +120,8 @@ function press(page: HTMLElement, words: string): void {
 }
 
 beforeEach(() => {
+    sessionStorage.clear();
+    jest.mocked(hasSoundTrack).mockResolvedValue(true);
     register.mockReset();
     Element.prototype.scrollIntoView = jest.fn();
     window.matchMedia = jest.fn().mockReturnValue({ matches: false });
@@ -208,6 +216,112 @@ describe('finishing', () => {
             'Make it again'
         );
     });
+});
+
+describe('a new clip', () => {
+    const withNew = (changes: Partial<VideoClip> = {}) => {
+        const project = filmed();
+        project.scenes[0].clip = {
+            ...clip('new'),
+            needsReview: true,
+            ...changes,
+        };
+        return project;
+    };
+    const saved = () =>
+        jest.mocked(saveProject).mock.lastCall?.[0].scenes[0] as Scene;
+    const title = (page: HTMLElement) => page.querySelector('h1')?.textContent;
+    const pick = (page: HTMLElement, choice: number) =>
+        page
+            .querySelectorAll<HTMLInputElement>('input[type=radio]')
+            [choice].click();
+
+    it('has its part and its sound chosen before the next scene', async () => {
+        const { page, update } = await open('film/1', withNew());
+        expect(title(page)).toContain('Choose the part to use');
+        press(page, 'Next');
+        await update();
+        expect(title(page)).toContain('What should people hear?');
+        expect(page.querySelector('input:checked')).toBeNull();
+        const go = page.querySelector<HTMLButtonElement>('.go');
+        expect(go?.disabled).toBe(true);
+        pick(page, 2);
+        await update();
+        press(page, 'Use this clip');
+        await update();
+        expect(TestBed.inject(Router).url).toBe('/slingshot/a/film');
+        expect(saved()).toMatchObject({
+            live: false,
+            isClipMuted: true,
+            voice: { key: 'voice0' },
+            clip: { needsReview: false },
+        });
+    });
+
+    it('goes on with the sound when they come back', async () => {
+        const { page, update } = await open('film/1', withNew());
+        press(page, 'Next');
+        await update();
+        const router = TestBed.inject(Router);
+        await router.navigateByUrl('/slingshot/a/film');
+        await update();
+        expect(page.textContent).toContain(
+            'Still to do: choose what people hear'
+        );
+        page.querySelector<HTMLAnchorElement>('.foot .go')?.click();
+        await update();
+        expect(router.url).toBe('/slingshot/a/film/1');
+        expect(title(page)).toContain('What should people hear?');
+    });
+
+    it('skips the part when it is as long as the scene', async () => {
+        const { page } = await open('film/1', withNew({ duration: 6 }));
+        expect(title(page)).toContain('What should people hear?');
+    });
+
+    it('can make the scene as short as the clip', async () => {
+        const { page, update } = await open('film/1', withNew({ duration: 4 }));
+        expect(title(page)).toContain('Your clip is shorter');
+        press(page, 'Make the scene 4 seconds');
+        await update();
+        expect(title(page)).toContain('Your whole clip is used');
+        expect(saved().seconds).toBe(4);
+    });
+
+    it('asks nothing about sound it doesn’t have', async () => {
+        jest.mocked(hasSoundTrack).mockResolvedValue(false);
+        const project = withNew({ duration: 6 });
+        project.scenes[0].live = true;
+        const { page, update } = await open('film/1', project);
+        expect(title(page)).toContain('This clip has no sound');
+        expect(page.querySelector('input[type=radio]')).toBeNull();
+        press(page, 'Use this clip');
+        await update();
+        expect(saved().live).toBe(false);
+    });
+});
+
+it('changes the sound of a finished clip, and keeps the voice', async () => {
+    const { page, update } = await open('film/1');
+    // Done goes back in the browser's history.
+    TestBed.inject(Router).setUpLocationChangeListener();
+    expect(page.textContent).toContain('Its background sound');
+    page.querySelector<HTMLButtonElement>(
+        '[aria-label="Change what people hear"]'
+    )?.click();
+    await update();
+    expect(page.textContent).toContain(
+        'Your voice recording is kept but not heard'
+    );
+    page.querySelector<HTMLInputElement>('input[type=radio]')?.click();
+    await update();
+    press(page, 'Done');
+    await update();
+    expect(TestBed.inject(Router).url).toBe('/slingshot/a/film/1');
+    expect(page.textContent).toContain('Talking in the clip');
+    expect(jest.mocked(saveProject).mock.lastCall?.[0].scenes[0]).toMatchObject(
+        { live: true, voice: { key: 'voice0' } }
+    );
 });
 
 it.each(['film/2', 'film/2/camera', 'voice/2', 'finish', 'plan/1'])(

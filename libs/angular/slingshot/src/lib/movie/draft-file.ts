@@ -7,7 +7,6 @@ import {
 import { FOOTAGE } from '../content/footage';
 import { layoutOf } from '../content/layouts';
 import { ideaOf } from '../content/ideas';
-import { MUSIC_TRACKS } from '../content/music';
 import {
     type Answers,
     type CaptionStyle,
@@ -207,18 +206,19 @@ function readSpoken(
 }
 
 async function readMusic(music: Music, save: Save): Promise<Music | undefined> {
-    const ours = MUSIC_TRACKS.find(({ id }) => id === music.trackId);
-    if (ours) {
-        return { trackId: ours.id, name: ours.name, duration: ours.duration };
-    }
     const key = await save(music.key);
-    return key
-        ? {
-              key,
-              name: text(music.name, 60),
-              duration: number(music.duration, 0.1, 7200, 1),
-          }
-        : undefined;
+    if (!key) return undefined;
+    const trackId = text(music.trackId);
+    const artist = text(music.artist, 60);
+    const license = text(music.license);
+    return {
+        key,
+        name: text(music.name, 80),
+        duration: number(music.duration, 0.1, 7200, 1),
+        ...(trackId ? { trackId } : {}),
+        ...(artist ? { artist } : {}),
+        ...(license ? { license } : {}),
+    };
 }
 
 function readLevels(levels: Levels): Levels {

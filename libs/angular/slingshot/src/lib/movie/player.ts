@@ -1,4 +1,4 @@
-import type { Clip, Project } from '../model';
+import type { Clip, Levels, Project, VideoClip } from '../model';
 import { drawFrame, loadDrawingParts, type Picture } from './draw';
 import {
     closeVideo,
@@ -14,11 +14,26 @@ import { sceneAt, sceneStart, totalSeconds } from './time';
 
 const WIDTH = 540;
 const HEIGHT = 960;
+/** Just before the end, so the last picture shows and not the one after it. */
+const LAST_MOMENT = 0.01;
+/** Hides the click when one sound takes over from another. */
+const SWAP_SECONDS = 0.02;
+/** While a finger drags along the bar, the sound waits until it rests. */
+const DRAG_MS = 120;
 
 export interface PlayerOptions {
     from?: number;
     to?: number;
+    /** The moment to begin at, when it isn't `from`. */
+    at?: number;
     isSilent?: boolean;
+}
+
+/** Never outlives the playing: another app can silence its context for good. */
+interface Speaker {
+    context: AudioContext;
+    source: AudioBufferSourceNode;
+    volume: GainNode;
 }
 
 /** Plays a project, or a part of it, on a canvas. */
@@ -44,9 +59,14 @@ export class Player {
     private readonly clips = new Map<number, Promise<Picture | undefined>>();
     private readonly pictures = new Map<number, Picture>();
     private card: HTMLImageElement | undefined;
-    private speaker: AudioBufferSourceNode | undefined;
+    private speaker: Speaker | undefined;
     private sound: { plan: string; buffer: AudioBuffer } | undefined;
-    private trimming: { index: number; start: number } | undefined;
+    private mixing: Promise<AudioBuffer | undefined> | undefined;
+    /** While playing: when the first moment of the video would have been. */
+    private startedAt = 0;
+    private lastSeek = -Infinity;
+    private soundTimer?: ReturnType<typeof setTimeout>;
+    private needsPicture = false;
     private isSeeking = false;
     private isDestroyed = false;
     /** Done before `ready`, which also waits for the sound. */
@@ -59,12 +79,12 @@ export class Player {
     constructor(
         project: Project,
         canvas: HTMLCanvasElement,
-        { from = 0, to, isSilent = false }: PlayerOptions = {}
+        { from = 0, to, at = from, isSilent = false }: PlayerOptions = {}
     ) {
         this.project = { ...project, scenes: [...project.scenes] };
         this.from = from;
         this.to = Math.min(to ?? Infinity, totalSeconds(project));
-        this.t = from;
+        this.t = at >= from && at < this.to ? at : from;
         this.isSilent = isSilent;
         canvas.width = WIDTH;
         canvas.height = HEIGHT;
@@ -72,8 +92,13 @@ export class Player {
         document.addEventListener('visibilitychange', this.stopWhenHidden);
         this.shown = this.showFirst();
         this.ready = this.shown.then(async () => {
-            await this.loadSound();
+            await this.mixSound();
         });
+    }
+
+    /** In seconds of the whole video, also when only a part is played. */
+    get time(): number {
+        return this.t;
     }
 
     async play(): Promise<void> {
@@ -85,25 +110,61 @@ export class Player {
         const audio = this.isSilent ? undefined : wakeSpeaker();
         await (audio ? this.ready : this.shown);
         await this.open(sceneAt(this.project, this.t).index);
-        const buffer = audio && (await this.loadSound());
+        const buffer = audio && (await this.mixSound());
         if (turn !== this.turn) {
             return;
         }
-        if (audio && buffer) {
-            this.speaker = audio.createBufferSource();
-            this.speaker.buffer = buffer;
-            this.speaker.connect(audio.destination);
-            this.speaker.start(0, this.t - this.from);
+        if (this.t >= this.to - LAST_MOMENT) {
+            this.t = this.from;
         }
-        this.run(turn, performance.now() - this.t * 1000);
+        this.startedAt = performance.now() - this.t * 1000;
+        if (audio && buffer) {
+            this.startSpeaker(audio, buffer);
+        }
+        this.run(turn);
+    }
+
+    /** Shows this moment of the whole video, or goes on playing from it. */
+    seek(t: number): void {
+        if (this.isDestroyed) {
+            return;
+        }
+        this.t = Math.min(this.to, Math.max(this.from, t));
+        if (!this.isPlaying) {
+            void this.showMoment();
+            return;
+        }
+        const now = performance.now();
+        const isDragging = now - this.lastSeek < DRAG_MS;
+        this.startedAt = now - this.t * 1000;
+        this.lastSeek = now;
+        this.lastFollow = -Infinity;
+        clearTimeout(this.soundTimer);
+        if (!isDragging) {
+            this.restartSpeaker();
+            return;
+        }
+        if (this.speaker) {
+            fadeOut(this.speaker);
+        }
+        this.soundTimer = setTimeout(() => this.restartSpeaker(), DRAG_MS);
+    }
+
+    /** Mixes again in the background, and goes over to it while playing. */
+    setLevels(levels: Levels | undefined): void {
+        this.project = { ...this.project, levels };
+        if (!this.isDestroyed && !this.isSilent) {
+            void this.mixSound();
+        }
     }
 
     stop(): void {
         this.turn++;
         this.isPlaying = false;
+        clearTimeout(this.soundTimer);
         if (this.speaker) {
-            this.speaker.stop();
-            this.speaker.disconnect();
+            this.speaker.source.stop();
+            this.speaker.volume.disconnect();
             this.speaker = undefined;
         }
         this.pictures.forEach(pause);
@@ -133,41 +194,61 @@ export class Player {
             clip: { ...scene.clip, start },
         };
         this.t = sceneStart(this.project, sceneIndex);
-        this.trimming = { index: sceneIndex, start };
-        if (!this.isSeeking) {
-            void this.followTrimming();
-        }
+        void this.showMoment();
     }
 
-    /** Skips the positions a finger passed while the last one was loading. */
-    private async followTrimming(): Promise<void> {
-        this.isSeeking = true;
-        while (this.trimming && !this.isPlaying) {
-            const { index, start } = this.trimming;
-            this.trimming = undefined;
-            const picture = await this.open(index);
-            if (picture instanceof HTMLVideoElement) {
-                await seek(picture, start);
-            }
-            this.paint();
+    /**
+     * Shows the clip at the current moment. Skips the positions a finger passed
+     * while the last one was loading.
+     */
+    private async showMoment(): Promise<void> {
+        this.needsPicture = true;
+        if (this.isSeeking) {
+            return;
         }
-        this.trimming = undefined;
+        this.isSeeking = true;
+        while (this.needsPicture && !this.isPlaying && !this.isDestroyed) {
+            this.needsPicture = false;
+            const { index, localTime } = sceneAt(this.project, this.shownTime);
+            const picture = await this.open(index);
+            const clip = this.project.scenes[index]?.clip;
+            if (
+                picture instanceof HTMLVideoElement &&
+                clip?.kind === 'video' &&
+                !this.isPlaying
+            ) {
+                await seek(picture, momentOf(clip, localTime, picture));
+            }
+            if (sceneAt(this.project, this.shownTime).index === index) {
+                this.paint();
+            }
+        }
         this.isSeeking = false;
     }
 
     private async showFirst(): Promise<void> {
-        const [card] = await Promise.all([
-            loadDrawingParts(),
-            this.open(sceneAt(this.project, this.t).index),
+        [this.card] = await Promise.all([
+            loadDrawingParts(this.project),
+            this.showMoment(),
         ]);
-        this.card = card;
-        this.paint();
+        await this.showMoment();
     }
 
-    private async loadSound(): Promise<AudioBuffer | undefined> {
-        const parts = planSound(this.project, this.from, this.to);
-        const plan = JSON.stringify(parts);
-        if (this.sound?.plan !== plan) {
+    /** One at a time. What changes meanwhile is mixed before this is done. */
+    private mixSound(): Promise<AudioBuffer | undefined> {
+        this.mixing ??= this.mixLatest().finally(
+            () => (this.mixing = undefined)
+        );
+        return this.mixing;
+    }
+
+    private async mixLatest(): Promise<AudioBuffer | undefined> {
+        for (;;) {
+            const parts = planSound(this.project, this.from, this.to);
+            const plan = JSON.stringify(parts);
+            if (this.sound?.plan === plan) {
+                return this.sound.buffer;
+            }
             try {
                 const { buffer, missing } = await renderSound(
                     parts,
@@ -176,6 +257,7 @@ export class Player {
                 );
                 this.sound = { plan, buffer };
                 this.missingSound = missing.map(({ sceneName }) => sceneName);
+                this.restartSpeaker();
             } catch {
                 this.missingSound = parts
                     .filter(({ isNeeded }) => isNeeded)
@@ -183,10 +265,35 @@ export class Player {
                 return undefined;
             }
         }
-        return this.sound?.buffer;
     }
 
-    private run(turn: number, startedAt: number): void {
+    private startSpeaker(context: AudioContext, buffer: AudioBuffer): void {
+        const source = context.createBufferSource();
+        const volume = context.createGain();
+        const now = context.currentTime;
+        source.buffer = buffer;
+        source.connect(volume).connect(context.destination);
+        volume.gain.setValueAtTime(0, now);
+        volume.gain.linearRampToValueAtTime(1, now + SWAP_SECONDS);
+        const t = (performance.now() - this.startedAt) / 1000;
+        source.start(0, Math.max(0, t - this.from));
+        this.speaker = { context, source, volume };
+    }
+
+    /** Goes over to the newest sound, at the moment that is playing. */
+    private restartSpeaker(): void {
+        if (this.speaker && this.sound) {
+            fadeOut(this.speaker);
+            this.startSpeaker(this.speaker.context, this.sound.buffer);
+        }
+    }
+
+    /** What the picture is of. At the very end that's still the last one. */
+    private get shownTime(): number {
+        return Math.min(this.t, this.to - LAST_MOMENT);
+    }
+
+    private run(turn: number): void {
         let current: number | undefined;
         const tick = () => {
             if (turn !== this.turn) {
@@ -194,10 +301,10 @@ export class Player {
             }
             this.t = Math.max(
                 this.from,
-                (performance.now() - startedAt) / 1000
+                (performance.now() - this.startedAt) / 1000
             );
             if (this.t >= this.to) {
-                void this.rewind();
+                this.rewind();
                 return;
             }
             const { index, localTime } = sceneAt(this.project, this.t);
@@ -217,20 +324,11 @@ export class Player {
         tick();
     }
 
-    private async rewind(): Promise<void> {
+    private rewind(): void {
         this.stop();
         this.t = this.from;
-        const { index } = sceneAt(this.project, this.t);
-        const turn = this.turn;
         this.onEnd?.();
-        const picture = await this.open(index);
-        const clip = this.project.scenes[index]?.clip;
-        if (picture instanceof HTMLVideoElement && clip?.kind === 'video') {
-            await seek(picture, clip.start);
-        }
-        if (turn === this.turn) {
-            this.paint();
-        }
+        void this.showMoment();
     }
 
     /** Keeps a clip in step with the sound. */
@@ -266,7 +364,7 @@ export class Player {
         if (!this.context || this.isDestroyed) {
             return;
         }
-        const t = Math.min(this.t, totalSeconds(this.project) - 0.01);
+        const t = this.shownTime;
         const { index } = sceneAt(this.project, t);
         drawFrame(
             this.context,
@@ -328,6 +426,24 @@ export class Player {
             this.onEnd?.();
         }
     };
+}
+
+/** Within the recording, as a scene can be longer than its clip. */
+export function momentOf(
+    clip: VideoClip,
+    localTime: number,
+    { duration }: { duration: number }
+): number {
+    const last = (Number.isFinite(duration) ? duration : clip.duration) - 0.05;
+    return Math.max(0, Math.min(clip.start + localTime, last));
+}
+
+function fadeOut({ context, source, volume }: Speaker): void {
+    const now = context.currentTime;
+    volume.gain.cancelScheduledValues(now);
+    volume.gain.setValueAtTime(volume.gain.value, now);
+    volume.gain.linearRampToValueAtTime(0, now + SWAP_SECONDS);
+    source.stop(now + SWAP_SECONDS);
 }
 
 async function loadPicture(clip: Clip): Promise<Picture | undefined> {

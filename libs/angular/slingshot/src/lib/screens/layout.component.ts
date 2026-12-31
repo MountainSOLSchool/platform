@@ -14,10 +14,11 @@ import { withLayout } from '../state/project';
 import { injectProject } from '../state/route-state';
 import { SlingshotStore } from '../state/slingshot-store';
 import { StageBarComponent } from './parts/stage-bar.component';
+import { StoryboardComponent } from './parts/storyboard.component';
 
 @Component({
     selector: 'sol-slingshot-layout',
-    imports: [RouterLink, StageBarComponent],
+    imports: [RouterLink, StageBarComponent, StoryboardComponent],
     template: `
         <sol-stage-bar
             [project]="project()"
@@ -28,8 +29,9 @@ import { StageBarComponent } from './parts/stage-bar.component';
             <h1>Choose how to tell your story</h1>
             <p>
                 A layout is a set of scenes to build your video from, with your
-                answers already in the script. The bar shows how long each scene
-                is. You can change the words and the lengths later.
+                answers already in the script. The bar under the pictures shows
+                how long each scene is. You can change the words and the lengths
+                later.
             </p>
             @for (layout of layouts; track layout.id) {
                 <button
@@ -40,11 +42,7 @@ import { StageBarComponent } from './parts/stage-bar.component';
                 >
                     <b>{{ layout.name }}</b>
                     <span>{{ layout.about }}</span>
-                    <span class="bar" aria-hidden="true">
-                        @for (scene of layout.scenes; track $index) {
-                            <i [style.flex-grow]="scene.seconds"></i>
-                        }
-                    </span>
+                    <sol-storyboard [layout]="layout" />
                 </button>
                 @if (asking()?.layoutId === layout.id) {
                     <section class="panel">
@@ -116,19 +114,8 @@ import { StageBarComponent } from './parts/stage-bar.component';
             letter-spacing: -0.03em;
             line-height: 1;
         }
-        .bar {
-            display: flex;
-            gap: 3px;
-            height: 14px;
+        sol-storyboard {
             margin-top: 8px;
-        }
-        i {
-            flex: 1 1 0;
-            border-radius: 4px;
-            background: var(--blue);
-        }
-        i:nth-child(even) {
-            background: var(--sun);
         }
         h2 {
             --size: 24px;

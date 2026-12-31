@@ -1,35 +1,63 @@
-import type { Project, Scene } from '../model';
+import { captionFontOf, DEFAULT_CAPTION_STYLE } from '../content/caption-fonts';
+import { musicCredit } from '../content/music';
+import type { CaptionStyle, Project, Scene } from '../model';
 import { balanceLines, captionsFor, wrapLines } from './captions';
+import { drawCard } from './card';
 import { loadImage } from './elements';
 import { sceneAt } from './time';
 
-const CARD_URL = '/assets/slingshot/card.jpg';
+const LOGO_URL = '/assets/slingshot/card-logo.webp';
 const FONT = 'Archivo, sans-serif';
+const FONT_WAIT_MS = 4000;
+/** Kept free around captions, as a part of the width. */
+const EDGE = 0.02;
 
 /** Anything with a size that a canvas can draw. */
 export type Picture = HTMLImageElement | HTMLVideoElement | HTMLCanvasElement;
 
-let card: Promise<HTMLImageElement | undefined> | undefined;
+export interface CaptionBox {
+    /** The middle, in pixels of the canvas like all of these. */
+    x: number;
+    y: number;
+    width: number;
+    height: number;
+}
+
+let logo: Promise<HTMLImageElement | undefined> | undefined;
+
+/** Loads a caption font for these words. Without it, captions use Archivo. */
+export async function loadCaptionFont(
+    style: CaptionStyle,
+    words: string
+): Promise<void> {
+    const { family, weight } = captionFontOf(style);
+    await loadFont(`${weight} 40px "${family}"`, words);
+}
+
+async function loadFont(font: string, words = ''): Promise<void> {
+    await Promise.race([
+        document.fonts.load(font, `Añ${words}`).catch(() => undefined),
+        new Promise((resolve) => setTimeout(resolve, FONT_WAIT_MS)),
+    ]);
+}
 
 /** Everything a drawing needs besides the clips. */
-export async function loadDrawingParts(): Promise<
-    HTMLImageElement | undefined
-> {
-    const fonts = Promise.all(
-        [900, 700].map((weight) =>
-            document.fonts.load(`${weight} 40px Archivo`, 'Añ')
-        )
-    ).catch(() => undefined);
-    card ??= loadImage(CARD_URL);
+export async function loadDrawingParts(
+    project?: Project
+): Promise<HTMLImageElement | undefined> {
+    logo ??= loadImage(LOGO_URL);
     const [image] = await Promise.all([
-        card,
-        Promise.race([
-            fonts,
-            new Promise((resolve) => setTimeout(resolve, 4000)),
-        ]),
+        logo,
+        loadFont('900 40px Archivo'),
+        loadFont('700 40px Archivo'),
+        project?.captions &&
+            loadCaptionFont(
+                project.captionStyle ?? DEFAULT_CAPTION_STYLE,
+                project.scenes.map(({ say }) => say).join('')
+            ),
     ]);
     if (!image) {
-        card = undefined;
+        logo = undefined;
     }
     return image;
 }
@@ -94,47 +122,126 @@ function setText(
     context: CanvasRenderingContext2D,
     weight: number,
     size: number,
-    color: string
+    color: string,
+    family = FONT
 ): void {
-    context.font = `${weight} ${size}px ${FONT}`;
+    context.font = `${weight} ${size}px ${family}`;
     context.fillStyle = color;
     context.textAlign = 'center';
     context.textBaseline = 'middle';
 }
 
-function drawCaption(
+interface CaptionLayout extends CaptionBox {
+    lines: { text: string; width: number }[];
+    size: number;
+    lineHeight: number;
+}
+
+/** Breaks the words into lines that stay in the frame, wherever they sit. */
+function layOutCaption(
     context: CanvasRenderingContext2D,
-    scene: Scene,
-    localTime: number
-): void {
-    const { width, height } = context.canvas;
-    const text = captionsFor(scene).find(
+    text: string,
+    style: CaptionStyle
+): CaptionLayout {
+    const { width: frameWidth, height: frameHeight } = context.canvas;
+    const { family, weight, scale } = captionFontOf(style);
+    const edge = frameWidth * EDGE;
+    const angle = (Math.abs(style.tilt) * Math.PI) / 180;
+    const [sin, cos] = [Math.sin(angle), Math.cos(angle)];
+    const toSide = Math.min(style.x, 1 - style.x) * frameWidth - edge;
+    const measure = (line: string) => context.measureText(line).width;
+
+    let size = frameWidth * 0.068;
+    for (;;) {
+        const lineHeight = size * 1.36;
+        const padding = size * 0.7;
+        setText(context, weight, size * scale, '#fff', `"${family}", ${FONT}`);
+        const room = (toSide * 2 - lineHeight * 2 * sin) / cos - padding;
+        // Near a side, half the frame is still better than one word a line.
+        const lines = balanceLines(
+            text,
+            Math.min(frameWidth * 0.8, Math.max(frameWidth * 0.46, room)),
+            measure
+        ).map((line) => ({ text: line, width: measure(line) + padding }));
+        const width = Math.max(...lines.map((line) => line.width));
+        const height = lines.length * lineHeight;
+        const across = width * cos + height * sin;
+        const down = width * sin + height * cos;
+        if (across <= frameWidth - edge * 2 && down <= frameHeight - edge * 2) {
+            const x = keepInside(style.x, across, frameWidth, edge);
+            const y = keepInside(style.y, down, frameHeight, edge);
+            return { x, y, width, height, lines, size, lineHeight };
+        }
+        size *= 0.92;
+    }
+}
+
+/** The middle of something, moved only as far as needed to show all of it. */
+function keepInside(
+    part: number,
+    length: number,
+    frame: number,
+    edge: number
+): number {
+    const least = edge + length / 2;
+    return Math.min(frame - least, Math.max(least, frame * part));
+}
+
+function captionAt(scene: Scene, localTime: number): string | undefined {
+    return captionsFor(scene).find(
         ({ start, end }) => localTime >= start && localTime < end
     )?.text;
-    if (!text) {
-        return;
-    }
-    const size = width * 0.068;
-    const lineHeight = size * 1.36;
-    setText(context, 900, size, '#fff');
-    const measure = (line: string) => context.measureText(line).width;
-    const lines = balanceLines(text, width * 0.8, measure);
-    let y = height * 0.8 - ((lines.length - 1) * lineHeight) / 2;
-    for (const line of lines) {
-        const boxWidth = measure(line) + size * 0.7;
-        context.fillStyle = '#102a3a';
+}
+
+/** Where the caption is drawn, before its tilt. */
+export function captionBox(
+    context: CanvasRenderingContext2D,
+    project: Project,
+    t: number
+): CaptionBox | undefined {
+    const { index, localTime } = sceneAt(project, t);
+    const scene = project.scenes[index];
+    const text = scene && project.captions && captionAt(scene, localTime);
+    return text
+        ? layOutCaption(
+              context,
+              text,
+              project.captionStyle ?? DEFAULT_CAPTION_STYLE
+          )
+        : undefined;
+}
+
+function drawCaption(
+    context: CanvasRenderingContext2D,
+    text: string,
+    style: CaptionStyle
+): void {
+    const { x, y, lines, size, lineHeight } = layOutCaption(
+        context,
+        text,
+        style
+    );
+    const { drop } = captionFontOf(style);
+    context.save();
+    context.translate(x, y);
+    context.rotate((style.tilt * Math.PI) / 180);
+    const middle = (k: number) => (k - (lines.length - 1) / 2) * lineHeight;
+    context.fillStyle = '#102a3a';
+    lines.forEach((line, k) =>
         fillRounded(
             context,
-            (width - boxWidth) / 2,
-            y - lineHeight / 2,
-            boxWidth,
+            -line.width / 2,
+            middle(k) - lineHeight / 2,
+            line.width,
             lineHeight,
             size * 0.3
-        );
-        context.fillStyle = '#fff';
-        context.fillText(line, width / 2, y + size * 0.04);
-        y += lineHeight;
-    }
+        )
+    );
+    context.fillStyle = '#fff';
+    lines.forEach((line, k) =>
+        context.fillText(line.text, 0, middle(k) + size * drop)
+    );
+    context.restore();
 }
 
 export function creditLine(project: Project): string {
@@ -142,33 +249,6 @@ export function creditLine(project: Project): string {
         clip?.kind === 'photo' && clip.credit ? [clip.credit] : []
     );
     return credits.length ? `Photos: ${[...new Set(credits)].join(', ')}` : '';
-}
-
-function drawCard(
-    context: CanvasRenderingContext2D,
-    project: Project,
-    image: HTMLImageElement | undefined
-): void {
-    const { width, height } = context.canvas;
-    // The color of the card's own edge, so the two become one.
-    context.fillStyle = '#002d00';
-    context.fillRect(0, 0, width, height);
-    if (image) {
-        const imageHeight = (width * image.naturalHeight) / image.naturalWidth;
-        context.drawImage(image, 0, height * 0.24, width, imageHeight);
-    } else {
-        setText(context, 900, width * 0.085, '#fff');
-        context.fillText('Mountain SOL School', width / 2, height * 0.45);
-    }
-    const size = width * 0.038;
-    setText(context, 700, size, '#fff');
-    wrapLines(
-        creditLine(project),
-        width * 0.84,
-        (line) => context.measureText(line).width
-    ).forEach((line, i) =>
-        context.fillText(line, width / 2, height * 0.76 + i * size * 1.4)
-    );
 }
 
 function drawClip(
@@ -201,13 +281,14 @@ export function drawFrame(
     project: Project,
     t: number,
     picture: Picture | undefined,
-    cardImage: HTMLImageElement | undefined
+    cardLogo: HTMLImageElement | undefined
 ): void {
     const { width, height } = context.canvas;
     const { index, localTime } = sceneAt(project, t);
     const scene = project.scenes[index];
     if (!scene) {
-        drawCard(context, project, cardImage);
+        const credits = [creditLine(project), musicCredit(project.music)];
+        drawCard(context, credits.filter(Boolean), localTime, cardLogo);
         return;
     }
     context.fillStyle = '#1f6891';
@@ -226,6 +307,13 @@ export function drawFrame(
         );
     }
     if (project.captions) {
-        drawCaption(context, scene, localTime);
+        const text = captionAt(scene, localTime);
+        if (text) {
+            drawCaption(
+                context,
+                text,
+                project.captionStyle ?? DEFAULT_CAPTION_STYLE
+            );
+        }
     }
 }

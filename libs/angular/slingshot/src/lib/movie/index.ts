@@ -15,7 +15,15 @@ export {
     StorageFullError,
     UnreadableFileError,
 } from './errors';
+export { MUSIC_PLACE, soundKinds } from './mixing';
 export { Player, type PlayerOptions } from './player';
+export {
+    keepMusicFile,
+    keepSong,
+    loadSample,
+    playSample,
+    SongError,
+} from './songs';
 export {
     deleteMedia,
     isStorageLasting,

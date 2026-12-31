@@ -108,6 +108,7 @@ export class TakeChoiceComponent {
                     ...scene,
                     clip,
                     live: scene.live && clip?.kind === 'video',
+                    isClipMuted: false,
                 };
             }),
         };

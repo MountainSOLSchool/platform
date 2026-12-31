@@ -98,9 +98,15 @@ type VoiceState =
                 ></textarea>
                 @if (scene().live) {
                     <p class="panel">
-                        You are already speaking in this scene, so you don’t
-                        need to record it again. The words above become the
-                        captions.
+                        @if (scene().voice) {
+                            People hear you talking in the clip in this scene.
+                            Your voice recording is still saved, but it isn’t
+                            heard.
+                        } @else {
+                            You are already speaking in this scene, so you don’t
+                            need to record it again.
+                        }
+                        The words above become the captions.
                     </p>
                 }
             </div>
@@ -121,7 +127,11 @@ type VoiceState =
                 } @else if (scene().live) {
                     <a class="go" [routerLink]="next()">{{ nextLabel() }}</a>
                     <button type="button" class="alt" (click)="talkOver()">
-                        Record my voice instead
+                        {{
+                            scene().voice
+                                ? 'Use my voice recording instead'
+                                : 'Record my voice instead'
+                        }}
                     </button>
                 } @else if (scene().voice) {
                     <a class="go" [routerLink]="next()">{{ nextLabel() }}</a>

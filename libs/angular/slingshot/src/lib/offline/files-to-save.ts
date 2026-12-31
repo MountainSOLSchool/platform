@@ -1,6 +1,11 @@
-/** Every file in `src/assets`. A test fails when one is missing here. */
+/**
+ * Every file in `src/assets` except the licenses. A test fails when one is
+ * missing here. Of the music that's only the list: a picked song is kept with
+ * the project.
+ */
 export const FILES_TO_SAVE = [
-    'card.jpg',
+    'card-logo.webp',
+    'music.json',
     'logo.png',
     ...[
         'bank',
@@ -19,6 +24,16 @@ export const FILES_TO_SAVE = [
         'violets',
         'woods',
     ].map((name) => `footage/${name}.jpg`),
+    ...[
+        'anton',
+        'baloo-2',
+        'caveat-brush',
+        'courier-prime',
+        'dm-serif-display',
+    ].flatMap((name) => [
+        `fonts/${name}-latin.woff2`,
+        `fonts/${name}-latin-ext.woff2`,
+    ]),
     ...[
         'bags',
         'bank',

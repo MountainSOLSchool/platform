@@ -13,23 +13,23 @@ import {
 } from '@angular/core';
 import { RouterLink } from '@angular/router';
 import { JUDGE_QUESTIONS } from '../content/judges';
-import { canMakeVideo, makeVideo, totalSeconds } from '../movie';
+import { canMakeVideo, makeVideo, MUSIC_PLACE, totalSeconds } from '../movie';
 import { isApplePhone } from '../state/storage-warning';
 import { fileName } from '../state/file-name';
 import { Notices } from '../state/notices';
-import { hasSound } from '../state/project';
+import { hasSound, needsReview } from '../state/project';
 import { injectProject } from '../state/route-state';
 import { SlingshotStore } from '../state/slingshot-store';
-import { MinuteBarComponent } from './parts/minute-bar.component';
 import { MoviePlayerComponent } from './parts/movie-player.component';
+import { ScrubBarComponent } from './parts/scrub-bar.component';
 import { StageBarComponent } from './parts/stage-bar.component';
 
 @Component({
     selector: 'sol-slingshot-finish',
     imports: [
-        MinuteBarComponent,
         MoviePlayerComponent,
         RouterLink,
+        ScrubBarComponent,
         StageBarComponent,
     ],
     styleUrl: 'finish.component.css',
@@ -114,10 +114,15 @@ import { StageBarComponent } from './parts/stage-bar.component';
                 } @else {
                     <h1 tabindex="-1">Watch your video</h1>
                     <sol-movie-player
+                        #player
                         [project]="project()"
                         (missingSound)="missingSound.set($event)"
                     />
-                    <sol-minute-bar [project]="project()" />
+                    <sol-scrub-bar
+                        [project]="project()"
+                        [time]="player.time()"
+                        (moved)="player.seek($event)"
+                    />
                     @if (project().isMade && !isChanging()) {
                         <section class="panel">
                             <h2>You finished this video earlier</h2>
@@ -142,6 +147,21 @@ import { StageBarComponent } from './parts/stage-bar.component';
                                     ? 'Go to the scene'
                                     : 'Record it again'
                             }}</a>
+                        </section>
+                    }
+                    @if (isMusicMissing()) {
+                        <section class="panel broken" role="alert">
+                            <h2>Your music couldn’t be opened</h2>
+                            <p>Choose it again, or finish without music.</p>
+                            <a
+                                class="pill"
+                                [routerLink]="[
+                                    '/slingshot',
+                                    project().id,
+                                    'sound',
+                                ]"
+                                >Go to Music and sound</a
+                            >
                         </section>
                     }
                     @if (silentScenes(); as silent) {
@@ -250,8 +270,8 @@ import { StageBarComponent } from './parts/stage-bar.component';
                         [routerLink]="['/slingshot', project().id, 'film']"
                         >{{
                             missing() === 1
-                                ? 'Film the 1 scene left'
-                                : 'Film the ' + missing() + ' scenes left'
+                                ? 'Finish the 1 scene left'
+                                : 'Finish the ' + missing() + ' scenes left'
                         }}</a
                     >
                 } @else {
@@ -304,7 +324,10 @@ export class FinishComponent {
         return made?.projectId === this.project().id ? made : undefined;
     });
     protected readonly missing = computed(
-        () => this.project().scenes.filter((scene) => !scene.clip).length
+        () =>
+            this.project().scenes.filter(
+                ({ clip }) => !clip || needsReview(clip)
+            ).length
     );
     protected readonly seconds = computed(() => totalSeconds(this.project()));
     protected readonly megabytes = computed(() =>
@@ -323,6 +346,10 @@ export class FinishComponent {
             path: ['/slingshot', id, scene.live ? 'film' : 'voice', `${k + 1}`],
         }));
     });
+    protected readonly isMusicMissing = computed(
+        () =>
+            !!this.project().music && this.missingSound().includes(MUSIC_PLACE)
+    );
     protected readonly brokenScenes = computed(() =>
         this.sceneLinks().filter(
             (scene) =>
@@ -389,6 +416,13 @@ export class FinishComponent {
             this.element.querySelector<HTMLElement>('.broken a')?.focus();
             this.notices.show(
                 `First, fix the missing sound in “${broken.name}”.`
+            );
+            return;
+        }
+        if (this.isMusicMissing()) {
+            this.element.querySelector<HTMLElement>('.broken a')?.focus();
+            this.notices.show(
+                'First, choose your music again or finish without it.'
             );
             return;
         }

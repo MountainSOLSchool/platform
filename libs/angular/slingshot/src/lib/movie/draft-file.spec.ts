@@ -140,7 +140,14 @@ it('leaves nothing behind when the phone is full', async () => {
 
 it('moves music, sound levels, caption looks and word times', async () => {
     const project = filmed();
-    project.music = { key: 'media-3', name: 'My banjo', duration: 70 };
+    project.music = {
+        trackId: 'river',
+        key: 'media-3',
+        name: 'River',
+        duration: 61,
+        artist: 'Pat',
+        license: 'CC BY 4.0',
+    };
     project.levels = { voice: 1.2, clip: 0, music: 0.5 };
     project.captionStyle = { font: 'archivo', x: 0.4, y: 0.3, tilt: -6 };
     project.scenes[0].isClipMuted = true;

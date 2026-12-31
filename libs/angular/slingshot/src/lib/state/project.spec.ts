@@ -3,10 +3,13 @@ import { CARD_SECONDS, MAX_SECONDS } from '../model';
 import { LAYOUTS } from '../content/layouts';
 import {
     blankProject,
+    clipFit,
+    clipSoundOf,
     daysUntilDue,
     exampleProject,
     mediaKeys,
     nextStage,
+    nextToFilm,
     scenesFor,
     secondsToSay,
     stageLink,
@@ -199,4 +202,67 @@ it('guesses how long words take', () => {
     expect(secondsToSay('  ')).toBe(0);
     expect(secondsToSay('one')).toBe(1);
     expect(secondsToSay('word '.repeat(25))).toBe(10);
+});
+
+describe('clips waiting for their choices', () => {
+    const waiting = () => {
+        const project = recorded('fix');
+        project.scenes[2].clip = { ...clip('new'), needsReview: true };
+        return project;
+    };
+
+    it('keeps Film open until they are made', () => {
+        const project = waiting();
+        expect(stagesDone(project)[2]).toBe(false);
+        expect(nextStage(project)).toBe(2);
+        project.scenes[2].clip = { ...clip('new'), needsReview: false };
+        expect(stagesDone(project)[2]).toBe(true);
+    });
+
+    it('counts clips from before there were choices as done', () => {
+        expect(stagesDone(recorded('fix'))[2]).toBe(true);
+        expect(nextToFilm(recorded('fix'))).toBe(-1);
+    });
+
+    it('goes to them before scenes that aren’t filmed', () => {
+        const project = waiting();
+        project.scenes[0].clip = undefined;
+        expect(nextToFilm(project)).toBe(2);
+        project.scenes[2].clip = clip('new');
+        expect(nextToFilm(project)).toBe(0);
+    });
+
+    it('stay so in another layout', () => {
+        const { project } = withLayout(waiting(), 'before');
+        expect(
+            project.scenes.find((scene) => scene.clip?.key === 'new')?.clip
+        ).toMatchObject({ needsReview: true });
+    });
+});
+
+it.each(LAYOUTS.map(({ id }) => id))(
+    'keeps a clip without its sound in the %s layout',
+    (layoutId) => {
+        const before = recorded('fix');
+        before.scenes.forEach((scene, k) => (scene.isClipMuted = k % 2 === 0));
+        const { project } = withLayout(before, layoutId);
+        for (const { clip: moved, isClipMuted } of project.scenes) {
+            const was = before.scenes.find((s) => s.clip?.key === moved?.key);
+            if (moved) expect(isClipMuted).toBe(was?.isClipMuted);
+        }
+    }
+);
+
+it('compares a clip with its scene', () => {
+    expect(clipFit(clip('a', 8.2), 6)).toBe('longer');
+    expect(clipFit(clip('a', 6.2), 6)).toBe('same');
+    expect(clipFit(clip('a', 5.6), 6)).toBe('same');
+    expect(clipFit(clip('a', 5.2), 6)).toBe('shorter');
+});
+
+it('knows what is heard from a clip', () => {
+    const [scene] = scenesFor('fix', {});
+    expect(clipSoundOf(scene)).toBe('background');
+    expect(clipSoundOf({ ...scene, isClipMuted: true })).toBe('none');
+    expect(clipSoundOf({ ...scene, live: true })).toBe('talking');
 });

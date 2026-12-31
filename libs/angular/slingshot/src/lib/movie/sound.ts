@@ -1,12 +1,22 @@
 import type { InputAudioTrack } from 'mediabunny';
-import type { SoundPart } from './mixing';
+import { MAX_SECONDS } from '../model';
+import { type Loudness, measureLoudness, SAMPLE_RATE } from './loudness';
+import {
+    type LoadedSound,
+    type MeasuredPart,
+    mixSound,
+    type SoundPart,
+} from './mixing';
 import { loadMedia } from './storage';
 
-const SAMPLE_RATE = 48000;
-const FADE_IN = 0.03;
-const FADE_OUT = 0.08;
 /** Decoding a whole file this big could make a phone close the page. */
 const MAX_WHOLE_FILE = 60_000_000;
+/** A song is a small file, but a long one fills a phone's memory once open. */
+const MAX_WHOLE_SONG_SECONDS = 120;
+/** How long opened sounds stay, so the next change of volume is quick. */
+const KEEP_MS = 20_000;
+/** Around the needed part of a song, as its first moments can come out wrong. */
+const MARGIN = 0.2;
 
 interface Sound {
     buffer: AudioBuffer;
@@ -69,10 +79,13 @@ async function cutSound(
     });
     try {
         const track = await input.getPrimaryAudioTrack();
-        const codec = await track?.getCodec();
-        const config = await track?.getDecoderConfig();
-        if (!track || !codec || !config) {
+        if (!track) {
             return undefined;
+        }
+        const codec = await track.getCodec();
+        const config = await track.getDecoderConfig();
+        if (!codec || !config) {
+            throw new Error('Only the browser may know this kind of sound');
         }
         const origin = await input.getFirstTimestamp();
         const packets = new media.EncodedPacketSink(track as InputAudioTrack);
@@ -88,7 +101,11 @@ async function cutSound(
             ? new media.WavOutputFormat()
             : codec === 'opus' || codec === 'vorbis'
               ? new media.WebMOutputFormat()
-              : new media.Mp4OutputFormat({ fastStart: 'in-memory' });
+              : codec === 'mp3'
+                ? new media.Mp3OutputFormat({ xingHeader: false })
+                : codec === 'flac'
+                  ? new media.FlacOutputFormat()
+                  : new media.Mp4OutputFormat({ fastStart: 'in-memory' });
         const output = new media.Output({ format, target });
         const source = new media.EncodedAudioPacketSource(codec);
         output.addAudioTrack(source);
@@ -120,13 +137,14 @@ async function cutSound(
 export async function loadSound(
     blob: Blob,
     from: number,
-    seconds: number
+    seconds: number,
+    maxWholeFile = MAX_WHOLE_FILE
 ): Promise<Sound | undefined> {
     try {
         const cut = await cutSound(blob, from, seconds);
         return cut && { buffer: await decode(cut.blob), begins: cut.begins };
     } catch {
-        if (blob.size > MAX_WHOLE_FILE) {
+        if (blob.size > maxWholeFile) {
             return undefined;
         }
         try {
@@ -137,32 +155,103 @@ export async function loadSound(
     }
 }
 
-function place(
-    mixer: OfflineAudioContext,
-    sound: Sound,
-    part: SoundPart
-): void {
-    const lead = part.from - sound.begins;
-    const offset = Math.max(0, lead);
-    const start = part.at + Math.max(0, -lead);
-    const end = Math.min(
-        part.at + part.seconds,
-        start + sound.buffer.duration - offset
-    );
-    if (end <= start) {
-        return;
+/** Like `loadSound`, but never opens the whole of a long song. */
+export function loadMusic(
+    blob: Blob,
+    from: number,
+    seconds: number,
+    duration = Infinity
+): Promise<Sound | undefined> {
+    const isShort = duration <= MAX_WHOLE_SONG_SECONDS;
+    return loadSound(blob, from, seconds, isShort ? MAX_WHOLE_FILE : 0);
+}
+
+function toMono({ buffer, begins }: Sound): LoadedSound {
+    const count = buffer.numberOfChannels;
+    if (count === 1) {
+        return { samples: buffer.getChannelData(0), begins };
     }
-    const source = mixer.createBufferSource();
-    const volume = mixer.createGain();
-    const fadeIn = Math.min(FADE_IN, (end - start) / 2);
-    const fadeOut = Math.min(FADE_OUT, (end - start) / 2);
-    source.buffer = sound.buffer;
-    volume.gain.setValueAtTime(0, start);
-    volume.gain.linearRampToValueAtTime(part.volume, start + fadeIn);
-    volume.gain.setValueAtTime(part.volume, end - fadeOut);
-    volume.gain.linearRampToValueAtTime(0, end);
-    source.connect(volume).connect(mixer.destination);
-    source.start(start, offset, end - start);
+    const samples = new Float32Array(buffer.length);
+    for (let channel = 0; channel < count; channel++) {
+        const from = buffer.getChannelData(channel);
+        for (let i = 0; i < samples.length; i++) {
+            samples[i] += from[i] / count;
+        }
+    }
+    return { samples, begins };
+}
+
+/** Of a recording's used part. Recordings never change, so once is enough. */
+const measured = new Map<string, Loudness & { seconds: number }>();
+const opened = new Map<string, LoadedSound>();
+let forgetting: ReturnType<typeof setTimeout> | undefined;
+
+function forgetLater(): void {
+    clearTimeout(forgetting);
+    forgetting = setTimeout(() => opened.clear(), KEEP_MS);
+}
+
+async function openPart(
+    { kind, key, duration }: SoundPart,
+    from: number,
+    seconds: number
+): Promise<LoadedSound | undefined> {
+    const name = [key, from, seconds].join();
+    const before = opened.get(name);
+    if (before) {
+        return before;
+    }
+    const blob = await loadMedia(key).catch(() => undefined);
+    const sound =
+        blob &&
+        (kind === 'music'
+            ? await loadMusic(blob, from, seconds, duration)
+            : await loadSound(blob, from, seconds));
+    if (!sound) {
+        return undefined;
+    }
+    const mono = toMono(sound);
+    opened.set(name, mono);
+    return mono;
+}
+
+/** Opens what is needed between 0 and `seconds`, and how loud all of it is. */
+async function measurePart(
+    part: SoundPart,
+    seconds: number
+): Promise<MeasuredPart | undefined> {
+    const { kind, key, from, at } = part;
+    // The same part of a song for every scene, or its volume would differ.
+    const used = kind === 'music' ? MAX_SECONDS : part.seconds;
+    const name = [key, from, used].join();
+    const known = measured.get(name);
+    if (known && (at >= seconds || at + part.seconds <= 0)) {
+        return { part, loudness: known };
+    }
+    const isRepeated = !known || known.seconds < part.seconds - MARGIN;
+    if (known && kind === 'music' && !isRepeated && seconds < used / 2) {
+        const begin = Math.max(0, -at - MARGIN);
+        const sound = await openPart(part, begin, seconds + 2 * MARGIN);
+        return (
+            sound && {
+                part,
+                loudness: known,
+                sound: { ...sound, isExcerpt: true },
+            }
+        );
+    }
+    const sound = await openPart(part, from, used);
+    if (!sound) {
+        return undefined;
+    }
+    const first = Math.max(0, Math.round((from - sound.begins) * SAMPLE_RATE));
+    const heard = sound.samples.subarray(first, first + used * SAMPLE_RATE);
+    const loudness = known ?? {
+        ...measureLoudness(heard),
+        seconds: heard.length / SAMPLE_RATE,
+    };
+    measured.set(name, loudness);
+    return { part, loudness, sound };
 }
 
 export interface SoundTrack {
@@ -178,20 +267,26 @@ export async function renderSound(
     signal?: AbortSignal
 ): Promise<SoundTrack> {
     const missing: SoundPart[] = [];
-    const mixer = new OfflineAudioContext(
-        1,
-        Math.max(1, Math.floor(seconds * SAMPLE_RATE)),
-        SAMPLE_RATE
-    );
-    for (const part of parts) {
-        signal?.throwIfAborted();
-        const blob = await loadMedia(part.key).catch(() => undefined);
-        const sound = blob && (await loadSound(blob, part.from, part.seconds));
-        if (sound) {
-            place(mixer, sound, part);
-        } else if (part.isNeeded) {
-            missing.push(part);
+    const found: MeasuredPart[] = [];
+    try {
+        for (const part of parts) {
+            signal?.throwIfAborted();
+            const sound = await measurePart(part, seconds);
+            if (sound) {
+                found.push(sound);
+            } else if (part.isNeeded) {
+                missing.push(part);
+            }
         }
+    } finally {
+        forgetLater();
     }
-    return { buffer: await mixer.startRendering(), missing };
+    signal?.throwIfAborted();
+    const mix = mixSound(found, seconds);
+    const buffer = new AudioBuffer({
+        length: mix.length,
+        sampleRate: SAMPLE_RATE,
+    });
+    buffer.copyToChannel(mix, 0);
+    return { buffer, missing };
 }

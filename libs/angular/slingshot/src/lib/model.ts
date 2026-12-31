@@ -91,12 +91,17 @@ export interface Voice {
     spoken?: SpokenWords;
 }
 
-/** One of ours (`trackId`), or a file from the student's phone (`key`). */
+/** A song from our list (`trackId`), or a file from the student's phone. */
 export interface Music {
     trackId?: string;
+    /** Where it is saved on this phone. Only the start of a song, if listed. */
     key?: string;
     name: string;
+    /** Of what is saved, in seconds. */
     duration: number;
+    /** For the credit in the video, which a listed song's license asks for. */
+    artist?: string;
+    license?: string;
 }
 
 export type LevelKind = 'voice' | 'clip' | 'music';
