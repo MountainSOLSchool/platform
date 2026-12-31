@@ -15,6 +15,22 @@ export interface LearningVideo {
     seconds: number;
 }
 
+/** Someone in or near West Virginia who shows why a topic is on the list. */
+export interface Neighbor {
+    /**
+     * Mountain SOL's own students, people working on it, people arguing about
+     * it in public, or other students who took it on.
+     */
+    kind: 'ours' | 'working' | 'talking' | 'teens';
+    /** A group, or an adult in their public role. Never a student's name. */
+    who: string;
+    place: string;
+    does: string;
+    /** When the source says it happened, if it says. */
+    year?: number;
+    source: { name: string; url: string };
+}
+
 /** Its drawing is `assets/slingshot/ideas/<id>.svg`. */
 export interface Idea {
     id: string;
@@ -78,6 +94,8 @@ export interface VideoClip {
     start: number;
     /** A small picture of it, as a data URL. */
     poster: string;
+    /** Who filmed it, when it's one of our free clips. */
+    credit?: string;
     /** Still to do: choosing the part to use and what is heard from it. */
     needsReview?: boolean;
     spoken?: SpokenWords;
@@ -118,6 +136,27 @@ export interface CaptionStyle {
     tilt: number;
 }
 
+/** A place in the frame, as a part of its width and of its height. */
+export interface Place {
+    x: number;
+    y: number;
+}
+
+export type EffectId =
+    'eyes' | 'talk' | 'face' | 'zoom' | 'star' | 'wait' | 'find' | 'dance';
+
+export interface SceneEffect {
+    id: EffectId;
+    points: Place[];
+    /** 1 is the usual size. */
+    size: number;
+    /** The student's own words, for an effect that shows some. */
+    text?: string;
+}
+
+export type CutId =
+    'whip' | 'thru' | 'spin' | 'blink' | 'iris' | 'rip' | 'drop' | 'strips';
+
 export interface Scene {
     name: string;
     seconds: number;
@@ -129,6 +168,9 @@ export interface Scene {
     isClipMuted?: boolean;
     clip?: Clip;
     voice?: Voice;
+    effect?: SceneEffect;
+    /** How it changes to the next scene, when it doesn't just stop. */
+    cut?: CutId;
 }
 
 export interface Project {
@@ -144,6 +186,8 @@ export interface Project {
     captionStyle?: CaptionStyle;
     music?: Music;
     levels?: Levels;
+    /** Effects are seen but not heard. */
+    isEffectMuted?: boolean;
     /** Boxes ticked by the student: the judges' questions, `consent` and `parent`. */
     checks: Record<string, boolean>;
     /** Whether the video was made since the last change. */

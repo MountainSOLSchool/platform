@@ -196,3 +196,30 @@ it('puts strange levels, looks and word times back in bounds', async () => {
     });
     expect(opened.scenes[0].voice).toEqual({ key: 'new-2', duration: 3 });
 });
+
+it('takes effects along, and nothing made up', async () => {
+    const project = filmed();
+    project.isEffectMuted = true;
+    project.scenes[0].cut = 'rip';
+    project.scenes[0].effect = {
+        id: 'star',
+        points: [{ x: 0.2, y: 7 }],
+        size: 99,
+        text: 'Gary the very long inchworm',
+    };
+    Object.assign(project.scenes[1], { cut: 'nope', effect: { id: 'nope' } });
+    const { scenes, isEffectMuted } = await openDraft(
+        await packDraft(project),
+        'new'
+    );
+    expect(isEffectMuted).toBe(true);
+    expect(scenes[0].cut).toBe('rip');
+    expect(scenes[0].effect).toEqual({
+        id: 'star',
+        points: [{ x: 0.2, y: 1 }],
+        size: 2.5,
+        text: 'Gary the very lo',
+    });
+    expect(scenes[1].cut).toBeUndefined();
+    expect(scenes[1].effect).toBeUndefined();
+});

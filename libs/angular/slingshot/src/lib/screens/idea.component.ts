@@ -1,16 +1,22 @@
-import { Component, computed, inject } from '@angular/core';
-import { Router, RouterLink } from '@angular/router';
+import { Component, computed } from '@angular/core';
+import { RouterLink } from '@angular/router';
 import { drawingOf, ideaOf } from '../content/ideas';
+import { neighborsOf } from '../content/neighbors';
 import { topicOf } from '../content/topics';
-import { stageLink } from '../state/project';
+import { injectChooseIdea } from '../state/choose-idea';
 import { injectParam, injectProjectIfAny } from '../state/route-state';
-import { SlingshotStore } from '../state/slingshot-store';
 import { IconComponent } from './parts/icon.component';
 import { LearningVideoComponent } from './parts/learning-video.component';
+import { NeighborsComponent } from './parts/neighbors.component';
 
 @Component({
     selector: 'sol-slingshot-idea',
-    imports: [IconComponent, LearningVideoComponent, RouterLink],
+    imports: [
+        IconComponent,
+        LearningVideoComponent,
+        NeighborsComponent,
+        RouterLink,
+    ],
     template: `
         @if (idea(); as idea) {
             <div class="scroll">
@@ -31,6 +37,10 @@ import { LearningVideoComponent } from './parts/learning-video.component';
                         [href]="idea.source.url"
                         >Source: {{ idea.source.name }}</a
                     >
+                </section>
+                <section>
+                    <h2>Why this is on our list</h2>
+                    <sol-neighbors [neighbors]="neighbors()" />
                 </section>
                 <section>
                     <h2>Look for it where you live</h2>
@@ -79,7 +89,7 @@ import { LearningVideoComponent } from './parts/learning-video.component';
             padding: 0 20px 14px;
             border-radius: 0 0 28px 28px;
             overflow: hidden;
-            color: var(--ink);
+            color: var(--dark);
         }
         img {
             display: block;
@@ -138,8 +148,7 @@ import { LearningVideoComponent } from './parts/learning-video.component';
     `,
 })
 export class IdeaComponent {
-    private readonly router = inject(Router);
-    private readonly store = inject(SlingshotStore);
+    private readonly choose = injectChooseIdea();
     protected readonly project = injectProjectIfAny();
     private readonly ideaId = injectParam('ideaId');
 
@@ -147,17 +156,13 @@ export class IdeaComponent {
     protected readonly topic = computed(() =>
         topicOf(this.idea()?.topic ?? 'nature')
     );
+    protected readonly neighbors = computed(() => neighborsOf(this.ideaId()));
     protected readonly drawing = computed(() => {
         const idea = this.idea();
         return idea ? drawingOf(idea) : '';
     });
 
-    protected async pick(): Promise<void> {
-        await this.store.ready;
-        const { id } = this.project() ?? this.store.start();
-        this.store.chooseIdea(id, this.ideaId());
-        const project = this.store.find(id);
-        const link = project && stageLink(project, 1);
-        if (link && 'path' in link) await this.router.navigate(link.path);
+    protected pick(): void {
+        void this.choose(this.ideaId());
     }
 }

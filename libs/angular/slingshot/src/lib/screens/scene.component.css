@@ -53,7 +53,7 @@ h2 {
     line-height: 1.2;
 }
 .choices sol-icon {
-    color: var(--blue);
+    color: var(--accent);
 }
 .choices .first,
 .first b,

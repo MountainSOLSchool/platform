@@ -1,29 +1,20 @@
+import { FIRST_PHOTOS, FOOTAGE } from '../content/footage';
+
+const ASSETS = '/assets/slingshot/';
+
 /**
- * Every file in `src/assets` except the licenses. A test fails when one is
- * missing here. Of the music that's only the list: a picked song is kept with
- * the project.
+ * Every file in `src/assets` except the licenses and most full Mountain SOL
+ * photos. A test fails when another one is missing here. The first photos are
+ * saved because projects used them before the rest were there. `sw.js` keeps
+ * the others once they are used. Of the music that's only the list: a picked
+ * song is kept with the project.
  */
 export const FILES_TO_SAVE = [
     'card-logo.webp',
     'music.json',
     'logo.png',
-    ...[
-        'bank',
-        'berries',
-        'canopy',
-        'creek',
-        'hands',
-        'hillside',
-        'log',
-        'mountains',
-        'mud',
-        'muddy',
-        'planting',
-        'tracks',
-        'trail',
-        'violets',
-        'woods',
-    ].map((name) => `footage/${name}.jpg`),
+    ...FOOTAGE.map(({ small }) => small.replace(ASSETS, '')),
+    ...FIRST_PHOTOS.map(({ src }) => src.replace(ASSETS, '')),
     ...[
         'anton',
         'baloo-2',
@@ -37,14 +28,12 @@ export const FILES_TO_SAVE = [
     ...[
         'bags',
         'bank',
+        'bare',
         'bats',
-        'batteries',
-        'blower',
         'bog',
         'bottle',
         'burn',
         'bus',
-        'car',
         'classroom',
         'crayfish',
         'crossing',
@@ -53,8 +42,6 @@ export const FILES_TO_SAVE = [
         'drain',
         'firefly',
         'flood',
-        'forks',
-        'heat',
         'hellbender',
         'hemlock',
         'lawn',
@@ -64,6 +51,7 @@ export const FILES_TO_SAVE = [
         'meds',
         'menu',
         'microfiber',
+        'monarch',
         'monitor',
         'orange',
         'paper',
@@ -75,5 +63,6 @@ export const FILES_TO_SAVE = [
         'smoke',
         'solar',
         'spruce',
+        'trout',
     ].map((id) => `ideas/${id}.svg`),
 ];

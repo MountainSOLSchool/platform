@@ -3,6 +3,8 @@ import { musicCredit } from '../content/music';
 import type { CaptionStyle, Project, Scene } from '../model';
 import { balanceLines, captionsFor, wrapLines } from './captions';
 import { drawCard } from './card';
+import { cutInto, drawCut } from './cuts';
+import { drawEffect } from './effects';
 import { loadImage } from './elements';
 import { sceneAt } from './time';
 
@@ -244,11 +246,15 @@ function drawCaption(
     context.restore();
 }
 
-export function creditLine(project: Project): string {
+export function creditLine(
+    project: Project,
+    kind: 'photo' | 'video' = 'photo'
+): string {
     const credits = project.scenes.flatMap(({ clip }) =>
-        clip?.kind === 'photo' && clip.credit ? [clip.credit] : []
+        clip?.kind === kind && clip.credit ? [clip.credit] : []
     );
-    return credits.length ? `Photos: ${[...new Set(credits)].join(', ')}` : '';
+    const name = kind === 'photo' ? 'Photos' : 'Clips';
+    return credits.length ? `${name}: ${[...new Set(credits)].join(', ')}` : '';
 }
 
 function drawClip(
@@ -264,7 +270,8 @@ function drawClip(
         drawCover(context, picture, box);
         return;
     }
-    const progress = localTime / scene.seconds;
+    // An effect sits on a place in the picture, so the picture holds still.
+    const progress = scene.effect ? 0.5 : localTime / scene.seconds;
     const isZoomingOut = index % 2 === 1;
     drawCover(
         context,
@@ -275,26 +282,22 @@ function drawClip(
     );
 }
 
-/** Draws one moment of the video, the same way for the player and the export. */
-export function drawFrame(
+/** One moment of a scene, without its caption or the change into it. */
+export function drawScene(
     context: CanvasRenderingContext2D,
     project: Project,
-    t: number,
-    picture: Picture | undefined,
-    cardLogo: HTMLImageElement | undefined
+    index: number,
+    localTime: number,
+    picture: Picture | undefined
 ): void {
     const { width, height } = context.canvas;
-    const { index, localTime } = sceneAt(project, t);
     const scene = project.scenes[index];
-    if (!scene) {
-        const credits = [creditLine(project), musicCredit(project.music)];
-        drawCard(context, credits.filter(Boolean), localTime, cardLogo);
-        return;
-    }
     context.fillStyle = '#1f6891';
     context.fillRect(0, 0, width, height);
     if (picture) {
-        drawClip(context, scene, index, localTime, picture);
+        drawEffect(context, project, scene, localTime, () =>
+            drawClip(context, scene, index, localTime, picture)
+        );
     } else if (!scene.clip) {
         const size = width * 0.11;
         setText(context, 900, size, '#F6C445');
@@ -305,6 +308,45 @@ export function drawFrame(
         ).forEach((line, i) =>
             context.fillText(line, width / 2, height * 0.42 + i * size)
         );
+    }
+}
+
+/**
+ * Draws one moment of the video, the same way for the player and the export.
+ * `before` is the last picture of the scene before, for the change into this.
+ */
+export function drawFrame(
+    context: CanvasRenderingContext2D,
+    project: Project,
+    t: number,
+    picture: Picture | undefined,
+    cardLogo: HTMLImageElement | undefined,
+    before?: Picture
+): void {
+    const { width, height } = context.canvas;
+    const { index, localTime } = sceneAt(project, t);
+    const scene = project.scenes[index];
+    if (!scene) {
+        const credits = [
+            creditLine(project),
+            creditLine(project, 'video'),
+            musicCredit(project.music),
+        ];
+        drawCard(context, credits.filter(Boolean), localTime, cardLogo);
+        return;
+    }
+    const draw = () => drawScene(context, project, index, localTime, picture);
+    const cut = cutInto(project, index);
+    if (cut && before && localTime < cut.seconds) {
+        drawCut(
+            context,
+            cut.id,
+            localTime / cut.seconds,
+            () => context.drawImage(before, 0, 0, width, height),
+            draw
+        );
+    } else {
+        draw();
     }
     if (project.captions) {
         const text = captionAt(scene, localTime);

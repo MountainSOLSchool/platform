@@ -5,6 +5,10 @@ html.slingshot-open body {
     overflow: hidden;
     background: #1f6891;
 }
+/* Says that both are designed here, so Safari doesn't darken it by itself. */
+html.slingshot-open {
+    color-scheme: light dark;
+}
 html.slingshot-open sol-root > footer {
     display: none;
 }
@@ -18,17 +22,39 @@ html.slingshot-open sol-root > footer {
     --panel: #eaf2f6;
     --panel-2: #d3e2ea;
     --muted: #4b5c66;
+    /* Blue as text or as a line. The blue itself stays for white words on it. */
+    --accent: var(--blue);
+    --accent-dark: var(--blue-dark);
+    /* On yellow and on a topic's own color, which are light either way. */
+    --dark: #14290a;
+    --field: #fff;
+    --bad: #b3261e;
+    --veil: #ffffffb8;
     position: fixed;
     inset: 0;
     background: var(--panel-2);
     color: var(--ink);
-    color-scheme: light;
+    color-scheme: light dark;
     font:
         500 17px/1.4 Archivo,
         'Helvetica Neue',
         Arial,
         sans-serif;
     -webkit-text-size-adjust: 100%;
+}
+@media (prefers-color-scheme: dark) {
+    .sling {
+        --ink: #eff5ea;
+        --ground: #0e1a21;
+        --panel: #192a34;
+        --panel-2: #26404e;
+        --muted: #a9bcc6;
+        --accent: #8cc8ea;
+        --accent-dark: #cfe6f2;
+        --field: #0a1419;
+        --bad: #ff9d92;
+        --veil: #0e1a21b8;
+    }
 }
 .sling .phone {
     position: relative;
@@ -123,7 +149,7 @@ html.slingshot-open sol-root > footer {
     touch-action: manipulation;
 }
 .sling :focus-visible {
-    outline: 3px solid var(--blue);
+    outline: 3px solid var(--accent);
     outline-offset: 3px;
 }
 .sling .on-blue :focus-visible {

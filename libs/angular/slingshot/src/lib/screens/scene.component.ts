@@ -191,6 +191,13 @@ const SOUND_WORDS: Record<ClipSound, string> = {
                                 >
                             </span>
                         </a>
+                        <a routerLink="clips">
+                            <sol-icon name="play" />
+                            <span>
+                                <b>Free nature clips</b>
+                                <span>For what you can’t film yourself</span>
+                            </span>
+                        </a>
                     </div>
                     <input
                         #file

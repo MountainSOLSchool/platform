@@ -26,7 +26,7 @@ jest.mock('../movie', () => ({
         time = 0;
         ready = Promise.resolve();
         missingSound = [];
-        setLevels = jest.fn();
+        restyle = jest.fn();
         destroy = jest.fn();
     },
 }));

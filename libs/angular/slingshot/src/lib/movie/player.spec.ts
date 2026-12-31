@@ -145,7 +145,10 @@ it('goes on playing from a new place with one sound', async () => {
 });
 
 describe('changing the levels', () => {
-    const levels = (voice: number) => ({ voice, clip: 1, music: 1 });
+    const at = (voice: number) => ({
+        ...twoClips(),
+        levels: { voice, clip: 1, music: 1 },
+    });
     const heard = (buffer: unknown) =>
         (buffer as { parts: { kind: string; level: number }[] }).parts.find(
             ({ kind }) => kind === 'voice'
@@ -154,7 +157,7 @@ describe('changing the levels', () => {
     it('goes over to the new sound while playing', async () => {
         const player = open(twoClips());
         await player.play();
-        player.setLevels(levels(0.5));
+        player.restyle(at(0.5));
         await settle();
         expect(sources).toHaveLength(2);
         expect(sources[0].stop).toHaveBeenCalled();
@@ -163,11 +166,11 @@ describe('changing the levels', () => {
 
     it('ends on the latest of quick changes, also while loading', async () => {
         const player = open(twoClips());
-        player.setLevels(levels(0.2));
-        player.setLevels(levels(0.4));
+        player.restyle(at(0.2));
+        player.restyle(at(0.4));
         await player.ready;
-        player.setLevels(levels(0.6));
-        player.setLevels(levels(0.8));
+        player.restyle(at(0.6));
+        player.restyle(at(0.8));
         await player.play();
         expect(heard(sources.at(-1)?.buffer)).toBe(0.8);
         expect(sources).toHaveLength(1);

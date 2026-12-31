@@ -12,7 +12,7 @@ import {
     untracked,
     viewChild,
 } from '@angular/core';
-import type { Project } from '../../model';
+import type { Project, Scene } from '../../model';
 import { Player } from '../../movie';
 import { IconComponent } from './icon.component';
 
@@ -75,7 +75,7 @@ const TIME_STEP = 0.1;
             height: 76px;
             border-radius: 50%;
             background: var(--sun);
-            color: var(--ink);
+            color: var(--dark);
             --icon: 32px;
             --icon-fill: currentColor;
             --icon-line: 0;
@@ -89,6 +89,8 @@ export class MoviePlayerComponent {
     readonly project = input.required<Project>();
     /** Only this scene, counting from 0. The whole video when left out. */
     readonly scene = input<number>();
+    /** Only from one moment to another, in seconds of the whole video. */
+    readonly between = input<[from: number, to: number]>();
     readonly isSilent = input(false);
     readonly hasButton = input(true);
     /** Tells two players on one screen apart. */
@@ -113,24 +115,35 @@ export class MoviePlayerComponent {
     private readonly content = computed(() => {
         const { scenes, captions, captionStyle, music } = this.project();
         const scene = this.scene();
+        const plain = (s: Scene) => ({
+            ...s,
+            effect: undefined,
+            cut: undefined,
+        });
         return JSON.stringify([
+            this.between(),
             captions,
             captionStyle,
             music,
             scene ?? 'all',
             this.isSilent(),
             scenes.map((s, k) =>
-                scene === undefined || scene === k ? s : s.seconds
+                scene === undefined || scene === k ? plain(s) : s.seconds
             ),
         ]);
     });
     /** Heard at once, without starting over. */
-    private readonly levels = computed(() =>
-        JSON.stringify(this.project().levels)
-    );
+    private readonly looks = computed(() => {
+        const { levels, isEffectMuted, scenes } = this.project();
+        return JSON.stringify([
+            levels,
+            isEffectMuted,
+            scenes.map(({ effect, cut }) => [effect, cut]),
+        ]);
+    });
     private readonly zone = inject(NgZone);
     private player?: Player;
-    private playedLevels?: string;
+    private playedLooks?: string;
     private isStale = true;
 
     constructor() {
@@ -147,10 +160,10 @@ export class MoviePlayerComponent {
             });
         });
         effect(() => {
-            const levels = this.levels();
-            if (!this.player || levels === this.playedLevels) return;
-            this.playedLevels = levels;
-            this.player.setLevels(untracked(this.project).levels);
+            const looks = this.looks();
+            if (!this.player || looks === this.playedLooks) return;
+            this.playedLooks = looks;
+            this.player.restyle(untracked(this.project));
         });
         inject(DestroyRef).onDestroy(() => {
             this.player?.destroy();
@@ -207,6 +220,7 @@ export class MoviePlayerComponent {
         this.isPlaying.set(false);
         const project = this.project();
         const index = this.scene();
+        const between = this.between();
         const from = project.scenes
             .slice(0, index ?? 0)
             .reduce((sum, { seconds }) => sum + seconds, 0);
@@ -216,13 +230,14 @@ export class MoviePlayerComponent {
             ...(index === undefined
                 ? {}
                 : { from, to: from + project.scenes[index].seconds }),
+            ...(between ? { from: between[0], to: between[1] } : {}),
         };
         // Its many frames change nothing Angular has to look at.
         const player = this.zone.runOutsideAngular(
             () => new Player(project, this.canvas().nativeElement, options)
         );
         this.player = player;
-        this.playedLevels = this.levels();
+        this.playedLooks = this.looks();
         this.showTime();
         player.onEnd = () => {
             this.showTime();

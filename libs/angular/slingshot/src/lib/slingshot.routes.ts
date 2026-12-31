@@ -1,6 +1,9 @@
 import type { Route, Routes } from '@angular/router';
+import { BeginComponent } from './screens/begin.component';
 import { CameraComponent } from './screens/camera.component';
 import { CaptionsComponent } from './screens/captions.component';
+import { ClipsComponent } from './screens/clips.component';
+import { EffectsComponent } from './screens/effects.component';
 import { FilmComponent } from './screens/film.component';
 import { FinishComponent } from './screens/finish.component';
 import { FootageComponent } from './screens/footage.component';
@@ -21,6 +24,8 @@ import { ClipPictures } from './state/clip-pictures';
 import { IdeaBrowser } from './state/idea-browser';
 import { StorageWarning } from './state/storage-warning';
 import { Notices } from './state/notices';
+import { ShownPhotoGroup } from './state/photo-group';
+import { ShownClips } from './state/shown-clips';
 import { Recordings } from './state/recordings';
 import {
     hasScenes,
@@ -54,6 +59,8 @@ export const slingshotRoutes: Routes = [
             SlingshotStore,
             Recordings,
             IdeaBrowser,
+            ShownPhotoGroup,
+            ShownClips,
             StorageWarning,
             ClipPictures,
         ],
@@ -102,6 +109,11 @@ export const slingshotRoutes: Routes = [
                         canActivate: [ideaExists],
                     },
                     {
+                        path: 'begin',
+                        title: titled('From a topic to your story'),
+                        component: BeginComponent,
+                    },
+                    {
                         path: 'plan/:question',
                         title: titled('Plan'),
                         component: PlanComponent,
@@ -124,6 +136,11 @@ export const slingshotRoutes: Routes = [
                         'film/:scene/footage',
                         'Mountain SOL photos',
                         FootageComponent
+                    ),
+                    scene(
+                        'film/:scene/clips',
+                        'Free nature clips',
+                        ClipsComponent
                     ),
                     scene('voice/:scene', 'Voice', VoiceComponent),
                     {
@@ -150,6 +167,12 @@ export const slingshotRoutes: Routes = [
                         path: 'captions',
                         title: titled('Captions'),
                         component: CaptionsComponent,
+                        canActivate: [hasScenes],
+                    },
+                    {
+                        path: 'effects',
+                        title: titled('Effects'),
+                        component: EffectsComponent,
                         canActivate: [hasScenes],
                     },
                     {

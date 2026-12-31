@@ -97,7 +97,7 @@ const LAST_MOMENT = 0.05;
             user-select: none;
         }
         .strip:focus-visible {
-            outline: 3px solid var(--blue);
+            outline: 3px solid var(--accent);
             outline-offset: 5px;
             border-radius: 9px;
         }

@@ -71,6 +71,15 @@ export function isPlanned({ answers, layoutId }: Project): boolean {
 
 export const hasSound = (scene: Scene): boolean => scene.live || !!scene.voice;
 
+/** Effects in scenes and changes between them. The last scene has no next one. */
+export function effectCount({ scenes }: Project): number {
+    return scenes.reduce(
+        (sum, { effect, cut }, k) =>
+            sum + (effect ? 1 : 0) + (cut && k < scenes.length - 1 ? 1 : 0),
+        0
+    );
+}
+
 /** Projects from before there was a review have clips without the mark. */
 export const needsReview = (clip: Clip | undefined): boolean =>
     clip?.kind === 'video' && !!clip.needsReview;
@@ -126,6 +135,9 @@ export function stageLink(project: Project, stage: number): StageLink {
     if (stage === 0) return { path: [...base, 'ideas'] };
     if (!project.ideaId) return { problem: 'Choose a topic first.' };
     if (stage === 1) {
+        // Before the first answer they see how a topic becomes a story.
+        const isNew = QUESTIONS.every(({ key }) => !answers[key]?.trim());
+        if (isNew && !project.layoutId) return { path: [...base, 'begin'] };
         const question = QUESTIONS.findIndex(
             ({ key }) => !answers[key]?.trim()
         );
@@ -238,6 +250,7 @@ export function withLayout(project: Project, layoutId: string): LayoutChange {
                 isClipMuted: scene.isClipMuted,
                 clip: scene.clip,
                 voice: scene.voice,
+                effect: scene.effect,
             };
         });
     place(({ from }, to) => !!from && from === to.from);
@@ -268,6 +281,7 @@ export function withLayout(project: Project, layoutId: string): LayoutChange {
             clip: scene.clip,
             live: scene.live && !fresh.voice,
             isClipMuted: scene.isClipMuted,
+            effect: scene.effect,
             ...(takesWords && hasWords
                 ? { say: scene.say, voice: scene.voice }
                 : {}),

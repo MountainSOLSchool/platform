@@ -6,6 +6,7 @@ import {
     viewChild,
 } from '@angular/core';
 import { RouterLink } from '@angular/router';
+import { ideaOf } from '../content/ideas';
 import { QUESTIONS } from '../content/questions';
 import { injectPosition, injectProject } from '../state/route-state';
 import { SlingshotStore } from '../state/slingshot-store';
@@ -21,7 +22,12 @@ import { StageBarComponent } from './parts/stage-bar.component';
             [back]="['/slingshot', project().id]"
         />
         <div class="scroll">
-            <small>Question {{ index() + 1 }} of 4</small>
+            <small class="line spread">
+                <span>Question {{ index() + 1 }} of 4</span>
+                @if (topicLink(); as link) {
+                    <a [routerLink]="link">Look back at your topic</a>
+                }
+            </small>
             <h1 id="question">{{ question().question }}</h1>
             <p id="help">{{ question().help }}</p>
             <textarea
@@ -99,6 +105,10 @@ export class PlanComponent {
         this.project().id,
         ...(this.isLast() ? ['layout'] : ['plan', this.index() + 2]),
     ]);
+    protected readonly topicLink = computed(() => {
+        const { id, ideaId } = this.project();
+        return ideaOf(ideaId) && ['/slingshot', id, 'ideas', ideaId];
+    });
     protected readonly endComma = /,$/;
 
     protected write(answer: string): void {

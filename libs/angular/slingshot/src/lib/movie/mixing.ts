@@ -4,6 +4,8 @@ import {
     type Project,
     type Scene,
 } from '../model';
+import { cutKindOf, effectKindOf } from '../content/effects';
+import { effectSoundKey, effectSoundSeconds } from './effect-sounds';
 import { limitPeaks, type Loudness, SAMPLE_RATE } from './loudness';
 import { sceneStart, totalSeconds } from './time';
 
@@ -14,9 +16,11 @@ const CLIP_BETWEEN_VOICES = -22;
 const MUSIC_ALONE = -15;
 const MUSIC_WITH_CLIPS = -19;
 const MUSIC_BETWEEN_VOICES = -21;
+const EFFECT = -18;
 /** How far below whoever is talking. */
 const CLIP_UNDER_VOICE = 19;
 const MUSIC_UNDER_VOICE = 16;
+const EFFECT_UNDER_VOICE = 8;
 
 /** Turning up a recording turns up its hiss, so a noisy one gets less. */
 const MOST_BOOST = 24;
@@ -114,6 +118,37 @@ function soundsOf(scene: Scene): Sound[] {
     return sounds;
 }
 
+/** The sounds of effects, and of changes that are seen from `from` on. */
+function effectSounds(project: Project, from: number): SoundPart[] {
+    const { scenes, isEffectMuted } = project;
+    if (isEffectMuted) return [];
+    return scenes.flatMap(({ effect, cut, clip, seconds, name }, index) => {
+        const start = sceneStart(project, index);
+        const end = start + seconds;
+        const hasNext = index < scenes.length - 1;
+        const cues = [
+            ...(clip ? (effectKindOf(effect?.id)?.cues ?? []) : []).map(
+                ([at, sound]) => ({ at: start + at, sound })
+            ),
+            ...((hasNext && end > from && cutKindOf(cut)?.cues) || []).map(
+                ([at, sound]) => ({ at: end + at, sound })
+            ),
+        ];
+        return cues.map(({ at, sound }): SoundPart => ({
+            kind: 'clip',
+            key: effectSoundKey(sound),
+            from: 0,
+            at,
+            seconds: effectSoundSeconds(sound),
+            target: EFFECT,
+            under: EFFECT_UNDER_VOICE,
+            level: 1,
+            isNeeded: false,
+            sceneName: name,
+        }));
+    });
+}
+
 /** Whether there is anything of each kind to turn up or down. */
 export function soundKinds(project: Project): Record<LevelKind, boolean> {
     const kinds = project.scenes.flatMap(soundsOf).map(({ kind }) => kind);
@@ -161,6 +196,7 @@ export function planSound(
         level: levels[sound.kind],
         ...(sound.kind === 'clip' ? { under: CLIP_UNDER_VOICE } : {}),
     }));
+    parts.push(...effectSounds(project, from));
     if (music?.key && hasMusic) {
         parts.push({
             kind: 'music',

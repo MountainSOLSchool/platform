@@ -258,17 +258,17 @@ type State = 'writing' | 'sending' | 'failed' | 'sent' | 'tested';
             padding: 12px 16px;
             border: 2px solid #8ba3b0;
             border-radius: 14px;
-            background: #fff;
+            background: var(--field);
         }
         input:focus {
-            border-color: var(--blue);
+            border-color: var(--accent);
             outline: none;
         }
         [aria-invalid='true'] {
-            border-color: #b3261e;
+            border-color: var(--bad);
         }
         .problem {
-            color: #b3261e;
+            color: var(--bad);
             font-size: 15px;
             font-weight: 700;
         }

@@ -156,7 +156,7 @@ export const OCEAN_IDEAS: Idea[] = [
         fixes: [
             'Make a map of drop boxes in your county',
             'Put up posters before the next Take Back Day',
-            'Ask a pharmacy to post drop-off directions by the counter',
+            'Find out what your town’s sewage plant can and cannot take out of the water',
         ],
         videos: [
             {
@@ -228,7 +228,7 @@ export const OCEAN_IDEAS: Idea[] = [
     {
         id: 'crayfish',
         topic: 'ocean',
-        name: 'Invasive crayfish',
+        name: 'Crayfish in trouble',
         fact: 'Rusty crayfish spread when people empty their bait buckets, and they push out native crayfish. In West Virginia, crayfish can only go back where they were caught.',
         source: {
             name: 'West Virginia Fishing Regulations 2026',
@@ -314,6 +314,49 @@ export const OCEAN_IDEAS: Idea[] = [
                 title: 'Stormwater pollution: pet waste',
                 by: 'City of Port St. Lucie',
                 seconds: 64,
+            },
+        ],
+    },
+    {
+        id: 'trout',
+        topic: 'ocean',
+        name: 'Brook trout',
+        fact: 'The brook trout is West Virginia’s state fish. It now lives in less than three quarters of the places it used to.',
+        source: { name: 'Trout Unlimited', url: 'https://www.tu.org/?p=27998' },
+        look: [
+            'Which creeks near you stay cold all summer?',
+            'Is there shade over the water, or is it out in the sun?',
+            'Is there a pipe or a dam that a fish could not get past?',
+        ],
+        fixes: [
+            'Plant trees that will shade one stretch of creek',
+            'Take the creek’s temperature every week and make a chart',
+            'Ask your teacher about raising trout in class',
+        ],
+        videos: [
+            {
+                youtubeId: 'q6gGSeCeBZ4',
+                title: 'Students let their trout go',
+                by: 'Saucy Studios',
+                seconds: 239,
+            },
+            {
+                youtubeId: 'do89pLvwLqI',
+                title: 'A trout release day',
+                by: 'Reading Eagle',
+                seconds: 86,
+            },
+            {
+                youtubeId: 'Qnx54oOthCE',
+                title: 'Little Stream, Big Magic',
+                by: 'Trout Unlimited',
+                seconds: 393,
+            },
+            {
+                youtubeId: '__TJa_lKJRg',
+                title: 'A beautiful mess: improving brook trout habitat',
+                by: 'Trout Unlimited',
+                seconds: 328,
             },
         ],
     },

@@ -1,14 +1,17 @@
 import { computed, DOCUMENT, inject, Injectable, signal } from '@angular/core';
+import { firstPlaces } from '../content/effects';
 import { ideaOf } from '../content/ideas';
 import {
     type AnswerKey,
     type CaptionStyle,
     type Clip,
+    type CutId,
     EVEN_LEVELS,
     type LevelKind,
     type Music,
     type Project,
     type Scene,
+    type SceneEffect,
     type SpokenWords,
     type Voice,
 } from '../model';
@@ -201,14 +204,20 @@ export class SlingshotStore {
                                 : clip,
                         live: scene.live && clip.kind === 'video',
                         isClipMuted: false,
+                        // Its places belong to the old picture.
+                        effect: scene.effect && {
+                            ...scene.effect,
+                            points: firstPlaces(scene.effect.id),
+                        },
                     },
                     scene.seconds
                 )
             ),
             // New people may be in it. Our own footage has none to ask.
-            checks: clip.key
-                ? { ...project.checks, consent: false }
-                : project.checks,
+            checks:
+                clip.key && !clip.credit
+                    ? { ...project.checks, consent: false }
+                    : project.checks,
         }));
         void this.saveNow();
     }
@@ -280,6 +289,21 @@ export class SlingshotStore {
                 ? { ...scene, clip: { ...scene.clip, needsReview: false } }
                 : scene
         );
+        void this.saveNow();
+    }
+
+    setEffect(id: string, index: number, effect?: SceneEffect): void {
+        this.changeScene(id, index, (scene) => ({ ...scene, effect }));
+    }
+
+    /** How this scene changes to the next one. */
+    setCut(id: string, index: number, cut?: CutId): void {
+        this.changeScene(id, index, (scene) => ({ ...scene, cut }));
+        void this.saveNow();
+    }
+
+    muteEffects(id: string, isEffectMuted: boolean): void {
+        this.changeVideo(id, (project) => ({ ...project, isEffectMuted }));
         void this.saveNow();
     }
 

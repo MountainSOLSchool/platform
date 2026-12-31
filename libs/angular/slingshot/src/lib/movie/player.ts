@@ -1,4 +1,5 @@
-import type { Clip, Levels, Project, VideoClip } from '../model';
+import type { Clip, Project, VideoClip } from '../model';
+import { isCutting } from './cuts';
 import { drawFrame, loadDrawingParts, type Picture } from './draw';
 import {
     closeVideo,
@@ -7,8 +8,10 @@ import {
     openVideo,
     seek,
 } from './elements';
+import { LastPicture } from './last-picture';
 import { planSound } from './mixing';
 import { renderSound, setSession, wakeSpeaker } from './sound';
+import { closeStill, openStill } from './still';
 import { loadMedia } from './storage';
 import { sceneAt, sceneStart, totalSeconds } from './time';
 
@@ -18,6 +21,8 @@ const HEIGHT = 960;
 const LAST_MOMENT = 0.01;
 /** Hides the click when one sound takes over from another. */
 const SWAP_SECONDS = 0.02;
+/** A slow phone draws at least one picture in this time. */
+const LAST_PICTURE_SECONDS = 0.15;
 /** While a finger drags along the bar, the sound waits until it rests. */
 const DRAG_MS = 120;
 
@@ -58,6 +63,7 @@ export class Player {
     /** Clips open now: the scene on screen and the next one. */
     private readonly clips = new Map<number, Promise<Picture | undefined>>();
     private readonly pictures = new Map<number, Picture>();
+    private readonly last = new LastPicture(WIDTH, HEIGHT);
     private card: HTMLImageElement | undefined;
     private speaker: Speaker | undefined;
     private sound: { plan: string; buffer: AudioBuffer } | undefined;
@@ -150,10 +156,29 @@ export class Player {
         this.soundTimer = setTimeout(() => this.restartSpeaker(), DRAG_MS);
     }
 
-    /** Mixes again in the background, and goes over to it while playing. */
-    setLevels(levels: Levels | undefined): void {
-        this.project = { ...this.project, levels };
-        if (!this.isDestroyed && !this.isSilent) {
+    /**
+     * Takes over new volumes and effects without opening the clips again. The
+     * sound is mixed in the background, and playing goes over to it.
+     */
+    restyle({ levels, isEffectMuted, scenes }: Project): void {
+        this.project = {
+            ...this.project,
+            levels,
+            isEffectMuted,
+            scenes: this.project.scenes.map((scene, k) => ({
+                ...scene,
+                effect: scenes[k]?.effect,
+                cut: scenes[k]?.cut,
+            })),
+        };
+        if (this.isDestroyed) {
+            return;
+        }
+        this.last.forget();
+        if (!this.isPlaying) {
+            void this.showMoment();
+        }
+        if (!this.isSilent) {
             void this.mixSound();
         }
     }
@@ -177,6 +202,7 @@ export class Player {
         this.loading.abort();
         document.removeEventListener('visibilitychange', this.stopWhenHidden);
         this.keepOnly([]);
+        this.last.close();
         this.sound = undefined;
     }
 
@@ -219,11 +245,45 @@ export class Player {
             ) {
                 await seek(picture, momentOf(clip, localTime, picture));
             }
+            await this.openBefore(index, localTime);
             if (sceneAt(this.project, this.shownTime).index === index) {
                 this.paint();
             }
         }
         this.isSeeking = false;
+    }
+
+    /** Where a change of scene comes from, when it wasn't just played. */
+    private async openBefore(index: number, localTime: number): Promise<void> {
+        const { project } = this;
+        if (
+            !this.showsCut(index) ||
+            !isCutting(project, index, localTime) ||
+            this.last.before(index)
+        ) {
+            return;
+        }
+        const { clip, seconds } = project.scenes[index - 1];
+        const end = seconds - LAST_MOMENT;
+        const moment =
+            clip?.kind === 'video'
+                ? momentOf(clip, end, clip) - clip.start
+                : end;
+        const still =
+            clip &&
+            (await openStill(clip, moment, {
+                width: WIDTH,
+                height: HEIGHT,
+            }).catch(() => undefined));
+        if (!this.isDestroyed && this.project === project) {
+            this.last.keep(project, index - 1, end, still);
+        }
+        closeStill(still);
+    }
+
+    /** A scene played alone begins with itself, not with the one before. */
+    private showsCut(index: number): boolean {
+        return index > 0 && this.from < sceneStart(this.project, index);
     }
 
     private async showFirst(): Promise<void> {
@@ -366,13 +426,18 @@ export class Player {
         }
         const t = this.shownTime;
         const { index } = sceneAt(this.project, t);
+        const picture = this.pictures.get(index);
         drawFrame(
             this.context,
             this.project,
             t,
-            this.pictures.get(index),
-            this.card
+            picture,
+            this.card,
+            this.showsCut(index) ? this.last.before(index) : undefined
         );
+        if (this.isPlaying) {
+            this.last.notice(this.project, t, picture, LAST_PICTURE_SECONDS);
+        }
     }
 
     /** Opens a scene's clip and the next one, and closes the others. */

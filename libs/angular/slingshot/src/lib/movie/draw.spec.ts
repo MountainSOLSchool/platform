@@ -134,7 +134,7 @@ describe('the card at the end', () => {
     it('says who the video was made with', () => {
         const words = drawnAt(2, testProject([{}])).map(({ text }) => text);
         expect(words.join(' ')).toBe(
-            'Made in collaboration with the Mountain SOL School'
+            'Made in collaboration with Mountain SOL School'
         );
     });
 
@@ -154,4 +154,22 @@ describe('the card at the end', () => {
         const project = testProject([photo('Ana')]);
         expect(drawnAt(1.2, project)).toEqual(drawnAt(2.9, project));
     });
+});
+
+it('credits free clips apart from photos', () => {
+    const project = testProject([
+        { clip: { kind: 'photo', src: 'a', credit: 'Mountain SOL' } },
+        {
+            clip: {
+                kind: 'video',
+                key: 'k',
+                duration: 8,
+                start: 0,
+                poster: '',
+                credit: 'National Park Service',
+            },
+        },
+    ]);
+    expect(creditLine(project)).toBe('Photos: Mountain SOL');
+    expect(creditLine(project, 'video')).toBe('Clips: National Park Service');
 });
