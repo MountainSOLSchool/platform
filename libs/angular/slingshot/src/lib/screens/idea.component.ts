@@ -1,6 +1,7 @@
 import { Component, computed } from '@angular/core';
 import { RouterLink } from '@angular/router';
-import { drawingOf, ideaOf } from '../content/ideas';
+import { ideaOf, pictureOf } from '../content/ideas';
+import { PHOTOS } from '../content/idea-photos';
 import { neighborsOf } from '../content/neighbors';
 import { topicOf } from '../content/topics';
 import { injectChooseIdea } from '../state/choose-idea';
@@ -21,7 +22,7 @@ import { NeighborsComponent } from './parts/neighbors.component';
         @if (idea(); as idea) {
             <div class="scroll">
                 <section class="big" [style.background]="topic().color">
-                    <img alt="" [src]="drawing()" />
+                    <img alt="" [src]="picture()" />
                     <a class="round" routerLink=".." aria-label="All topics">
                         <sol-icon name="back" />
                     </a>
@@ -37,6 +38,15 @@ import { NeighborsComponent } from './parts/neighbors.component';
                         [href]="idea.source.url"
                         >Source: {{ idea.source.name }}</a
                     >
+                    @if (photo(); as photo) {
+                        <a
+                            class="source"
+                            target="_blank"
+                            rel="noopener"
+                            [href]="photo.url"
+                            >Photo: {{ photo.by }}</a
+                        >
+                    }
                 </section>
                 <section>
                     <h2>Why this is on our list</h2>
@@ -117,6 +127,9 @@ import { NeighborsComponent } from './parts/neighbors.component';
             font-size: 14px;
             font-weight: 600;
         }
+        .source + .source {
+            margin-top: -10px;
+        }
         section {
             display: grid;
             gap: 14px;
@@ -157,10 +170,12 @@ export class IdeaComponent {
         topicOf(this.idea()?.topic ?? 'nature')
     );
     protected readonly neighbors = computed(() => neighborsOf(this.ideaId()));
-    protected readonly drawing = computed(() => {
+    protected readonly picture = computed(() => {
         const idea = this.idea();
-        return idea ? drawingOf(idea) : '';
+        return idea ? pictureOf(idea) : '';
     });
+
+    protected readonly photo = computed(() => PHOTOS[this.ideaId()]);
 
     protected pick(): void {
         void this.choose(this.ideaId());

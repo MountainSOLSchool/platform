@@ -1,0 +1,205 @@
+[
+    {
+        "id": "trout",
+        "area": "ocean",
+        "file": "trout.jpg",
+        "original": "https://commons.wikimedia.org/wiki/File:Brook_trout_7_February_2022.png",
+        "crop": [0.45, 0.4, 0.75]
+    },
+    {
+        "id": "hellbender",
+        "area": "nature",
+        "file": "hellbender.jpg",
+        "original": "https://commons.wikimedia.org/wiki/File:Eastern_Hellbender_Project_(23387303851).jpg",
+        "crop": [0.55, 0.5, 1]
+    },
+    {
+        "id": "bats",
+        "area": "nature",
+        "file": "bats.jpg",
+        "original": "https://commons.wikimedia.org/wiki/File:Banded_Little_brown_bat.jpg",
+        "crop": [0.55, 0.5, 0.6]
+    },
+    {
+        "id": "crayfish",
+        "area": "ocean",
+        "file": "crayfish.jpg",
+        "original": "https://commons.wikimedia.org/wiki/File:Orconectes_rusticus_(23755522911).jpg",
+        "crop": [0.5, 0.5, 0.9]
+    },
+    {
+        "id": "firefly",
+        "area": "nature",
+        "file": "firefly.jpg",
+        "original": "https://commons.wikimedia.org/wiki/File:Photinus_pyralis_179780353.jpg",
+        "crop": [0.5, 0.45, 0.85]
+    },
+    {
+        "id": "hemlock",
+        "area": "nature",
+        "file": "hemlock.jpg",
+        "original": "https://commons.wikimedia.org/wiki/File:Hemlock_woolly_adelgid_identified_by_the_white_woolly_masses_on_branches_(51443736999).jpg",
+        "crop": [0.5, 0.5, 0.9]
+    },
+    {
+        "id": "crossing",
+        "area": "nature",
+        "file": "crossing.jpg",
+        "original": "https://commons.wikimedia.org/wiki/File:Ambystoma_maculatum_267053689.jpg",
+        "crop": [0.5, 0.5, 0.8]
+    },
+    {
+        "id": "lunch",
+        "area": "waste",
+        "file": "lunch.jpg",
+        "original": "https://commons.wikimedia.org/wiki/File:20170920-FNS-LSC-0391_(36963832320).jpg",
+        "crop": [0.55, 0.5, 1]
+    },
+    {
+        "id": "meds",
+        "area": "ocean",
+        "file": "meds.jpg",
+        "original": "https://commons.wikimedia.org/wiki/File:DEA_to_host_national_prescription_drug_take-back_160324-F-HC995-002.jpg",
+        "crop": [0.5, 0.5, 0.7]
+    },
+    {
+        "id": "paper",
+        "area": "waste",
+        "file": "paper.jpg",
+        "original": "https://commons.wikimedia.org/wiki/File:Poor_paper_recycling.jpg",
+        "crop": [0.55, 0.55, 0.9]
+    },
+    {
+        "id": "bus",
+        "area": "air",
+        "file": "bus.jpg",
+        "original": "https://commons.wikimedia.org/wiki/File:Government_operated_Indian_school_school_bus_in_the_United_States.jpg",
+        "crop": [0.5, 0.27, 1]
+    },
+    {
+        "id": "burn",
+        "area": "air",
+        "file": "burn.jpg",
+        "original": "https://commons.wikimedia.org/wiki/File:BURNING_GARBAGE_AT_AN_OPEN_DUMP_ON_HIGHWAY_112_-_NARA_-_546381.jpg",
+        "crop": [0.5, 0.55, 0.92]
+    },
+    {
+        "id": "monitor",
+        "area": "air",
+        "file": "monitor.jpg",
+        "original": "https://commons.wikimedia.org/wiki/File:Air_quality_monitoring_(48620258841).jpg",
+        "crop": [0.55, 0.27, 1]
+    },
+    {
+        "id": "dogs",
+        "area": "ocean",
+        "file": "dogs.webp",
+        "original": "https://www.mountainsol.org/wp-content/uploads/2016/06/IMG_0266.jpg",
+        "crop": [0.5, 0.5, 1],
+        "from": "resting-dog.webp"
+    },
+    {
+        "id": "spruce",
+        "area": "climate",
+        "file": "spruce.webp",
+        "original": "https://www.mountainsol.org/wp-content/uploads/2017/11/05-Spruce-Knob-3.jpg",
+        "crop": [0.5, 0.55, 1],
+        "from": "evergreens.webp"
+    },
+    {
+        "id": "bank",
+        "area": "nature",
+        "file": "bank.jpg",
+        "original": "https://www.mountainsol.org/wp-content/uploads/2023/03/332894012_6475547412478102_7445307398324755885_n.jpg",
+        "crop": [0.5, 0.42, 1],
+        "from": "bank.jpg"
+    },
+    {
+        "id": "mayfly",
+        "area": "nature",
+        "file": "mayfly.webp",
+        "original": "https://www.mountainsol.org/wp-content/uploads/2017/11/20170425_101448-e1510941003568.jpg",
+        "crop": [0.5, 0.25, 1],
+        "from": "net.webp"
+    },
+    {
+        "id": "bare",
+        "area": "nature",
+        "file": "bare.jpg",
+        "original": "https://www.mountainsol.org/wp-content/uploads/2023/03/333006089_520425673536309_6860314834575888712_n.jpg",
+        "crop": [0.55, 0.5, 1],
+        "from": "trail.jpg"
+    },
+    {
+        "id": "lawn",
+        "area": "nature",
+        "file": "lawn.png",
+        "original": "https://archive.org/details/nps-video-wica-buzzing-bee",
+        "crop": [0.5, 0.3, 1],
+        "from": "free clip bumblebee-purple-flower, second 3"
+    },
+    {
+        "id": "monarch",
+        "area": "nature",
+        "file": "monarch.png",
+        "original": "https://commons.wikimedia.org/wiki/File:Monarch_butterfly_1.webm",
+        "crop": [0.5, 0.4, 1],
+        "from": "free clip monarch-white-flower, second 1"
+    },
+    {
+        "id": "maple",
+        "area": "climate",
+        "file": "maple.png",
+        "original": "https://archive.org/details/nps-video-olym-autumn-leaves-peabody-creek-area",
+        "crop": [0.5, 0.3, 1],
+        "from": "free clip maple-leaves-falling, second 1"
+    },
+    {
+        "id": "solar",
+        "area": "climate",
+        "file": "solar.png",
+        "original": "https://commons.wikimedia.org/wiki/File:20220810-RD-LSC-0330-Timelapse-5_4K.webm",
+        "crop": [0.5, 0.62, 1],
+        "from": "free clip morning-sun-solar-panel, second 3"
+    },
+    {
+        "id": "flood",
+        "area": "climate",
+        "file": "flood.png",
+        "original": "https://archive.org/details/nps-video-yell-minute-out-in-it-flood-event-june-13-2022",
+        "crop": [0.5, 0.45, 1],
+        "from": "free clip road-washed-out-flood, second 3"
+    },
+    {
+        "id": "smoke",
+        "area": "air",
+        "file": "smoke.png",
+        "original": "https://archive.org/details/nps-video-redw-a-perfect-day-to-burn",
+        "crop": [0.5, 0.52, 0.85],
+        "from": "free clip firefighters-working-smoke, second 2"
+    },
+    {
+        "id": "salt",
+        "area": "ocean",
+        "file": "salt.png",
+        "original": "https://archive.org/details/nps-video-brca-snowblower-at-bryce-canyon",
+        "crop": [0.5, 0.4, 1],
+        "from": "free clip snowblower-clearing-road, second 1"
+    },
+    {
+        "id": "menu",
+        "area": "climate",
+        "file": "menu.png",
+        "original": "https://commons.wikimedia.org/wiki/File:Cows_feeding_on_hay.webm",
+        "crop": [0.6, 0.6, 0.7],
+        "from": "free clip cattle-fence, second 1"
+    },
+    {
+        "id": "bog",
+        "area": "climate",
+        "file": "bog.png",
+        "original": "https://archive.org/details/nps-video-gwmp-george-washington-memorial-parkway-b-roll-package",
+        "crop": [0.5, 0.5, 1],
+        "from": "free clip boardwalk-through-marsh, second 1"
+    }
+]
