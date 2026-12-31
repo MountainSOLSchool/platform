@@ -70,13 +70,6 @@
         "crop": [0.55, 0.55, 0.9]
     },
     {
-        "id": "bus",
-        "area": "air",
-        "file": "bus.jpg",
-        "original": "https://commons.wikimedia.org/wiki/File:Government_operated_Indian_school_school_bus_in_the_United_States.jpg",
-        "crop": [0.5, 0.27, 1]
-    },
-    {
         "id": "burn",
         "area": "air",
         "file": "burn.jpg",

@@ -51,10 +51,6 @@ export const PHOTOS: Partial<Record<string, IdeaPhoto>> = {
         by: '01x07x2022000',
         url: 'https://commons.wikimedia.org/wiki/File:Poor_paper_recycling.jpg',
     },
-    bus: {
-        by: 'US Department of the Interior',
-        url: 'https://commons.wikimedia.org/wiki/File:Government_operated_Indian_school_school_bus_in_the_United_States.jpg',
-    },
     burn: {
         by: 'John Vachon, US National Archives',
         url: 'https://commons.wikimedia.org/wiki/File:BURNING_GARBAGE_AT_AN_OPEN_DUMP_ON_HIGHWAY_112_-_NARA_-_546381.jpg',
