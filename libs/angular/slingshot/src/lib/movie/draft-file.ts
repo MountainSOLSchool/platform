@@ -4,6 +4,7 @@ import {
     DEFAULT_CAPTION_STYLE,
     MAX_TILT,
 } from '../content/caption-fonts';
+import { cutKindOf, effectKindOf, SIZES } from '../content/effects';
 import { FOOTAGE } from '../content/footage';
 import { layoutOf } from '../content/layouts';
 import { ideaOf } from '../content/ideas';
@@ -17,6 +18,7 @@ import {
     type Music,
     type Project,
     type Scene,
+    type SceneEffect,
     type SpokenWords,
     type Voice,
 } from '../model';
@@ -124,6 +126,8 @@ async function readProject(
             ...(scene?.isClipMuted === true ? { isClipMuted: true } : {}),
             ...(clip ? { clip } : {}),
             ...(voice ? { voice } : {}),
+            ...readEffect(scene?.effect),
+            ...(cutKindOf(scene?.cut) ? { cut: scene?.cut } : {}),
         });
     }
     const total = scenes.reduce((sum, { seconds }) => sum + seconds, 0);
@@ -149,11 +153,31 @@ async function readProject(
             : {}),
         ...(music ? { music } : {}),
         ...(from.levels ? { levels: readLevels(from.levels) } : {}),
+        ...(from.isEffectMuted === true ? { isEffectMuted: true } : {}),
         checks: Object.fromEntries(
             Object.entries(from.checks ?? {})
                 .slice(0, 20)
                 .map(([key, isChecked]) => [key, isChecked === true])
         ),
+    };
+}
+
+function readEffect(effect: SceneEffect | undefined): {
+    effect?: SceneEffect;
+} {
+    const kind = effectKindOf(effect?.id);
+    if (!effect || !kind) return {};
+    const words = text(effect.text, kind.text?.longest ?? 0);
+    return {
+        effect: {
+            id: kind.id,
+            points: kind.points.map(({ place }, k) => ({
+                x: number(effect.points?.[k]?.x, 0, 1, place.x),
+                y: number(effect.points?.[k]?.y, 0, 1, place.y),
+            })),
+            size: number(effect.size, SIZES.least, SIZES.most, 1),
+            ...(words ? { text: words } : {}),
+        },
     };
 }
 

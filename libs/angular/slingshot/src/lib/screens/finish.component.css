@@ -78,6 +78,9 @@ h2 {
     font-size: 15px;
     text-decoration: none;
 }
+.touches a:first-child {
+    grid-column: 1 / -1;
+}
 .touches b {
     color: var(--ink);
     font-size: 19px;
