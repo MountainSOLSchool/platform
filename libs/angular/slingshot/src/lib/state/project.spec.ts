@@ -266,3 +266,14 @@ it('knows what is heard from a clip', () => {
     expect(clipSoundOf({ ...scene, isClipMuted: true })).toBe('none');
     expect(clipSoundOf({ ...scene, live: true })).toBe('talking');
 });
+
+it('shows how a topic becomes a story until the first answer', () => {
+    const project = { ...blankProject('p'), ideaId: 'bats' };
+    expect(stageLink(project, 1)).toEqual({
+        path: ['/slingshot', 'p', 'begin'],
+    });
+    const begun = withAnswer(project, 'problem', 'Our cave is empty.');
+    expect(stageLink(begun, 1)).toEqual({
+        path: ['/slingshot', 'p', 'plan', '2'],
+    });
+});

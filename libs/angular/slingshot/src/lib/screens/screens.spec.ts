@@ -1,3 +1,4 @@
+import { ideaOf } from '../content/ideas';
 import { signal } from '@angular/core';
 import { TestBed } from '@angular/core/testing';
 import { provideRouter, Router } from '@angular/router';
@@ -339,12 +340,25 @@ it.each(['film/2', 'film/2/camera', 'voice/2', 'finish', 'plan/1'])(
 
 describe('reading topics before starting a video', () => {
     it('starts one with the topic they choose', async () => {
-        const { page } = await open('/slingshot/topics/bats');
+        const { page, update } = await open('/slingshot/topics/bats');
         press(page, 'Make a video about this');
         await settle();
-        expect(TestBed.inject(Router).url).toMatch(
-            /^\/slingshot\/\w+\/plan\/1$/
-        );
+        expect(TestBed.inject(Router).url).toMatch(/^\/slingshot\/\w+\/begin$/);
+        await update();
+        expect(page.textContent).toContain('Find it where you live');
+        expect(page.textContent).toContain(ideaOf('bats')?.look[0]);
+        press(page, 'Go to the questions');
+        await settle();
+        expect(TestBed.inject(Router).url).toMatch(/\/plan\/1$/);
+    });
+
+    it('gets someone with their own topic started too', async () => {
+        const { page, update } = await open('/slingshot/topics');
+        press(page, 'I have my own topic');
+        await settle();
+        expect(TestBed.inject(Router).url).toMatch(/\/begin$/);
+        await update();
+        expect(page.textContent).toContain('Who or what does it affect?');
     });
 
     it('goes back to the topics from a wrong address', async () => {

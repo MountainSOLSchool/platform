@@ -10,6 +10,7 @@ import { drawingOf } from '../content/ideas';
 import { TOPICS, topicOf } from '../content/topics';
 import type { TopicId } from '../model';
 import { IdeaBrowser } from '../state/idea-browser';
+import { stageLink } from '../state/project';
 import { injectProjectIfAny } from '../state/route-state';
 import { SlingshotStore } from '../state/slingshot-store';
 import { IconComponent } from './parts/icon.component';
@@ -181,7 +182,9 @@ export class IdeasComponent {
         await this.store.ready;
         const { id } = this.project() ?? this.store.start();
         this.store.chooseIdea(id, 'own');
-        await this.router.navigate(['/slingshot', id, 'plan', 1]);
+        const project = this.store.find(id);
+        const link = project && stageLink(project, 1);
+        if (link && 'path' in link) await this.router.navigate(link.path);
     }
 
     private showCard(position: number, behavior: ScrollBehavior): void {
