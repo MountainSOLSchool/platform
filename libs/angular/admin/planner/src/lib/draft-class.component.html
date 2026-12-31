@@ -1,0 +1,137 @@
+<h3>{{ title() }}</h3>
+@if (draftClass().title && units()) {
+    <p class="soft">{{ units() }}</p>
+}
+<p>
+    <b>{{ dayName() || 'No day yet' }}</b>
+    @if (teacherName(); as teacher) {
+        with <b>{{ teacher }}</b>
+    }
+    @if (draftClass().audience; as audience) {
+        for {{ audience }}
+    }
+</p>
+<p [class.ready]="says().isReady" [class.waiting]="!says().isReady">
+    {{ says().text }}
+</p>
+@if (close(); as close) {
+    <p><b>Close to graduating:</b> {{ close }}</p>
+}
+@if (others(); as others) {
+    <p class="soft">{{ others }}</p>
+}
+@if (draftClass().madeId; as madeId) {
+    <p class="made">
+        <b>This is a class now.</b> Changes here won't change it.
+        <a
+            [routerLink]="['/admin/classes/management/edit', madeId]"
+            [queryParams]="{ semesterId: semesterId() }"
+            [attr.aria-label]="'Edit the class: ' + title()"
+            >Edit the class</a
+        >
+    </p>
+}
+<div class="actions">
+    @if (draftClass().isAgreed) {
+        <button
+            mat-flat-button
+            color="primary"
+            type="button"
+            aria-pressed="true"
+            [attr.aria-label]="'Agreed: ' + title()"
+            (click)="changed.emit({ isAgreed: false })"
+        >
+            Agreed
+        </button>
+    } @else {
+        <button
+            mat-stroked-button
+            type="button"
+            aria-pressed="false"
+            [attr.aria-label]="'Agree: ' + title()"
+            (click)="changed.emit({ isAgreed: true })"
+        >
+            Agree
+        </button>
+    }
+    <button
+        mat-stroked-button
+        type="button"
+        [attr.aria-expanded]="isEditing()"
+        [attr.aria-label]="(isEditing() ? 'Done: ' : 'Change: ') + title()"
+        (click)="editing.emit(!isEditing())"
+    >
+        {{ isEditing() ? 'Done' : 'Change' }}
+    </button>
+    <button
+        mat-stroked-button
+        type="button"
+        [attr.aria-label]="'Take out: ' + title()"
+        (click)="takenOut.emit()"
+    >
+        Take out
+    </button>
+</div>
+@if (isEditing()) {
+    <div class="form">
+        <mat-form-field class="wide" appearance="outline">
+            <mat-label>Units it teaches</mat-label>
+            <mat-select
+                multiple
+                [value]="draftClass().unitIds"
+                (selectionChange)="change({ unitIds: $event.value })"
+            >
+                @for (unit of choices(); track unit.id) {
+                    <mat-option [value]="unit.id">{{ unit.name }}</mat-option>
+                }
+            </mat-select>
+        </mat-form-field>
+        <mat-form-field appearance="outline">
+            <mat-label>Teacher</mat-label>
+            <mat-select
+                [value]="draftClass().teacherId"
+                (selectionChange)="change({ teacherId: $event.value })"
+            >
+                <mat-option value="">No teacher yet</mat-option>
+                @for (teacher of teacherChoices(); track teacher.id) {
+                    <mat-option [value]="teacher.id">{{
+                        teacher.name
+                    }}</mat-option>
+                }
+            </mat-select>
+        </mat-form-field>
+        <mat-form-field appearance="outline">
+            <mat-label>Day</mat-label>
+            <mat-select
+                [value]="draftClass().day"
+                (selectionChange)="change({ day: $event.value })"
+            >
+                <mat-option value="">No day yet</mat-option>
+                @for (day of days; track day.id) {
+                    <mat-option [value]="day.id">{{ day.name }}</mat-option>
+                }
+            </mat-select>
+        </mat-form-field>
+        <mat-form-field appearance="outline">
+            <mat-label>Class name (optional)</mat-label>
+            <input
+                matInput
+                autocomplete="off"
+                [attr.maxlength]="longest"
+                [value]="draftClass().title"
+                (change)="changed.emit({ title: valueOf($event) })"
+            />
+        </mat-form-field>
+        <mat-form-field appearance="outline">
+            <mat-label>Who it's for</mat-label>
+            <input
+                matInput
+                autocomplete="off"
+                [attr.maxlength]="longest"
+                placeholder="Grades 6 to 12"
+                [value]="draftClass().audience"
+                (change)="changed.emit({ audience: valueOf($event) })"
+            />
+        </mat-form-field>
+    </div>
+}

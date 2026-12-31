@@ -11,15 +11,11 @@ import { ClassPrintoutRow } from '../../models/class-printout-row.type';
 import { rxResource } from '@angular/core/rxjs-interop';
 import { ClassListService } from '@sol/angular/classes/list';
 import { RequestedOperatorsUtility } from '@sol/angular/request';
-import { filter, map, pipe, switchMap, tap } from 'rxjs';
+import { catchError, filter, map, of, pipe, switchMap, tap } from 'rxjs';
 import { SemesterClass, SemesterClassGroup } from '@sol/classes/domain';
 import { ClassesSemesterListService } from '@sol/angular/classes/semester-list';
 import { rxMethod } from '@ngrx/signals/rxjs-interop';
-import { CopyClassEmailsService } from '../../services/copy-class-emails.service';
-import { Dialog } from '@angular/cdk/dialog';
-import { ClassPrintoutsDisplayComponent } from './class-printouts-display.component';
-import { ClassEmailsDialogComponent } from './class-emails.component';
-import { DialogContainerComponent } from '@sol/angular/dialog';
+import { ClassDialogsService } from '../../services/class-dialogs.service';
 import { ClassRosterService } from '../../services/class-roster.service';
 
 @Component({
@@ -44,9 +40,8 @@ import { ClassRosterService } from '../../services/class-roster.service';
 export class ClassPrintoutsComponent implements OnInit {
     readonly #classSemesterListService = inject(ClassesSemesterListService);
     readonly #classListService = inject(ClassListService);
-    readonly #copyClassEmailsService = inject(CopyClassEmailsService);
     readonly #classRosterService = inject(ClassRosterService);
-    readonly #dialog = inject(Dialog);
+    readonly #classDialogs = inject(ClassDialogsService);
 
     readonly expandedClassId = signal<string | undefined>(undefined);
 
@@ -95,22 +90,16 @@ export class ClassPrintoutsComponent implements OnInit {
         pipe(
             filter((row): row is ClassPrintoutRow => !!row),
             switchMap((row) => {
-                return this.#copyClassEmailsService
-                    .getClassEmails({
-                        classId: row.id,
-                        semesterId: this.selectedSemester(),
-                    })
+                return this.#classDialogs
+                    .openEmails(
+                        {
+                            classId: row.id,
+                            semesterId: this.selectedSemester(),
+                        },
+                        row.title
+                    )
                     .pipe(
-                        tap((emails) =>
-                            this.#dialog.open(ClassEmailsDialogComponent, {
-                                container: DialogContainerComponent,
-                                data: {
-                                    emails,
-                                    title: row.title,
-                                    fullscreen: false,
-                                },
-                            })
-                        ),
+                        catchError(() => of(undefined)),
                         tap(() => this.rowOfEmailsBeingCopied.set(undefined))
                     );
             })
@@ -137,13 +126,9 @@ export class ClassPrintoutsComponent implements OnInit {
     }
 
     downloadClick(classId: string) {
-        this.#dialog.open(ClassPrintoutsDisplayComponent, {
-            container: DialogContainerComponent,
-            data: {
-                classId,
-                semesterId: this.selectedSemester(),
-                fullscreen: true,
-            },
+        this.#classDialogs.openForms({
+            classId,
+            semesterId: this.selectedSemester(),
         });
     }
 

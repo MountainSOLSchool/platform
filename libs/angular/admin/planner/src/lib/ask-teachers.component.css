@@ -1,0 +1,77 @@
+:host {
+    display: block;
+    max-width: 1200px;
+    padding: 1rem;
+}
+.semesters {
+    overflow-x: auto;
+}
+mat-slide-toggle {
+    display: block;
+    margin-top: 1rem;
+}
+.columns {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(min(100%, 340px), 1fr));
+    gap: 0 2.5rem;
+    align-items: start;
+}
+h2 {
+    margin: 1.5rem 0 0.5rem;
+}
+h3 {
+    margin: 1rem 0 0.25rem;
+}
+ul {
+    margin: 0;
+    padding: 0;
+    list-style: none;
+}
+li {
+    display: flex;
+    flex-direction: column;
+    padding: 0.5rem 0;
+    border-bottom: 1px solid var(--sol-disabled-bg, #e5e7eb);
+    overflow-wrap: anywhere;
+}
+/* In line with the words beside the checkbox. */
+.under {
+    padding-left: 44px;
+}
+.soft {
+    color: var(--sol-on-surface-variant);
+}
+.replies {
+    color: var(--sol-primary);
+    font-weight: 700;
+}
+.write {
+    align-self: start;
+    margin-top: 0.5rem;
+}
+summary {
+    padding: 0.25rem 0;
+    color: var(--sol-on-surface-variant);
+    cursor: pointer;
+}
+.save {
+    position: sticky;
+    bottom: 0;
+    z-index: 1;
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 0.5rem 1rem;
+    padding: 0.75rem 0;
+    background: var(--sol-surface, #fff);
+}
+.problem {
+    margin: 0;
+    color: var(--sol-error);
+}
+/* A phone's menu covers the bottom of the page. */
+@media (max-width: 700px) {
+    .save {
+        position: static;
+    }
+}

@@ -8,6 +8,7 @@ import {
     clearAuthEmulator,
     clearFirestoreEmulator,
     createTestUser,
+    FirestoreRef,
     getFirestoreDoc,
     setFirestoreDoc,
 } from '../utils';
@@ -92,5 +93,88 @@ describe('changeCompletedUnits', () => {
         ]);
         expect(status).toBe(400);
         expect(await unitsOf('juniper')).toBe('[]');
+    });
+
+    describe('for a class that has ended', () => {
+        const CLASS = { semesterId: 'winter2027', classId: 'scouts' };
+        const mark = (
+            changes: ChangeCompletedUnitsRequest['changes'],
+            markedClass: ChangeCompletedUnitsRequest['markedClass']
+        ) =>
+            callFunction<ChangeCompletedUnitsRequest>({
+                functionName: 'changeCompletedUnits',
+                data: { changes, markedClass },
+                idToken,
+            });
+        const staffSee = async () => {
+            const { data } = await callFunction<
+                { semesterId: string },
+                { classes: Array<Record<string, unknown>> }
+            >({
+                functionName: 'getClassesForAdmin',
+                data: { semesterId: CLASS.semesterId },
+                idToken,
+            });
+            return data?.classes[0];
+        };
+
+        beforeEach(async () => {
+            await setFirestoreDoc('semesters', CLASS.semesterId, {});
+            await setFirestoreDoc('mallards_units', 'bugs', { name: 'Bugs' });
+            await setFirestoreDoc(
+                `semesters/${CLASS.semesterId}/classes`,
+                CLASS.classId,
+                {
+                    name: 'Winter Scouts',
+                    students: [new FirestoreRef('students/rowan')],
+                    units: [
+                        new FirestoreRef('units/fire'),
+                        new FirestoreRef('units/trail'),
+                        new FirestoreRef('mallards_units/bugs'),
+                        '',
+                    ],
+                }
+            );
+        });
+
+        it('remembers that staff are done, until they take it back', async () => {
+            expect(await staffSee()).toMatchObject({
+                studentIds: ['rowan'],
+                unitIds: ['fire', 'trail'],
+                unitsToMark: 1,
+            });
+            expect(await staffSee()).not.toHaveProperty('unitsMarkedOn');
+
+            await mark([add('rowan', 'fire')], { ...CLASS, isMarked: true });
+            expect(await unitsOf('rowan')).toContain('fire');
+            expect(await staffSee()).toMatchObject({
+                name: 'Winter Scouts',
+                unitsMarkedOn: expect.stringMatching(/^\d{4}-\d{2}-\d{2}$/),
+            });
+
+            await mark([{ studentId: 'rowan', add: [], remove: ['fire'] }], {
+                ...CLASS,
+                isMarked: false,
+            });
+            expect(await staffSee()).not.toHaveProperty('unitsMarkedOn');
+        });
+
+        it('can be done with nobody else to mark', async () => {
+            const { status } = await mark([], { ...CLASS, isMarked: true });
+            expect(status).toBe(200);
+            expect(await staffSee()).toHaveProperty('unitsMarkedOn');
+        });
+
+        it.each([
+            ['that does not exist', { ...CLASS, classId: 'made-up' }],
+            ['given as a path', { ...CLASS, classId: 'scouts/x/y' }],
+        ])('refuses one %s, and changes no one', async (_, wrong) => {
+            const { status } = await mark([add('rowan', 'fire')], {
+                ...wrong,
+                isMarked: true,
+            });
+            expect(status).toBe(400);
+            expect(await unitsOf('rowan')).toBe('[]');
+        });
     });
 });

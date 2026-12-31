@@ -1,0 +1,11 @@
+/* From our own site, so it works offline. The name is also what the video's
+   captions are drawn with. */
+@font-face {
+    font-family: Archivo;
+    font-style: normal;
+    font-weight: 400 900;
+    font-stretch: 100% 125%;
+    font-display: swap;
+    src: url('@fontsource-variable/archivo/files/archivo-latin-wdth-normal.woff2')
+        format('woff2');
+}

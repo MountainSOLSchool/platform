@@ -192,6 +192,32 @@
                             "value": "max-age=3600"
                         }
                     ]
+                },
+                {
+                    "source": "/assets/listen/*.bin",
+                    "headers": [
+                        {
+                            "key": "Cache-Control",
+                            "value": "public, max-age=31536000, immutable"
+                        },
+                        {
+                            "key": "Content-Type",
+                            "value": "application/octet-stream"
+                        }
+                    ]
+                },
+                {
+                    "source": "/slingshot/sw.js",
+                    "headers": [
+                        {
+                            "key": "Cache-Control",
+                            "value": "no-cache, no-store, must-revalidate"
+                        },
+                        {
+                            "key": "Service-Worker-Allowed",
+                            "value": "/slingshot"
+                        }
+                    ]
                 }
             ]
         }

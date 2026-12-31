@@ -1,0 +1,51 @@
+:host {
+    display: block;
+    padding: 1rem 1.25rem;
+    border: 1px solid var(--sol-input-border);
+    border-radius: 12px;
+    overflow-wrap: anywhere;
+}
+:host(.agreed) {
+    border-color: var(--sol-primary);
+}
+h3 {
+    margin: 0 0 0.25rem;
+}
+p {
+    margin: 0.125rem 0;
+}
+.soft {
+    color: var(--sol-on-surface-variant);
+}
+.ready {
+    color: var(--sol-primary);
+    font-weight: 700;
+}
+.waiting {
+    font-weight: 700;
+}
+.actions {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 0.5rem;
+    margin-top: 0.75rem;
+}
+.form {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 0 1rem;
+    margin-top: 1rem;
+}
+.wide {
+    grid-column: 1 / -1;
+}
+@media (max-width: 700px) {
+    .form {
+        grid-template-columns: minmax(0, 1fr);
+    }
+}
+.made {
+    padding: 0.5rem 0.75rem;
+    border-radius: 8px;
+    background: var(--sol-surface-variant);
+}

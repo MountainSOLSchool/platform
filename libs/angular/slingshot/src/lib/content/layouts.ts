@@ -1,0 +1,253 @@
+import type { VideoLayout } from '../model';
+
+export const LAYOUTS: VideoLayout[] = [
+    {
+        id: 'fix',
+        name: 'Problem and solution',
+        about: 'Show the problem, say why it matters, then explain your idea. A good choice for a first video.',
+        scenes: [
+            {
+                name: 'Opening',
+                seconds: 6,
+                shot: 'wide',
+                hint: 'Film the whole place so viewers can see where you are. Hold the phone still.',
+            },
+            {
+                name: 'The problem',
+                seconds: 14,
+                shot: 'close',
+                hint: 'Move in close so viewers can see the problem.',
+                from: 'problem',
+            },
+            {
+                name: 'Why it matters',
+                seconds: 12,
+                shot: 'medium',
+                hint: 'Have someone film you in that place, from the waist up.',
+                from: 'why',
+            },
+            {
+                name: 'Your idea',
+                seconds: 16,
+                shot: 'hands',
+                hint: 'Film people’s hands doing the work, or showing how it would be done.',
+                from: 'fix',
+            },
+            {
+                name: 'What people can do',
+                seconds: 8,
+                shot: 'medium',
+                hint: 'Look at the camera and talk to the viewer.',
+                from: 'act',
+            },
+        ],
+    },
+    {
+        id: 'follow',
+        name: 'Follow one thing',
+        about: 'Choose one thing, like a bottle or a creek, and show what happens to it from start to end.',
+        scenes: [
+            {
+                name: 'What it is',
+                seconds: 8,
+                shot: 'close',
+                hint: 'Fill the screen with the thing you are following.',
+            },
+            {
+                name: 'Where it goes',
+                seconds: 14,
+                shot: 'wide',
+                hint: 'Show the place it moves through.',
+                from: 'problem',
+            },
+            {
+                name: 'What goes wrong',
+                seconds: 12,
+                shot: 'close',
+                hint: 'Move in close to show the harm.',
+                from: 'why',
+            },
+            {
+                name: 'Your idea',
+                seconds: 14,
+                shot: 'hands',
+                hint: 'Show what people could do so it ends differently.',
+                from: 'fix',
+            },
+            {
+                name: 'What people can do',
+                seconds: 8,
+                shot: 'medium',
+                hint: 'Look at the camera and talk to the viewer.',
+                from: 'act',
+            },
+        ],
+    },
+    {
+        id: 'before',
+        name: 'Before and after',
+        about: 'Show the same place before and after people worked on it. Choose this if you have already started your project.',
+        scenes: [
+            {
+                name: 'Before',
+                seconds: 12,
+                shot: 'wide',
+                hint: 'Film the place before the work starts. Remember where you stood.',
+                from: 'problem',
+            },
+            {
+                name: 'Why it matters',
+                seconds: 10,
+                shot: 'medium',
+                hint: 'Have someone film you in that place, from the waist up.',
+                from: 'why',
+            },
+            {
+                name: 'The work',
+                seconds: 16,
+                shot: 'hands',
+                hint: 'Film people’s hands and tools while they work.',
+                from: 'fix',
+            },
+            {
+                name: 'After',
+                seconds: 10,
+                shot: 'wide',
+                hint: 'Stand in the same spot as before and film the place again.',
+            },
+            {
+                name: 'What people can do',
+                seconds: 8,
+                shot: 'medium',
+                hint: 'Look at the camera and talk to the viewer.',
+                from: 'act',
+            },
+        ],
+    },
+    {
+        id: 'ask',
+        name: 'Interviews',
+        about: 'Ask two people about the problem and film their answers.',
+        scenes: [
+            {
+                name: 'Your question',
+                seconds: 8,
+                shot: 'medium',
+                hint: 'Look at the camera, say who you are, and ask your question.',
+                from: 'problem',
+                live: true,
+            },
+            {
+                name: 'First person',
+                seconds: 14,
+                shot: 'over',
+                hint: 'Stand behind the person asking, and film the person answering.',
+                live: true,
+            },
+            {
+                name: 'Second person',
+                seconds: 14,
+                shot: 'over',
+                hint: 'Choose someone who may see the problem differently.',
+                live: true,
+            },
+            {
+                name: 'Your idea',
+                seconds: 12,
+                shot: 'hands',
+                hint: 'Show what people could do about it.',
+                from: 'fix',
+            },
+            {
+                name: 'What people can do',
+                seconds: 8,
+                shot: 'medium',
+                hint: 'Look at the camera and talk to the viewer.',
+                from: 'act',
+                live: true,
+            },
+        ],
+    },
+    {
+        id: 'how',
+        name: 'How to do it',
+        about: 'Teach viewers to do something helpful in three steps.',
+        scenes: [
+            {
+                name: 'Why do this',
+                seconds: 10,
+                shot: 'medium',
+                hint: 'Stand with everything you need in front of you.',
+                from: 'problem',
+            },
+            {
+                name: 'Step 1',
+                seconds: 12,
+                shot: 'hands',
+                hint: 'Film your hands from above.',
+                from: 'fix',
+            },
+            {
+                name: 'Step 2',
+                seconds: 12,
+                shot: 'hands',
+                hint: 'Film from the same place as step 1.',
+            },
+            {
+                name: 'Step 3',
+                seconds: 12,
+                shot: 'hands',
+                hint: 'Finish by showing the result.',
+            },
+            {
+                name: 'What people can do',
+                seconds: 10,
+                shot: 'wide',
+                hint: 'Show people using what you made.',
+                from: 'act',
+            },
+        ],
+    },
+    {
+        id: 'talk',
+        name: 'Talk to the camera',
+        about: 'Explain everything yourself, speaking to the camera. You won’t need to record your voice separately.',
+        scenes: [
+            {
+                name: 'Who you are',
+                seconds: 8,
+                shot: 'medium',
+                hint: 'Say your first name and where you are.',
+                live: true,
+            },
+            {
+                name: 'The problem',
+                seconds: 16,
+                shot: 'medium',
+                hint: 'Stand so viewers can see the place behind you.',
+                from: 'problem',
+                live: true,
+            },
+            {
+                name: 'Why it matters',
+                seconds: 14,
+                shot: 'close',
+                hint: 'Bring the camera closer, so your face fills the screen.',
+                from: 'why',
+                live: true,
+            },
+            {
+                name: 'Your idea',
+                seconds: 18,
+                shot: 'medium',
+                hint: 'Move the camera back again. End by saying what viewers can do.',
+                from: 'fix',
+                live: true,
+            },
+        ],
+    },
+];
+
+export function layoutOf(id: string): VideoLayout | undefined {
+    return LAYOUTS.find((layout) => layout.id === id);
+}

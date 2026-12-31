@@ -1,0 +1,95 @@
+---
+title: Invite families
+---
+
+# Invite families
+
+The [dashboard](/getting-started/dashboard) says when it's time to invite families, and its
+**Invite families** or **See invitation** button opens this page. It has the families to write to
+and an email ready to check. **The portal doesn't send it.** You send it from Gmail.
+
+<Shot slug="invite-families" caption="The Invite Families page, with two classes that need children." />
+
+## Send an invitation
+
+1. Click **Copy everyone's addresses**, start a new Gmail message, and paste them into **Bcc**.
+2. Read the subject and the email, and change anything you like. Fill in anything in
+   [brackets].
+3. Click **Copy subject** and **Copy email**, and paste each one into Gmail.
+4. Send it. Then come back and click **Mark as sent**.
+
+> Always use **Bcc**, never **To** or **Cc**, so families don't see each other's addresses.
+
+Changes you make to the email aren't saved if you leave the page.
+
+## Who is on the list
+
+It depends on which button you came from. Families with a child already in the semester are always
+left out.
+
+| Invitation | Who gets it | What the email lists |
+| --- | --- | --- |
+| Classes that need children | Families who enrolled in the past year | Only those classes, with their descriptions |
+| Last summer's families, when summer opens | Families from last summer | Every open class, briefly |
+| Summer families, when fall opens | Families from this summer | Every open class, briefly |
+
+Each family is listed once, with its primary contact.
+
+### Why they're on the list
+
+Families are grouped by the best reason to invite them, and each is in one group only. Click a
+group to see its families and which classes fit them. **Copy** beside a group copies only that
+group, if you'd like to write to them separately.
+
+| Group | What it means |
+| --- | --- |
+| **Close to finishing a path** | A child has two units or fewer left on a path, and one of these classes teaches one of them |
+| **In a Fall 2026 class** (or another semester) | The latest semester the family was in |
+| **Enrolled in the past year** | An older enrollment that doesn't say which semester |
+| **Grade not known** | No birth date on record, so check that a class fits |
+
+**Close to finishing a path** is only as complete as [student units](/students-rosters/units).
+A child whose units weren't marked is in their semester's group instead.
+
+### Grades
+
+A family is invited when at least one of their children, brothers and sisters included, is in
+the right grade for at least one of the classes. Families give a birth date, not a grade, so the
+portal works the grade out for the day the class starts. When a birthday could mean either of two
+grades, or it's summer, both count.
+
+Families with no child who fits are under **No child in the right grade**. They aren't in
+**Copy everyone's addresses**. If you know a child is ahead or behind in school, open the group
+to find their family.
+
+## What the email says
+
+For classes that need children, it has each one's days, times, grades and the first few
+sentences of its description. To change what it says about a class every time, change the
+[class description](/class-management/creating-a-class).
+
+The mailing address at the end is the one on the [Checks](/enrollment-discounts/checks) page.
+Keep the address and the line about being taken off the list. Emails that promote classes
+need both.
+
+## When a family asks to stop
+
+Open the family's group and click **Don't invite** beside their name. They stay off future
+invitations. To undo it, open **Asked not to be invited** and click **Invite again**.
+
+This only covers invitations from this page. The website's newsletter has its own unsubscribe
+link, and [Family contact lists](/students-rosters/contact-lists) still include them.
+
+## After it's sent
+
+The dashboard shows that families were invited, so nobody sends it twice. If classes still need
+children after two weeks, it asks again. Clicked **Mark as sent** by
+mistake? Click **Undo**.
+
+{/*
+  Doc-maintainer notes (not shown to readers):
+  - Route: /admin/invite/:semesterId. InviteFamiliesComponent in libs/angular/admin/dashboard/.
+    invitation-email.ts writes the email; needsFamilies in staff-class.ts picks the classes.
+  - Backend: the `invitations` router. who-to-invite.ts builds on contact-audiences and picks each reason;
+    school-grade.ts (@sol/classes/domain) works out grades.
+*/}

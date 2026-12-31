@@ -1,0 +1,77 @@
+:host {
+    display: grid;
+    gap: 16px;
+}
+input {
+    margin-top: 8px;
+}
+.pill[aria-pressed='true'] {
+    background: var(--blue);
+    color: #fff;
+}
+ul {
+    display: grid;
+    gap: 8px;
+    margin: 0;
+    padding: 0;
+    list-style: none;
+}
+li {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    padding: 10px 12px 10px 10px;
+    border: 3px solid transparent;
+    border-radius: 16px;
+    background: var(--panel);
+}
+.is-chosen {
+    border-color: var(--blue);
+}
+.listen {
+    display: flex;
+    flex: 1;
+    align-items: center;
+    gap: 12px;
+    min-height: 52px;
+}
+.listen .round {
+    background: var(--blue);
+    color: #fff;
+    --icon: 20px;
+    --icon-fill: currentColor;
+    --icon-line: 0;
+}
+.is-loading {
+    animation: wait 1s ease-in-out infinite alternate;
+}
+@keyframes wait {
+    to {
+        opacity: 0.4;
+    }
+}
+li b {
+    display: block;
+    font-weight: 900;
+    line-height: 1.15;
+    overflow-wrap: anywhere;
+}
+li .pill {
+    flex: none;
+}
+.mark {
+    display: flex;
+    flex: none;
+    align-items: center;
+    gap: 4px;
+    color: var(--blue);
+    font-size: 15px;
+    font-weight: 700;
+    --icon: 18px;
+}
+.count {
+    color: var(--muted);
+}
+.panel {
+    justify-items: start;
+}

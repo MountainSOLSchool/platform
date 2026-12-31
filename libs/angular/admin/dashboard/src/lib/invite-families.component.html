@@ -1,0 +1,257 @@
+<a class="back" routerLink="/admin">Dashboard</a>
+<h1>Invite Families</h1>
+@if (page.error()) {
+    <p role="alert">We couldn't load the families and classes.</p>
+    <button mat-stroked-button type="button" (click)="page.reload()">
+        Try again
+    </button>
+} @else if (!page.hasValue()) {
+    <p role="status">Loading…</p>
+} @else if (!classes().length) {
+    <p>
+        @if (fromSemesterName()) {
+            No {{ semesterName() }} classes are open to families yet.
+        } @else {
+            No {{ semesterName() }} classes need more children right now. A
+            class shows here when it starts soon and is below its minimum.
+        }
+    </p>
+} @else {
+    <p>
+        @if (fromSemesterName()) {
+            For {{ semesterName() }}, to families from {{ fromSemesterName() }}.
+        } @else {
+            For {{ classNames() }}.
+        }
+        Check it, send it from Gmail, then mark it as sent.
+    </p>
+
+    <section aria-labelledby="who">
+        <h2 id="who">1. Who to invite</h2>
+        <p>
+            <b>{{ describeFamilies(invited().length) }}</b> from
+            {{ fromSemesterName() || 'the past year' }}
+            with nobody in a {{ semesterName() }} class.
+        </p>
+        <button
+            mat-flat-button
+            color="primary"
+            type="button"
+            [disabled]="!invited().length"
+            (click)="copy(addresses(invited()), 'Copied. Paste into Bcc.')"
+        >
+            Copy everyone's addresses
+        </button>
+        <p class="hint">
+            Paste them into <b>Bcc</b>, so families don't see each other's
+            addresses.
+        </p>
+        @if (invited().length > mostInOneEmail) {
+            <p class="hint">
+                Gmail sends to about {{ mostInOneEmail }} addresses at a time,
+                so split them into more than one email.
+            </p>
+        }
+        <h3>Why they're on the list</h3>
+        @for (group of groups(); track group.title) {
+            <div class="group">
+                <details>
+                    <summary>
+                        {{ group.title }} ({{ group.families.length }})
+                    </summary>
+                    @if (group.hint) {
+                        <p class="hint">{{ group.hint }}</p>
+                    }
+                    <ul>
+                        @for (family of group.families; track family.email) {
+                            <li>
+                                <ng-container
+                                    [ngTemplateOutlet]="who"
+                                    [ngTemplateOutletContext]="{
+                                        $implicit: family,
+                                    }"
+                                />
+                                <button
+                                    mat-button
+                                    type="button"
+                                    [attr.aria-label]="
+                                        'Don\'t invite ' +
+                                        (family.name || family.email)
+                                    "
+                                    (click)="leaveOut(family, true)"
+                                >
+                                    Don't invite
+                                </button>
+                            </li>
+                        }
+                    </ul>
+                </details>
+                <button
+                    mat-stroked-button
+                    type="button"
+                    [attr.aria-label]="'Copy addresses: ' + group.title"
+                    (click)="
+                        copy(
+                            addresses(group.families),
+                            'Copied ' +
+                                describeFamilies(group.families.length) +
+                                '. Paste into Bcc.'
+                        )
+                    "
+                >
+                    Copy
+                </button>
+            </div>
+        }
+        @if (noFit().length) {
+            <h3>Not on the list</h3>
+            <div class="group">
+                <details>
+                    <summary>
+                        No child in the right grade ({{ noFit().length }})
+                    </summary>
+                    <p class="hint">
+                        We work out grades from birth dates, so a child who is
+                        ahead or behind in school can be here by mistake. To
+                        invite these families too, copy their addresses.
+                    </p>
+                    <ul>
+                        @for (family of noFit(); track family.email) {
+                            <li>
+                                <ng-container
+                                    [ngTemplateOutlet]="who"
+                                    [ngTemplateOutletContext]="{
+                                        $implicit: family,
+                                    }"
+                                />
+                            </li>
+                        }
+                    </ul>
+                </details>
+                <button
+                    mat-stroked-button
+                    type="button"
+                    aria-label="Copy addresses: No child in the right grade"
+                    (click)="
+                        copy(
+                            addresses(noFit()),
+                            'Copied ' +
+                                describeFamilies(noFit().length) +
+                                '. Paste into Bcc.'
+                        )
+                    "
+                >
+                    Copy
+                </button>
+            </div>
+        }
+        <ng-template #who let-family>
+            <div>
+                {{ family.name || family.email }}
+                <small>{{ family.students.join(', ') }}</small>
+                <small>{{ describeFit(family) }}</small>
+            </div>
+        </ng-template>
+        @if (leftOut().length) {
+            <details>
+                <summary>
+                    Asked not to be invited ({{ leftOut().length }})
+                </summary>
+                <ul>
+                    @for (contact of leftOut(); track contact.email) {
+                        <li>
+                            <div>{{ contact.name || contact.email }}</div>
+                            <button
+                                mat-button
+                                type="button"
+                                [attr.aria-label]="
+                                    'Invite ' +
+                                    (contact.name || contact.email) +
+                                    ' again'
+                                "
+                                (click)="leaveOut(contact, false)"
+                            >
+                                Invite again
+                            </button>
+                        </li>
+                    }
+                </ul>
+            </details>
+        }
+    </section>
+
+    <section aria-labelledby="email">
+        <h2 id="email">2. The email</h2>
+        <p>
+            Change anything you like. It starts from what the class form says.
+        </p>
+        <mat-form-field>
+            <mat-label>Subject</mat-label>
+            <input
+                matInput
+                [value]="subject()"
+                (input)="subject.set($any($event.target).value)"
+            />
+        </mat-form-field>
+        <mat-form-field>
+            <mat-label>Email</mat-label>
+            <textarea
+                matInput
+                cdkTextareaAutosize
+                cdkAutosizeMinRows="12"
+                [value]="text()"
+                (input)="text.set($any($event.target).value)"
+            ></textarea>
+        </mat-form-field>
+        @if (hasBlank()) {
+            <p class="hint" role="status">
+                Fill in the part in [brackets] before you send it.
+            </p>
+        }
+        <div class="buttons">
+            <button
+                mat-stroked-button
+                type="button"
+                (click)="copy(subject(), 'Copied the subject.')"
+            >
+                Copy subject
+            </button>
+            <button
+                mat-flat-button
+                color="primary"
+                type="button"
+                (click)="copy(text(), 'Copied the email.')"
+            >
+                Copy email
+            </button>
+        </div>
+    </section>
+
+    <section aria-labelledby="sent">
+        <h2 id="sent">3. After you send it</h2>
+        @if (sent(); as sent) {
+            <p role="status">
+                Sent {{ sentOn() }} to {{ describeFamilies(sent.families) }}.
+            </p>
+            <button
+                mat-stroked-button
+                type="button"
+                [disabled]="isSaving()"
+                (click)="markSent(false)"
+            >
+                Undo
+            </button>
+        } @else {
+            <p>So nobody sends it twice. The portal doesn't send it for you.</p>
+            <button
+                mat-flat-button
+                color="primary"
+                type="button"
+                [disabled]="isSaving()"
+                (click)="markSent(true)"
+            >
+                Mark as sent
+            </button>
+        }
+    </section>
+}

@@ -210,6 +210,15 @@ The portal sends anonymous counts to GoatCounter: page views by route pattern (s
 - **Enrollment events**: `enroll-<step>`, `enroll-<step>-errors` (moved on with something missing), `enroll-resumed`, `enroll-submitted`, `enroll-failed`, `enroll-enrolled`. Adding to an enrollment uses `enroll-add-`. See `enrollment-workflow.component.ts`.
 - **Rule**: send fixed names only, never ids, emails, names or typed text. `usage-counts.spec.ts` in the e2e suite enforces the allowed fields.
 
+## Slingshot Offline Mode
+
+`apps/enrollment-portal/src/slingshot/sw.js` lets `/slingshot` work without a signal. It answers only for pages under `/slingshot`, never for enrollment or payment.
+
+- It runs only in optimized builds, so `serve:development` has no offline mode
+- Nothing extra to do at release: a phone gets the new version the next time it opens Slingshot with a signal, and open pages keep the version they started with
+- Every file in `libs/angular/slingshot/src/assets` must be listed in `offline/files-to-save.ts`; a spec fails if one is missing
+- To switch it off, set `IS_ON = false` in `sw.js` and release. Keep the file for a few months, so every phone sees it. Students' videos are stored separately and aren't touched
+
 ## Testing
 
 ### Unit Tests

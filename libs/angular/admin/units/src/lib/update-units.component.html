@@ -1,4 +1,9 @@
 <h1>Student units</h1>
+<p>
+    <a class="past" routerLink="/admin/units/past"
+        >Past classes that need units</a
+    >
+</p>
 @if (page.error()) {
     <div role="alert">
         <p>We couldn't load this page. Check your connection and try again.</p>
@@ -16,6 +21,9 @@
         >
             <mat-button-toggle value="all">All students</mat-button-toggle>
             <mat-button-toggle value="byClass">By class</mat-button-toggle>
+            <mat-button-toggle value="close"
+                >Close to finishing</mat-button-toggle
+            >
         </mat-button-toggle-group>
 
         @if (choosing() === 'byClass') {
@@ -45,7 +53,7 @@
                     @if (classes.hasValue()) {
                         @for (class of classes.value(); track class.id) {
                             <mat-option [value]="class.id">{{
-                                class.title
+                                class.name
                             }}</mat-option>
                         }
                     }
@@ -53,36 +61,50 @@
             </mat-form-field>
         }
 
-        <mat-form-field subscriptSizing="dynamic">
-            <mat-label>Student</mat-label>
-            <input
-                #studentInput
-                matInput
-                type="text"
-                [value]="search()"
-                [disabled]="
-                    isChoiceLocked() ||
-                    (choosing() === 'byClass' && !pickedClass())
-                "
-                [matAutocomplete]="names"
-                (focus)="studentInput.select()"
-                (input)="search.set(studentInput.value)"
-                (blur)="names.isOpen || showPickedName()"
-            />
-            <mat-autocomplete
-                #names="matAutocomplete"
-                autoActiveFirstOption
-                [displayWith]="nameOf"
-                (optionSelected)="pickStudent($event.option.value)"
-                (closed)="showPickedName()"
+        @if (choosing() !== 'close') {
+            <mat-form-field subscriptSizing="dynamic">
+                <mat-label>Student</mat-label>
+                <input
+                    #studentInput
+                    matInput
+                    type="text"
+                    [value]="search()"
+                    [disabled]="
+                        isChoiceLocked() ||
+                        (choosing() === 'byClass' && !pickedClass())
+                    "
+                    [matAutocomplete]="names"
+                    (focus)="studentInput.select()"
+                    (input)="search.set(studentInput.value)"
+                    (blur)="names.isOpen || showPickedName()"
+                />
+                <mat-autocomplete
+                    #names="matAutocomplete"
+                    autoActiveFirstOption
+                    [displayWith]="nameOf"
+                    (optionSelected)="pickStudent($event.option.value)"
+                    (closed)="showPickedName()"
+                >
+                    @for (match of matches(); track match.id) {
+                        <mat-option [value]="match">{{
+                            match.name
+                        }}</mat-option>
+                    } @empty {
+                        <mat-option disabled>No students found</mat-option>
+                    }
+                </mat-autocomplete>
+            </mat-form-field>
+        } @else if (student()) {
+            <button
+                #back
+                mat-stroked-button
+                type="button"
+                [disabled]="isChoiceLocked()"
+                (click)="pickStudent(undefined)"
             >
-                @for (match of matches(); track match.id) {
-                    <mat-option [value]="match">{{ match.name }}</mat-option>
-                } @empty {
-                    <mat-option disabled>No students found</mat-option>
-                }
-            </mat-autocomplete>
-        </mat-form-field>
+                Back to the list
+            </button>
+        }
     </div>
     @if (classes.error()) {
         <p role="alert">
@@ -106,10 +128,21 @@
             </p>
         }
         <sol-mark-class
-            [title]="pickedClass()!.title"
+            [title]="pickedClass()!.name"
             [students]="students()"
-            [unitIds]="pickedClass()!.unitIds ?? []"
+            [unitIds]="pickedClass()!.unitIds"
             [units]="page.curriculum.units"
+            [classToFinish]="classToFinish()"
+            [isFinished]="!!pickedClass()!.unitsMarkedOn"
+            (finishedChange)="setFinished($event)"
+        />
+    } @else if (!student() && choosing() === 'close') {
+        <sol-close-to-finishing
+            [curriculum]="page.curriculum"
+            [students]="page.students"
+            [semesterIds]="pastYear()"
+            [(filter)]="closeFilter"
+            (picked)="pickStudentById($event)"
         />
     } @else if (!student()) {
         <p>
@@ -135,6 +168,16 @@
                 "
                 >See learning path</a
             >
+        }
+        @if (saved.value(); as saved) {
+            <sol-suggested-units
+                [studentId]="student()!.id"
+                [learned]="saved.progress.unitIds"
+                [units]="page.curriculum.units"
+                [all]="pastClasses"
+                [disabled]="isSaving()"
+                (learnedChange)="setLearned($event.unitId, $event.isLearned)"
+            />
         }
         <mat-tab-group mat-stretch-tabs="false" animationDuration="0">
             @if (pickedClass()?.unitIds; as only) {
@@ -206,7 +249,9 @@
                 <button
                     mat-flat-button
                     type="button"
-                    [disabled]="!hasStudentChanges() || isSaving()"
+                    [disabled]="
+                        !hasStudentChanges() || isSaving() || isAnswering()
+                    "
                     (click)="save()"
                 >
                     {{ isSaving() ? 'Saving…' : 'Save for ' + student()?.name }}

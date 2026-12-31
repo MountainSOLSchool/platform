@@ -1,0 +1,10 @@
+{
+    "name": "angular-slingshot",
+    "$schema": "../../../node_modules/nx/schemas/project-schema.json",
+    "projectType": "library",
+    "sourceRoot": "libs/angular/slingshot/src",
+    "prefix": "sol",
+    "tags": [],
+    "// targets": "to see all targets run: nx show project angular-slingshot --web",
+    "targets": {}
+}
