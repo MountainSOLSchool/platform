@@ -6,10 +6,12 @@ Short public domain clips that students can use when they can't film something t
 
 **The files are not in Git.** They are in each project's storage under `slingshot/clips/`, an `.mp4` (720x1280, H.264, no sound, up to 4 MB) and a `.jpg` (240 px wide) for each. They are readable by everyone, like class photos.
 
-| Project    | Has the clips                                      |
-| ---------- | -------------------------------------------------- |
-| dev        | since December 31, 2026                            |
-| production | **not yet: copy them before releasing the picker** |
+| Project    | Has the clips           |
+| ---------- | ----------------------- |
+| dev        | since December 31, 2026 |
+| production | since December 31, 2026 |
+
+A new clip has to be copied to production before the release that lists it:
 
     gcloud storage cp "gs://mountain-sol-platform-dev.firebasestorage.app/slingshot/clips/*" gs://mountain-sol-platform.appspot.com/slingshot/clips/
     gcloud storage objects update "gs://mountain-sol-platform.appspot.com/slingshot/clips/*" --add-acl-grant=entity=allUsers,role=READER
