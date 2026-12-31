@@ -37,7 +37,7 @@ import { MatButtonModule } from '@angular/material/button';
     ],
     templateUrl: './payment.component.html',
     styleUrl: './giving.css',
-    changeDetection: ChangeDetectionStrategy.Eager,
+    changeDetection: ChangeDetectionStrategy.OnPush,
 })
 export class PaymentComponent {
     private readonly functions = inject(FirebaseFunctionsService);

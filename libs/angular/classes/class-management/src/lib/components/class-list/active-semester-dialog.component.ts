@@ -250,7 +250,7 @@ import { rxMethod } from '@ngrx/signals/rxjs-interop';
             </div>
         </div>
     `,
-    changeDetection: ChangeDetectionStrategy.Eager,
+    changeDetection: ChangeDetectionStrategy.OnPush,
     styles: [
         `
             .dialog-container {

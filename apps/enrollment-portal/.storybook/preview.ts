@@ -1,5 +1,4 @@
 import { applicationConfig } from '@storybook/angular-vite';
-import { provideAnimations } from '@angular/platform-browser/animations';
 import { provideRouter } from '@angular/router';
 import { provideMarkdown } from 'ngx-markdown';
 import type { Preview } from '@storybook/angular-vite';
@@ -7,11 +6,7 @@ import type { Preview } from '@storybook/angular-vite';
 const preview: Preview = {
     decorators: [
         applicationConfig({
-            providers: [
-                provideAnimations(),
-                provideRouter([]),
-                provideMarkdown(),
-            ],
+            providers: [provideRouter([]), provideMarkdown()],
         }),
     ],
     parameters: {

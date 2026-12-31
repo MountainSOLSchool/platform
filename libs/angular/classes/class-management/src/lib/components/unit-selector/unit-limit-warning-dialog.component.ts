@@ -26,7 +26,7 @@ import { MatIconModule } from '@angular/material/icon';
             </button>
         </mat-dialog-actions>
     `,
-    changeDetection: ChangeDetectionStrategy.Eager,
+    changeDetection: ChangeDetectionStrategy.OnPush,
     styles: [
         `
             h2 {

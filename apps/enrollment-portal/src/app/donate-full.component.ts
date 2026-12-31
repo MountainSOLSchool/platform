@@ -36,7 +36,7 @@ import { MatButtonModule } from '@angular/material/button';
     ],
     templateUrl: './donate-full.component.html',
     styleUrl: './giving.css',
-    changeDetection: ChangeDetectionStrategy.Eager,
+    changeDetection: ChangeDetectionStrategy.OnPush,
 })
 export class DonateFullComponent {
     private readonly functions = inject(FirebaseFunctionsService);

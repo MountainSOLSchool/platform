@@ -17,7 +17,6 @@
                 },
                 "index": "apps/enrollment-portal/src/index.html",
                 "browser": "apps/enrollment-portal/src/main.ts",
-                "polyfills": ["zone.js"],
                 "tsConfig": "apps/enrollment-portal/tsconfig.app.json",
                 "assets": [
                     "apps/enrollment-portal/src/favicon.ico",

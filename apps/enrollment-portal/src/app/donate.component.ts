@@ -31,7 +31,7 @@ interface DonateMessage {
     ],
     templateUrl: './donate.component.html',
     styleUrl: './giving.css',
-    changeDetection: ChangeDetectionStrategy.Eager,
+    changeDetection: ChangeDetectionStrategy.OnPush,
 })
 export class DonateComponent {
     private readonly functions = inject(FirebaseFunctionsService);

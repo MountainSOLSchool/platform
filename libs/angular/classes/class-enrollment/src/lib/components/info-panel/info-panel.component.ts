@@ -309,7 +309,7 @@ export interface PanelConfig {
             }
         `,
     ],
-    changeDetection: ChangeDetectionStrategy.Eager,
+    changeDetection: ChangeDetectionStrategy.OnPush,
     imports: [NgClass, MarkdownComponent],
 })
 export class InfoPanelComponent implements OnInit {

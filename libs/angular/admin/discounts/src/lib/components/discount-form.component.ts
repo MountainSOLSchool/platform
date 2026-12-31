@@ -246,7 +246,7 @@ const DISCOUNT_TYPES: { value: DiscountType; label: string }[] = [
             }
         </div>
     `,
-    changeDetection: ChangeDetectionStrategy.Eager,
+    changeDetection: ChangeDetectionStrategy.OnPush,
     styles: [
         `
             .page-container {

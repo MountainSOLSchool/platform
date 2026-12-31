@@ -29,7 +29,7 @@ import { MessagesComponent } from '@sol/form/validity';
             <sol-messages [messages]="messages()"></sol-messages>
         </div>
     }`,
-    changeDetection: ChangeDetectionStrategy.Eager,
+    changeDetection: ChangeDetectionStrategy.OnPush,
     imports: [MatCheckboxModule, FormsModule, MessagesComponent],
 })
 export class ConfirmAccuracyComponent {

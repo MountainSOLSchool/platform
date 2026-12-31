@@ -31,7 +31,7 @@ import { MatCardModule } from '@angular/material/card';
             }
         `,
     ],
-    changeDetection: ChangeDetectionStrategy.Eager,
+    changeDetection: ChangeDetectionStrategy.OnPush,
     imports: [MatButtonModule, MatCardModule],
 })
 export class StartOverDialogComponent {
