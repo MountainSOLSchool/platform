@@ -1,8 +1,8 @@
-import { ideaOf } from '../content/ideas';
 import { signal } from '@angular/core';
 import { TestBed } from '@angular/core/testing';
 import { provideRouter, Router } from '@angular/router';
 import { RouterTestingHarness } from '@angular/router/testing';
+import { ideaOf } from '../content/ideas';
 import type { Project, Scene, VideoClip } from '../model';
 import {
     clipFromFile,

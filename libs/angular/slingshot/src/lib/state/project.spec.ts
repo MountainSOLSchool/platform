@@ -276,4 +276,8 @@ it('shows how a topic becomes a story until the first answer', () => {
     expect(stageLink(begun, 1)).toEqual({
         path: ['/slingshot', 'p', 'plan', '2'],
     });
+    const planned = { ...project, layoutId: 'fix' };
+    expect(stageLink(planned, 1)).toEqual({
+        path: ['/slingshot', 'p', 'plan', '1'],
+    });
 });
