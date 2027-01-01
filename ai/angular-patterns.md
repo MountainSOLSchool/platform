@@ -602,13 +602,11 @@ Dialog components use:
 
 The Angular apps use **Angular Material only** (`@angular/material/*`). PrimeNG has been fully removed; don't reintroduce it or any other component library.
 
-The React student portal (`apps/student-portal`) still uses **PrimeReact** with the Lara theme and PrimeIcons, loaded in `apps/student-portal/app/layout.tsx`. That is separate from the Angular apps and out of scope for these Angular patterns.
-
 **Why Material**: Better long-term support, more comprehensive component set, better accessibility, no breaking styling changes in updates. Reference: https://material.angular.io/components
 
 ### Utility Classes
 
-Global utility classes (`flex`, `align-items-center`, `mb-3`, `col-12 md:col-6`, …) use PrimeFlex names, but the PrimeFlex package is gone: each app ships only the rules it uses, in `apps/enrollment-portal/src/utilities.css` and `apps/student-portal/app/utilities.css`. There is no Tailwind, so Tailwind-only names (`items-center`, `rounded`, `max-h-[400px]`) do nothing.
+Global utility classes (`flex`, `align-items-center`, `mb-3`, `col-12 md:col-6`, …) use PrimeFlex names, but the PrimeFlex package is gone: the portal ships only the rules it uses, in `apps/enrollment-portal/src/utilities.css`. There is no Tailwind, so Tailwind-only names (`items-center`, `rounded`, `max-h-[400px]`) do nothing.
 
 - Prefer component styles for anything new
 - To use another PrimeFlex utility, copy its rule from PrimeFlex 3.3.1 into the app's `utilities.css`. Otherwise the class silently does nothing.

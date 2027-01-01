@@ -17,9 +17,6 @@
         "baseUrl": ".",
         "strict": true,
         "paths": {
-            "@sharakai/use-redux-observable-epic": [
-                "libs/react/use-redux-observable-epic/src/index.ts"
-            ],
             "@sol/account": ["libs/angular/account/src/index.ts"],
             "@sol/admin/class-printouts": [
                 "libs/angular/admin/class-printouts/src/index.ts"
@@ -421,7 +418,6 @@
             ],
             "@sol/payments/domain": ["libs/ts/payments/domain/src/index.ts"],
             "@sol/payments/transactions": ["libs/ts/transactions/src/index.ts"],
-            "@sol/react/request": ["libs/react/request/src/index.ts"],
             "@sol/record/domain": ["libs/ts/record/domain/src/index.ts"],
             "@sol/student/domain": ["libs/ts/student/domain/src/index.ts"],
             "@sol/student/permissions": [
