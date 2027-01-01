@@ -81,10 +81,10 @@ if __name__ == '__main__':
         if only and topic['id'] not in only:
             continue
         photo = Image.open(folder / topic['file']).convert('RGB')
+        photo = photo.rotate(topic.get('turn', 0), expand=True)
         color = topic.get('ink') or AREAS[topic['area']]
         page = printed(crop(photo, *topic['crop']), color)
         # Few colors, so without loss it is smaller and the dots stay sharp.
         page.quantize(12, dither=Image.Dither.NONE).convert('RGB').save(
             OUT / f"{topic['id']}.webp", lossless=True, method=6
         )
-        (OUT / f"{topic['id']}.svg").unlink(missing_ok=True)

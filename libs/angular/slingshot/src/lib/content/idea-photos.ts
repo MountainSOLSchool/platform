@@ -7,8 +7,7 @@ export interface IdeaPhoto {
 
 /**
  * Real photos of the ideas, by id, printed in dots of three colors by
- * `tools/slingshot-topics/print.py`. An idea that isn't here still has a
- * drawing.
+ * `tools/slingshot-topics/print.py`. Every idea needs one.
  */
 export const PHOTOS: Partial<Record<string, IdeaPhoto>> = {
     trout: {
@@ -158,5 +157,9 @@ export const PHOTOS: Partial<Record<string, IdeaPhoto>> = {
     orange: {
         by: 'Bill Gillette, US National Archives',
         url: 'https://commons.wikimedia.org/wiki/File:ACID_DRAINAGE_FROM_MINE_(FROM_THE_DOCUMERICA-1_EXHIBITION_FOR_OTHER_IMAGES_IN_THIS_ASSIGNMENT,_SEE_FICHE_NUMBERS_20..._-_NARA_-_552994.jpg',
+    },
+    ramps: {
+        by: 'Ɱ, Wikimedia Commons',
+        url: 'https://commons.wikimedia.org/wiki/File:RampBunch.png',
     },
 };
