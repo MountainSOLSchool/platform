@@ -24,14 +24,10 @@
             "description": "Password for SSH access via Termius (for the 'node' user)"
         }
     },
-    "forwardPorts": [4200, 4201, 5001, 4000, 9099, 8080, 2222],
+    "forwardPorts": [4200, 5001, 4000, 9099, 8080, 2222],
     "portsAttributes": {
         "4200": {
             "label": "Angular (enrollment-portal)",
-            "onAutoForward": "notify"
-        },
-        "4201": {
-            "label": "Next.js (student-portal)",
             "onAutoForward": "notify"
         },
         "5001": {

@@ -11,12 +11,10 @@ platform/
 ├── .devcontainer/             # GitHub Codespaces configuration
 ├── apps/                      # Application projects
 │   ├── enrollment-portal/     # Angular app (localhost:4200)
-│   ├── student-portal/        # Next.js app (localhost:4201)
 │   └── functions/             # Firebase Functions entry point
 ├── libs/                      # Shared libraries
 │   ├── angular/               # Angular-specific libraries
 │   ├── firebase/              # Firebase utilities and functions
-│   ├── react/                 # React-specific libraries
 │   └── ts/                    # Framework-agnostic TypeScript
 ├── public/                    # Static assets
 ├── ai/                        # AI assistant documentation
@@ -42,20 +40,6 @@ apps/enrollment-portal/
 │   └── environments/
 └── project.json
 ```
-
-### student-portal
-
-The Next.js application for students to track progress and view learning materials.
-
-**Key directories**:
-```
-apps/student-portal/
-├── app/                         # Next.js App Router
-├── public/                      # Static assets
-└── project.json                 # Nx configuration
-```
-
-**Port**: `localhost:4201`
 
 ### functions
 
@@ -142,7 +126,7 @@ A student's learning path, drawn as an oak (epic #341): a limb for each path, a 
 - `suggested-for-student.ts` - Units a student's past classes taught that nobody has answered for them. "Learned it" uses `changeCompletedUnits`. "Didn't learn it" uses `setUnitsNotLearned`, which keeps the answer on the class (`units_not_learned`, student ids by unit), so a later class can suggest the unit again
 - A class stores `units_marked_on`, the day staff finished marking it, because a completion has no date or class. The dashboard's `unmarked-units.ts` reads it. `teaches_no_units` means staff said so, which isn't the same as no units chosen
 - `progress.ts` - What changed is worked out by comparing what's saved with what's on screen, so nothing tracks each click. Saving replaces the student's whole list, so it always sends everything that was loaded
-- A give-back elective is stored with its path's name (`paths/Scout`), not its ID. The student portal reads it that way too
+- A give-back elective is stored with its path's name (`paths/Scout`), not its ID, to match the records we already have
 
 #### `/libs/angular/slingshot/` (`@sol/angular/slingshot`)
 
@@ -270,7 +254,7 @@ Since Nx 24, most targets are **inferred by plugins** registered in `nx.json` (`
 
 - **`test`**: `@nx/jest/plugin` adds it to every project with a `jest.config.ts` (runs `jest` in the project root). Shared options, such as `passWithNoTests` and the `ci` configuration, live in `nx.json` → `targetDefaults.test`.
 - **`lint`**: `@nx/eslint/plugin` with `targetName: "lint"` adds it only to the projects in that plugin entry's `include` list (runs `eslint .` in the project root). **When you add a project that should be linted in CI (`nx affected -t lint`), add its folder to that `include` list.** A second `@nx/eslint/plugin` entry adds `eslint:lint` to every project with an ESLint config, but CI doesn't run it.
-- **Next.js apps (`docs`, `student-portal`)**: `@nx/next/plugin` infers `build` (`next build`), `serve` (`next dev`), `start` and `serve-static`. `next.config.*` is a plain Next config (no `withNx`), and the build output goes to `apps/<app>/.next`.
+- **The Next.js app (`docs`)**: `@nx/next/plugin` infers `build` (`next build`), `serve` (`next dev`), `start` and `serve-static`. `next.config.*` is a plain Next config (no `withNx`), and the build output goes to `apps/<app>/.next`.
 - **Still declared in `project.json`**: the Angular builders (`enrollment-portal` build/serve/extract-i18n), Storybook, `functions:build` (`@nx/esbuild:esbuild`), the three `@nx/js:tsc` builds, and `nx:run-commands` targets such as `docs:build-pages` and `functions-integration-tests:test-with-emulators`.
 
 Function libraries declare no targets at all; see `libs/firebase/enrollment-functions/get-age-group-units/project.json`.
