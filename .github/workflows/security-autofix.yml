@@ -313,9 +313,9 @@ jobs:
                   gh api -X POST "repos/${GITHUB_REPOSITORY}/actions/runs/${run}/approve" > /dev/null
                   echo "Watching $GITHUB_SERVER_URL/$GITHUB_REPOSITORY/actions/runs/$run"
                   # Until GitHub restarts it, the run still reads as finished.
-                  for _ in $(seq 1 30); do
+                  for _ in $(seq 1 60); do
                     [ "$(gh run view "$run" --json conclusion --jq .conclusion)" = action_required ] || break
-                    sleep 2
+                    sleep 5
                   done
                   gh run watch "$run" --exit-status --interval 30 > /dev/null
 
