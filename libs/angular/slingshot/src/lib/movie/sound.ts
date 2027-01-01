@@ -1,5 +1,6 @@
 import type { InputAudioTrack } from 'mediabunny';
 import { MAX_SECONDS } from '../model';
+import { effectSamples } from './effect-sounds';
 import { type Loudness, measureLoudness, SAMPLE_RATE } from './loudness';
 import {
     type LoadedSound,
@@ -220,7 +221,13 @@ async function measurePart(
     part: SoundPart,
     seconds: number
 ): Promise<MeasuredPart | undefined> {
-    const { kind, key, from, at } = part;
+    const { kind, key, from, at, target } = part;
+    const samples = effectSamples(key);
+    if (samples) {
+        // Made as loud as it should be, and never someone talking.
+        const loudness = { lufs: target, floor: -Infinity, active: [] };
+        return { part, loudness, sound: { samples, begins: 0 } };
+    }
     // The same part of a song for every scene, or its volume would differ.
     const used = kind === 'music' ? MAX_SECONDS : part.seconds;
     const name = [key, from, used].join();

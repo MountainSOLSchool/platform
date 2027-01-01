@@ -53,6 +53,9 @@
                     aria-labelledby="donate-payment-method-label"
                     [anonymous]="true"
                     [paymentMethods]="['card', 'venmo']"
+                    [randomValueThatResetsPaymentCollector]="
+                        attempt().toString()
+                    "
                     (paymentMethod)="setPaymentMethod($event)"
                 />
             </section>

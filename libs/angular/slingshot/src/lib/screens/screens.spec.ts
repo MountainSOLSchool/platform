@@ -2,9 +2,11 @@ import { signal } from '@angular/core';
 import { TestBed } from '@angular/core/testing';
 import { provideRouter, Router } from '@angular/router';
 import { RouterTestingHarness } from '@angular/router/testing';
+import { ideaOf, IDEAS } from '../content/ideas';
 import type { Project, Scene, VideoClip } from '../model';
 import {
     clipFromFile,
+    loadImage,
     loadProjects,
     openCamera,
     openMicrophone,
@@ -14,6 +16,7 @@ import {
 } from '../movie';
 import { FIRE_FUNCTIONS } from '@sol/angular/firebase/adapter';
 import { hasSoundTrack } from './parts/sound-track';
+import { FOOTAGE } from '../content/footage';
 import { slingshotRoutes } from '../slingshot.routes';
 import { blankProject, scenesFor } from '../state/project';
 
@@ -35,6 +38,7 @@ jest.mock('../movie', () => ({
     drawFilmstrip: jest.fn().mockResolvedValue(undefined),
     isStorageLasting: jest.fn().mockResolvedValue(true),
     keepStorage: jest.fn().mockResolvedValue(true),
+    loadImage: jest.fn(),
     loadMedia: jest.fn().mockResolvedValue(undefined),
     loadProjects: jest.fn(),
     openCamera: jest.fn(),
@@ -49,7 +53,7 @@ jest.mock('../movie', () => ({
         missingSound = missingSound();
         time = 0;
         seek = jest.fn();
-        setLevels = jest.fn();
+        restyle = jest.fn();
         play = jest.fn();
         stop = jest.fn();
         destroy = jest.fn();
@@ -301,6 +305,53 @@ describe('a new clip', () => {
     });
 });
 
+describe('Mountain SOL photos', () => {
+    const LIST = '/slingshot/a/film/1/footage';
+    const count = (page: HTMLElement) =>
+        page.querySelectorAll('.picture').length;
+    const unfilmed = () => {
+        const project = filmed();
+        project.scenes[0].clip = undefined;
+        return project;
+    };
+
+    it('are shown by group, and the group is kept', async () => {
+        const { page, update } = await open(LIST);
+        expect(count(page)).toBe(FOOTAGE.length);
+        press(page, 'Animals');
+        await update();
+        const animals = FOOTAGE.filter(({ group }) => group === 'animals');
+        expect(count(page)).toBe(animals.length);
+        const router = TestBed.inject(Router);
+        await router.navigateByUrl('/slingshot/a/film/1');
+        await router.navigateByUrl(LIST);
+        await update();
+        expect(count(page)).toBe(animals.length);
+    });
+
+    it('are used once they have been opened in full', async () => {
+        jest.mocked(loadImage).mockResolvedValue(new Image());
+        const { page, update } = await open(LIST, unfilmed());
+        press(page, 'A river below');
+        await update();
+        expect(TestBed.inject(Router).url).toBe('/slingshot/a/film/1');
+        expect(
+            jest.mocked(saveProject).mock.lastCall?.[0].scenes[0].clip
+        ).toMatchObject({ src: '/assets/slingshot/footage/river.webp' });
+    });
+
+    it('are not used when they can’t be opened', async () => {
+        jest.mocked(loadImage).mockResolvedValue(undefined);
+        const { page, update } = await open(LIST, unfilmed());
+        press(page, 'A river below');
+        await update();
+        expect(TestBed.inject(Router).url).toBe(LIST);
+        expect(page.querySelector('.toast')?.textContent).toContain(
+            'That photo couldn’t be opened'
+        );
+    });
+});
+
 it('changes the sound of a finished clip, and keeps the voice', async () => {
     const { page, update } = await open('film/1');
     // Done goes back in the browser's history.
@@ -339,12 +390,49 @@ it.each(['film/2', 'film/2/camera', 'voice/2', 'finish', 'plan/1'])(
 
 describe('reading topics before starting a video', () => {
     it('starts one with the topic they choose', async () => {
-        const { page } = await open('/slingshot/topics/bats');
+        const { page, update } = await open('/slingshot/topics/bats');
         press(page, 'Make a video about this');
         await settle();
-        expect(TestBed.inject(Router).url).toMatch(
-            /^\/slingshot\/\w+\/plan\/1$/
+        expect(TestBed.inject(Router).url).toMatch(/^\/slingshot\/\w+\/begin$/);
+        await update();
+        expect(page.textContent).toContain('Find it where you live');
+        expect(page.textContent).toContain(ideaOf('bats')?.look[0]);
+        page.querySelector<HTMLElement>('.foot a.go')?.click();
+        await settle();
+        expect(TestBed.inject(Router).url).toMatch(/\/plan\/1$/);
+    });
+
+    it('gets someone with their own topic started too', async () => {
+        const { page, update } = await open('/slingshot/topics');
+        press(page, 'I have my own topic');
+        await settle();
+        expect(TestBed.inject(Router).url).toMatch(/\/begin$/);
+        await update();
+        expect(page.textContent).toContain('Who or what does it affect?');
+    });
+
+    it('starts one right from a card', async () => {
+        const { page, update } = await open('/slingshot/topics');
+        press(page, 'Make a video about this');
+        await settle();
+        expect(TestBed.inject(Router).url).toMatch(/\/begin$/);
+        await update();
+        expect(page.textContent).toContain(IDEAS[0].name);
+    });
+
+    it('shows all of them small, and one area when asked', async () => {
+        const { page, update } = await open('/slingshot/topics');
+        press(page, 'See all');
+        await update();
+        expect(page.querySelectorAll('.grid a')).toHaveLength(IDEAS.length);
+        press(page, 'Clean the Air');
+        await update();
+        expect(page.querySelectorAll('.grid a')).toHaveLength(
+            IDEAS.filter(({ topic }) => topic === 'air').length
         );
+        press(page, 'One at a time');
+        await update();
+        expect(page.querySelector('.deck')).not.toBeNull();
     });
 
     it('goes back to the topics from a wrong address', async () => {

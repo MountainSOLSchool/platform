@@ -1,0 +1,49 @@
+@if (status() === 'failed') {
+    <div class="failed" role="status">
+        <p>
+            The card form didn't load. Check your connection, or turn off any ad
+            blocker for this page.
+        </p>
+        <button mat-stroked-button type="button" (click)="open()">
+            Try again
+        </button>
+    </div>
+} @else {
+    <div
+        class="fields"
+        [attr.aria-busy]="status() === 'loading'"
+        [inert]="status() === 'checking'"
+    >
+        @for (field of fields(); track field.name) {
+            <div [class.wide]="field.name === 'number'">
+                <label [attr.for]="'card-' + field.name">{{
+                    field.label
+                }}</label>
+                <div
+                    #box
+                    class="box"
+                    [id]="'card-' + field.name"
+                    [class.wrong]="problems()[field.name]"
+                ></div>
+                @if (problems()[field.name]; as problem) {
+                    <p class="problem">{{ problem }}</p>
+                }
+            </div>
+        }
+    </div>
+    @if (cardProblem(); as problem) {
+        <p class="problem" role="alert">{{ problem }}</p>
+        <button mat-stroked-button type="button" (click)="tokenize()">
+            Try this card again
+        </button>
+    }
+    <p class="hint" role="status">
+        @if (status() === 'checking') {
+            Checking your card…
+        } @else if (status() === 'loading') {
+            Loading the card form…
+        } @else if (isSaved()) {
+            We'll save this card for next time. You can remove it here.
+        }
+    </p>
+}

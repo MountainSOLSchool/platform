@@ -51,6 +51,23 @@ const step = (text: string, size: number): Figure[] => [
 ];
 const askViewers: Figure[] = [hill, person(24, 62), says('words', 41, 20)];
 
+/** From a topic to a story: learn about it, find it nearby, tell it. */
+export const FIRST_STEPS: Record<'learn' | 'find' | 'tell', Figure[]> = {
+    learn: [
+        hill,
+        person(14, 66, 1, ORANGE),
+        person(46, 66),
+        says('words', 24, 18),
+    ],
+    find: [
+        hill,
+        { name: 'trees', x: 44, y: 44, size: 0.9 },
+        person(20, 64),
+        says('question', 38, 16),
+    ],
+    tell: askViewers,
+};
+
 /** What happens in each scene of a layout, by the layout's id. */
 export const STORYBOARDS: Record<string, Figure[][]> = {
     fix: [

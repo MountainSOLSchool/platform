@@ -54,6 +54,32 @@ export class Recordings {
         }
     }
 
+    /** One of our free clips. Its sound was left out, and its start is ready. */
+    async useFreeClip(
+        project: Project,
+        index: number,
+        file: Blob,
+        credit: string
+    ): Promise<boolean> {
+        try {
+            const clip = await clipFromFile(
+                file,
+                project.scenes[index].seconds
+            );
+            if (clip.kind !== 'video') return false;
+            return await this.keep(project, index, {
+                clip: { ...clip, start: 0, credit },
+                wasCutShort: false,
+            });
+        } catch (error) {
+            this.notices.showError(
+                error,
+                'That clip couldn’t be opened. Please choose another one.'
+            );
+            return false;
+        }
+    }
+
     /** Our own footage can always be picked again, so only recordings wait. */
     useFootage(project: Project, index: number, clip: Clip): void {
         this.place(project, index, { clip, wasCutShort: false });

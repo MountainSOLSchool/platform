@@ -13,7 +13,7 @@ import {
     take,
     tap,
 } from 'rxjs';
-import { cardPaymentMethodPayload } from 'braintree-web-drop-in';
+import type { PaymentDetails } from '@sol/payments/braintree-client';
 import { Enrollment, StudentForm } from '@sol/student/domain';
 import { Router } from '@angular/router';
 import { createSelector } from '@ngrx/store';
@@ -33,7 +33,7 @@ type PaidEnrollment = Enrollment & {
         | {
               nonce: string;
               deviceData: string;
-              paymentDetails: cardPaymentMethodPayload['details'];
+              paymentDetails: PaymentDetails;
           }
         | undefined;
 };

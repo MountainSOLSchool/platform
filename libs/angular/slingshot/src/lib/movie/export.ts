@@ -10,6 +10,7 @@ import {
     waitFor,
 } from './elements';
 import { CannotMakeVideoError } from './errors';
+import { LastPicture } from './last-picture';
 import {
     AUDIO_BITRATE,
     checkLength,
@@ -237,6 +238,7 @@ async function encode(
     output.addAudioTrack(audioSource);
 
     let pictures: Pictures | undefined;
+    const last = new LastPicture(WIDTH, HEIGHT);
     try {
         await output.start();
         const addingSound = audioSource
@@ -258,7 +260,15 @@ async function encode(
                 pictures = await openPictures(media, project.scenes[index]);
             }
             const picture = await pictures?.next();
-            drawFrame(context, project, t, picture, cardImage);
+            drawFrame(
+                context,
+                project,
+                t,
+                picture,
+                cardImage,
+                last.before(index)
+            );
+            last.notice(project, t, picture, 1.5 / FRAMES_PER_SECOND);
             await videoSource.add(t, 1 / FRAMES_PER_SECOND);
             if (frame % 15 === 0) {
                 onProgress(frame / count);
@@ -275,6 +285,7 @@ async function encode(
         await pictures?.close().catch(() => undefined);
         // iPhones free a canvas only once it is empty.
         canvas.width = canvas.height = 0;
+        last.close();
     }
     if (!target.buffer) {
         throw new Error('The video is empty');

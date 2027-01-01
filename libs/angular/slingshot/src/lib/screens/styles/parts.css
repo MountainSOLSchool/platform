@@ -20,7 +20,7 @@
     bottom: 100%;
     left: 0;
     height: 28px;
-    background: linear-gradient(#fff0, var(--ground));
+    background: linear-gradient(transparent, var(--ground));
     pointer-events: none;
 }
 .sling .on-blue .foot::before {
@@ -53,11 +53,11 @@
 }
 .sling .on-blue .go {
     background: var(--sun);
-    color: var(--ink);
+    color: var(--dark);
 }
 .sling .go:disabled {
     background: var(--panel-2);
-    color: #5c6d77;
+    color: var(--muted);
     cursor: default;
 }
 .sling .alt {
@@ -65,7 +65,7 @@
     place-items: center;
     width: 100%;
     min-height: 48px;
-    color: var(--blue);
+    color: var(--accent);
     font-weight: 700;
     text-align: center;
     text-decoration: none;
@@ -81,7 +81,7 @@
     padding: 6px 18px;
     border-radius: 14px;
     background: var(--panel-2);
-    color: var(--blue-dark);
+    color: var(--accent-dark);
     font-size: 16px;
     font-weight: 700;
     line-height: 1.2;
@@ -112,7 +112,7 @@
     background: var(--panel);
 }
 .sling .panel a:not(.go, .alt) {
-    color: var(--blue);
+    color: var(--accent);
     overflow-wrap: anywhere;
 }
 /* Words beside something else, which go below it once they're too large. */

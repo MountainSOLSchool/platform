@@ -3,6 +3,9 @@ import { Component, computed, input } from '@angular/core';
 const SHAPES = {
     back: 'M15 5l-7 7 7 7',
     forward: 'M9 5l7 7-7 7',
+    up: 'M5 15l7-7 7 7',
+    down: 'M5 9l7 7 7-7',
+    grid: 'M4 4h6v6H4zM14 4h6v6h-6zM4 14h6v6H4zM14 14h6v6h-6z',
     close: 'M6 6l12 12M18 6L6 18',
     check: 'M5 13l4.5 4.5L19 7',
     play: 'M7 4l14 8-14 8z',

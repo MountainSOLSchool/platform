@@ -4,6 +4,7 @@ import {
     listFirestoreCollection,
     setFirestoreDoc,
 } from '../support/emulator';
+import { BraintreeStub } from '../support/braintree-stub';
 import { EnrollmentPage } from '../support/enrollment-page';
 import { NewEnrollmentPage } from '../support/new-enrollment-page';
 import {
@@ -274,6 +275,38 @@ test.describe('New enrollment: review and pay', () => {
             'Choose how to pay'
         );
         expect(await enrollmentsOf(uid)).toEqual([]);
+    });
+
+    test('a declined card, then the saved one at a new price', async ({
+        page,
+    }) => {
+        const braintree = new BraintreeStub();
+        braintree.nonces = ['fake-processor-declined-visa-nonce'];
+        await braintree.install(page);
+        const { uid, enroll } = await goToPay(page, [LAND.name]);
+        const alert = page.locator('.problems');
+        const pay = page.getByRole('button', { name: /^Pay \$/ });
+        await new EnrollmentPage(page).payWithSandboxCard();
+        // Straight away, before Braintree is done with the card.
+        await pay.click();
+        await expect(alert).toContainText("Your payment didn't go through");
+        expect(await enrollmentsOf(uid)).toEqual([]);
+
+        const saved = page.getByRole('radio', { name: 'ending in 1111' });
+        await expect(saved).not.toBeChecked();
+        await pay.click();
+        await expect(alert).toContainText("tap your card if it's shown");
+
+        braintree.saved = [BraintreeStub.card('saved-card', '1111')];
+        await seedClass(LAND.id, { name: LAND.name, cost: 110 });
+        await saved.check();
+        await pay.click();
+        await expect(alert).toContainText('The price changed');
+        await expect(pay).toHaveText('Pay $220');
+        await saved.check();
+        await pay.click();
+        await enroll.expectScreen('Juniper and Wren are in!');
+        expect(await enrollmentsOf(uid)).toHaveLength(2);
     });
 
     test('a family with the code pays by check, and staff see it arrive', async ({

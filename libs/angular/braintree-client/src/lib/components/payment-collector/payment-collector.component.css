@@ -1,0 +1,61 @@
+/* px throughout, because the app's root font size is too small for phones. */
+:host {
+    --mat-radio-label-text-size: 17px;
+    --mat-radio-label-text-font: inherit;
+    --mat-radio-label-text-color: inherit;
+    --mat-button-text-container-height: 48px;
+    --mat-button-text-label-text-size: 16px;
+    display: block;
+}
+[hidden] {
+    display: none;
+}
+mat-radio-group {
+    display: block;
+    margin-bottom: 16px;
+}
+.choice {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    min-height: 56px;
+    border-bottom: 1px solid var(--sol-input-border);
+}
+mat-radio-button {
+    min-width: 0;
+}
+small {
+    display: block;
+    color: var(--sol-on-surface-variant);
+    font-size: 15px;
+}
+p {
+    margin: 0;
+}
+.problem {
+    margin: 8px 0;
+    color: var(--sol-error);
+}
+.failed button {
+    margin-top: 12px;
+}
+.venmo {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    width: 100%;
+    height: 48px;
+    border: 0;
+    border-radius: 12px;
+    background: #008cff;
+    fill: #fff;
+    cursor: pointer;
+}
+.venmo:focus-visible {
+    outline: 3px solid #f6c445;
+    outline-offset: 2px;
+}
+.venmo:disabled {
+    opacity: 0.5;
+    cursor: default;
+}

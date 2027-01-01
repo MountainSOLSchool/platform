@@ -93,7 +93,7 @@ import { StageBarComponent } from './parts/stage-bar.component';
         .is-empty {
             border: 3px dashed #7d95a2;
             background: none;
-            color: var(--blue);
+            color: var(--accent);
         }
         .words {
             display: grid;
@@ -116,12 +116,12 @@ import { StageBarComponent } from './parts/stage-bar.component';
             padding: 6px 10px;
             border-radius: 10px;
             background: #fdf0cc;
-            color: var(--ink);
+            color: var(--dark);
             font-size: 15px;
             font-weight: 700;
         }
         .seconds {
-            color: var(--blue);
+            color: var(--accent);
             font-weight: 900;
         }
     `,

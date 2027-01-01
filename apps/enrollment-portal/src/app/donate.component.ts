@@ -43,6 +43,8 @@ export class DonateComponent {
         deviceData: string;
     } | null>(null);
     processing = signal(false);
+    /** Payment details can be used once, so a new try starts them over. */
+    protected readonly attempt = signal(0);
     messages = signal<DonateMessage[]>([]);
     donationComplete = signal(false);
     transactionId = signal<string>('');
@@ -122,6 +124,7 @@ export class DonateComponent {
             ]);
         } finally {
             this.processing.set(false);
+            this.attempt.update((attempt) => attempt + 1);
         }
     }
 

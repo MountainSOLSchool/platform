@@ -39,8 +39,6 @@ import { describePrice, signedMoney } from './order';
 import { Explanation, explainRefusal, mayHavePaid } from './refusals';
 
 const LONGEST_CARD_WAIT_MS = 15_000;
-/** Braintree takes this long to notice a tap on a saved card. */
-const SAVED_CARD_TAP_MS = 500;
 
 /** One page to check everything, and one payment for every child. */
 @Component({
@@ -242,7 +240,7 @@ export class PayComponent {
     /** Tapping Pay right after the last digit is quicker than Braintree. */
     private async waitForCard(): Promise<void> {
         const collector = this.collector();
-        if (!collector) return;
+        if (!collector?.hasDetails()) return;
         this.problem.set(undefined);
         this.isPaying.set(true);
         try {
@@ -250,9 +248,7 @@ export class PayComponent {
                 this.paymentMethodChanges.pipe(
                     filter(Boolean),
                     timeout({
-                        first: collector.hasDetails()
-                            ? LONGEST_CARD_WAIT_MS
-                            : SAVED_CARD_TAP_MS,
+                        first: LONGEST_CARD_WAIT_MS,
                         with: () => of(null),
                     })
                 ),

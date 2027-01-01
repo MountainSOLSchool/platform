@@ -82,8 +82,14 @@ interface Drag {
     `,
     styles: `
         :host {
+            --frame: var(--blue);
             display: grid;
             gap: 10px;
+        }
+        @media (prefers-color-scheme: dark) {
+            :host {
+                --frame: #3d8fbd;
+            }
         }
         .track {
             position: relative;
@@ -110,15 +116,15 @@ interface Drag {
             display: grid;
             place-items: center;
             width: var(--width);
-            border: 5px solid var(--blue);
+            border: 5px solid var(--frame);
             border-radius: 16px;
-            box-shadow: 0 0 0 100vmax #ffffffb8;
+            box-shadow: 0 0 0 100vmax var(--veil);
         }
         /* Something to hold on to. */
         b {
             width: 22px;
             height: 36px;
-            border: solid var(--blue);
+            border: solid var(--frame);
             border-width: 8px 5px;
             border-radius: 8px;
             background: linear-gradient(
@@ -127,7 +133,7 @@ interface Drag {
                     #0000 33% 67%,
                     #fff 67%
                 )
-                var(--blue);
+                var(--frame);
         }
         /* For keyboards and screen readers. Fingers move the box itself. */
         input {
@@ -140,7 +146,7 @@ interface Drag {
             pointer-events: none;
         }
         .track:has(:focus-visible) {
-            outline: 3px solid var(--blue);
+            outline: 3px solid var(--accent);
             outline-offset: 3px;
         }
         .pill {

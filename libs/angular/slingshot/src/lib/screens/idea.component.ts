@@ -1,21 +1,28 @@
-import { Component, computed, inject } from '@angular/core';
-import { Router, RouterLink } from '@angular/router';
-import { drawingOf, ideaOf } from '../content/ideas';
+import { Component, computed } from '@angular/core';
+import { RouterLink } from '@angular/router';
+import { ideaOf, pictureOf } from '../content/ideas';
+import { PHOTOS } from '../content/idea-photos';
+import { neighborsOf } from '../content/neighbors';
 import { topicOf } from '../content/topics';
-import { stageLink } from '../state/project';
+import { injectChooseIdea } from '../state/choose-idea';
 import { injectParam, injectProjectIfAny } from '../state/route-state';
-import { SlingshotStore } from '../state/slingshot-store';
 import { IconComponent } from './parts/icon.component';
 import { LearningVideoComponent } from './parts/learning-video.component';
+import { NeighborsComponent } from './parts/neighbors.component';
 
 @Component({
     selector: 'sol-slingshot-idea',
-    imports: [IconComponent, LearningVideoComponent, RouterLink],
+    imports: [
+        IconComponent,
+        LearningVideoComponent,
+        NeighborsComponent,
+        RouterLink,
+    ],
     template: `
         @if (idea(); as idea) {
             <div class="scroll">
                 <section class="big" [style.background]="topic().color">
-                    <img alt="" [src]="drawing()" />
+                    <img alt="" [src]="picture()" />
                     <a class="round" routerLink=".." aria-label="All topics">
                         <sol-icon name="back" />
                     </a>
@@ -31,6 +38,19 @@ import { LearningVideoComponent } from './parts/learning-video.component';
                         [href]="idea.source.url"
                         >Source: {{ idea.source.name }}</a
                     >
+                    @if (photo(); as photo) {
+                        <a
+                            class="source"
+                            target="_blank"
+                            rel="noopener"
+                            [href]="photo.url"
+                            >Photo: {{ photo.by }}</a
+                        >
+                    }
+                </section>
+                <section>
+                    <h2>Why this is on our list</h2>
+                    <sol-neighbors [neighbors]="neighbors()" />
                 </section>
                 <section>
                     <h2>Look for it where you live</h2>
@@ -79,7 +99,7 @@ import { LearningVideoComponent } from './parts/learning-video.component';
             padding: 0 20px 14px;
             border-radius: 0 0 28px 28px;
             overflow: hidden;
-            color: var(--ink);
+            color: var(--dark);
         }
         img {
             display: block;
@@ -106,6 +126,9 @@ import { LearningVideoComponent } from './parts/learning-video.component';
             min-height: 44px;
             font-size: 14px;
             font-weight: 600;
+        }
+        .source + .source {
+            margin-top: -10px;
         }
         section {
             display: grid;
@@ -138,8 +161,7 @@ import { LearningVideoComponent } from './parts/learning-video.component';
     `,
 })
 export class IdeaComponent {
-    private readonly router = inject(Router);
-    private readonly store = inject(SlingshotStore);
+    private readonly choose = injectChooseIdea();
     protected readonly project = injectProjectIfAny();
     private readonly ideaId = injectParam('ideaId');
 
@@ -147,17 +169,15 @@ export class IdeaComponent {
     protected readonly topic = computed(() =>
         topicOf(this.idea()?.topic ?? 'nature')
     );
-    protected readonly drawing = computed(() => {
+    protected readonly neighbors = computed(() => neighborsOf(this.ideaId()));
+    protected readonly picture = computed(() => {
         const idea = this.idea();
-        return idea ? drawingOf(idea) : '';
+        return idea ? pictureOf(idea) : '';
     });
 
-    protected async pick(): Promise<void> {
-        await this.store.ready;
-        const { id } = this.project() ?? this.store.start();
-        this.store.chooseIdea(id, this.ideaId());
-        const project = this.store.find(id);
-        const link = project && stageLink(project, 1);
-        if (link && 'path' in link) await this.router.navigate(link.path);
+    protected readonly photo = computed(() => PHOTOS[this.ideaId()]);
+
+    protected pick(): void {
+        void this.choose(this.ideaId());
     }
 }

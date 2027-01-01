@@ -2,58 +2,6 @@ import { Idea } from '../model';
 
 export const AIR_IDEAS: Idea[] = [
     {
-        id: 'car',
-        topic: 'air',
-        name: 'Cars idling at school',
-        fact: 'Letting a car idle for more than 10 seconds burns more fuel, and makes more pollution, than turning it off and starting it again.',
-        source: {
-            name: 'US Department of Energy',
-            url: 'https://afdc.energy.gov/conserve/idle-reduction-research',
-        },
-        look: [
-            'How many cars idle at pickup, and for how long?',
-            'Can you smell exhaust from the school door?',
-            'Where do little kids stand while they wait?',
-        ],
-        fixes: [
-            'Start a no-idle zone run by students',
-            'Make signs that thank drivers for turning the key',
-            'Plan a walk or bike day each month',
-        ],
-        videos: [
-            {
-                youtubeId: 'IFtnj-vzng4',
-                title: 'How much do you know about idling?',
-                by: 'Kentucky Energy and Environment Cabinet',
-                seconds: 119,
-            },
-            {
-                youtubeId: 'gHRwwsdalqA',
-                title: 'Busting the idling myth',
-                by: 'Massachusetts Energy and Environmental Affairs',
-                seconds: 103,
-            },
-            {
-                youtubeId: 'D9Uyum1TbPc',
-                title: 'What is idling?',
-                by: 'Grades of Green',
-                seconds: 87,
-            },
-            {
-                youtubeId: 'gjxhy3VhA4k',
-                title: 'Childhood asthma and traffic pollution',
-                by: 'Environmental Defense Fund',
-                seconds: 75,
-            },
-            {
-                youtubeId: 'mvO95kQOb0c',
-                title: 'Study links asthma and traffic pollution',
-                by: 'Scripps News',
-                seconds: 155,
-            },
-        ],
-    },
-    {
         id: 'bus',
         topic: 'air',
         name: 'Electric school buses',
@@ -63,7 +11,7 @@ export const AIR_IDEAS: Idea[] = [
             url: 'https://www.epa.gov/dera/reducing-diesel-emissions-school-buses',
         },
         look: [
-            'Does your county have any electric buses yet?',
+            'What happened to your county’s electric buses?',
             'Do buses idle in a line outside your school?',
             'What do your bus drivers think about their buses?',
         ],
@@ -103,10 +51,10 @@ export const AIR_IDEAS: Idea[] = [
         id: 'smoke',
         topic: 'air',
         name: 'Wildfire smoke',
-        fact: 'In June 2023, smoke from fires in Canada put all of West Virginia under an air quality advisory. Smoke can travel a very long way.',
+        fact: 'On July 17, 2026, smoke from fires in Canada pushed Morgantown’s air quality number to 244. That is very unhealthy for everyone.',
         source: {
-            name: 'West Virginia Public Broadcasting',
-            url: 'https://wvpublic.org/story/energy-environment/air-quality-alerts-issued-for-w-va/',
+            name: 'WAJR',
+            url: 'https://wajr.com/2026/07/17/local-health-officials-issue-health-recommendations-due-to-wildfire-smoke/',
         },
         look: [
             'Do you remember a day when the sky looked wrong?',
@@ -186,46 +134,6 @@ export const AIR_IDEAS: Idea[] = [
         ],
     },
     {
-        id: 'blower',
-        topic: 'air',
-        name: 'Leaf blowers',
-        fact: 'One hour with a commercial gas leaf blower makes as much smog-forming pollution as driving a new car about 1,100 miles.',
-        source: {
-            name: 'California Air Resources Board',
-            url: 'https://ww2.arb.ca.gov/resources/fact-sheets/sore-small-engine-fact-sheet',
-        },
-        look: [
-            'How many gas engines do you hear on a fall Saturday?',
-            'Where do the leaves at your school go?',
-            'What is living under a pile of leaves?',
-        ],
-        fixes: [
-            'Run a rake day with friends and race the blower',
-            'Ask your school to leave the leaves under its trees',
-            'Compare a gas and an electric blower on sound and smell',
-        ],
-        videos: [
-            {
-                youtubeId: '6JiSB-uuYd4',
-                title: 'Why some towns are banning leaf blowers',
-                by: 'GBH News',
-                seconds: 288,
-            },
-            {
-                youtubeId: 'ISgHpUDeLBw',
-                title: 'Students invent a quieter leaf blower',
-                by: 'Johns Hopkins University',
-                seconds: 118,
-            },
-            {
-                youtubeId: 'vCjzcN_7JAU',
-                title: 'Leave the leaves for wildlife',
-                by: 'joegardener',
-                seconds: 225,
-            },
-        ],
-    },
-    {
         id: 'monitor',
         topic: 'air',
         name: 'Air quality near you',
@@ -282,7 +190,7 @@ export const AIR_IDEAS: Idea[] = [
         },
         look: [
             'Does your classroom feel stuffy by the afternoon?',
-            'Are the air vents blocked by books or furniture?',
+            'Are there damp spots, or vents blocked by books?',
             'Which sprays and cleaners get used in the room?',
         ],
         fixes: [

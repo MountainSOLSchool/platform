@@ -1,6 +1,6 @@
 import { Component, computed, inject, signal } from '@angular/core';
 import { Router, RouterLink } from '@angular/router';
-import { WINNERS } from '../content/ideas';
+import { IDEAS, WINNERS } from '../content/ideas';
 import type { Project } from '../model';
 import { canMakeVideo, isStorageLasting } from '../movie';
 import { ClipPictures } from '../state/clip-pictures';
@@ -15,7 +15,7 @@ import { cssUrl } from './parts/minute-bar.component';
 const STEPS = [
     {
         name: 'Choose a topic',
-        about: 'Read about 40 environmental problems, like muddy creeks or school food waste, or bring your own.',
+        about: `Read about ${IDEAS.length} environmental problems that people near here are working on, or bring your own.`,
     },
     {
         name: 'Plan what you’ll say',

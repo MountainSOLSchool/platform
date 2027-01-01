@@ -67,6 +67,8 @@ export class DonateFullComponent {
         | undefined
     >(undefined);
     processing = signal(false);
+    /** Payment details can be used once, so a new try starts them over. */
+    protected readonly attempt = signal(0);
 
     donationResult = signal<
         | { status: 'idle' }
@@ -182,6 +184,7 @@ export class DonateFullComponent {
             });
         }
         this.processing.set(false);
+        this.attempt.update((attempt) => attempt + 1);
         // The reason is at the top, out of sight from the button.
         if (!this.donationComplete()) window.scrollTo({ top: 0 });
         return this.donationComplete();
