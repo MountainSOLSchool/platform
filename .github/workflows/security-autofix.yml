@@ -10,7 +10,7 @@ name: Security autofix
 #     └ gate (tools/security-autofix.ts): fixes 0 or adds any advisory → discard, fail, no PR;
 #       auto-merge only for root manifests, no major version jump in package.json or the lockfile
 #     └ PR → approve its held "Check builds on PR" run (or dispatch it) → wait
-#         ├ green → Claude review (dispatched) → passed + gate passed → squash-merge → dispatch "Deploy on merge" (promote)
+#         ├ green → approve its held Claude review → wait → passed + gate passed → squash-merge → dispatch "Deploy on merge" (promote)
 #         │                       → dev deploy + e2e → waits for the firebase-prod approval
 #         └ otherwise           → leave the PR open and fail this run (emails you)
 #
@@ -108,27 +108,26 @@ jobs:
                   # Claude runs in this checkout; it gets no push credentials.
                   persist-credentials: false
 
-            - name: Skip while an earlier autofix PR is open
-              id: open
+            # Fail, not skip: until that PR is merged or closed no fixes land, and
+            # only a failed run emails anyone.
+            - name: Stop while an earlier autofix PR is open
               run: |
                   pr=$(gh pr list --label "$LABEL" --state open --json url --jq '.[0].url // ""')
                   if [ -n "$pr" ]; then
-                    echo "::notice title=Autofix PR still open::$pr needs a look before another one is opened."
-                    echo "skip=true" >> "$GITHUB_OUTPUT"
+                    echo "::error title=Autofix PR still open::Merge or close $pr. No new security fixes are made until then."
+                    exit 1
                   fi
 
             # No `npm ci`: every step works on package-lock.json alone
             # (--package-lock-only), so nothing is installed or run here.
             # The PR checks do the real install and build.
             - name: Setup Node.js
-              if: steps.open.outputs.skip != 'true'
               uses: actions/setup-node@v6
               with:
                   node-version: '24'
 
             - name: Audit
               id: before
-              if: steps.open.outputs.skip != 'true'
               run: |
                   npx -y tsx tools/security-autofix.ts audit --out "$RUNNER_TEMP/before.json" || {
                     [ $? -eq 3 ] && echo "count=0" >> "$GITHUB_OUTPUT"   # registry outage: try tomorrow
@@ -256,9 +255,9 @@ jobs:
                   # GitHub queues the PR's own "Check builds on PR" run and holds it
                   # for approval, because GITHUB_TOKEN opened the PR. Approving it is
                   # best: the checks then show on the PR like any other. If the API
-                  # refuses, dispatch the same workflow on the branch instead; its
-                  # check runs land on the same commit, which satisfies the required
-                  # "Build" check.
+                  # refuses, dispatch the same workflow on the branch instead. That
+                  # shows whether the change is sound, but GitHub does not count a
+                  # dispatched run towards the PR's required checks, so a person merges.
                   held=""
                   for _ in $(seq 1 12); do
                     held=$(gh run list --workflow build-check.yml --branch "$BRANCH" --event pull_request \
@@ -298,28 +297,30 @@ jobs:
                     exit 1
                   fi
 
-            # Required to merge into main. Its own `pull_request` run is held like
-            # the one above, so start it on the branch.
+            # Required to merge into main. Approve the PR's own held run: a
+            # dispatched review passes on the same commit, but GitHub does not count
+            # it towards the PR's required checks and refuses the merge (PR 550).
             - name: Get a Claude review
               id: review
               if: steps.ci.outcome == 'success'
               env:
                   BRANCH: ${{ steps.pr.outputs.branch }}
-                  URL: ${{ steps.pr.outputs.url }}
+                  SHA: ${{ steps.pr.outputs.sha }}
               run: |
-                  gh workflow run claude-review.yml --ref "$BRANCH" -f pr="${URL##*/}"
-                  run=""
-                  for _ in $(seq 1 30); do
-                    run=$(gh run list --workflow claude-review.yml --branch "$BRANCH" --event workflow_dispatch \
-                      --json databaseId --jq '.[0].databaseId // ""')
-                    [ -n "$run" ] && break
-                    sleep 10
-                  done
-                  [ -n "$run" ] || { echo "::error::The Claude review never appeared."; exit 1; }
+                  run=$(gh run list --workflow claude-review.yml --branch "$BRANCH" --commit "$SHA" --event pull_request \
+                    --json databaseId,conclusion --jq '[.[]|select(.conclusion=="action_required")][0].databaseId // ""')
+                  [ -n "$run" ] || { echo "::error::The PR has no held Claude review to approve."; exit 1; }
+                  gh api -X POST "repos/${GITHUB_REPOSITORY}/actions/runs/${run}/approve" > /dev/null
                   echo "Watching $GITHUB_SERVER_URL/$GITHUB_REPOSITORY/actions/runs/$run"
+                  # Until GitHub restarts it, the run still reads as finished.
+                  for _ in $(seq 1 30); do
+                    [ "$(gh run view "$run" --json conclusion --jq .conclusion)" = action_required ] || break
+                    sleep 2
+                  done
                   gh run watch "$run" --exit-status --interval 30 > /dev/null
 
             - name: Merge and deploy
+              id: merge
               if: steps.review.outcome == 'success' && steps.gate.outputs.automerge == 'true'
               env:
                   URL: ${{ steps.pr.outputs.url }}
@@ -335,9 +336,23 @@ jobs:
               if: failure() && steps.pr.outputs.url != ''
               env:
                   URL: ${{ steps.pr.outputs.url }}
+                  CI: ${{ steps.ci.outcome }}
+                  REVIEW: ${{ steps.review.outcome }}
+                  MERGE: ${{ steps.merge.outcome }}
               run: |
+                  if [ "$CI" = failure ]; then
+                    why="The PR checks failed or could not run, so this was not merged."
+                  elif [ "$REVIEW" = failure ]; then
+                    why="The PR checks passed, but the Claude review failed or could not run, so this was not merged."
+                  elif [ "$MERGE" = failure ] && [ "$(gh pr view "$URL" --json state --jq .state)" = MERGED ]; then
+                    why="This was merged, but the deploy did not start. Run \"Deploy on merge\" on main."
+                  elif [ "$MERGE" = failure ]; then
+                    why="The PR checks and the Claude review passed, but GitHub refused the merge. The run's \"Merge and deploy\" step says why."
+                  else
+                    why="The autofix run stopped early, so this was not merged."
+                  fi
                   gh pr edit "$URL" --add-label needs-review
-                  gh pr comment "$URL" --body "The checks or the Claude review failed, so this was not merged. Run: $GITHUB_SERVER_URL/$GITHUB_REPOSITORY/actions/runs/$GITHUB_RUN_ID"
+                  gh pr comment "$URL" --body "$why Run: $GITHUB_SERVER_URL/$GITHUB_REPOSITORY/actions/runs/$GITHUB_RUN_ID"
 
             - name: Needs review
               if: steps.review.outcome == 'success' && steps.gate.outputs.automerge != 'true'
