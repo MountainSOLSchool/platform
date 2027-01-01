@@ -2,7 +2,6 @@ import type { Idea } from '../model';
 import { AIR_IDEAS } from './ideas-air';
 import { CLIMATE_IDEAS } from './ideas-climate';
 import { NATURE_IDEAS } from './ideas-nature';
-import { PHOTOS } from './idea-photos';
 import { neighborsOf } from './neighbors';
 import { OCEAN_IDEAS } from './ideas-ocean';
 import { WASTE_IDEAS } from './ideas-waste';
@@ -36,7 +35,7 @@ export function ideaOf(id: string): Idea | undefined {
 
 /** A real photo, or a drawing for those that have none yet. */
 export function pictureOf({ id }: Idea): string {
-    return `/assets/slingshot/ideas/${id}.${PHOTOS[id] ? 'webp' : 'svg'}`;
+    return `/assets/slingshot/ideas/${id}.webp`;
 }
 
 export { WINNERS } from './winners';
